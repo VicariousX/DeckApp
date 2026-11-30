@@ -200,7 +200,7 @@ export function CardEnlargeOverlay({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const [zIndex, setZIndex] = useState(() => peekNextZ());
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; peak: number } | null>(null);
   const longPress = useRef(0);
   const [offset, setOffset] = useState(0);
   const [vOffset, setVOffset] = useState(0);
@@ -283,7 +283,7 @@ export function CardEnlargeOverlay({
       aria-modal={embedded ? undefined : true}
       aria-label={alt}
       onPointerDown={swipe ? (e) => {
-          drag.current = { x: e.clientX, y: e.clientY };
+          drag.current = { x: e.clientX, y: e.clientY, peak: 0 };
           setAxis(null);
           setOffset(0);
           setVOffset(0);
@@ -295,11 +295,13 @@ export function CardEnlargeOverlay({
           if (!start) return;
           const dx = e.clientX - start.x;
           const dy = e.clientY - start.y;
-          if (Math.hypot(dx, dy) > 10 && longPress.current) {
+          const travel = Math.hypot(dx, dy);
+          if (travel > start.peak) start.peak = travel;
+          if (travel > 10 && longPress.current) {
             window.clearTimeout(longPress.current);
             longPress.current = 0;
           }
-          if (!axis && Math.hypot(dx, dy) < 8) return;
+          if (!axis && travel < 8) return;
           const next = axis ?? (Math.abs(dx) >= Math.abs(dy) ? "x" : "y");
           if (!axis) setAxis(next);
           if (next === "x") {
@@ -321,13 +323,17 @@ export function CardEnlargeOverlay({
           if (!start) return;
           const dx = e.clientX - start.x;
           const dy = e.clientY - start.y;
+          const released = Math.hypot(dx, dy);
           const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
           const onCard = Boolean(under?.closest(`.${styles.swipeCurrent}`));
-          if (Math.hypot(dx, dy) < 28) {
-            if (onCard) {
-              onActivate?.();
-            } else if (!under?.closest("button, a")) {
-              onClose?.();
+          if (released < 28) {
+            // A swipe that travels and comes back is a cancel, not a tap.
+            if (start.peak < 28) {
+              if (onCard) {
+                onActivate?.();
+              } else if (!under?.closest("button, a")) {
+                onClose?.();
+              }
             }
             setAxis(null);
             setOffset(0);

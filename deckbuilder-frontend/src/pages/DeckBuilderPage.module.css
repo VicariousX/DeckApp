@@ -2566,7 +2566,11 @@
   line-height: 1.1;
   border-radius: 8px;
   min-height: 1.65rem;
-  padding: 0.1rem 0.2rem;
+  max-width: 100%;
+  padding: 0.1rem 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -2889,14 +2893,26 @@
   .stackCards[data-hover-end] {
     padding-bottom: 0.75rem;
   }
-  .stackFrame,
-  .stackCards {
-    width: var(--stack-width);
+  .stackFrame {
+    container-type: inline-size;
+    --peek-rail: 5.15rem;
+    --stack-width: min(var(--deck-card, 160px), calc(100cqi - (var(--peek-rail) * 2) - 0.4rem));
+    --stack-card-h: calc(var(--stack-width) * 88 / 63);
+    --stack-peek: calc(var(--stack-width) * 0.25);
+    width: 100%;
+    overflow: visible;
   }
   .stackCards {
+    width: var(--stack-width);
     align-items: center;
     min-height: 0;
     padding-bottom: 0.75rem;
+  }
+  .peekSides {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: var(--peek-rail) var(--stack-width) var(--peek-rail);
+    justify-content: center;
   }
   .stackCardImg,
   .stackCardPlaceholder {
