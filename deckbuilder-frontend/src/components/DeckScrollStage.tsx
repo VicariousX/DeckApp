@@ -9,7 +9,7 @@ import { fetchCardById } from "../lib/scryfallApi";
 import { getOracleText } from "../utils/scryfall";
 import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
-import type { ModalJump } from "./CardContextMenu";
+import { initialTabFromJump, type ModalJump } from "./CardContextMenu";
 import styles from "./DeckScrollStage.module.css";
 
 const BOARDS: { id: DeckBoard; label: string }[] = [
@@ -198,9 +198,6 @@ export function DeckScrollStage({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <button type="button" className={styles.exit} onClick={onClose} aria-label="Close">
-        ×
-      </button>
       <aside className={styles.rail}>
         <p className={styles.place}>
           {wrap(index, length) + 1} of {length}
@@ -239,7 +236,15 @@ export function DeckScrollStage({
         </dl>
         <p className={styles.oracleSide}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
       </aside>
-      <div className={styles.preview}>
+      <div
+        className={styles.preview}
+        onClick={(e) => {
+          const t = e.target as HTMLElement;
+          if (t.closest("img, button, a, article, p")) return;
+          onClose();
+        }}
+      >
+      <div className={styles.cardFit}>
       <CardEnlargeOverlay
         embedded
         mode="swipe"
@@ -261,6 +266,7 @@ export function DeckScrollStage({
         leftLabel="Close"
         hint={isMobile ? "Swipe up for the next card" : "Scroll to move · Esc closes"}
       />
+      </div>
       {isMobile ? (
         <p className={styles.oracleUnder}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
       ) : null}
@@ -278,6 +284,7 @@ export function DeckScrollStage({
         />
         <CardInspectorModal
           embed
+          initialTab={initialTabFromJump(jump)}
           scryfallId={current.scryfall_id}
           name={current.name}
           imageUrl={imageFor(current)}

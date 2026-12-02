@@ -1386,7 +1386,7 @@ export function DeckBuilderPage() {
     }));
   }
 
-  function openCardModal(card: DeckCard, jump: ModalJump = "info") {
+  function openCardModal(card: DeckCard, jump: ModalJump = "deck") {
     setScrollJump(jump);
     setScrollToken((n) => n + 1);
     setScrollId(card.id);
