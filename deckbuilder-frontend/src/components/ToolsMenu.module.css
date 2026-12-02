@@ -22,10 +22,9 @@
   flex-direction: column;
   gap: var(--menu-gap);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
-  backdrop-filter: blur(16px);
   animation: menuIn var(--motion-fast) var(--motion-ease);
 }
 
@@ -36,8 +35,7 @@
   height: var(--control-h);
   border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--color-surface);
   cursor: pointer;
   color: var(--color-text-muted);
   transition:
@@ -50,9 +48,12 @@
 .trigger:hover,
 .triggerOpen {
   color: var(--color-text);
-  border-color: var(--color-accent-glow);
-  background: color-mix(in srgb, var(--color-surface-highlight) 92%, transparent);
-  box-shadow: 0 0 0 1px var(--color-accent-glow);
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-highlight);
+}
+
+.triggerOpen {
+  border-color: var(--color-accent);
 }
 
 .dots {

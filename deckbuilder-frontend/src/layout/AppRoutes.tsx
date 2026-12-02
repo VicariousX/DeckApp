@@ -1,9 +1,8 @@
-import { Route, Routes, type Location } from "react-router-dom";
+import { Navigate, Route, Routes, useSearchParams, type Location } from "react-router-dom";
 import { AppShell } from "./AppShell";
 import { LandingPage } from "../pages/LandingPage";
 import { SearchPage } from "../pages/SearchPage";
 import { SearchResultsPage } from "../pages/SearchResultsPage";
-import { SimpleSearchPage } from "../pages/SimpleSearchPage";
 import { LoginPage } from "../pages/LoginPage";
 import { PublicDecksPage } from "../pages/PublicDecksPage";
 import { MyDecksPage } from "../pages/MyDecksPage";
@@ -18,6 +17,13 @@ import { ProxySetPage } from "../pages/ProxySetPage";
 import { PlaytestPage } from "../pages/PlaytestPage";
 import { SocialPage } from "../pages/SocialPage";
 
+function SimpleSearchRedirect() {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  next.set("mode", "simple");
+  return <Navigate to={{ pathname: "/search", search: next.toString() }} replace />;
+}
+
 /** One routed tree. Pass a frozen location to keep a page mounted during a flight. */
 export function AppRoutes({ location }: { location: Location }) {
   return (
@@ -25,7 +31,7 @@ export function AppRoutes({ location }: { location: Location }) {
       <Route path="/" element={<LandingPage />} />
       <Route element={<AppShell />}>
         <Route path="/search" element={<SearchPage />} />
-        <Route path="/search/simple" element={<SimpleSearchPage />} />
+        <Route path="/search/simple" element={<SimpleSearchRedirect />} />
         <Route path="/search/results" element={<SearchResultsPage />} />
         <Route path="/card/:id" element={<CardPage />} />
         <Route path="/login" element={<LoginPage />} />

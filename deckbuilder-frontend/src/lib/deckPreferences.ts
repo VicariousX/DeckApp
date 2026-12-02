@@ -1,3 +1,5 @@
+import { noteListLayout } from "../services/profileLibrary";
+
 /** Local preferences for deck UX (view mode, last opened deck, list columns). */
 
 const VIEW_MODE_KEY = "deckapp.deckViewMode";
@@ -182,6 +184,7 @@ export function setListColumnLayout(
 ): void {
   try {
     localStorage.setItem(listColsKey(deckId, board), JSON.stringify(layout));
+    noteListLayout(deckId, board, layout);
   } catch {
     /* ignore */
   }

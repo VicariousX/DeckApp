@@ -13,6 +13,7 @@ export type DeckPageControls = {
   isOwner: boolean;
   tools: ReactNode;
   setGroup: (mode: DeckGroupMode) => void;
+  setView: (mode: DeckViewMode) => void;
   setSort: (sort: CardSortKey) => void;
   setDir: (dir: SortDir) => void;
   setFormat: (id: string) => void;

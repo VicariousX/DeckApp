@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { renderManaSymbol } from "../utils/symbols";
-import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { MechanicPicker } from "../components/search/MechanicPicker";
 import { buildSimpleQuery, decodeSimpleState, encodeSimpleState, type Color, type IdLogic, type Logic, type SimpleState, type StatChip, type StatField, type StatOp } from "../lib/search/simpleQuery";
 import transitions from "../styles/pageTransitions.module.css";
@@ -64,7 +63,7 @@ const SUBTYPES = [
 ];
 const TYPE_OPTIONS = [...SUPERTYPES, ...CARD_TYPES, ...SUBTYPES];
 
-export function SimpleSearchPage() {
+export function SimpleSearchPage({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const restored = useMemo(() => {
@@ -155,21 +154,13 @@ export function SimpleSearchPage() {
     navigate(`/search/results?q=${encodeURIComponent(q)}&mode=simple&ss=${encodeSimpleState(state)}`);
   }
 
-  return (
-    <div className={`${transitions.page} ${pageStyles.page}`}>
+  const form = (
+    <>
       <style>{`
         .no-spin::-webkit-outer-spin-button,
         .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .no-spin { -moz-appearance: textfield; }
       `}</style>
-      <header className={pageStyles.header}>
-        <div>
-          <h1>Search</h1>
-          <p>Build a query. Submit to see results.</p>
-        </div>
-        <SearchModeSwitch mode="simple" />
-      </header>
-
       <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem", maxWidth: 720, margin: "0 auto" }}>
         <section>
           <label className={styles.label}>Name</label>
@@ -381,8 +372,11 @@ export function SimpleSearchPage() {
           Search
         </button>
       </form>
-    </div>
+    </>
   );
+
+  if (embedded) return form;
+  return <div className={`${transitions.page} ${pageStyles.page}`}>{form}</div>;
 }
 
 function ColorRow<L extends string>({

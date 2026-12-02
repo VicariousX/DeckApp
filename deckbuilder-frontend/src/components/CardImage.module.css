@@ -13,7 +13,7 @@
 }
 
 .frame:hover {
-  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  box-shadow: var(--shadow-lg);
   filter: brightness(1.03);
 }
 
@@ -66,7 +66,7 @@
 .controlBtn {
   appearance: none;
   border: 1px solid var(--color-border-strong);
-  background: color-mix(in srgb, var(--color-surface-alt) 90%, transparent);
+  background: var(--color-surface-alt);
   color: var(--color-text);
   font-size: 0.72rem;
   font-weight: 650;
@@ -75,7 +75,6 @@
   padding: 0.4rem 0.75rem;
   border-radius: 999px;
   cursor: pointer;
-  backdrop-filter: blur(10px);
   transition:
     background var(--hover-transition),
     border-color var(--hover-transition),
@@ -83,8 +82,8 @@
 }
 
 .controlBtn:hover {
-  border-color: var(--color-accent-glow);
-  color: var(--color-accent);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
 }
 
 .controlBtnActive {
@@ -181,9 +180,7 @@
     0 1px 0 rgba(255, 255, 255, 0.18) inset,
     0 2px 3px rgba(0, 0, 0, 0.4),
     0 14px 28px rgba(0, 0, 0, 0.5),
-    0 28px 48px rgba(0, 0, 0, 0.35),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent),
-    0 0 32px var(--color-accent-glow);
+    0 28px 48px rgba(0, 0, 0, 0.35);
   z-index: 2;
 }
 
@@ -304,7 +301,6 @@
   place-items: center;
   padding: 1.5rem;
   background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(6px);
 }
 
 .enlargeStage {

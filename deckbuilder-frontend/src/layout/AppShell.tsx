@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { SettingsButton, SettingsDrawer } from "../components/SettingsDrawer";
 import { useAuth } from "../auth/AuthProvider";
@@ -7,10 +7,22 @@ import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
 import styles from "./AppShell.module.css";
 
+const LAST_SEARCH = "deckapp.lastSearch";
+const LAST_LIBRARY = "deckapp.lastLibrary";
+
+function readStored(key: string, fallback: string) {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function AppShell() {
   const { user } = useAuth();
   const name = getDisplayName(user);
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [myOpen, setMyOpen] = useState(false);
   const [communityOpen, setCommunityOpen] = useState(false);
@@ -30,6 +42,22 @@ export function AppShell() {
     setMyOpen(false);
     setCommunityOpen(false);
     setLastDeck(getLastViewedDeck());
+    const path = `${location.pathname}${location.search}`;
+    try {
+      if (location.pathname === "/search" || location.pathname.startsWith("/search/simple")) {
+        localStorage.setItem(LAST_SEARCH, path);
+      }
+      if (
+        location.pathname.startsWith("/my-decks") ||
+        location.pathname.startsWith("/drawers") ||
+        location.pathname.startsWith("/collections") ||
+        location.pathname.startsWith("/combos")
+      ) {
+        localStorage.setItem(LAST_LIBRARY, location.pathname);
+      }
+    } catch {
+      /* ignore */
+    }
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -42,14 +70,15 @@ export function AppShell() {
     return () => document.body.classList.remove("play-nav-hidden");
   }, [isPlay, playNavHidden]);
 
-  const searchMode = location.pathname.startsWith("/search/simple")
-    ? "simple"
-    : location.pathname.startsWith("/search") &&
-      new URLSearchParams(location.search).get("mode") === "advanced"
+  const modeParam = new URLSearchParams(location.search).get("mode");
+  const onSearchPage = location.pathname === "/search" || location.pathname.startsWith("/search/simple");
+  const searchMode = !onSearchPage
+    ? null
+    : modeParam === "advanced"
       ? "advanced"
-      : location.pathname.startsWith("/search")
-        ? "standard"
-        : null;
+      : modeParam === "simple" || location.pathname.startsWith("/search/simple")
+        ? "simple"
+        : "standard";
   const searchLabel =
     searchMode === "advanced"
       ? "Advanced"
@@ -127,6 +156,11 @@ export function AppShell() {
         <NavLink to="/" className={styles.brand} end>
           Deck<span className={styles.brandAccent}>App</span>
         </NavLink>
+        {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
+          <NavLink to={`/deck/${lastDeck.id}`} className={styles.returnChip} title={lastDeck.name}>
+            {lastDeck.name}
+          </NavLink>
+        )}
         <nav className={styles.nav} aria-label="Main">
           {/* SEARCH dropdown */}
           <div className={styles.decksMenu} ref={searchRef}>
@@ -149,7 +183,7 @@ export function AppShell() {
             </button>
             {searchOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                <NavLink to="/search/simple" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Simple</NavLink>
+                <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Simple</NavLink>
                 <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Standard</NavLink>
                 <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Advanced</NavLink>
               </div>
@@ -281,7 +315,7 @@ export function AppShell() {
             <div className={styles.tabSheet} role="menu">
               {searchOpen && (
                 <>
-                  <NavLink to="/search/simple" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Simple</NavLink>
+                  <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Simple</NavLink>
                   <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Standard</NavLink>
                   <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Advanced</NavLink>
                 </>
@@ -325,6 +359,11 @@ export function AppShell() {
               className={`${styles.tabItem} ${searchMode || searchOpen ? styles.tabItemOn : ""}`}
               aria-expanded={searchOpen}
               onClick={() => {
+                if (!onSearchPage) {
+                  closeSheets();
+                  navigate(readStored(LAST_SEARCH, "/search?mode=simple"));
+                  return;
+                }
                 setSearchOpen((v) => !v);
                 setMyOpen(false);
                 setCommunityOpen(false);
@@ -342,6 +381,11 @@ export function AppShell() {
                 className={`${styles.tabItem} ${myActive || myOpen ? styles.tabItemOn : ""}`}
                 aria-expanded={myOpen}
                 onClick={() => {
+                  if (!myActive) {
+                    closeSheets();
+                    navigate(readStored(LAST_LIBRARY, "/my-decks"));
+                    return;
+                  }
                   setMyOpen((v) => !v);
                   setSearchOpen(false);
                   setCommunityOpen(false);

@@ -3,25 +3,35 @@ import { CardSearch } from "../components/CardSearch";
 import { AdvancedSearch } from "../components/search/AdvancedSearch";
 import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { FlowPanel } from "../layout/FlowPanel";
+import { SimpleSearchPage } from "./SimpleSearchPage";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./SearchPage.module.css";
 
 export function SearchPage() {
   const [params] = useSearchParams();
-  const mode = params.get("mode") === "advanced" ? "advanced" : "standard";
+  const raw = params.get("mode");
+  const mode = raw === "advanced" ? "advanced" : raw === "simple" ? "simple" : "standard";
+  const blurb =
+    mode === "advanced"
+      ? "Build a Scryfall query with tokens."
+      : mode === "simple"
+        ? "Colors, types, text, and mechanic marks."
+        : "Look up a card by name.";
 
   return (
     <div className={`${transitions.page} ${styles.page}`}>
       <header className={styles.header}>
         <div>
           <h1>Search</h1>
-          <p>{mode === "advanced" ? "Build a Scryfall query with tokens." : "Look up a card by name."}</p>
+          <p>{blurb}</p>
         </div>
         <SearchModeSwitch mode={mode} />
       </header>
-      <FlowPanel id={mode} order={["standard", "advanced"]} kind="mode">
+      <FlowPanel id={mode} order={["simple", "standard", "advanced"]} kind="mode">
       {mode === "advanced" ? (
         <AdvancedSearch initialQuery={params.get("q") ?? ""} />
+      ) : mode === "simple" ? (
+        <SimpleSearchPage embedded />
       ) : (
         <CardSearch mode="standard" />
       )}

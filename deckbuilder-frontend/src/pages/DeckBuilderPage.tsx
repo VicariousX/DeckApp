@@ -29,6 +29,7 @@ import {
   type ListColumnLayout,
 } from "../lib/deckPreferences";
 import { ensureUserCardFromScryfall } from "../services/userCardService";
+import { hydrateProfileLibrary } from "../services/profileLibrary";
 import { useDeckCardHover } from "../hooks/useDeckCardHover";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useListColumns } from "../hooks/useListColumns";
@@ -335,15 +336,24 @@ export function DeckBuilderPage() {
     }
   }, [detail?.deck]);
 
-  // Load freeform list-column layouts for this deck
+  // Load freeform list-column layouts for this deck from the profile.
   useEffect(() => {
     if (!detail?.deck?.id) return;
-    const next: Partial<Record<DeckBoard, ListColumnLayout>> = {};
-    for (const b of BOARDS) {
-      next[b.id] = getListColumnLayout(detail.deck.id, b.id);
-    }
-    setListLayouts(next);
-  }, [detail?.deck?.id]);
+    const deckId = detail.deck.id;
+    let cancel = false;
+    void (async () => {
+      if (user) await hydrateProfileLibrary(user.id);
+      if (cancel) return;
+      const next: Partial<Record<DeckBoard, ListColumnLayout>> = {};
+      for (const b of BOARDS) {
+        next[b.id] = getListColumnLayout(deckId, b.id);
+      }
+      setListLayouts(next);
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [detail?.deck?.id, user]);
 
   // Resolve preferred/custom art URLs for image view
   useEffect(() => {
@@ -1637,6 +1647,7 @@ export function DeckBuilderPage() {
         />
       ) : null,
       setGroup: changeGroupMode,
+      setView: changeViewMode,
       setSort: (sort) => patchTab({ sort }),
       setDir: (dir) => patchTab({ sortDir: dir }),
       setFormat: (format) => {
@@ -1823,15 +1834,7 @@ export function DeckBuilderPage() {
                   </div>
                 )}
                 <DeckToolbar
-                  groupMode={groupMode}
-                  viewMode={viewMode}
-                  cardSort={cardSort}
-                  sortDir={sortDir}
                   cardFilter={cardFilter}
-                  onGroupMode={changeGroupMode}
-                  onViewMode={changeViewMode}
-                  onSort={(sort) => patchTab({ sort })}
-                  onSortDir={(sortDir) => patchTab({ sortDir })}
                   onFilter={(filter) => patchTab({ filter })}
                   tools={panel === "deck" && !compact ? (
                     <DeckToolRow

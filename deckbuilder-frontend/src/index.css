@@ -91,12 +91,12 @@ img {
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 50%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 48%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 42%, transparent) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -110,12 +110,12 @@ html {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--color-text-muted) 40%, transparent);
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--color-accent) 72%, transparent);
+  background: color-mix(in srgb, var(--color-text-muted) 65%, transparent);
 }
 
 /* Global motion tokens (CSS modules may scope :root unpredictably) */

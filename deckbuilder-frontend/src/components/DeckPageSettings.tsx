@@ -7,7 +7,6 @@ import {
 } from "../lib/deckPageControls";
 import type { CardSortKey } from "../lib/deckPreferences";
 import { getDeckScrollText, onDeckScrollText, setDeckScrollText } from "../lib/deckScrollPreference";
-import { useIsMobile } from "../hooks/useIsMobile";
 import { useEffect, useState } from "react";
 import { CardSizeSlider } from "./CardSizeSlider";
 import styles from "./SettingsDrawer.module.css";
@@ -17,6 +16,11 @@ const GROUPS: [DeckGroupMode, string][] = [
   ["tag", "Tags"],
   ["none", "List"],
   ["grid", "Grid"],
+];
+
+const VIEWS: ["text" | "image", string][] = [
+  ["text", "Text"],
+  ["image", "Images"],
 ];
 
 const SORTS: [CardSortKey, string][] = [
@@ -29,7 +33,6 @@ const SORTS: [CardSortKey, string][] = [
 
 export function DeckPageSettings() {
   const controls = useSyncExternalStore(subscribeDeckPageControls, getDeckPageControls, getDeckPageControls);
-  const narrow = useIsMobile(900);
   const [textScroll, setTextScroll] = useState(getDeckScrollText);
   const [historyOpen, setHistoryOpen] = useState(false);
   useEffect(() => onDeckScrollText(() => setTextScroll(getDeckScrollText())), []);
@@ -48,7 +51,21 @@ export function DeckPageSettings() {
       </label>
       {controls && (
         <>
-          {narrow && (
+          <div>
+            <div className={styles.sectionTitle}>View</div>
+            <div className={styles.pills}>
+              {VIEWS.map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`${styles.pill}${controls.viewMode === mode ? ` ${styles.pillOn}` : ""}`}
+                  onClick={() => controls.setView(mode)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div>
             <div className={styles.sectionTitle}>Arrange</div>
             <div className={styles.pills} style={{ flexWrap: "wrap" }}>
@@ -64,8 +81,6 @@ export function DeckPageSettings() {
               ))}
             </div>
           </div>
-          )}
-          {narrow && (
           <div className={styles.row}>
             <span>Sort</span>
             <span className={styles.pills}>
@@ -88,7 +103,6 @@ export function DeckPageSettings() {
               </button>
             </span>
           </div>
-          )}
           {controls.isOwner && controls.formats.length > 0 && (
             <div className={styles.row}>
               <span>Format</span>

@@ -185,7 +185,6 @@ export function DeckScrollStage({
             : undefined
         }
         onClose={onClose}
-        onActivate={() => open()}
         onSwipeUp={() => setIndex((cur) => wrap(cur + 1, length))}
         onSwipeDown={() => setIndex((cur) => wrap(cur - 1, length))}
         onSwipeRight={() => open()}
@@ -193,7 +192,7 @@ export function DeckScrollStage({
         keepOpenOnRight
         rightLabel="Inspect"
         leftLabel="Close"
-        hint="Scroll to move · click the card to inspect"
+        hint="Scroll to move · Inspect opens the card"
       />
       <aside className={`${styles.rail} ${styles.railRight}`}>
         {isOwner ? (

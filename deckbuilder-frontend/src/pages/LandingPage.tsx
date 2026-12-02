@@ -79,7 +79,7 @@ export function LandingPage() {
       <section className={styles.searchPanel} aria-label="Search">
         <h2 className={styles.sectionTitle}>Search</h2>
         <div className={styles.modes}>
-          <Link to="/search/simple" className={styles.mode}>
+          <Link to="/search?mode=simple" className={styles.mode}>
             <span className={styles.modeCopy}>
               <strong>Simple</strong>
               <span>Filters for color, type, and text</span>

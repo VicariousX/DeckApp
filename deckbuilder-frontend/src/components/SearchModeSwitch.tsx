@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import styles from "./SearchModeSwitch.module.css";
 
 const MODES = [
-  { id: "simple", label: "Simple", to: "/search/simple" },
+  { id: "simple", label: "Simple", to: "/search?mode=simple" },
   { id: "standard", label: "Standard", to: "/search?mode=standard" },
   { id: "advanced", label: "Advanced", to: "/search?mode=advanced" },
 ] as const;

@@ -371,10 +371,34 @@
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
+.toolbarFilterWrap {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .toolbarFilter {
   flex: 1 1 8rem;
+  width: 100%;
   min-width: 0;
   max-width: none;
+}
+
+.filterHint {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
 }
 
 .toolbar {
@@ -678,7 +702,7 @@
 }
 
 .hint {
-  font-size: 0.82rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
@@ -916,9 +940,10 @@
 }
 
 .qty {
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text);
+  color: var(--color-text-muted);
   min-width: 1.4rem;
   text-align: center;
 }
@@ -947,7 +972,7 @@
 }
 
 .cardType {
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   color: var(--color-text-muted);
   flex: 1;
   min-width: 0;
@@ -1290,8 +1315,8 @@
 }
 
 .stackCount {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.66rem;
+  font-weight: 600;
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
@@ -2595,6 +2620,51 @@
   background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface));
 }
 
+.cardSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.cardSheetQty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.cardSheetQty button,
+.cardSheetBoards button {
+  appearance: none;
+  min-height: var(--control-h);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cardSheetBoards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cardSheet .peekRemove {
+  min-height: var(--control-h);
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-error, #e07a7a) 45%, var(--color-border));
+  background: transparent;
+  font-weight: 700;
+}
+
 .stackColumnSpacer {
   flex: 1 1 auto;
   min-height: 3rem;
@@ -2764,8 +2834,8 @@
     gap: 0.4rem;
     margin: 0 -0.85rem;
     padding: 0.35rem 0.85rem 0.45rem;
-    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-    backdrop-filter: blur(12px);
+    background: var(--color-bg);
+    backdrop-filter: none;
   }
   .addRow {
     flex-wrap: nowrap;

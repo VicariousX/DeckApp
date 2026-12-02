@@ -39,6 +39,7 @@ export function DeckInspectorHost({
       name={live.name}
       imageUrl={imageUrl}
       onClose={onClose}
+      dock
       hasPrev={modalIndex > 0}
       hasNext={modalIndex >= 0 && modalIndex < modalNavList.length - 1}
       onPrev={onPrev}

@@ -284,7 +284,7 @@ export function SearchResultsPage() {
     mode === "advanced"
       ? `/search?mode=advanced&q=${encodeURIComponent(q)}`
       : mode === "simple"
-        ? `/search/simple?ss=${params.get("ss") || ""}`
+        ? `/search?mode=simple&ss=${params.get("ss") || ""}`
         : `/search?mode=standard`;
 
   const canPrev = mechParsed.terms.length ? safePage > 1 : safePage > 1 || apiPage > 1;

@@ -128,7 +128,6 @@
     var(--color-accent),
     var(--color-accent-soft)
   );
-  box-shadow: 0 2px 12px var(--color-accent-glow);
   transition: filter var(--hover-transition);
   white-space: nowrap;
 }

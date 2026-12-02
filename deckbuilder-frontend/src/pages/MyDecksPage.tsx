@@ -13,6 +13,7 @@ import {
   setDeckFolder,
   type DeckFolder,
 } from "../services/deckFolders";
+import { hydrateProfileLibrary } from "../services/profileLibrary";
 import { BUILTIN_FORMATS } from "../lib/formats/rules";
 import { loadHouseFormats } from "../services/houseFormatService";
 import type { Deck } from "../types/deck";
@@ -68,8 +69,9 @@ export function MyDecksPage() {
     const { decks: list, error: err } = await listMyDecks(user.id);
     setDecks(list);
     pruneBranches(new Set(list.map((d) => d.id)));
-    setFolders(loadFolders(user.id));
-    setAssignments(loadFolderAssignments(user.id));
+    const library = await hydrateProfileLibrary(user.id);
+    setFolders(library.folders);
+    setAssignments(library.assignments);
     setError(err);
     setLoading(false);
   }, [user]);

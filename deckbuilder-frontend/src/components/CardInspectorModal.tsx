@@ -57,6 +57,8 @@ type Props = {
     infoSub: "details" | "rulings",
     artSub: "upload" | "prints" | "proxy"
   ) => void;
+  /** Wide deck page: panel on the right instead of a covering dialog. */
+  dock?: boolean;
 };
 
 export function CardInspectorModal({
@@ -76,8 +78,15 @@ export function CardInspectorModal({
   initialInfoSub = "details",
   initialArtSub = "prints",
   onTabChange,
+  dock = false,
 }: Props) {
   const isMobile = useIsMobile();
+  const docked = dock && !isMobile;
+  useEffect(() => {
+    if (!docked) return;
+    document.body.classList.add("deck-inspector-dock");
+    return () => document.body.classList.remove("deck-inspector-dock");
+  }, [docked]);
   const { artByOracleId, preferredPrintings, artRevision } = useArtPreferences();
   const [baseCard, setBaseCard] = useState<ScryfallCard | null>(null);
   const [displayCard, setDisplayCard] = useState<ScryfallCard | null>(null);
@@ -537,8 +546,9 @@ export function CardInspectorModal({
     <Modal
       onClose={onClose}
       hideClose
+      dock={docked}
       style={
-        isMobile
+        isMobile || docked
           ? undefined
           : {
               width: modalSize.w,

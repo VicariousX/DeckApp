@@ -8,12 +8,15 @@ export function Modal({
   onClose,
   hideClose = false,
   style,
+  dock = false,
 }: {
   children: ReactNode;
   onClose: () => void;
   /** Hide the corner × (overlay click / Esc still close when wired by parent). */
   hideClose?: boolean;
   style?: CSSProperties;
+  /** Sit on the right and leave the page underneath usable. */
+  dock?: boolean;
 }) {
   const [zIndex, setZIndex] = useState(() => peekNextZ());
   const closeRef = useRef(onClose);
@@ -23,6 +26,7 @@ export function Modal({
     const handle = pushOverlayEntry({
       type: "modal",
       close: () => closeRef.current(),
+      locksScroll: !dock,
     });
     setZIndex(handle.zIndex);
     let lastY = 0;
@@ -60,12 +64,16 @@ export function Modal({
       window.removeEventListener("touchstart", onStart);
       window.removeEventListener("touchmove", onTouch);
     };
-  }, []);
+  }, [dock]);
 
   return createPortal(
-    <div className={styles.overlay} style={{ zIndex }} onClick={onClose}>
+    <div
+      className={dock ? `${styles.overlay} ${styles.overlayDock}` : styles.overlay}
+      style={{ zIndex }}
+      onClick={dock ? undefined : onClose}
+    >
       <div
-        className={styles.modal}
+        className={dock ? `${styles.modal} ${styles.modalDock}` : styles.modal}
         data-modal-root
         style={style}
         onClick={(e) => e.stopPropagation()}
