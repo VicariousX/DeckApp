@@ -612,7 +612,7 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .suggestItem {

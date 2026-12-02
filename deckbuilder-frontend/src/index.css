@@ -66,6 +66,12 @@ button:disabled {
   outline-offset: 2px;
 }
 
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+textarea,
+select {
+  border-color: var(--color-border-strong) !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active,
   [role="menuitem"]:active {

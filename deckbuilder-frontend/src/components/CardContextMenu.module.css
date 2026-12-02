@@ -7,14 +7,13 @@
   padding: 0.3rem;
   border-radius: 12px;
   border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  background: var(--color-surface);
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 50%, transparent)
-    transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .menu::-webkit-scrollbar {
@@ -22,7 +21,7 @@
 }
 
 .menu::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 99px;
 }
 
@@ -98,8 +97,7 @@
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 65%, transparent);
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 50%, transparent)
-    transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .fly::-webkit-scrollbar {
@@ -107,7 +105,7 @@
 }
 
 .fly::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 99px;
 }
 

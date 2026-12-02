@@ -417,14 +417,14 @@
   align-items: start;
   padding: 0.15rem 0.05rem 0.35rem;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .printGridFill::-webkit-scrollbar {
   width: 8px;
 }
 .printGridFill::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 999px;
 }
 

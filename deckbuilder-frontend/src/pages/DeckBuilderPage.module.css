@@ -2143,7 +2143,7 @@
   scroll-behavior: smooth;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 40%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
   box-sizing: border-box;
 }
 
@@ -2152,7 +2152,7 @@
 }
 
 .stacksRow::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 999px;
 }
 

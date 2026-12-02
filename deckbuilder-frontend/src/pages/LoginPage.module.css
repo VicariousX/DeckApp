@@ -471,7 +471,7 @@
   overflow-y: auto;
   resize: vertical;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .randomHistoryItem {

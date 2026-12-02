@@ -295,7 +295,7 @@
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .rulingScroll::-webkit-scrollbar,
@@ -305,7 +305,7 @@
 
 .rulingScroll::-webkit-scrollbar-thumb,
 .deckScroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 999px;
 }
 

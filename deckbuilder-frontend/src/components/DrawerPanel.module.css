@@ -178,7 +178,7 @@
   overflow-y: auto;
   padding: 0.25rem 0.4rem 0.6rem;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent;
 }
 
 .cardList::-webkit-scrollbar {
@@ -188,7 +188,7 @@
   background: transparent;
 }
 .cardList::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;

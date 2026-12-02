@@ -11,10 +11,7 @@
 }
 
 body {
-  background-image:
-    radial-gradient(920px 460px at 8% -12%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 58%),
-    radial-gradient(720px 420px at 108% -8%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 52%);
-  background-attachment: fixed;
+  background-image: none;
 }
 
 button,
@@ -42,7 +39,7 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  box-shadow: none;
 }
 
 [role="menu"] {
