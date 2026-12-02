@@ -470,16 +470,29 @@
 
 .scrollView {
   position: relative;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   touch-action: none;
-  min-height: 78vh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem 0 1.25rem;
-  background: rgba(0, 0, 0, 0.72);
-  border-radius: 16px;
+  padding: 0;
+  background: transparent;
+}
+
+.scrollView .enlargeStage,
+.scrollView .enlargeStage:has(.swipeCard) {
+  width: auto;
+  max-width: 100%;
+}
+
+.scrollView .swipeStack {
+  width: auto;
+  height: min(68vh, 620px);
+  max-width: min(100%, 440px);
+  aspect-ratio: 5 / 7;
 }
 
 .scrollSheet {
@@ -490,5 +503,7 @@
 }
 
 .scrollSheet .swipeStack {
-  width: min(100%, 210px);
+  height: auto;
+  width: min(100%, 200px);
+  max-width: min(100%, 200px);
 }

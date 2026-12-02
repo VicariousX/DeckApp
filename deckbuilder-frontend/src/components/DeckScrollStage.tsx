@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { CardEnlargeOverlay } from "./CardImage";
 import { CardInspectorModal } from "./CardInspectorModal";
 import { ManaCost } from "./ManaCost";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { readInspectorSpan, writeInspectorSpan } from "../lib/inspectorPrefs";
 import { fetchCardById } from "../lib/scryfallApi";
 import { getOracleText } from "../utils/scryfall";
 import type { ScryfallCard } from "../types/scryfallCard";
@@ -59,6 +60,22 @@ export function DeckScrollStage({
   onCreateTag,
 }: Props) {
   const isMobile = useIsMobile();
+  const [span, setSpan] = useState(() =>
+    readInspectorSpan(
+      window.matchMedia("(max-width: 800px)").matches ? "height" : "width",
+      window.matchMedia("(max-width: 800px)").matches ? Math.round(window.innerHeight * 0.42) : 460
+    )
+  );
+  const spanRef = useRef(span);
+  spanRef.current = span;
+  useEffect(() => {
+    const next = readInspectorSpan(
+      isMobile ? "height" : "width",
+      isMobile ? Math.round(window.innerHeight * 0.42) : 460
+    );
+    spanRef.current = next;
+    setSpan(next);
+  }, [isMobile]);
   const [index, setIndex] = useState(() => {
     const found = cards.findIndex((c) => c.id === startId);
     return found >= 0 ? found : 0;
@@ -138,6 +155,31 @@ export function DeckScrollStage({
 
   if (!current) return null;
 
+  function onResizeDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const start = isMobile ? e.clientY : e.clientX;
+    const startSize = spanRef.current;
+    const kind = isMobile ? "height" : "width";
+    function move(ev: PointerEvent) {
+      const delta = (isMobile ? ev.clientY : ev.clientX) - start;
+      const raw = startSize - delta;
+      const max = isMobile ? window.innerHeight * 0.78 : Math.min(760, window.innerWidth * 0.52);
+      const min = isMobile ? 180 : 320;
+      const next = Math.max(min, Math.min(max, raw));
+      spanRef.current = next;
+      setSpan(next);
+    }
+    function up() {
+      writeInspectorSpan(kind, spanRef.current);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
   const face = (card: DeckCard | undefined) => {
     if (!card) return undefined;
     if (!textMode) return undefined;
@@ -151,6 +193,7 @@ export function DeckScrollStage({
   return createPortal(
     <div
       className={styles.stage}
+      style={isMobile ? undefined : { gridTemplateColumns: `minmax(200px, 240px) minmax(0, 1fr) ${span}px` }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -196,6 +239,7 @@ export function DeckScrollStage({
         </dl>
         <p className={styles.oracleSide}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
       </aside>
+      <div className={styles.preview}>
       <CardEnlargeOverlay
         embedded
         mode="swipe"
@@ -220,7 +264,18 @@ export function DeckScrollStage({
       {isMobile ? (
         <p className={styles.oracleUnder}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
       ) : null}
-      <aside className={`${styles.rail} ${styles.railRight}`}>
+      </div>
+      <aside
+        className={`${styles.rail} ${styles.railRight}`}
+        style={isMobile ? { height: span, flex: "0 0 auto" } : undefined}
+      >
+        <div
+          className={isMobile ? styles.resizeTop : styles.resizeEdge}
+          onPointerDown={onResizeDown}
+          role="separator"
+          aria-orientation={isMobile ? "horizontal" : "vertical"}
+          aria-label={isMobile ? "Resize inspector" : "Resize inspector"}
+        />
         <CardInspectorModal
           embed
           scryfallId={current.scryfall_id}

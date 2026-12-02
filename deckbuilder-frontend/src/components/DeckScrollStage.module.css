@@ -3,12 +3,12 @@
   inset: 0;
   z-index: var(--z-inspector);
   display: grid;
-  grid-template-columns: minmax(180px, 280px) minmax(220px, 400px) minmax(340px, 1.15fr);
-  align-items: center;
-  gap: 1.5rem 2rem;
-  padding: 2.4rem 2rem 1.5rem;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) 460px;
+  align-items: stretch;
+  gap: 1rem 1.25rem;
+  padding: 1.4rem 1.25rem 1.1rem;
   background: rgba(0, 0, 0, 0.82);
-  touch-action: none;
+  overflow: hidden;
 }
 
 .rail {
@@ -19,39 +19,42 @@
   gap: 0.45rem;
   align-self: center;
   justify-content: flex-start;
-  max-height: min(82vh, 760px);
-  max-width: 340px;
+  max-height: 100%;
   overflow: auto;
   padding: 0.2rem 0.15rem;
 }
 
 .railRight {
+  position: relative;
   justify-self: stretch;
   align-self: stretch;
   width: 100%;
   max-width: none;
-  max-height: min(86vh, 820px);
-  height: min(86vh, 820px);
-  overflow: hidden;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 .rail:not(.railRight) {
-  justify-self: end;
-  text-align: left;
+  justify-self: stretch;
+  align-self: center;
+  max-height: 100%;
 }
 
 .name {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 750;
-  line-height: 1.15;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .type,
 .meta {
   margin: 0;
   color: rgba(255, 255, 255, 0.78);
-  font-size: 0.88rem;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
 }
 
 .place {
@@ -67,19 +70,23 @@
 }
 
 .facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.45rem 0.8rem;
-  margin: 0.55rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  margin: 0.45rem 0 0;
 }
 
 .facts div {
   min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
 }
 
 .facts dt {
   margin: 0;
-  font-size: 0.68rem;
+  flex-shrink: 0;
+  font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -87,9 +94,13 @@
 }
 
 .facts dd {
-  margin: 0.1rem 0 0;
-  font-size: 0.92rem;
+  margin: 0;
+  font-size: 0.84rem;
   font-weight: 650;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .oracleSide {
@@ -225,8 +236,61 @@
   white-space: pre-wrap;
 }
 
-.oracleUnder {
-  display: none;
+.preview {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.resizeEdge,
+.resizeTop {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+}
+
+.resizeEdge {
+  left: -8px;
+  top: 12px;
+  bottom: 12px;
+  width: 16px;
+  cursor: ew-resize;
+}
+
+.resizeEdge::after,
+.resizeTop::after {
+  content: "";
+  position: absolute;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.resizeEdge::after {
+  left: 6px;
+  top: 50%;
+  width: 3px;
+  height: 46px;
+  transform: translateY(-50%);
+}
+
+.resizeTop {
+  left: 18%;
+  right: 18%;
+  top: -10px;
+  height: 20px;
+  cursor: ns-resize;
+}
+
+.resizeTop::after {
+  left: 50%;
+  top: 8px;
+  width: 46px;
+  height: 4px;
+  transform: translateX(-50%);
 }
 
 @media (max-width: 800px) {
@@ -234,33 +298,37 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    justify-content: flex-start;
-    gap: 0.55rem;
-    padding: 3.2rem 0.7rem 0.7rem;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    padding: 3rem 0.55rem 0.45rem;
     overflow: hidden;
   }
   .rail:not(.railRight) {
     display: none;
   }
+  .preview {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    width: 100%;
+    gap: 0.45rem;
+    padding-bottom: 0.35rem;
+  }
   .oracleUnder {
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
     margin: 0;
+    width: min(100%, 28rem);
     flex: 0 0 auto;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     line-height: 1.35;
-    color: rgba(255, 255, 255, 0.86);
+    color: rgba(255, 255, 255, 0.88);
     white-space: pre-wrap;
   }
   .railRight {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    height: auto;
-    max-height: none;
     width: 100%;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
   }
 }

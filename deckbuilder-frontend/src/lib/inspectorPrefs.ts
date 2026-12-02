@@ -21,3 +21,23 @@ export function writeImageShown(shown: boolean) {
     /* ignore */
   }
 }
+
+const WIDTH_KEY = "deckapp.stage.inspectorWidth";
+const HEIGHT_KEY = "deckapp.stage.inspectorHeight";
+
+export function readInspectorSpan(kind: "width" | "height", fallback: number) {
+  try {
+    const n = Number(localStorage.getItem(kind === "width" ? WIDTH_KEY : HEIGHT_KEY));
+    return Number.isFinite(n) && n > 80 ? n : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeInspectorSpan(kind: "width" | "height", value: number) {
+  try {
+    localStorage.setItem(kind === "width" ? WIDTH_KEY : HEIGHT_KEY, String(Math.round(value)));
+  } catch {
+    /* ignore */
+  }
+}
