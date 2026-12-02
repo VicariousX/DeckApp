@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CardEnlargeOverlay } from "./CardImage";
+import { CardInspectorModal } from "./CardInspectorModal";
 import { ManaCost } from "./ManaCost";
+import { useIsMobile } from "../hooks/useIsMobile";
 import { fetchCardById } from "../lib/scryfallApi";
 import { getOracleText } from "../utils/scryfall";
 import type { ScryfallCard } from "../types/scryfallCard";
-import type { DeckBoard, DeckCard } from "../types/deck";
+import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
 import type { ModalJump } from "./CardContextMenu";
 import styles from "./DeckScrollStage.module.css";
 
@@ -21,12 +23,17 @@ type Props = {
   startId: string;
   textMode: boolean;
   isOwner: boolean;
+  deckId?: string;
+  tags: DeckTag[];
+  jump: ModalJump;
+  jumpToken: number;
   imageFor: (card: DeckCard) => string | undefined;
   onClose: () => void;
-  onInspect: (card: DeckCard, jump?: ModalJump) => void;
   onQty: (card: DeckCard, delta: number) => void;
   onBoard: (card: DeckCard, board: DeckBoard) => void;
   onRemove: (card: DeckCard) => void;
+  onToggleTag: (card: DeckCard, tag: DeckTag) => void;
+  onCreateTag: (name: string) => Promise<DeckTag | null>;
 };
 
 function wrap(index: number, length: number) {
@@ -39,13 +46,19 @@ export function DeckScrollStage({
   startId,
   textMode,
   isOwner,
+  deckId,
+  tags,
+  jump,
+  jumpToken,
   imageFor,
   onClose,
-  onInspect,
   onQty,
   onBoard,
   onRemove,
+  onToggleTag,
+  onCreateTag,
 }: Props) {
+  const isMobile = useIsMobile();
   const [index, setIndex] = useState(() => {
     const found = cards.findIndex((c) => c.id === startId);
     return found >= 0 ? found : 0;
@@ -56,6 +69,11 @@ export function DeckScrollStage({
   const current = cards[wrap(index, length)];
   const prev = length > 1 ? cards[wrap(index - 1, length)] : undefined;
   const next = length > 1 ? cards[wrap(index + 1, length)] : undefined;
+
+  useEffect(() => {
+    const found = cards.findIndex((c) => c.id === startId);
+    if (found >= 0) setIndex(found);
+  }, [startId]);
 
   useEffect(() => {
     const wanted = [current, prev, next].filter((c): c is DeckCard => Boolean(c));
@@ -88,7 +106,12 @@ export function DeckScrollStage({
     }
     function onKey(e: KeyboardEvent) {
       if (blocked()) return;
+      const target = e.target as HTMLElement | null;
+      const typing = Boolean(
+        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      );
       if (e.key === "Escape") onClose();
+      else if (typing) return;
       else if (e.key === "ArrowDown") {
         e.preventDefault();
         go(1);
@@ -99,6 +122,8 @@ export function DeckScrollStage({
     }
     function onWheel(e: WheelEvent) {
       if (blocked()) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-panel-scroll], input, textarea")) return;
       if (Math.abs(e.deltaY) < 8) return;
       e.preventDefault();
       go(e.deltaY > 0 ? 1 : -1);
@@ -122,7 +147,6 @@ export function DeckScrollStage({
   const scry = details[current.scryfall_id] ?? null;
   const pt = statLine(scry);
   const oracle = scry ? getOracleText(scry).trim() : "";
-  const open = (jump?: ModalJump) => onInspect(current, jump);
 
   return createPortal(
     <div
@@ -184,75 +208,41 @@ export function DeckScrollStage({
             ? { current: face(current)!, prev: face(prev), next: face(next) }
             : undefined
         }
+        compact={isMobile}
         onClose={onClose}
         onSwipeUp={() => setIndex((cur) => wrap(cur + 1, length))}
         onSwipeDown={() => setIndex((cur) => wrap(cur - 1, length))}
-        onSwipeRight={() => open()}
         onSwipeLeft={onClose}
         keepOpenOnRight
-        rightLabel="Inspect"
         leftLabel="Close"
-        hint="Scroll to move · Inspect opens the card"
+        hint={isMobile ? "Swipe up for the next card" : "Scroll to move · Esc closes"}
       />
+      {isMobile ? (
+        <p className={styles.oracleUnder}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
+      ) : null}
       <aside className={`${styles.rail} ${styles.railRight}`}>
-        {isOwner ? (
-          <section>
-            <p className={styles.groupLabel}>Quantity</p>
-            <div className={styles.qty}>
-              <button type="button" onClick={() => onQty(current, -1)} aria-label="Decrease quantity">
-                −
-              </button>
-              <span>×{current.quantity}</span>
-              <button type="button" onClick={() => onQty(current, 1)} aria-label="Increase quantity">
-                +
-              </button>
-            </div>
-          </section>
-        ) : null}
-        {isOwner ? (
-          <section>
-            <p className={styles.groupLabel}>Board</p>
-            <div className={styles.boardGrid}>
-              {BOARDS.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  className={current.board === b.id ? styles.pressed : undefined}
-                  onClick={() => onBoard(current, b.id)}
-                  aria-pressed={current.board === b.id}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
-        <section>
-          <p className={styles.groupLabel}>Open</p>
-          <div className={styles.actions}>
-            {(
-              [
-                ["info", "Inspector"],
-                ["info:rulings", "Rulings"],
-                ["deck", "Deck"],
-                ["drawers", "Drawers"],
-                ["collections", "Collections"],
-                ["mechanics", "Mechanics"],
-                ["artwork:prints", "Printings"],
-                ["artwork:proxy", "Proxy"],
-              ] as [ModalJump, string][]
-            ).map(([jump, label]) => (
-              <button key={jump} type="button" onClick={() => open(jump)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </section>
-        {isOwner ? (
-          <button type="button" className={styles.danger} onClick={() => onRemove(current)}>
-            Remove from deck
-          </button>
-        ) : null}
+        <CardInspectorModal
+          embed
+          scryfallId={current.scryfall_id}
+          name={current.name}
+          imageUrl={imageFor(current)}
+          onClose={onClose}
+          focusJump={jump}
+          focusToken={jumpToken}
+          deck={{
+            card: current,
+            deckId,
+            isOwner,
+            tags,
+            onQty: (delta) => onQty(current, delta),
+            onBoard: (board) => onBoard(current, board),
+            onRemove: () => onRemove(current),
+            onToggleTag: (tag) => onToggleTag(current, tag),
+            onCreateTag: async (name) => {
+              await onCreateTag(name);
+            },
+          }}
+        />
       </aside>
     </div>,
     document.body

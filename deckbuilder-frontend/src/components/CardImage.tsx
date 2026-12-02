@@ -162,6 +162,7 @@ export function CardEnlargeOverlay({
   hint,
   mode = "tilt",
   embedded = false,
+  compact = false,
   faces,
 }: {
   frontSrc: string;
@@ -194,6 +195,8 @@ export function CardEnlargeOverlay({
   mode?: "tilt" | "swipe";
   /** Render in place as the primary view instead of a pop-out overlay. */
   embedded?: boolean;
+  /** Shorter frame so a sheet can sit under the card. */
+  compact?: boolean;
   /** Replaces the card images (text scroll). Prev/next keep the swipe stack. */
   faces?: { prev?: ReactNode; current: ReactNode; next?: ReactNode };
 }) {
@@ -276,7 +279,11 @@ export function CardEnlargeOverlay({
 
   const stage = (
     <div
-      className={embedded ? styles.scrollView : styles.enlargeOverlay}
+      className={
+        embedded
+          ? `${styles.scrollView}${compact ? ` ${styles.scrollSheet}` : ""}`
+          : styles.enlargeOverlay
+      }
       style={embedded ? undefined : { zIndex }}
       onClick={embedded ? undefined : onClose}
       role={embedded ? undefined : "dialog"}

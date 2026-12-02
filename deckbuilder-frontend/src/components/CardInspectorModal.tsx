@@ -25,6 +25,7 @@ import {
   type InspectorTab,
   type InspectorTabId,
 } from "./inspector";
+import { initialTabFromJump, type ModalJump } from "./CardContextMenu";
 import styles from "./CardInspectorModal.module.css";
 
 export type {
@@ -59,6 +60,11 @@ type Props = {
   ) => void;
   /** Wide deck page: panel on the right instead of a covering dialog. */
   dock?: boolean;
+  /** Render the tabs in place. The parent owns the card, the scrim, and closing. */
+  embed?: boolean;
+  /** Changes when the parent asks for a specific tab. Scrolling cards does not. */
+  focusJump?: ModalJump;
+  focusToken?: number;
 };
 
 export function CardInspectorModal({
@@ -79,6 +85,9 @@ export function CardInspectorModal({
   initialArtSub = "prints",
   onTabChange,
   dock = false,
+  embed = false,
+  focusJump,
+  focusToken,
 }: Props) {
   const isMobile = useIsMobile();
   const docked = dock && !isMobile;
@@ -411,6 +420,7 @@ export function CardInspectorModal({
 
 
   useEffect(() => {
+    if (embed) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -452,12 +462,23 @@ export function CardInspectorModal({
     active,
     artSub,
     infoSub,
+    embed,
   ]);
+
+  useEffect(() => {
+    if (!embed || focusToken == null) return;
+    const jump = focusJump ?? "info";
+    selectTab(initialTabFromJump(jump));
+    if (jump === "info:rulings") setSub("info", "rulings");
+    if (jump === "artwork:upload") setSub("artwork", "upload");
+    else if (jump === "artwork:proxy") setSub("artwork", "proxy");
+    else if (jump === "artwork" || jump === "artwork:prints") setSub("artwork", "prints");
+  }, [embed, focusToken, focusJump]);
 
   // Mobile back and Escape are handled by the overlay manager (via Modal).
   // Desktop mouse back/forward moves cards.
   useEffect(() => {
-    if (isMobile) return;
+    if (isMobile || embed) return;
     function onMouseButton(e: MouseEvent) {
       if (e.button !== 3 && e.button !== 4) return;
       e.preventDefault();
@@ -542,23 +563,8 @@ export function CardInspectorModal({
     selectTab(tabs[next].id);
   }
 
-  return (
-    <Modal
-      onClose={onClose}
-      hideClose={isMobile}
-      dock={docked}
-      style={
-        isMobile || docked
-          ? undefined
-          : {
-              width: modalSize.w,
-              height: modalSize.h,
-              maxWidth: "none",
-              maxHeight: "none",
-            }
-      }
-    >
-      <div className={styles.shell} ref={shellRef}>
+  const shell = (
+      <div className={`${styles.shell}${embed ? ` ${styles.embed}` : ""}`} ref={shellRef}>
         {isMobile ? (
           <div className={styles.mobileNav}>
             <button
@@ -727,7 +733,7 @@ export function CardInspectorModal({
               className={styles.tabBar}
               role="tablist"
               onPointerDown={(e) => {
-                if (!isMobile) return;
+                if (!isMobile || embed) return;
                 tabSwipe.current = { x: e.clientX, y: e.clientY };
               }}
               onPointerUp={(e) => {
@@ -800,6 +806,26 @@ export function CardInspectorModal({
           title="Drag to resize"
         />
       </div>
+  );
+
+  if (embed) return shell;
+  return (
+    <Modal
+      onClose={onClose}
+      hideClose={isMobile}
+      dock={docked}
+      style={
+        isMobile || docked
+          ? undefined
+          : {
+              width: modalSize.w,
+              height: modalSize.h,
+              maxWidth: "none",
+              maxHeight: "none",
+            }
+      }
+    >
+      {shell}
     </Modal>
   );
 }

@@ -2558,7 +2558,8 @@
 }
 
 .peekRemove,
-.peekTabStack {
+.peekTabStack,
+.peekOpen {
   margin-top: auto;
 }
 
@@ -2618,6 +2619,12 @@
 .peekOn {
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface));
+}
+
+.peekOpen {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
 }
 
 .cardSheet {

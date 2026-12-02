@@ -119,7 +119,6 @@ import { DeckTextView } from "../components/DeckTextView";
 import { DeckCardActions } from "../components/DeckCardActions";
 import { DeckTagsPanel } from "../components/DeckTagsPanel";
 import { DeckTitleEditor } from "../components/DeckTitleEditor";
-import { DeckInspectorHost } from "../components/DeckInspectorHost";
 import { DeckScrollStage } from "../components/DeckScrollStage";
 import { registerSettings } from "../components/SettingsDrawer";
 import { DeckPageSettings } from "../components/DeckPageSettings";
@@ -226,8 +225,9 @@ export function DeckBuilderPage() {
   const [boardMenuOpen, setBoardMenuOpen] = useState(false);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [tagMenuCardId, setTagMenuCardId] = useState<string | null>(null);
-  const [modalCard, setModalCard] = useState<DeckCard | null>(null);
   const [scrollId, setScrollId] = useState<string | null>(null);
+  const [scrollJump, setScrollJump] = useState<ModalJump>("info");
+  const [scrollToken, setScrollToken] = useState(0);
   const [scrollText, setScrollText] = useState(getDeckScrollText);
 
   useEffect(() => onDeckScrollText(() => setScrollText(getDeckScrollText())), []);
@@ -242,7 +242,6 @@ export function DeckBuilderPage() {
       };
     });
   }, []);
-  const [modalJump, setModalJump] = useState<ModalJump>("info");
   const [ctxMenu, setCtxMenu] = useState<{
     x: number;
     y: number;
@@ -1388,8 +1387,9 @@ export function DeckBuilderPage() {
   }
 
   function openCardModal(card: DeckCard, jump: ModalJump = "info") {
-    setModalJump(jump);
-    setModalCard(card);
+    setScrollJump(jump);
+    setScrollToken((n) => n + 1);
+    setScrollId(card.id);
   }
 
   function onCardContext(e: { preventDefault: () => void; clientX: number; clientY: number }, card: DeckCard) {
@@ -1489,11 +1489,6 @@ export function DeckBuilderPage() {
       window.removeEventListener("resize", sync);
     };
   }, [imageActionId]);
-
-  const modalNavList = panel === "tokens" ? tokenCards : detail?.cards ?? [];
-  const modalIndex = modalCard
-    ? modalNavList.findIndex((c) => c.id === modalCard.id)
-    : -1;
 
   async function onAddFromDrawer(dc: DrawerCardView) {
     if (!detail || !isOwner || !user) return;
@@ -1912,10 +1907,9 @@ export function DeckBuilderPage() {
               stackImageSrc={stackImageSrc}
               looksMultiFace={looksMultiFace}
               onImageCardTap={onImageCardTap}
-              openCardModal={openCardModal}
               onBoard={(c, b) => void moveCardToBoard(c, b)}
               onRemove={(c) => void onRemove(c)}
-              onOpenScroll={(c) => setScrollId(c.id)}
+              onOpenScroll={(c) => openCardModal(c)}
               onCardContext={onCardContext}
               onQty={(c, d) => void onQty(c, d)}
               toggleStackFace={toggleStackFace}
@@ -1954,7 +1948,7 @@ export function DeckBuilderPage() {
               expandedId={expandedOracleId}
               oracleById={oracleCache}
               imageFor={(c) => imageUrls[c.id]}
-              onToggleOracle={(c) => setScrollId(c.id)}
+              onToggleOracle={(c) => openCardModal(c)}
               onCardContext={onCardContext}
               onQty={(c, d) => void onQty(c, d)}
               onMore={(c, x, y) => setCtxMenu({ x, y, card: c })}
@@ -2003,39 +1997,25 @@ export function DeckBuilderPage() {
           startId={scrollId}
           textMode={scrollText}
           isOwner={isOwner}
+          deckId={id}
+          tags={detail?.tags ?? []}
+          jump={scrollJump}
+          jumpToken={scrollToken}
           imageFor={(c) => stackImageSrc(c)}
           onClose={() => setScrollId(null)}
-          onInspect={(c, jump) => openCardModal(c, jump)}
           onQty={(c, d) => void onQty(c, d)}
           onBoard={(c, b) => void moveCardToBoard(c, b)}
           onRemove={(c) => void onRemove(c)}
+          onToggleTag={(c, tag) => void toggleTag(c, tag)}
+          onCreateTag={async (name) => {
+            if (!id || !isOwner) return null;
+            const { tag, error: err } = await createDeckTag(id, name);
+            if (err || !tag) { setError(err ?? "Could not create tag."); return null; }
+            setDetail((prev) => prev ? { ...prev, tags: [...prev.tags, tag].sort((a, b) => a.name.localeCompare(b.name)) } : prev);
+            return tag;
+          }}
         />
       )}
-      <DeckInspectorHost
-        modalCard={modalCard}
-        modalJump={modalJump}
-        imageUrl={imageUrls[modalCard?.id ?? ""]}
-        modalIndex={modalIndex}
-        modalNavList={modalNavList}
-        detail={detail}
-        isOwner={isOwner}
-        deckId={id}
-        onClose={() => setModalCard(null)}
-        onJumpChange={setModalJump}
-        onPrev={() => { if (modalIndex > 0) setModalCard(modalNavList[modalIndex - 1]); }}
-        onNext={() => { if (modalIndex >= 0 && modalIndex < modalNavList.length - 1) setModalCard(modalNavList[modalIndex + 1]); }}
-        onQty={(c, d) => void onQty(c, d)}
-        onBoard={(c, b) => void moveCardToBoard(c, b)}
-        onRemove={(c) => void onRemove(c)}
-        onToggleTag={(c, tag) => void toggleTag(c, tag)}
-        onCreateTag={async (name) => {
-          if (!id || !isOwner) return null;
-          const { tag, error: err } = await createDeckTag(id, name);
-          if (err || !tag) { setError(err ?? "Could not create tag."); return null; }
-          setDetail((prev) => prev ? { ...prev, tags: [...prev.tags, tag].sort((a, b) => a.name.localeCompare(b.name)) } : prev);
-          return tag;
-        }}
-      />
       {id && (
         <BranchManagerDialog
           open={branchManagerOpen}

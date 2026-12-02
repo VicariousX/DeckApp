@@ -962,3 +962,37 @@
 .visualCollapsed .cardRow {
   display: none;
 }
+
+.embed {
+  height: 100%;
+  min-height: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.embed .visual,
+.embed .navRow,
+.embed .mobileNav,
+.embed .resizeHandle,
+.embed .quickQty {
+  display: none;
+}
+
+.embed .layout {
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+
+.embed .body {
+  height: 100%;
+}
+
+@media (max-width: 800px) {
+  .embed .body {
+    flex-direction: column-reverse;
+    gap: 0.45rem;
+  }
+}

@@ -481,3 +481,14 @@
   background: rgba(0, 0, 0, 0.72);
   border-radius: 16px;
 }
+
+.scrollSheet {
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: 0.2rem 0 0.35rem;
+  background: transparent;
+}
+
+.scrollSheet .swipeStack {
+  width: min(100%, 210px);
+}

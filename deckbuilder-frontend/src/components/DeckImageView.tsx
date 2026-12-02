@@ -16,7 +16,6 @@ import { RateLimitedImg } from "./RateLimitedImg";
 import { StackCards } from "./StackCards";
 import { isBasicLand } from "../lib/deck/boardHelpers";
 import type { DeckCard, DeckBoard } from "../types/deck";
-import type { ModalJump } from "./CardContextMenu";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
 import styles from "../pages/DeckBuilderPage.module.css";
@@ -45,7 +44,6 @@ type Props = {
   stackImageSrc: (c: DeckCard) => string | undefined;
   looksMultiFace: (c: DeckCard) => boolean;
   onImageCardTap: (c: DeckCard, el: HTMLElement) => void;
-  openCardModal: (c: DeckCard, jump?: ModalJump) => void;
   onBoard?: (c: DeckCard, board: DeckBoard) => void;
   onRemove?: (c: DeckCard) => void;
   onOpenScroll: (c: DeckCard) => void;
@@ -76,7 +74,7 @@ function cardsInColumn(
 export function DeckImageView({
   panel, isOwner, isMobile, groupMode, displaySections, listLayouts, deckId,
   issuesByOracle, mobileDropZones, desktopDropZones, tokenCards, stackImageSrc, looksMultiFace,
-  onImageCardTap, openCardModal, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
+  onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
@@ -158,18 +156,18 @@ export function DeckImageView({
               ) : (
                 <span className={styles.peekQty}>×{livePeek.quantity}</span>
               )}
-              <div className={styles.peekTabStack}>
-                {PEEK_TABS.map(([jump, label]) => (
-                  <button
-                    key={jump}
-                    type="button"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => openCardModal(livePeek, jump)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                className={styles.peekOpen}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => {
+                  const card = livePeek;
+                  setPeekCard(null);
+                  onOpenScroll(card);
+                }}
+              >
+                Open
+              </button>
               <span className={styles.peekInset} />
             </div>
           </div>
@@ -198,12 +196,7 @@ export function DeckImageView({
         className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}`}
         onPointerUp={() => {
           if (!isMobile || variant !== "stack") return;
-          if (peekCard?.id === c.id) {
-            setPeekCard(null);
-            onOpenScroll(c);
-            return;
-          }
-          setPeekCard(c);
+          setPeekCard((cur) => (cur?.id === c.id ? null : c));
         }}
         onClick={(e) => {
           if (isMobile && variant === "stack") {
@@ -448,13 +441,4 @@ const PEEK_BOARDS: { id: DeckBoard; label: string }[] = [
   { id: "main", label: "Main" },
   { id: "side", label: "Side" },
   { id: "maybe", label: "Maybe" },
-];
-
-const PEEK_TABS: [ModalJump, string][] = [
-  ["info:rulings", "Rulings"],
-  ["deck", "Deck"],
-  ["drawers", "Drawers"],
-  ["collections", "Collections"],
-  ["mechanics", "Mechanics"],
-  ["artwork", "Art"],
 ];

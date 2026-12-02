@@ -3,7 +3,7 @@
   inset: 0;
   z-index: var(--z-inspector);
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(280px, 460px) minmax(220px, 1fr);
+  grid-template-columns: minmax(180px, 280px) minmax(220px, 400px) minmax(340px, 1.15fr);
   align-items: center;
   gap: 1.5rem 2rem;
   padding: 2.4rem 2rem 1.5rem;
@@ -26,8 +26,13 @@
 }
 
 .railRight {
-  justify-self: start;
-  width: min(240px, 100%);
+  justify-self: stretch;
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  max-height: min(86vh, 820px);
+  height: min(86vh, 820px);
+  overflow: hidden;
 }
 
 .rail:not(.railRight) {
@@ -220,14 +225,42 @@
   white-space: pre-wrap;
 }
 
+.oracleUnder {
+  display: none;
+}
+
 @media (max-width: 800px) {
   .stage {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding: 3rem 0.4rem 0.8rem;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    padding: 3.2rem 0.7rem 0.7rem;
+    overflow: hidden;
   }
-  .rail {
+  .rail:not(.railRight) {
     display: none;
+  }
+  .oracleUnder {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    flex: 0 0 auto;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.86);
+    white-space: pre-wrap;
+  }
+  .railRight {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    width: 100%;
+    overflow: hidden;
   }
 }
