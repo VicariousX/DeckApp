@@ -7,6 +7,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { readInspectorSpan, writeInspectorSpan } from "../lib/inspectorPrefs";
 import { fetchCardById } from "../lib/scryfallApi";
 import { getOracleText } from "../utils/scryfall";
+import { renderTextWithSymbols } from "../utils/symbols";
 import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
 import { initialTabFromJump, type ModalJump } from "./CardContextMenu";
@@ -68,6 +69,9 @@ export function DeckScrollStage({
   );
   const spanRef = useRef(span);
   spanRef.current = span;
+  const openHeight = useRef(span > 80 ? span : Math.round(window.innerHeight * 0.42));
+  const suppressClick = useRef(false);
+  const nameSwipe = useRef<number | null>(null);
   useEffect(() => {
     const next = readInspectorSpan(
       isMobile ? "height" : "width",
@@ -155,29 +159,76 @@ export function DeckScrollStage({
 
   if (!current) return null;
 
+  const viewH = window.innerHeight;
+  const full = isMobile && span >= viewH - 72;
+  const hidden = isMobile && span < 24;
+
+  function step(delta: number) {
+    setIndex((cur) => wrap(cur + delta, length));
+  }
+
+  function showPanel() {
+    const next = openHeight.current > 80 ? openHeight.current : Math.round(viewH * 0.42);
+    spanRef.current = next;
+    setSpan(next);
+    writeInspectorSpan("height", next);
+  }
+
+  function hidePanel() {
+    if (spanRef.current > 80) openHeight.current = spanRef.current;
+    spanRef.current = 0;
+    setSpan(0);
+    writeInspectorSpan("height", 0);
+  }
+
   function onResizeDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    suppressClick.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
     const start = isMobile ? e.clientY : e.clientX;
-    const startSize = spanRef.current;
+    const startSize = full ? viewH - 56 : spanRef.current;
+    if (startSize > 80) openHeight.current = startSize;
     const kind = isMobile ? "height" : "width";
     function move(ev: PointerEvent) {
+      ev.preventDefault();
       const delta = (isMobile ? ev.clientY : ev.clientX) - start;
       const raw = startSize - delta;
-      const max = isMobile ? window.innerHeight * 0.78 : Math.min(760, window.innerWidth * 0.52);
-      const min = isMobile ? 180 : 320;
+      const max = isMobile ? viewH : Math.min(760, window.innerWidth * 0.52);
+      const min = isMobile ? 0 : 320;
       const next = Math.max(min, Math.min(max, raw));
       spanRef.current = next;
       setSpan(next);
     }
     function up() {
-      writeInspectorSpan(kind, spanRef.current);
+      let next = spanRef.current;
+      if (isMobile) {
+        if (next > viewH - 72) next = viewH;
+        else if (next < 96) {
+          if (startSize > 96) openHeight.current = startSize;
+          next = 0;
+        } else {
+          openHeight.current = next;
+        }
+        spanRef.current = next;
+        setSpan(next);
+      }
+      writeInspectorSpan(kind, next);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 350);
     }
-    window.addEventListener("pointermove", move);
+    window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
 
   const face = (card: DeckCard | undefined) => {
@@ -192,9 +243,15 @@ export function DeckScrollStage({
 
   return createPortal(
     <div
-      className={styles.stage}
+      className={`${styles.stage}${full ? ` ${styles.sheetFull}` : ""}`}
       style={isMobile ? undefined : { gridTemplateColumns: `minmax(200px, 240px) minmax(0, 1fr) ${span}px` }}
+      onClickCapture={(e) => {
+        if (!suppressClick.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       onClick={(e) => {
+        if (suppressClick.current) return;
         if (e.target === e.currentTarget) onClose();
       }}
     >
@@ -234,16 +291,44 @@ export function DeckScrollStage({
             <dd>{current.quantity}</dd>
           </div>
         </dl>
-        <p className={styles.oracleSide}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
+        <p className={styles.oracleSide}>
+          {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
+        </p>
       </aside>
       <div
         className={styles.preview}
         onClick={(e) => {
+          if (suppressClick.current) return;
           const t = e.target as HTMLElement;
-          if (t.closest("img, button, a, article, p")) return;
+          if (t.closest("img, button, a, article, p, h2, [data-keep]")) return;
           onClose();
         }}
       >
+      {full ? (
+        <div
+          className={styles.nameBar}
+          data-keep=""
+          onPointerDown={(e) => {
+            nameSwipe.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            const start = nameSwipe.current;
+            nameSwipe.current = null;
+            if (start == null) return;
+            const dx = e.clientX - start;
+            if (dx <= -48) step(1);
+            else if (dx >= 48) step(-1);
+          }}
+        >
+          <p className={styles.place}>
+            {wrap(index, length) + 1} of {length}
+            <span>Swipe sideways</span>
+          </p>
+          <h2 className={styles.name}>{current.name}</h2>
+          <p className={styles.type}>{current.type_line}</p>
+        </div>
+      ) : (
+        <>
       <div className={styles.cardFit}>
       <CardEnlargeOverlay
         embedded
@@ -259,21 +344,33 @@ export function DeckScrollStage({
         }
         compact={isMobile}
         onClose={onClose}
-        onSwipeUp={() => setIndex((cur) => wrap(cur + 1, length))}
-        onSwipeDown={() => setIndex((cur) => wrap(cur - 1, length))}
-        onSwipeLeft={onClose}
+        onSwipeUp={() => step(1)}
+        onSwipeDown={() => step(-1)}
+        onSwipeRight={isMobile ? showPanel : undefined}
+        onSwipeLeft={isMobile ? hidePanel : undefined}
         keepOpenOnRight
-        leftLabel="Close"
+        rightLabel="Open"
+        leftLabel="Hide"
         hint={isMobile ? "Swipe up for the next card" : "Scroll to move · Esc closes"}
       />
       </div>
       {isMobile ? (
-        <p className={styles.oracleUnder}>{oracle || (scry ? "No oracle text." : "Loading text…")}</p>
+        <p className={styles.oracleUnder}>
+          {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
+        </p>
       ) : null}
+        </>
+      )}
       </div>
       <aside
-        className={`${styles.rail} ${styles.railRight}`}
-        style={isMobile ? { height: span, flex: "0 0 auto" } : undefined}
+        className={`${styles.rail} ${styles.railRight}${hidden ? ` ${styles.panelShut}` : ""}`}
+        style={
+          !isMobile
+            ? undefined
+            : full
+              ? { height: "auto", flex: "1 1 auto" }
+              : { height: Math.max(span, 0), flex: "0 0 auto" }
+        }
       >
         <div
           className={isMobile ? styles.resizeTop : styles.resizeEdge}
@@ -337,7 +434,9 @@ function TextFace({ card, scryfall }: { card: DeckCard; scryfall: ScryfallCard |
         {pt ? ` · ${pt.value}` : ""}
         {scryfall == null ? " · Loading text…" : ""}
       </p>
-      <p className={styles.oracle}>{scryfall ? getOracleText(scryfall).trim() || "No oracle text." : ""}</p>
+      <p className={styles.oracle}>
+        {scryfall ? renderTextWithSymbols(getOracleText(scryfall).trim() || "No oracle text.", 15) : ""}
+      </p>
     </article>
   );
 }

@@ -110,16 +110,22 @@
   white-space: nowrap;
 }
 
+.oracleSide :global(.inline-symbol),
+.oracleUnder :global(.inline-symbol),
+.oracle :global(.inline-symbol) {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: -0.15em;
+  margin: 0 0.04em;
+}
+
 .oracleSide {
   margin: 0.7rem 0 0;
   font-size: 0.84rem;
-  line-height: 1.4;
+  line-height: 1.45;
   color: rgba(255, 255, 255, 0.82);
   white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-line-clamp: 8;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .groupLabel {
@@ -296,19 +302,41 @@
 }
 
 .resizeTop {
-  left: 18%;
-  right: 18%;
-  top: -10px;
-  height: 20px;
+  left: 0;
+  right: 0;
+  top: -18px;
+  height: 36px;
+  z-index: 6;
   cursor: ns-resize;
 }
 
 .resizeTop::after {
   left: 50%;
-  top: 8px;
+  top: 14px;
   width: 46px;
   height: 4px;
   transform: translateX(-50%);
+}
+
+.nameBar {
+  width: 100%;
+  padding: 0.15rem 0.15rem 0.35rem;
+  touch-action: pan-y;
+}
+
+.sheetFull .preview {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+}
+
+.sheetFull .railRight {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.panelShut > :last-child {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 @media (max-width: 800px) {
