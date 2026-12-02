@@ -545,7 +545,7 @@ export function CardInspectorModal({
   return (
     <Modal
       onClose={onClose}
-      hideClose
+      hideClose={isMobile}
       dock={docked}
       style={
         isMobile || docked

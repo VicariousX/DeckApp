@@ -12,7 +12,6 @@ import {
   type MobileDropZone,
   type DropTarget,
 } from "./ImageDeckDnd";
-import { BottomSheet } from "./BottomSheet";
 import { RateLimitedImg } from "./RateLimitedImg";
 import { StackCards } from "./StackCards";
 import { isBasicLand } from "../lib/deck/boardHelpers";
@@ -115,6 +114,66 @@ export function DeckImageView({
         >
           {cardsNode}
         </StackCards>
+        {peekIndex >= 0 && livePeek ? (
+          <div
+            className={styles.peekSides}
+            data-peek-ui=""
+            style={{ top: `calc(${peekIndex} * var(--stack-peek))` }}
+          >
+            <div className={styles.peekLeft}>
+              <span className={styles.peekInset} />
+              {PEEK_BOARDS.map((board) => (
+                <button
+                  key={board.id}
+                  type="button"
+                  aria-pressed={livePeek.board === board.id}
+                  className={livePeek.board === board.id ? styles.peekOn : undefined}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onBoard?.(livePeek, board.id)}
+                >
+                  {board.label}
+                </button>
+              ))}
+              {isOwner && onRemove ? (
+                <button
+                  type="button"
+                  className={styles.peekRemove}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onRemove(livePeek)}
+                >
+                  Remove
+                </button>
+              ) : null}
+              <span className={styles.peekInset} />
+            </div>
+            <div className={styles.peekGap} />
+            <div className={styles.peekRight}>
+              <span className={styles.peekInset} />
+              {isOwner ? (
+                <div className={styles.peekQty}>
+                  <button type="button" aria-label="Decrease quantity" onPointerDown={(e) => e.stopPropagation()} onClick={() => onQty(livePeek, -1)}>−</button>
+                  <span>×{livePeek.quantity}</span>
+                  <button type="button" aria-label="Increase quantity" onPointerDown={(e) => e.stopPropagation()} onClick={() => onQty(livePeek, 1)}>+</button>
+                </div>
+              ) : (
+                <span className={styles.peekQty}>×{livePeek.quantity}</span>
+              )}
+              <div className={styles.peekTabStack}>
+                {PEEK_TABS.map(([jump, label]) => (
+                  <button
+                    key={jump}
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => openCardModal(livePeek, jump)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className={styles.peekInset} />
+            </div>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -139,7 +198,12 @@ export function DeckImageView({
         className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}`}
         onPointerUp={() => {
           if (!isMobile || variant !== "stack") return;
-          setPeekCard((cur) => (cur?.id === c.id ? null : c));
+          if (peekCard?.id === c.id) {
+            setPeekCard(null);
+            onOpenScroll(c);
+            return;
+          }
+          setPeekCard(c);
         }}
         onClick={(e) => {
           if (isMobile && variant === "stack") {
@@ -375,53 +439,6 @@ export function DeckImageView({
           );
         })}
       </div>
-      {isMobile && livePeek ? (
-        <BottomSheet open title={livePeek.name} onClose={() => setPeekCard(null)}>
-          <div className={styles.cardSheet}>
-            {isOwner && onQty ? (
-              <div className={styles.cardSheetQty}>
-                <button type="button" aria-label="Decrease quantity" onClick={() => onQty(livePeek, -1)}>−</button>
-                <span>×{livePeek.quantity}</span>
-                <button type="button" aria-label="Increase quantity" onClick={() => onQty(livePeek, 1)}>+</button>
-              </div>
-            ) : (
-              <p className={styles.cardSheetQty}>×{livePeek.quantity}</p>
-            )}
-            {isOwner && onBoard ? (
-              <div className={styles.cardSheetBoards}>
-                {PEEK_BOARDS.map((board) => (
-                  <button
-                    key={board.id}
-                    type="button"
-                    aria-pressed={livePeek.board === board.id}
-                    className={livePeek.board === board.id ? styles.peekOn : undefined}
-                    onClick={() => onBoard(livePeek, board.id)}
-                  >
-                    {board.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <div className={styles.cardSheetBoards}>
-              <button type="button" onClick={() => { openCardModal(livePeek); setPeekCard(null); }}>
-                Inspect
-              </button>
-              <button type="button" onClick={() => { const card = livePeek; setPeekCard(null); onOpenScroll(card); }}>
-                Scroll
-              </button>
-            </div>
-            {isOwner && onRemove ? (
-              <button
-                type="button"
-                className={styles.peekRemove}
-                onClick={() => { onRemove(livePeek); setPeekCard(null); }}
-              >
-                Remove
-              </button>
-            ) : null}
-          </div>
-        </BottomSheet>
-      ) : null}
     </ImageDndProvider>
   );
 }
@@ -431,4 +448,13 @@ const PEEK_BOARDS: { id: DeckBoard; label: string }[] = [
   { id: "main", label: "Main" },
   { id: "side", label: "Side" },
   { id: "maybe", label: "Maybe" },
+];
+
+const PEEK_TABS: [ModalJump, string][] = [
+  ["info:rulings", "Rulings"],
+  ["deck", "Deck"],
+  ["drawers", "Drawers"],
+  ["collections", "Collections"],
+  ["mechanics", "Mechanics"],
+  ["artwork", "Art"],
 ];

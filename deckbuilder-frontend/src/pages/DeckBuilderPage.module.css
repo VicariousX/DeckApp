@@ -2969,6 +2969,7 @@
     --stack-width: min(var(--deck-card, 160px), calc(100cqi - (var(--peek-rail) * 2) - 0.4rem));
     --stack-card-h: calc(var(--stack-width) * 88 / 63);
     --stack-peek: calc(var(--stack-width) * 0.25);
+    --stack-reveal: var(--stack-card-h);
     width: 100%;
     overflow: visible;
   }
