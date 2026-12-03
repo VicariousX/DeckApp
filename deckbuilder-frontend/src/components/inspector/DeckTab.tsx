@@ -15,10 +15,10 @@ import type { CardInspectorDeckControls } from "./types";
 import styles from "../CardInspectorModal.module.css";
 
 const BOARDS: { id: DeckBoard; label: string }[] = [
-  { id: "commander", label: "Commander" },
-  { id: "main", label: "Mainboard" },
-  { id: "side", label: "Sideboard" },
-  { id: "maybe", label: "Maybeboard" },
+  { id: "main", label: "Main" },
+  { id: "side", label: "Side" },
+  { id: "maybe", label: "Maybe" },
+  { id: "commander", label: "Command" },
 ];
 
 function DeckTagRows({
@@ -126,14 +126,12 @@ function AddToDeckPanel({
   name,
   typeLine,
   excludeId,
-  heading,
 }: {
   scryfallId: string;
   oracleId?: string;
   name: string;
   typeLine?: string;
   excludeId?: string;
-  heading?: string;
 }) {
   const { user } = useAuth();
   const [decks, setDecks] = useState<Deck[] | null>(null);
@@ -142,6 +140,9 @@ function AddToDeckPanel({
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deckName, setDeckName] = useState("");
+  const [counted, setCounted] = useState(false);
+  const secondary = Boolean(excludeId);
+  const [open, setOpen] = useState(!secondary);
 
   useEffect(() => {
     if (!user) return;
@@ -154,7 +155,10 @@ function AddToDeckPanel({
       oracleId: oracle,
       scryfallId,
       name,
-    }).then(setMemberships);
+    }).then((rows) => {
+      setMemberships(rows);
+      setCounted(true);
+    });
   }, [user, oracleId, scryfallId, name]);
 
   async function refresh() {
@@ -215,19 +219,26 @@ function AddToDeckPanel({
     return <p className={styles.muted}>Sign in to add this card to a deck.</p>;
   }
 
-  return (
-    <div className={styles.deckFill}>
-      <p className={styles.extraLabel}>This card is in</p>
+  const deckMemberships = memberships.filter((m) => m.kind === "deck");
+  const countLabel = !counted
+    ? "Other decks"
+    : deckMemberships.length === 0
+      ? "Not in another deck"
+      : deckMemberships.length === 1
+        ? "In 1 other deck"
+        : `In ${deckMemberships.length} other decks`;
+
+  const body = (
+    <>
       <MembershipList
-        memberships={memberships.filter((m) => m.kind === "deck")}
+        memberships={deckMemberships}
         emptyText="None yet."
         className={styles.addDeckList}
-        itemClassName={styles.addDeckBtn}
+        itemClassName={styles.memberRow}
         nameClassName=""
         measureClassName={styles.muted}
         emptyClassName={styles.muted}
       />
-      <p className={styles.extraLabel}>{heading ?? `Add ${name} to a deck`}</p>
       <form className={styles.tagCreate} onSubmit={(e) => void createAndAdd(e)}>
         <input
           className={styles.tagCreateInput}
@@ -249,7 +260,7 @@ function AddToDeckPanel({
           <button
             key={d.id}
             type="button"
-            className={styles.addDeckBtn}
+            className={styles.memberRow}
             disabled={busy}
             onClick={() => void add(d.id)}
           >
@@ -257,6 +268,30 @@ function AddToDeckPanel({
           </button>
         ))}
       </div>
+    </>
+  );
+
+  if (!secondary) {
+    return (
+      <div className={styles.deckFill}>
+        <p className={styles.extraLabel}>Add {name} to a deck</p>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.otherDecks}>
+      <button
+        type="button"
+        className={styles.disclose}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>{countLabel}</span>
+        <span className={styles.discloseMark}>{open ? "Hide" : "Show"}</span>
+      </button>
+      {open && body}
     </div>
   );
 }
@@ -278,6 +313,7 @@ export function DeckTab({
 }) {
   const [newTagName, setNewTagName] = useState("");
   const [tagBusy, setTagBusy] = useState(false);
+  const [addingTag, setAddingTag] = useState(false);
   const assigned = new Set(deck?.card.tag_ids ?? []);
 
   if (!deck) {
@@ -293,52 +329,52 @@ export function DeckTab({
 
   return (
     <div className={styles.deckFill}>
-      <div className={styles.deckExtras}>
-        <div className={`${styles.qtyRow} ${styles.deckGroup}`}>
-          <span className={styles.extraLabel}>Quantity</span>
-          <div className={styles.qtyControls}>
-            <button
-              type="button"
-              className={styles.qtyBtn}
-              disabled={!deck.isOwner}
-              onClick={() => deck.onQty(-1)}
-            >
-              −
-            </button>
-            <span className={styles.qtyValue}>{deck.card.quantity}</span>
-            <button
-              type="button"
-              className={styles.qtyBtn}
-              disabled={!deck.isOwner}
-              onClick={() => deck.onQty(1)}
-            >
-              +
-            </button>
-          </div>
-        </div>
-        <label className={`${styles.boardRow} ${styles.deckGroup}`}>
-          <span className={styles.extraLabel}>Board</span>
-          <select
-            className={styles.boardSelect}
-            value={deck.card.board}
+      <div className={styles.controlStrip}>
+        <div className={styles.qtyControls}>
+          <button
+            type="button"
+            className={styles.qtyBtn}
             disabled={!deck.isOwner}
-            onChange={(e) => deck.onBoard(e.target.value as DeckBoard)}
+            aria-label="Decrease quantity"
+            onClick={() => deck.onQty(-1)}
           >
-            {BOARDS.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className={`${styles.tagsBlock} ${styles.deckGroup}`}>
-          <DeckTagRows
-            tags={deck.tags}
-            assigned={assigned}
-            isOwner={deck.isOwner}
-            onToggle={deck.onToggleTag}
-          />
-          {deck.isOwner && deck.onCreateTag && (
+            −
+          </button>
+          <span className={styles.qtyValue}>{deck.card.quantity}</span>
+          <button
+            type="button"
+            className={styles.qtyBtn}
+            disabled={!deck.isOwner}
+            aria-label="Increase quantity"
+            onClick={() => deck.onQty(1)}
+          >
+            +
+          </button>
+        </div>
+        <div className={styles.boardSeg} role="group" aria-label="Board">
+          {BOARDS.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className={`${styles.boardPill}${deck.card.board === b.id ? ` ${styles.boardPillOn}` : ""}`}
+              disabled={!deck.isOwner}
+              aria-pressed={deck.card.board === b.id}
+              onClick={() => deck.onBoard(b.id)}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={styles.tagLane}>
+        <DeckTagRows
+          tags={deck.tags}
+          assigned={assigned}
+          isOwner={deck.isOwner}
+          onToggle={deck.onToggleTag}
+        />
+        {deck.isOwner && deck.onCreateTag && (
+          addingTag ? (
             <form
               className={styles.tagCreate}
               onSubmit={(e) => {
@@ -349,6 +385,7 @@ export function DeckTab({
                 void Promise.resolve(deck.onCreateTag!(next)).finally(() => {
                   setNewTagName("");
                   setTagBusy(false);
+                  setAddingTag(false);
                 });
               }}
             >
@@ -359,24 +396,23 @@ export function DeckTab({
                 placeholder="New tag"
                 maxLength={32}
                 aria-label="New deck tag"
+                autoFocus
               />
-              <button
-                type="submit"
-                className={styles.tagCreateBtn}
-                disabled={tagBusy || !newTagName.trim()}
-              >
+              <button type="submit" className={styles.tagCreateBtn} disabled={tagBusy || !newTagName.trim()}>
                 Add
               </button>
             </form>
-          )}
-        </div>
+          ) : (
+            <button type="button" className={styles.tagAdd} onClick={() => setAddingTag(true)}>
+              + Tag
+            </button>
+          )
+        )}
       </div>
       {deck.isOwner && (
-        <div className={styles.deckFooter}>
-          <button type="button" className={styles.removeBtn} onClick={onRemove}>
-            Remove from deck
-          </button>
-        </div>
+        <button type="button" className={styles.quietRemove} onClick={onRemove}>
+          Remove from deck
+        </button>
       )}
       <AddToDeckPanel
         scryfallId={scryfallId}
@@ -384,7 +420,6 @@ export function DeckTab({
         name={name}
         typeLine={typeLine}
         excludeId={deck.deckId}
-        heading="Add to another deck"
       />
     </div>
   );
