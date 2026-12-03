@@ -13,6 +13,18 @@ import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
 import { initialTabFromJump, type ModalJump } from "./CardContextMenu";
 import styles from "./DeckScrollStage.module.css";
 
+type ReaderMode = "card" | "read" | "name";
+
+function readerSlots(viewH: number, nameH: number, oracleH: number) {
+  const chrome = 64;
+  const nameStrip = nameH + 8;
+  const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
+  const minPanel = Math.round(viewH * 0.34);
+  const idealPanel = viewH - chrome - (nameH + Math.max(oracleH, 0) + 14);
+  const readSlot = Math.min(nameCeiling - 28, Math.max(minPanel, idealPanel));
+  return { nameCeiling, readSlot };
+}
+
 const BOARDS: { id: DeckBoard; label: string }[] = [
   { id: "commander", label: "Command" },
   { id: "main", label: "Main" },
@@ -74,6 +86,7 @@ export function DeckScrollStage({
   const sideSwipe = useRef<{ x: number; y: number; locked: boolean } | null>(null);
   const oracleRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLDivElement>(null);
+  const readerMode = useRef<ReaderMode>("card");
   const [oracleBox, setOracleBox] = useState({ needed: 0, line: 18 });
   const [nameNeeded, setNameNeeded] = useState(92);
   useEffect(() => {
@@ -100,21 +113,32 @@ export function DeckScrollStage({
 
   useEffect(() => {
     setFaceIndex(0);
-    setOracleOpen(false);
-    setOracleBox({ needed: 0, line: 18 });
   }, [current?.id]);
 
   useLayoutEffect(() => {
     const name = nameRef.current;
+    let nameH = nameNeeded;
     if (name && name.offsetHeight > 48) {
-      const next = name.offsetHeight;
-      setNameNeeded((cur) => (cur === next ? cur : next));
+      nameH = name.offsetHeight;
+      setNameNeeded((cur) => (cur === nameH ? cur : nameH));
     }
     const el = oracleRef.current;
-    if (!el) return;
-    const line = parseFloat(getComputedStyle(el).lineHeight) || 18;
-    const needed = el.scrollHeight;
-    setOracleBox((cur) => (cur.needed === needed && cur.line === line ? cur : { needed, line }));
+    let needed = oracleBox.needed;
+    let line = oracleBox.line || 18;
+    if (el) {
+      line = parseFloat(getComputedStyle(el).lineHeight) || 18;
+      needed = el.scrollHeight;
+      setOracleBox((cur) => (cur.needed === needed && cur.line === line ? cur : { needed, line }));
+    }
+    if (!isMobile || sliding || readerMode.current === "card") return;
+    const viewH = window.innerHeight;
+    const slots = readerSlots(viewH, nameH, readerMode.current === "name" ? 0 : needed);
+    const slot = readerMode.current === "name" ? slots.nameCeiling : slots.readSlot;
+    if (Math.abs(spanRef.current - slot) > 3) {
+      spanRef.current = slot;
+      setSpan(slot);
+      writeInspectorSpan("height", slot);
+    }
   });
 
   useEffect(() => {
@@ -188,16 +212,13 @@ export function DeckScrollStage({
   const viewH = window.innerHeight;
   const hidden = isMobile && span < 24;
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-  const chrome = 64;
   const line = oracleBox.line || 18;
-  const visibleCap = Math.round(line * 4);
+  const visibleCap = Math.round(line * 2);
   const oracleFits = oracleBox.needed > 0 && oracleBox.needed <= visibleCap + 4;
-  const oracleClipPx = oracleBox.needed > 0 ? Math.min(oracleBox.needed, visibleCap) : undefined;
-  const readOracle = oracleBox.needed > 0 ? Math.min(oracleBox.needed, Math.round(line * 7)) : Math.round(line * 3);
-  const nameStrip = nameNeeded + 8;
-  const readStrip = nameNeeded + readOracle + 14;
-  const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
-  const readSlot = Math.min(nameCeiling - 36, Math.max(120, viewH - chrome - readStrip));
+  const oracleClipPx = oracleBox.needed > 0 ? Math.min(oracleBox.needed, visibleCap) : Math.round(line * 2);
+  const slots = readerSlots(viewH, nameNeeded, oracleBox.needed);
+  const nameCeiling = slots.nameCeiling;
+  const readSlot = slots.readSlot;
   const fadeBand = 40;
   const collapsing = isMobile ? clamp01((span - (readSlot - fadeBand)) / fadeBand) : 0;
   const imageOpacity = isMobile ? 1 - collapsing : 1;
@@ -263,11 +284,19 @@ export function DeckScrollStage({
         if (next < 48) {
           if (startSize > 96) openHeight.current = startSize;
           next = 0;
+          readerMode.current = "card";
         } else if (next < readSlot - fadeBand) {
           openHeight.current = next;
+          readerMode.current = "card";
         } else {
           const mid = (readSlot + nameCeiling) / 2;
-          next = next < mid ? readSlot : nameCeiling;
+          if (next < mid) {
+            next = readSlot;
+            readerMode.current = "read";
+          } else {
+            next = nameCeiling;
+            readerMode.current = "name";
+          }
         }
         spanRef.current = next;
       }
@@ -371,11 +400,6 @@ export function DeckScrollStage({
         onPointerDown={(e) => {
           if (!collapsed) return;
           if ((e.target as HTMLElement).closest("button, a")) return;
-          try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {
-            /* ignore */
-          }
           sideSwipe.current = { x: e.clientX, y: e.clientY, locked: false };
         }}
         onPointerMove={(e) => {
@@ -518,19 +542,17 @@ export function DeckScrollStage({
           data-keep=""
           style={{
             opacity: oracleOpacity,
-            flex: "0 1 auto",
+            flex: collapsed && towardName < 0.5 ? "1 1 auto" : "0 1 auto",
+            minHeight: 0,
             maxHeight: !collapsed
               ? oracleOpen && !oracleFits
-                ? Math.min(oracleBox.needed, Math.round(line * 8))
+                ? Math.min(oracleBox.needed || visibleCap, Math.round(viewH * 0.42))
                 : oracleClipPx
-              : oracleOpacity < 0.08
+              : towardName > 0.82
                 ? 0
-                : readOracle,
+                : undefined,
             overflow: !collapsed && !oracleFits && !oracleOpen ? "hidden" : "auto",
             cursor: !collapsed && !oracleFits ? "pointer" : undefined,
-          }}
-          onPointerDown={(e) => {
-            e.stopPropagation();
           }}
           onClick={(e) => {
             e.preventDefault();
