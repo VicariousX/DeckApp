@@ -11,6 +11,7 @@ import { renderTextWithSymbols } from "../utils/symbols";
 import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
 import { initialTabFromJump, type ModalJump } from "./CardContextMenu";
+import { haptic } from "../lib/haptics";
 import styles from "./DeckScrollStage.module.css";
 
 type ReaderMode = "card" | "read" | "name";
@@ -223,6 +224,7 @@ export function DeckScrollStage({
   const collapsed = isMobile && nameOpacity > 0.55;
 
   function step(delta: number) {
+    haptic(10);
     setIndex((cur) => wrap(cur + delta, length));
   }
 
@@ -267,11 +269,7 @@ export function DeckScrollStage({
       return Math.min(Math.round(viewH * 0.42), ceiling);
     }
     function pulse() {
-      try {
-        navigator.vibrate?.(14);
-      } catch {
-        /* ignore */
-      }
+      haptic(16);
       setSnapPulse(true);
       window.setTimeout(() => setSnapPulse(false), 320);
     }
@@ -629,6 +627,7 @@ export function DeckScrollStage({
       >
         <div
           className={`${isMobile ? styles.resizeTop : styles.resizeEdge}${snapPulse ? ` ${styles.handlePulse}` : ""}`}
+          data-no-haptic=""
           onPointerDown={onResizeDown}
           role="separator"
           aria-orientation={isMobile ? "horizontal" : "vertical"}

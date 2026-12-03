@@ -21,8 +21,10 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { ArtPreferencesProvider } from "./auth/ArtPreferencesProvider";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { bootCatalog } from "./lib/catalog/manager";
+import { installHaptics } from "./lib/haptics";
 
 void bootCatalog();
+installHaptics();
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")!).render(

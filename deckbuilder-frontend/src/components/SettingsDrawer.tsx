@@ -6,6 +6,7 @@ import { readCatalogTier, writeCatalogTier } from "../lib/catalog/preference";
 import type { CatalogTier } from "../lib/catalog/types";
 import styles from "./SettingsDrawer.module.css";
 import { PillSwitch } from "./PillSwitch";
+import { HapticToggle } from "./HapticToggle";
 
 type SettingsSection = {
   title: string;
@@ -100,6 +101,12 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                   </button>
                 ))}
               </span>
+            </div>
+          </section>
+          <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>Feel</h3>
+            <div className={styles.row}>
+              <HapticToggle />
             </div>
           </section>
           {pageSections.map((s) => (

@@ -422,6 +422,7 @@ export function DraggableStackCard({
     <div
       ref={setRefs}
       data-stack-idx={stackIndex}
+      data-haptic=""
       className={`${className ?? ""}${
         isOver && !isDragging ? ` ${styles.stackCardDropTarget}` : ""
       }${isDragging ? ` ${styles.stackCardDragging}` : ""}${

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./ToolsMenu.module.css";
 import type { SearchTargetRef } from "../services/searchTargetService";
 import { PillSwitch } from "./PillSwitch";
+import { HapticToggle } from "./HapticToggle";
 
 export type ToolsMenuProps = {
   targets?: SearchTargetRef[];
@@ -231,6 +232,9 @@ export function ToolsMenu({
             </div>
           )}
           {children}
+          <div className={styles.menuSection}>
+            <HapticToggle />
+          </div>
         </div>
       )}
     </div>

@@ -11,6 +11,7 @@ import {
 import { PasswordSetForm } from "./PasswordSetForm";
 import styles from "../LoginPage.module.css";
 import { ThemePicker } from "../../components/ThemePicker";
+import { HapticToggle } from "../../components/HapticToggle";
 import { SkyPlotter } from "../../components/SkyPlotter";
 import { BulkDataPanel } from "../../components/BulkDataPanel";
 import {
@@ -240,6 +241,7 @@ export function AccountPanel() {
               Your display name shows in the header. Avatar accepts an image URL
               for now (upload support can come later).
             </p>
+            <HapticToggle />
             <form onSubmit={onSaveProfile}>
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="display-name">
