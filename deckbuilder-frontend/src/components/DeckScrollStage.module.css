@@ -280,6 +280,17 @@
   container-type: size;
 }
 
+.fadeCol {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
 .resizeEdge,
 .resizeTop {
   position: absolute;
@@ -314,17 +325,18 @@
 .resizeTop {
   left: 0;
   right: 0;
-  top: -18px;
-  height: 36px;
-  z-index: 6;
+  top: -22px;
+  height: 48px;
+  z-index: 8;
   cursor: ns-resize;
+  touch-action: none;
 }
 
 .resizeTop::after {
   left: 50%;
-  top: 14px;
-  width: 46px;
-  height: 4px;
+  top: 20px;
+  width: 52px;
+  height: 5px;
   transform: translateX(-50%);
 }
 
@@ -439,7 +451,7 @@
   .railRight {
     width: 100%;
     max-height: none;
-    overflow: hidden;
+    overflow: visible;
   }
   .preview:has(.textStage) {
     justify-content: flex-start;
