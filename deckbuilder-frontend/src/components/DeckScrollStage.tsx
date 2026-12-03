@@ -18,10 +18,10 @@ type ReaderMode = "card" | "read" | "name";
 
 function readerSlots(viewH: number) {
   const chrome = 64;
-  const nameStrip = 108;
-  const readPreview = Math.round(Math.min(230, Math.max(176, viewH * 0.26)));
+  const nameStrip = 82;
+  const readPreview = Math.round(Math.min(320, Math.max(236, viewH * 0.34)));
   const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
-  const readSlot = Math.min(nameCeiling - 72, Math.max(180, viewH - chrome - readPreview));
+  const readSlot = Math.max(160, Math.min(nameCeiling - 150, viewH - chrome - readPreview));
   return { nameCeiling, readSlot };
 }
 
@@ -222,6 +222,8 @@ export function DeckScrollStage({
   const towardName = isMobile ? clamp01((span - readSlot) / Math.max(48, nameCeiling - readSlot)) : 0;
   const oracleOpacity = isMobile ? (collapsing < 0.05 ? 1 : 1 - towardName) : 0;
   const collapsed = isMobile && nameOpacity > 0.55;
+  const reading = collapsed && towardName < 0.45;
+  const centerOracle = reading && (oracleBox.needed === 0 || oracleBox.needed < 170);
 
   function step(delta: number) {
     haptic(10);
@@ -260,8 +262,7 @@ export function DeckScrollStage({
     const modeAtStart: ReaderMode =
       startSize >= nameCeiling - 20 ? "name" : startSize >= readSlot - 20 ? "read" : "card";
     readerMode.current = modeAtStart;
-    let tripped = false;
-    const travel = 56;
+    const travel = 36;
     function cardHeight() {
       const saved = openHeight.current;
       const ceiling = readSlot - 72;
@@ -272,15 +273,6 @@ export function DeckScrollStage({
       haptic(16);
       setSnapPulse(true);
       window.setTimeout(() => setSnapPulse(false), 320);
-    }
-    function commit(mode: ReaderMode, next: number) {
-      tripped = true;
-      readerMode.current = mode;
-      spanRef.current = next;
-      setSliding(false);
-      setSpan(next);
-      writeInspectorSpan(kind, next);
-      pulse();
     }
     const blockTouch = (ev: TouchEvent) => {
       ev.preventDefault();
@@ -299,40 +291,17 @@ export function DeckScrollStage({
         setSpan(next);
         return;
       }
-      if (tripped) return;
-      if (modeAtStart === "read") {
-        if (delta > travel) {
-          commit("card", cardHeight());
-          return;
-        }
-        if (delta < -travel) {
-          commit("name", nameCeiling);
-          return;
-        }
-        const resisted = startSize - delta * 0.22;
-        spanRef.current = resisted;
-        setSpan(resisted);
-        return;
-      }
-      if (modeAtStart === "name") {
-        if (delta > travel) {
-          commit("read", readSlot);
-          return;
-        }
-        const resisted = nameCeiling - Math.max(0, delta) * 0.22;
-        spanRef.current = resisted;
-        setSpan(resisted);
-        return;
-      }
       const raw = startSize - delta;
-      if (raw >= readSlot - 10) {
-        if (startSize < readSlot - 24) openHeight.current = startSize;
-        commit("read", readSlot);
-        return;
-      }
-      const next = Math.max(0, raw);
+      const next = Math.max(0, Math.min(nameCeiling, raw));
       spanRef.current = next;
       setSpan(next);
+    }
+    function finish(mode: ReaderMode, next: number) {
+      readerMode.current = mode;
+      spanRef.current = next;
+      writeInspectorSpan(kind, next);
+      if (mode !== modeAtStart) pulse();
+      window.requestAnimationFrame(() => setSpan(next));
     }
     function up() {
       window.removeEventListener("touchmove", blockTouch, true);
@@ -340,21 +309,31 @@ export function DeckScrollStage({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
-      if (!tripped && isMobile) {
-        let next = spanRef.current;
-        if (modeAtStart === "read") next = readSlot;
-        else if (modeAtStart === "name") next = nameCeiling;
-        else if (next < 48) {
+      if (isMobile) {
+        const current = spanRef.current;
+        const upward = current - startSize;
+        const mid = (readSlot + nameCeiling) / 2;
+        if (current < 48) {
           if (startSize > 96) openHeight.current = startSize;
-          next = 0;
-          readerMode.current = "card";
+          finish("card", 0);
+        } else if (modeAtStart === "name") {
+          if (current <= readSlot - 64) finish("card", cardHeight());
+          else if (upward < -travel || current <= mid) finish("read", readSlot);
+          else finish("name", nameCeiling);
+        } else if (modeAtStart === "read") {
+          if (upward > travel || current >= mid) finish("name", nameCeiling);
+          else if (upward < -travel) finish("card", cardHeight());
+          else finish("read", readSlot);
+        } else if (current >= mid) {
+          if (startSize > 80) openHeight.current = startSize;
+          finish("name", nameCeiling);
+        } else if (current >= readSlot - 16) {
+          if (startSize > 80) openHeight.current = startSize;
+          finish("read", readSlot);
         } else {
-          openHeight.current = next;
-          readerMode.current = "card";
+          openHeight.current = current;
+          finish("card", current);
         }
-        spanRef.current = next;
-        writeInspectorSpan(kind, next);
-        window.requestAnimationFrame(() => setSpan(next));
       }
       setSliding(false);
       window.setTimeout(() => {
@@ -441,6 +420,7 @@ export function DeckScrollStage({
       </aside>
       <div
         className={`${styles.preview}${collapsed ? ` ${styles.previewText}` : ""}`}
+        style={reading ? { justifyContent: "flex-start" } : undefined}
         onClick={(e) => {
           if (suppressClick.current) return;
           const t = e.target as HTMLElement;
@@ -593,7 +573,10 @@ export function DeckScrollStage({
           data-keep=""
           style={{
             opacity: oracleOpacity,
-            flex: collapsed && towardName < 0.5 ? "1 1 auto" : "0 1 auto",
+            flex: reading ? "1 1 auto" : "0 1 auto",
+            display: reading ? "flex" : undefined,
+            flexDirection: reading ? "column" : undefined,
+            justifyContent: centerOracle ? "center" : undefined,
             minHeight: 0,
             maxHeight: !collapsed
               ? oracleOpen && !oracleFits
