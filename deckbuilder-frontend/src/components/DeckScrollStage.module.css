@@ -386,6 +386,11 @@
   cursor: pointer;
 }
 
+.oracleUnder {
+  position: relative;
+  z-index: 4;
+}
+
 .textStage {
   width: 100%;
   min-height: 0;

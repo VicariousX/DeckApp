@@ -340,9 +340,19 @@ export function CardEnlargeOverlay({
           if (released < 28) {
             // A swipe that travels and comes back is a cancel, not a tap.
             if (start.peak < 28) {
-              if (onCard) {
+              if (under?.closest("[data-oracle], button, a")) {
+                /* that control handles the tap */
+              } else if (onCard) {
                 onActivate?.();
-              } else if (!under?.closest("button, a")) {
+              } else {
+                e.preventDefault();
+                e.stopPropagation();
+                const block = (ev: Event) => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  window.removeEventListener("click", block, true);
+                };
+                window.addEventListener("click", block, true);
                 onClose?.();
               }
             }

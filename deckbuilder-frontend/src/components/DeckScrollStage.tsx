@@ -85,6 +85,7 @@ export function DeckScrollStage({
     return found >= 0 ? found : 0;
   });
   const [faceIndex, setFaceIndex] = useState(0);
+  const [oracleOpen, setOracleOpen] = useState(false);
   const [sliding, setSliding] = useState(false);
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
@@ -95,6 +96,7 @@ export function DeckScrollStage({
 
   useEffect(() => {
     setFaceIndex(0);
+    setOracleOpen(false);
   }, [current?.id]);
 
   useEffect(() => {
@@ -289,6 +291,7 @@ export function DeckScrollStage({
         e.stopPropagation();
       }}
       onClick={(e) => {
+        e.stopPropagation();
         if (suppressClick.current) return;
         if (e.target === e.currentTarget) onClose();
       }}
@@ -338,7 +341,8 @@ export function DeckScrollStage({
         onClick={(e) => {
           if (suppressClick.current) return;
           const t = e.target as HTMLElement;
-          if (t.closest("img, button, a, article, h2, [data-keep]")) return;
+          if (t.closest("img, button, a, article, h2, [data-keep], [data-oracle]")) return;
+          e.stopPropagation();
           onClose();
         }}
         onPointerDown={(e) => {
@@ -428,7 +432,7 @@ export function DeckScrollStage({
           className={styles.cardFit}
           style={{
             opacity: imageOpacity,
-            flex: "1 1 auto",
+            flex: oracleOpen && !collapsed ? "0.42 1 auto" : "1 1 auto",
             pointerEvents: imageOpacity < 0.45 ? "none" : "auto",
           }}
         >
@@ -483,13 +487,24 @@ export function DeckScrollStage({
       )}
       {isMobile && oracleOpacity > 0.04 && (
         <div
-          className={`${styles.oracleUnder}${collapsed ? "" : ` ${styles.oracleClip}`}`}
+          className={`${styles.oracleUnder}${!collapsed && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}
+          data-oracle=""
           data-panel-scroll=""
           data-keep=""
           style={{
             opacity: oracleOpacity,
-            flex: "0 1 auto",
-            maxHeight: !collapsed ? "3.9em" : oracleOpacity < 0.08 ? 0 : "8.6em",
+            flex: oracleOpen && !collapsed ? "1 1 auto" : "0 1 auto",
+            maxHeight: !collapsed ? (oracleOpen ? "48%" : "3.9em") : oracleOpacity < 0.08 ? 0 : "8.6em",
+            overflow: !collapsed && !oracleOpen ? "hidden" : "auto",
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (collapsed) return;
+            setOracleOpen((open) => !open);
           }}
         >
           {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
