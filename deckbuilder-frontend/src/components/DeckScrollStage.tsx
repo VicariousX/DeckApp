@@ -85,6 +85,8 @@ export function DeckScrollStage({
     return found >= 0 ? found : 0;
   });
   const [faceIndex, setFaceIndex] = useState(0);
+  const [oracleOpen, setOracleOpen] = useState(false);
+  const [sliding, setSliding] = useState(false);
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
   const length = cards.length;
@@ -94,6 +96,7 @@ export function DeckScrollStage({
 
   useEffect(() => {
     setFaceIndex(0);
+    setOracleOpen(false);
   }, [current?.id]);
 
   useEffect(() => {
@@ -167,12 +170,14 @@ export function DeckScrollStage({
   const viewH = window.innerHeight;
   const hidden = isMobile && span < 24;
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-  const progress = isMobile ? clamp01(span / Math.max(viewH, 1)) : 0;
-  const imageOpacity = isMobile ? clamp01(1 - (progress - 0.68) / 0.08) : 1;
-  const nameOpacity = isMobile ? clamp01((progress - 0.66) / 0.06) : 0;
-  const oracleOpacity = isMobile
-    ? clamp01((progress - 0.68) / 0.04) * clamp01(1 - (progress - 0.76) / 0.05)
-    : 0;
+  const nameCeiling = Math.round(viewH - 96);
+  const readSlot = Math.round(Math.min(viewH - 230, nameCeiling - 48));
+  const cardSlot = Math.round(Math.min(viewH * 0.4, readSlot - 80));
+  const intoRead = isMobile ? clamp01((span - (readSlot - 52)) / 52) : 0;
+  const intoName = isMobile ? clamp01((span - (nameCeiling - 48)) / 48) : 0;
+  const imageOpacity = isMobile ? 1 - intoRead : 1;
+  const nameOpacity = isMobile ? intoRead : 0;
+  const oracleOpacity = isMobile ? 1 - intoName : 0;
 
   function step(delta: number) {
     setIndex((cur) => wrap(cur + delta, length));
@@ -202,6 +207,7 @@ export function DeckScrollStage({
     } catch {
       /* ignore */
     }
+    setSliding(true);
     const start = isMobile ? e.clientY : e.clientX;
     const startSize = spanRef.current;
     if (startSize > 80) openHeight.current = startSize;
@@ -216,7 +222,7 @@ export function DeckScrollStage({
       ev.preventDefault();
       const delta = (isMobile ? ev.clientY : ev.clientX) - start;
       const raw = startSize - delta;
-      const max = isMobile ? viewH - 64 : Math.min(760, window.innerWidth * 0.52);
+    const max = isMobile ? nameCeiling : Math.min(760, window.innerWidth * 0.52);
       const min = isMobile ? 0 : 320;
       const next = Math.max(min, Math.min(max, raw));
       spanRef.current = next;
@@ -227,21 +233,22 @@ export function DeckScrollStage({
       document.documentElement.style.overflow = prevOverflow;
       let next = spanRef.current;
       if (isMobile) {
-        const cap = viewH - 64;
-        if (next > cap - 16) next = cap;
-        else if (next < 48) {
+        const slots = [cardSlot, readSlot, nameCeiling];
+        if (next < 48) {
           if (startSize > 96) openHeight.current = startSize;
           next = 0;
         } else {
-          openHeight.current = next;
+          next = slots.reduce((best, slot) => (Math.abs(slot - next) < Math.abs(best - next) ? slot : best));
+          if (next === cardSlot) openHeight.current = next;
         }
         spanRef.current = next;
-        setSpan(next);
       }
       writeInspectorSpan(kind, next);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      setSliding(false);
+      window.requestAnimationFrame(() => setSpan(next));
       window.setTimeout(() => {
         suppressClick.current = false;
       }, 350);
@@ -265,13 +272,14 @@ export function DeckScrollStage({
   const shownImage = faceIndex > 0 && backImage ? backImage : frontImage;
   const pt = statLine(shownFace ?? scry);
   const oracle = (shownFace?.oracle_text ?? scry?.oracle_text ?? "").trim();
+  const oracleLong = oracle.length > 110 || oracle.split("\n").length > 3;
   const displayName = shownFace?.name ?? current.name;
   const displayType = shownFace?.type_line ?? current.type_line;
   const displayCost = shownFace?.mana_cost ?? current.mana_cost;
 
   return createPortal(
     <div
-      className={styles.stage}
+      className={sliding ? `${styles.stage} ${styles.sliding}` : styles.stage}
       style={isMobile ? undefined : { gridTemplateColumns: `minmax(200px, 240px) minmax(0, 1fr) ${span}px` }}
       onClickCapture={(e) => {
         if (!suppressClick.current) return;
@@ -332,18 +340,40 @@ export function DeckScrollStage({
           onClose();
         }}
       >
-      {imageOpacity > 0.02 && (
+      {nameOpacity > 0.04 && (
         <div
-          className={styles.fadeCol}
+          className={styles.nameHead}
+          data-keep=""
+          style={{ opacity: nameOpacity, pointerEvents: nameOpacity < 0.7 ? "none" : "auto" }}
+          onPointerDown={(e) => {
+            nameSwipe.current = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            const start = nameSwipe.current;
+            nameSwipe.current = null;
+            if (start == null) return;
+            const dx = e.clientX - start;
+            if (dx <= -48) step(1);
+            else if (dx >= 48) step(-1);
+          }}
+        >
+          <p className={styles.place}>
+            {wrap(index, length) + 1} of {length}
+          </p>
+          <h2 className={styles.name}>{displayName}</h2>
+          <ManaCost cost={displayCost} size={16} />
+          <p className={styles.type}>{displayType}</p>
+        </div>
+      )}
+      {imageOpacity > 0.04 && (
+        <div
+          className={styles.cardFit}
           style={{
             opacity: imageOpacity,
-            flexGrow: imageOpacity,
-            maxHeight: imageOpacity < 0.05 ? 0 : "100%",
-            overflow: "hidden",
+            flex: oracleOpen ? "0.45 1 auto" : "1 1 auto",
             pointerEvents: imageOpacity < 0.45 ? "none" : "auto",
           }}
         >
-        <div className={styles.cardFit}>
       <CardEnlargeOverlay
         embedded
         mode="swipe"
@@ -365,7 +395,7 @@ export function DeckScrollStage({
         keepOpenOnRight
         rightLabel="Open"
         leftLabel="Hide"
-        hint={isMobile ? "Swipe up for the next card" : "Scroll to move · Esc closes"}
+        hint=""
         corner={
           canFlip ? (
             <button
@@ -392,58 +422,24 @@ export function DeckScrollStage({
         }
       />
         </div>
-      {isMobile ? (
-        <p
-          className={styles.oracleUnder}
+      )}
+      {isMobile && oracleOpacity > 0.04 && (
+        <div
+          className={`${styles.oracleUnder}${oracleLong && nameOpacity < 0.5 && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}
           data-panel-scroll=""
-          style={{ opacity: imageOpacity, maxHeight: imageOpacity < 0.75 ? 0 : undefined }}
+          style={{
+            opacity: oracleOpacity,
+            flex: nameOpacity > 0.5 ? "1 1 auto" : undefined,
+            maxHeight: nameOpacity > 0.5 ? undefined : oracleOpen ? "46%" : undefined,
+            overflow: nameOpacity < 0.5 && !oracleOpen ? "hidden" : "auto",
+          }}
+          onClick={(e) => {
+            if (nameOpacity > 0.5 || !oracleLong) return;
+            e.stopPropagation();
+            setOracleOpen((open) => !open);
+          }}
         >
           {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
-        </p>
-      ) : null}
-        </div>
-      )}
-      {nameOpacity > 0.02 && (
-        <div
-          className={styles.textStage}
-          data-keep=""
-          style={{
-            opacity: nameOpacity,
-            flex: nameOpacity > 0.2 ? "1 1 auto" : "0 0 auto",
-            maxHeight: nameOpacity < 0.05 ? 0 : "100%",
-            pointerEvents: nameOpacity < 0.45 ? "none" : "auto",
-          }}
-          onPointerDown={(e) => {
-            if ((e.target as HTMLElement).closest("button, a, [data-panel-scroll]")) return;
-            nameSwipe.current = e.clientX;
-          }}
-          onPointerUp={(e) => {
-            const start = nameSwipe.current;
-            nameSwipe.current = null;
-            if (start == null) return;
-            const dx = e.clientX - start;
-            if (dx <= -48) step(1);
-            else if (dx >= 48) step(-1);
-          }}
-        >
-          <p className={styles.place}>
-            {wrap(index, length) + 1} of {length}
-            <span>Swipe sideways</span>
-          </p>
-          <h2 className={styles.name}>{displayName}</h2>
-          <ManaCost cost={displayCost} size={16} />
-          <p className={styles.type}>{displayType}</p>
-          <div
-            className={styles.textOracle}
-            data-panel-scroll=""
-            style={{
-              opacity: oracleOpacity,
-              flexGrow: oracleOpacity > 0.05 ? oracleOpacity : 0,
-              maxHeight: oracleOpacity < 0.05 ? 0 : "100%",
-            }}
-          >
-            {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
-          </div>
         </div>
       )}
       </div>

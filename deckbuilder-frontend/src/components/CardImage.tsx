@@ -493,6 +493,7 @@ export function CardEnlargeOverlay({
             </div>
           </>
         )}
+        {hint !== "" && (
         <p className={styles.enlargeHint}>
           {hint ??
             (swipe
@@ -501,6 +502,7 @@ export function CardEnlargeOverlay({
                 ? "Scroll to flip · click outside to close"
                 : "Click outside to close")}
         </p>
+        )}
       </div>
     </div>
   );
