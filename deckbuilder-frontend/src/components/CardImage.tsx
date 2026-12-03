@@ -164,6 +164,7 @@ export function CardEnlargeOverlay({
   embedded = false,
   compact = false,
   faces,
+  corner,
 }: {
   frontSrc: string;
   backSrc?: string;
@@ -199,6 +200,8 @@ export function CardEnlargeOverlay({
   compact?: boolean;
   /** Replaces the card images (text scroll). Prev/next keep the swipe stack. */
   faces?: { prev?: ReactNode; current: ReactNode; next?: ReactNode };
+  /** Sits on the current card, for example a face-flip control. */
+  corner?: ReactNode;
 }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -290,6 +293,7 @@ export function CardEnlargeOverlay({
       aria-modal={embedded ? undefined : true}
       aria-label={alt}
       onPointerDown={swipe ? (e) => {
+          if ((e.target as HTMLElement).closest("button, a, input, textarea")) return;
           drag.current = { x: e.clientX, y: e.clientY, peak: 0 };
           setAxis(null);
           setOffset(0);
@@ -440,6 +444,7 @@ export function CardEnlargeOverlay({
               }}
             >
               {faces?.current ?? <img src={src} alt={alt} className={styles.enlargeImage} draggable={false} />}
+              {corner}
               {addedQty != null && addedQty > 0 && (
                 <span key={addedQty} className={`${styles.qtyBadge} ${styles.qtyBadgeStay} ${styles.qtyBadgeFlash}`}>
                   {presenceOnly ? "✓" : `×${addedQty}`}

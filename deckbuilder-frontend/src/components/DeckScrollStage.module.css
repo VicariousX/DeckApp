@@ -40,6 +40,15 @@
   height: auto;
   max-height: none;
   overflow: visible;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.railRight > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .rail:not(.railRight) {
@@ -318,6 +327,25 @@
   transform: translateX(-50%);
 }
 
+.flip {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(16, 12, 24, 0.38);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
 .nameBar {
   width: 100%;
   padding: 0.15rem 0.15rem 0.35rem;
@@ -361,17 +389,19 @@
     padding-bottom: 0.35rem;
   }
   .oracleUnder {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    height: 3.9em;
+    min-height: 3.9em;
+    max-height: 3.9em;
+    overflow: auto;
     margin: 0;
     width: min(100%, 28rem);
-    flex: 0 0 auto;
+    flex: 0 0 3.9em;
     font-size: 0.8rem;
-    line-height: 1.35;
+    line-height: 1.3;
     color: rgba(255, 255, 255, 0.88);
     white-space: pre-wrap;
+    overscroll-behavior: contain;
   }
   .railRight {
     width: 100%;

@@ -6,7 +6,7 @@ import { ManaCost } from "./ManaCost";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { readInspectorSpan, writeInspectorSpan } from "../lib/inspectorPrefs";
 import { fetchCardById } from "../lib/scryfallApi";
-import { getOracleText } from "../utils/scryfall";
+import { getOracleText, getFaceImage, isMultiCard } from "../utils/scryfall";
 import { renderTextWithSymbols } from "../utils/symbols";
 import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
@@ -84,12 +84,17 @@ export function DeckScrollStage({
     const found = cards.findIndex((c) => c.id === startId);
     return found >= 0 ? found : 0;
   });
+  const [faceIndex, setFaceIndex] = useState(0);
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
   const length = cards.length;
   const current = cards[wrap(index, length)];
   const prev = length > 1 ? cards[wrap(index - 1, length)] : undefined;
   const next = length > 1 ? cards[wrap(index + 1, length)] : undefined;
+
+  useEffect(() => {
+    setFaceIndex(0);
+  }, [current?.id]);
 
   useEffect(() => {
     const found = cards.findIndex((c) => c.id === startId);
@@ -144,7 +149,7 @@ export function DeckScrollStage({
     function onWheel(e: WheelEvent) {
       if (blocked()) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("[data-panel-scroll], input, textarea")) return;
+      if (target?.closest("[data-panel-scroll], [data-inspector], input, textarea, select")) return;
       if (Math.abs(e.deltaY) < 8) return;
       e.preventDefault();
       go(e.deltaY > 0 ? 1 : -1);
@@ -238,8 +243,16 @@ export function DeckScrollStage({
   };
 
   const scry = details[current.scryfall_id] ?? null;
-  const pt = statLine(scry);
-  const oracle = scry ? getOracleText(scry).trim() : "";
+  const shownFace = scry && isMultiCard(scry) ? scry.card_faces[faceIndex] ?? scry.card_faces[0] : null;
+  const backImage = scry && isMultiCard(scry) ? getFaceImage(scry, 1) : "";
+  const frontImage = imageFor(current) || (scry ? getFaceImage(scry, 0) : "");
+  const canFlip = Boolean(backImage && frontImage && backImage !== frontImage);
+  const shownImage = faceIndex > 0 && backImage ? backImage : frontImage;
+  const pt = statLine(shownFace ?? scry);
+  const oracle = (shownFace?.oracle_text ?? scry?.oracle_text ?? "").trim();
+  const displayName = shownFace?.name ?? current.name;
+  const displayType = shownFace?.type_line ?? current.type_line;
+  const displayCost = shownFace?.mana_cost ?? current.mana_cost;
 
   return createPortal(
     <div
@@ -260,9 +273,9 @@ export function DeckScrollStage({
           {wrap(index, length) + 1} of {length}
           <span>{boardLabel(current.board)}</span>
         </p>
-        <h2 className={styles.name}>{current.name}</h2>
-        <ManaCost cost={current.mana_cost} size={16} />
-        <p className={styles.type}>{current.type_line}</p>
+        <h2 className={styles.name}>{displayName}</h2>
+        <ManaCost cost={displayCost} size={16} />
+        <p className={styles.type}>{displayType}</p>
         <dl className={styles.facts}>
           <div>
             <dt>Mana value</dt>
@@ -324,8 +337,8 @@ export function DeckScrollStage({
             {wrap(index, length) + 1} of {length}
             <span>Swipe sideways</span>
           </p>
-          <h2 className={styles.name}>{current.name}</h2>
-          <p className={styles.type}>{current.type_line}</p>
+          <h2 className={styles.name}>{displayName}</h2>
+          <p className={styles.type}>{displayType}</p>
         </div>
       ) : (
         <>
@@ -333,8 +346,8 @@ export function DeckScrollStage({
       <CardEnlargeOverlay
         embedded
         mode="swipe"
-        frontSrc={imageFor(current) || ""}
-        frontName={current.name}
+        frontSrc={shownImage || ""}
+        frontName={displayName}
         nextSrc={next ? imageFor(next) : undefined}
         prevSrc={prev ? imageFor(prev) : undefined}
         faces={
@@ -352,6 +365,30 @@ export function DeckScrollStage({
         rightLabel="Open"
         leftLabel="Hide"
         hint={isMobile ? "Swipe up for the next card" : "Scroll to move · Esc closes"}
+        corner={
+          canFlip ? (
+            <button
+              type="button"
+              className={styles.flip}
+              aria-label={faceIndex === 0 ? "Show the other side" : "Show the front"}
+              onClick={(e) => {
+                e.stopPropagation();
+                setFaceIndex((n) => (n === 0 ? 1 : 0));
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 8a8 8 0 0 1 13.7-2.4M20 4v5h-5M20 16a8 8 0 0 1-13.7 2.4M4 20v-5h5"
+                />
+              </svg>
+            </button>
+          ) : undefined
+        }
       />
       </div>
       {isMobile ? (
@@ -364,6 +401,7 @@ export function DeckScrollStage({
       </div>
       <aside
         className={`${styles.rail} ${styles.railRight}${hidden ? ` ${styles.panelShut}` : ""}`}
+        data-inspector=""
         style={
           !isMobile
             ? undefined
@@ -412,7 +450,7 @@ function boardLabel(board: DeckBoard): string {
   return BOARDS.find((b) => b.id === board)?.label ?? board;
 }
 
-function statLine(card: ScryfallCard | null): { label: string; value: string } | null {
+function statLine(card: { power?: string; toughness?: string; loyalty?: string; defense?: string } | null): { label: string; value: string } | null {
   if (!card) return null;
   if (card.power || card.toughness) {
     return { label: "Power / toughness", value: `${card.power ?? "—"}/${card.toughness ?? "—"}` };
