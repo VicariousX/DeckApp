@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import {
@@ -140,8 +140,8 @@ function AddToDeckPanel({
   const [memberships, setMemberships] = useState<MembershipMeasure[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [deckName, setDeckName] = useState("");
   const [counted, setCounted] = useState(false);
+  const [query, setQuery] = useState("");
   const secondary = Boolean(excludeId);
   const [open, setOpen] = useState(!secondary);
 
@@ -190,13 +190,12 @@ function AddToDeckPanel({
     if (!error) await refresh();
   }
 
-  async function createAndAdd(e: FormEvent) {
-    e.preventDefault();
+  async function createNamed(title: string) {
     if (!user || busy) return;
-    const title = deckName.trim();
-    if (!title) return;
+    const deckTitle = title.trim();
+    if (!deckTitle) return;
     setBusy(true);
-    const { deck, error } = await createDeck(user.id, { name: title, format: "commander" });
+    const { deck, error } = await createDeck(user.id, { name: deckTitle, format: "commander" });
     if (error || !deck) {
       setBusy(false);
       setStatus(error ?? "Could not create deck.");
@@ -211,7 +210,7 @@ function AddToDeckPanel({
       board: "maybe",
     });
     setBusy(false);
-    setDeckName("");
+    setQuery("");
     setStatus(added.error ?? `Created ${deck.name} and added this card`);
     await refresh();
   }
@@ -221,54 +220,58 @@ function AddToDeckPanel({
   }
 
   const deckMemberships = memberships.filter((m) => m.kind === "deck");
+  const already = new Set(deckMemberships.map((m) => m.groupId));
+  const choices = (decks ?? []).filter((d) => d.id !== excludeId && !already.has(d.id));
+  const q = query.trim().toLowerCase();
+  const shown = q ? choices.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 8) : [];
   const countLabel = !counted
-    ? "Other decks"
+    ? "…"
     : deckMemberships.length === 0
-      ? "Not in another deck"
-      : deckMemberships.length === 1
-        ? "In 1 other deck"
-        : `In ${deckMemberships.length} other decks`;
+      ? "None"
+      : String(deckMemberships.length);
 
   const body = (
     <>
       <MembershipList
         memberships={deckMemberships}
-        emptyText="None yet."
+        emptyText="Not in another deck."
         className={styles.addDeckList}
-        itemClassName={styles.memberRow}
+        itemClassName={styles.memberLine}
         nameClassName=""
         measureClassName={styles.muted}
         emptyClassName={styles.muted}
       />
-      <form className={styles.tagCreate} onSubmit={(e) => void createAndAdd(e)}>
-        <input
-          className={styles.tagCreateInput}
-          value={deckName}
-          onChange={(e) => setDeckName(e.target.value)}
-          placeholder="New deck name"
-          maxLength={80}
-          aria-label="New deck name"
-        />
-        <button type="submit" className={styles.tagCreateBtn} disabled={busy || !deckName.trim()}>
-          Create
+      <input
+        className={styles.tagCreateInput}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Add to a deck"
+        maxLength={80}
+        aria-label="Add to a deck"
+      />
+      {q && shown.map((d) => (
+        <button
+          key={d.id}
+          type="button"
+          className={styles.memberRow}
+          disabled={busy}
+          onClick={() => void add(d.id)}
+        >
+          {d.name}
         </button>
-      </form>
+      ))}
+      {q && shown.length === 0 && (
+        <button
+          type="button"
+          className={styles.memberRow}
+          disabled={busy}
+          onClick={() => void createNamed(query.trim())}
+        >
+          Create {query.trim()}
+        </button>
+      )}
       {status && <p className={styles.muted}>{status}</p>}
       {!decks && <p className={styles.muted}>Loading decks…</p>}
-      {decks?.length === 0 && <p className={styles.muted}>No decks yet.</p>}
-      <div className={styles.deckPicker}>
-        {decks?.filter((d) => d.id !== excludeId).map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            className={styles.memberRow}
-            disabled={busy}
-            onClick={() => void add(d.id)}
-          >
-            {d.name}
-          </button>
-        ))}
-      </div>
     </>
   );
 
@@ -289,8 +292,8 @@ function AddToDeckPanel({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span>{countLabel}</span>
-        <span className={styles.discloseMark}>{open ? "Hide" : "Show"}</span>
+        <span>Other decks</span>
+        <span className={styles.discloseMark}>{open ? "Hide" : countLabel}</span>
       </button>
       {open && body}
     </div>

@@ -605,6 +605,16 @@
   cursor: pointer;
 }
 
+.memberLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  color: var(--color-text);
+  font-weight: 650;
+}
+
 button.memberRow:disabled {
   opacity: 0.45;
   cursor: not-allowed;

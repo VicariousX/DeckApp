@@ -110,6 +110,7 @@ export function CardInspectorModal({
   const artSub = (subByTab.artwork ?? "prints") as "upload" | "prints" | "proxy";
   const [imageOpen, setImageOpen] = useState(readImageShown);
   const tabSwipe = useRef<{ x: number; y: number } | null>(null);
+  const panelSwipe = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
   const cardNatural = useRef<HTMLDivElement | null>(null);
   const barDrag = useRef<{ y: number; h: number; max: number } | null>(null);
   const [cardReveal, setCardReveal] = useState<number | null>(null);
@@ -420,24 +421,28 @@ export function CardInspectorModal({
 
 
   useEffect(() => {
-    if (embed) return;
     function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const typing = Boolean(
+        target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+      );
+      if (!typing && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        const dir = e.key === "ArrowLeft" ? -1 : 1;
+        const next = Math.min(tabs.length - 1, Math.max(0, activeIndex + dir));
+        if (next !== activeIndex) setActive(tabs[next].id);
+        return;
+      }
+      if (embed || typing) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
         return;
       }
-      if (e.key === "ArrowLeft" && hasPrev && onPrev) {
-        e.preventDefault();
-        onPrev();
-        return;
-      }
-      if (e.key === "ArrowRight" && hasNext && onNext) {
-        e.preventDefault();
-        onNext();
-        return;
-      }
-      // Sub-tabs use ↑/↓; overflow moves between main tabs.
       if (e.key === "ArrowUp") {
         e.preventDefault();
         shiftVertical(-1);
@@ -446,7 +451,6 @@ export function CardInspectorModal({
       if (e.key === "ArrowDown") {
         e.preventDefault();
         shiftVertical(1);
-        return;
       }
     }
     window.addEventListener("keydown", onKey);
@@ -765,6 +769,33 @@ export function CardInspectorModal({
             <div
               className={styles.tabPanel}
               role="tabpanel"
+              onPointerDown={(e) => {
+                if (!isMobile) return;
+                const t = e.target as HTMLElement;
+                if (t.closest("input, textarea, select, button, a")) return;
+                panelSwipe.current = { x: e.clientX, y: e.clientY, axis: null };
+              }}
+              onPointerMove={(e) => {
+                const start = panelSwipe.current;
+                if (!start || start.axis) return;
+                const dx = e.clientX - start.x;
+                const dy = e.clientY - start.y;
+                if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+                start.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+              }}
+              onPointerUp={(e) => {
+                const start = panelSwipe.current;
+                panelSwipe.current = null;
+                if (!start || start.axis !== "x") return;
+                const dx = e.clientX - start.x;
+                if (Math.abs(dx) < 48) return;
+                const dir = dx < 0 ? 1 : -1;
+                const next = Math.min(tabs.length - 1, Math.max(0, activeIndex + dir));
+                if (next !== activeIndex) selectTab(tabs[next].id);
+              }}
+              onPointerCancel={() => {
+                panelSwipe.current = null;
+              }}
             >
               <div className={styles.tabPanelTitle}>
                 <span>{activeTab?.label}</span>
