@@ -267,6 +267,8 @@ export function CardResult({
       }
     }
     function onWheel(e: WheelEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-panel-scroll], [data-inspector], input, textarea, select")) return;
       if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
       e.preventDefault();
       const card = list[index]?.display;

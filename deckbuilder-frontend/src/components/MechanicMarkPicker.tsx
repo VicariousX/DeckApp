@@ -106,7 +106,10 @@ function ThemeSelect({
 
   useEffect(() => {
     if (!open) return;
-    const onMove = () => place();
+    const onMove = (e: Event) => {
+      if (menuRef.current?.contains(e.target as Node)) return;
+      place();
+    };
     window.addEventListener("resize", onMove);
     window.addEventListener("scroll", onMove, true);
     return () => {
@@ -114,6 +117,17 @@ function ThemeSelect({
       window.removeEventListener("scroll", onMove, true);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = menuRef.current;
+    if (!el) return;
+    const stop = (e: WheelEvent) => {
+      e.stopPropagation();
+    };
+    el.addEventListener("wheel", stop, { passive: true });
+    return () => el.removeEventListener("wheel", stop);
+  }, [open, box]);
 
   return (
     <div className={styles.field} ref={root}>
@@ -138,7 +152,9 @@ function ThemeSelect({
               ref={menuRef}
               className={styles.menu}
               role="listbox"
+              data-panel-scroll=""
               style={{ top: box.top, left: box.left, width: box.width, maxHeight: box.maxHeight, zIndex: 8000 }}
+              onWheel={(e) => e.stopPropagation()}
             >
           {options.length > 8 ? (
             <input

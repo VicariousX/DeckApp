@@ -238,6 +238,8 @@ export function CardEnlargeOverlay({
     setZIndex(handle.zIndex);
     let flipLock = false;
     function onWheel(e: WheelEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-panel-scroll], [data-inspector], input, textarea, select")) return;
       e.preventDefault();
       e.stopPropagation();
       if (!canFlip) return;
@@ -551,6 +553,8 @@ export function CardImage({
     if (!enlarged) return;
     let flipLock = false;
     function onWheel(e: WheelEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-panel-scroll], [data-inspector], input, textarea, select")) return;
       e.preventDefault();
       e.stopPropagation();
       if (!multi || !backSrc) return;
