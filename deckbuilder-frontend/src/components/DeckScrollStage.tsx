@@ -253,13 +253,19 @@ export function DeckScrollStage({
     setSliding(true);
     const start = isMobile ? e.clientY : e.clientX;
     const startSize = spanRef.current;
-    if (startSize > 80) openHeight.current = startSize;
+    if (startSize > 80 && startSize < readSlot - 36) openHeight.current = startSize;
     const kind = isMobile ? "height" : "width";
     const modeAtStart: ReaderMode =
       startSize >= nameCeiling - 20 ? "name" : startSize >= readSlot - 20 ? "read" : "card";
     readerMode.current = modeAtStart;
     let tripped = false;
     const travel = 56;
+    function cardHeight() {
+      const saved = openHeight.current;
+      const ceiling = readSlot - 72;
+      if (saved > 80 && saved < ceiling) return saved;
+      return Math.min(Math.round(viewH * 0.42), ceiling);
+    }
     function pulse() {
       try {
         navigator.vibrate?.(14);
@@ -298,8 +304,7 @@ export function DeckScrollStage({
       if (tripped) return;
       if (modeAtStart === "read") {
         if (delta > travel) {
-          const back = openHeight.current > 80 ? openHeight.current : Math.round(viewH * 0.42);
-          commit("card", back);
+          commit("card", cardHeight());
           return;
         }
         if (delta < -travel) {
