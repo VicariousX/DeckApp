@@ -142,6 +142,7 @@ function AddToDeckPanel({
   const [busy, setBusy] = useState(false);
   const [counted, setCounted] = useState(false);
   const [query, setQuery] = useState("");
+  const [listOpen, setListOpen] = useState(false);
   const secondary = Boolean(excludeId);
   const [open, setOpen] = useState(!secondary);
 
@@ -223,7 +224,7 @@ function AddToDeckPanel({
   const already = new Set(deckMemberships.map((m) => m.groupId));
   const choices = (decks ?? []).filter((d) => d.id !== excludeId && !already.has(d.id));
   const q = query.trim().toLowerCase();
-  const shown = q ? choices.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 8) : [];
+  const visible = (q ? choices.filter((d) => d.name.toLowerCase().includes(q)) : choices).slice(0, 8);
   const countLabel = !counted
     ? "…"
     : deckMemberships.length === 0
@@ -241,35 +242,58 @@ function AddToDeckPanel({
         measureClassName={styles.muted}
         emptyClassName={styles.muted}
       />
-      <input
-        className={styles.tagCreateInput}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Add to a deck"
-        maxLength={80}
-        aria-label="Add to a deck"
-      />
-      {q && shown.map((d) => (
-        <button
-          key={d.id}
-          type="button"
-          className={styles.memberRow}
-          disabled={busy}
-          onClick={() => void add(d.id)}
-        >
-          {d.name}
-        </button>
-      ))}
-      {q && shown.length === 0 && (
-        <button
-          type="button"
-          className={styles.memberRow}
-          disabled={busy}
-          onClick={() => void createNamed(query.trim())}
-        >
-          Create {query.trim()}
-        </button>
-      )}
+      <div className={styles.deckSuggest}>
+        <input
+          className={styles.tagCreateInput}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setListOpen(true);
+          }}
+          onFocus={() => setListOpen(true)}
+          onBlur={() => setListOpen(false)}
+          placeholder="Add to a deck"
+          maxLength={80}
+          aria-label="Add to a deck"
+          aria-expanded={listOpen}
+        />
+        {listOpen && (
+          <div className={styles.deckSuggestList} onMouseDown={(e) => e.preventDefault()}>
+            {visible.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                className={styles.memberRow}
+                disabled={busy}
+                onClick={() => {
+                  setListOpen(false);
+                  setQuery("");
+                  void add(d.id);
+                }}
+              >
+                {d.name}
+              </button>
+            ))}
+            {q && visible.length === 0 && (
+              <button
+                type="button"
+                className={styles.memberRow}
+                disabled={busy}
+                onClick={() => {
+                  setListOpen(false);
+                  void createNamed(query.trim());
+                }}
+              >
+                Create {query.trim()}
+              </button>
+            )}
+            {!q && choices.length === 0 && <p className={styles.muted}>No other decks.</p>}
+            {!q && choices.length > visible.length && (
+              <p className={styles.muted}>Type to narrow {choices.length} decks.</p>
+            )}
+          </div>
+        )}
+      </div>
       {status && <p className={styles.muted}>{status}</p>}
       {!decks && <p className={styles.muted}>Loading decks…</p>}
     </>
@@ -419,11 +443,6 @@ export function DeckTab({
           )
         )}
       </div>
-      {deck.isOwner && (
-        <button type="button" className={styles.quietRemove} onClick={onRemove}>
-          Remove from deck
-        </button>
-      )}
       <AddToDeckPanel
         scryfallId={scryfallId}
         oracleId={oracleId}
@@ -431,6 +450,11 @@ export function DeckTab({
         typeLine={typeLine}
         excludeId={deck.deckId}
       />
+      {deck.isOwner && (
+        <button type="button" className={styles.quietRemove} onClick={onRemove}>
+          Remove from this deck
+        </button>
+      )}
     </div>
   );
 }

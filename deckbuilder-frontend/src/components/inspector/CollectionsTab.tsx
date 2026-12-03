@@ -60,7 +60,6 @@ export function CollectionsTab({
 
   const qtyFor = (c: Collection) =>
     presence.find((p) => p.collection.id === c.id)?.quantity ?? 0;
-  const defaultCollection = collections?.find((c) => c.is_default) ?? null;
 
   async function add(collection: Collection) {
     setBusyId(collection.id);
@@ -85,42 +84,34 @@ export function CollectionsTab({
         memberships={memberships}
         emptyText="Not in any collections."
         className={styles.addDeckList}
-        itemClassName={styles.addDeckBtn}
+        itemClassName={styles.memberLine}
         measureClassName={styles.muted}
         emptyClassName={styles.muted}
       />
       {collection && (
-        <div className={styles.deckExtras}>
-          <div className={styles.deckGroup}>
-            <span className={styles.extraLabel}>This collection</span>
-            <p className={styles.qtyValue}>{collection.collectionName}</p>
-          </div>
-          <div className={`${styles.qtyRow} ${styles.deckGroup}`}>
-            <span className={styles.extraLabel}>
-              {collection.quantityCounters ? "Quantity" : "In collection"}
-            </span>
-            <div className={styles.qtyControls}>
-              {collection.quantityCounters && collection.quantity > 0 && (
-                <button type="button" className={styles.qtyBtn} onClick={collection.onRemove}>
-                  −
-                </button>
-              )}
-              <span className={styles.qtyValue}>
-                {collection.quantityCounters
-                  ? collection.quantity
-                  : collection.quantity > 0
-                    ? "✓"
-                    : "—"}
-              </span>
-              <button type="button" className={styles.qtyBtn} onClick={collection.onAdd}>
-                +
+        <div className={styles.controlStrip}>
+          <span className={styles.stripName}>{collection.collectionName}</span>
+          <div className={styles.qtyControls}>
+            {collection.quantityCounters && collection.quantity > 0 && (
+              <button type="button" className={styles.qtyBtn} onClick={collection.onRemove}>
+                −
               </button>
-              {!collection.quantityCounters && collection.quantity > 0 && (
-                <button type="button" className={styles.qtyBtn} onClick={collection.onRemove}>
-                  ×
-                </button>
-              )}
-            </div>
+            )}
+            <span className={styles.qtyValue}>
+              {collection.quantityCounters
+                ? collection.quantity
+                : collection.quantity > 0
+                  ? "✓"
+                  : "—"}
+            </span>
+            <button type="button" className={styles.qtyBtn} onClick={collection.onAdd}>
+              +
+            </button>
+            {!collection.quantityCounters && collection.quantity > 0 && (
+              <button type="button" className={styles.qtyBtn} onClick={collection.onRemove}>
+                ×
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -140,7 +131,7 @@ export function CollectionsTab({
               ? "✓"
               : "Add";
           return (
-            <div key={c.id} className={`${styles.qtyRow} ${styles.deckGroup}`}>
+            <div key={c.id} className={styles.memberLine}>
               <span>
                 {c.name}
                 {c.is_default ? " · default" : ""}
@@ -179,16 +170,6 @@ export function CollectionsTab({
           );
         })}
       </div>
-      {defaultCollection && qtyFor(defaultCollection) === 0 && (
-        <button
-          type="button"
-          className={styles.addDeckBtn}
-          disabled={busyId === defaultCollection.id}
-          onClick={() => void add(defaultCollection)}
-        >
-          Add to default
-        </button>
-      )}
     </div>
   );
 }

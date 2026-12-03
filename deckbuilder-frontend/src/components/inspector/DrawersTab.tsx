@@ -22,44 +22,29 @@ export function DrawersTab({
   return (
     <>
       {drawer && (
-        <div className={styles.deckExtras}>
-          <div className={styles.deckGroup}>
-            <span className={styles.extraLabel}>This drawer</span>
-            <p className={styles.qtyValue}>{drawer.drawerName}</p>
+        <div className={styles.controlStrip}>
+          <span className={styles.stripName}>{drawer.drawerName}</span>
+          <div className={styles.qtyControls}>
+            <button
+              type="button"
+              className={styles.qtyBtn}
+              disabled={!drawer.isOwner || drawer.tier <= 1}
+              aria-label="Lower tier"
+              onClick={() => drawer.onTier(Math.max(1, drawer.tier - 1))}
+            >
+              −
+            </button>
+            <span className={styles.qtyValue}>{drawer.tier}</span>
+            <button
+              type="button"
+              className={styles.qtyBtn}
+              disabled={!drawer.isOwner}
+              aria-label="Raise tier"
+              onClick={() => drawer.onTier(drawer.tier + 1)}
+            >
+              +
+            </button>
           </div>
-          <div className={`${styles.qtyRow} ${styles.deckGroup}`}>
-            <span className={styles.extraLabel}>Tier</span>
-            <div className={styles.qtyControls}>
-              <button
-                type="button"
-                className={styles.qtyBtn}
-                disabled={!drawer.isOwner || drawer.tier <= 1}
-                onClick={() => drawer.onTier(Math.max(1, drawer.tier - 1))}
-              >
-                −
-              </button>
-              <span className={styles.qtyValue}>{drawer.tier}</span>
-              <button
-                type="button"
-                className={styles.qtyBtn}
-                disabled={!drawer.isOwner}
-                onClick={() => drawer.onTier(drawer.tier + 1)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-          {drawer.isOwner && (
-            <div className={styles.deckFooter}>
-              <button
-                type="button"
-                className={styles.removeBtn}
-                onClick={drawer.onRemove}
-              >
-                Remove from {drawer.drawerName}
-              </button>
-            </div>
-          )}
         </div>
       )}
       <div className={styles.usefulInBlock}>
@@ -74,6 +59,11 @@ export function DrawersTab({
         <p className={styles.drawersBlockLabel}>Drawer membership</p>
         <DrawerPicker oracleId={oracleId} scryfallCard={card} inline />
       </div>
+      {drawer?.isOwner && (
+        <button type="button" className={styles.quietRemove} onClick={drawer.onRemove}>
+          Remove from {drawer.drawerName}
+        </button>
+      )}
     </>
   );
 }

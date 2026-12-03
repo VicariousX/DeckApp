@@ -550,13 +550,32 @@
 }
 
 .quietRemove {
-  align-self: flex-start;
-  padding: 0;
+  align-self: stretch;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0 0.05rem;
   border: none;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
   background: none;
   color: color-mix(in srgb, var(--color-error) 85%, var(--color-text));
+  font: inherit;
   font-size: 0.78rem;
+  text-align: left;
   cursor: pointer;
+}
+
+.deckSuggest {
+  position: relative;
+}
+
+.deckSuggestList {
+  max-height: 9.5rem;
+  margin-top: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  padding: 0.15rem 0.55rem;
 }
 
 .otherDecks {
@@ -611,8 +630,18 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.35rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
   color: var(--color-text);
   font-weight: 650;
+}
+
+.stripName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
 }
 
 button.memberRow:disabled {
