@@ -168,9 +168,9 @@ export function DeckScrollStage({
   const viewH = window.innerHeight;
   const hidden = isMobile && span < 24;
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-  const chrome = 68;
-  const nameStrip = 118;
-  const readStrip = Math.min(280, Math.max(190, Math.round(viewH * 0.34)));
+  const chrome = 64;
+  const nameStrip = 104;
+  const readStrip = 208;
   const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
   const readSlot = Math.min(nameCeiling - 36, Math.max(120, viewH - chrome - readStrip));
   const fadeBand = 40;
@@ -388,7 +388,10 @@ export function DeckScrollStage({
         <div
           className={styles.nameHead}
           data-keep=""
-          style={{ opacity: nameOpacity }}
+          style={{
+            opacity: nameOpacity,
+            paddingRight: canFlip && oracleOpacity > 0.25 ? "2.75rem" : undefined,
+          }}
         >
           <p className={styles.place}>
             {wrap(index, length) + 1} of {length}
@@ -396,6 +399,28 @@ export function DeckScrollStage({
           <h2 className={styles.name}>{displayName}</h2>
           <ManaCost cost={displayCost} size={16} />
           <p className={styles.type}>{displayType}</p>
+          {canFlip && oracleOpacity > 0.25 && (
+            <button
+              type="button"
+              className={`${styles.flip} ${styles.flipText}`}
+              aria-label={faceIndex === 0 ? "Show the other side" : "Show the front"}
+              onClick={(e) => {
+                e.stopPropagation();
+                setFaceIndex((n) => (n === 0 ? 1 : 0));
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 8a8 8 0 0 1 13.7-2.4M20 4v5h-5M20 16a8 8 0 0 1-13.7 2.4M4 20v-5h5"
+                />
+              </svg>
+            </button>
+          )}
         </div>
       )}
       {imageOpacity > 0.04 && (
@@ -463,13 +488,8 @@ export function DeckScrollStage({
           data-keep=""
           style={{
             opacity: oracleOpacity,
-            flex: collapsed && oracleOpacity > 0.08 ? "1 1 auto" : "0 0 auto",
-            maxHeight: collapsed ? (oracleOpacity < 0.08 ? 0 : "100%") : "3.9em",
-          }}
-          onClick={(e) => {
-            if (collapsed) return;
-            e.stopPropagation();
-            onClose();
+            flex: "0 1 auto",
+            maxHeight: !collapsed ? "3.9em" : oracleOpacity < 0.08 ? 0 : "8.6em",
           }}
         >
           {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
