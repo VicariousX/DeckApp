@@ -71,7 +71,7 @@ export function DeckScrollStage({
   spanRef.current = span;
   const openHeight = useRef(span > 80 ? span : Math.round(window.innerHeight * 0.42));
   const suppressClick = useRef(false);
-  const nameSwipe = useRef<number | null>(null);
+  const sideSwipe = useRef<{ x: number; y: number; locked: boolean } | null>(null);
   useEffect(() => {
     const next = readInspectorSpan(
       isMobile ? "height" : "width",
@@ -85,7 +85,6 @@ export function DeckScrollStage({
     return found >= 0 ? found : 0;
   });
   const [faceIndex, setFaceIndex] = useState(0);
-  const [oracleOpen, setOracleOpen] = useState(false);
   const [sliding, setSliding] = useState(false);
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
@@ -96,7 +95,6 @@ export function DeckScrollStage({
 
   useEffect(() => {
     setFaceIndex(0);
-    setOracleOpen(false);
   }, [current?.id]);
 
   useEffect(() => {
@@ -170,14 +168,18 @@ export function DeckScrollStage({
   const viewH = window.innerHeight;
   const hidden = isMobile && span < 24;
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-  const nameCeiling = Math.round(viewH - 96);
-  const readSlot = Math.round(Math.min(viewH - 230, nameCeiling - 48));
-  const cardSlot = Math.round(Math.min(viewH * 0.4, readSlot - 80));
-  const intoRead = isMobile ? clamp01((span - (readSlot - 52)) / 52) : 0;
-  const intoName = isMobile ? clamp01((span - (nameCeiling - 48)) / 48) : 0;
-  const imageOpacity = isMobile ? 1 - intoRead : 1;
-  const nameOpacity = isMobile ? intoRead : 0;
-  const oracleOpacity = isMobile ? 1 - intoName : 0;
+  const chrome = 68;
+  const nameStrip = 118;
+  const readStrip = Math.min(280, Math.max(190, Math.round(viewH * 0.34)));
+  const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
+  const readSlot = Math.min(nameCeiling - 36, Math.max(120, viewH - chrome - readStrip));
+  const fadeBand = 40;
+  const collapsing = isMobile ? clamp01((span - (readSlot - fadeBand)) / fadeBand) : 0;
+  const imageOpacity = isMobile ? 1 - collapsing : 1;
+  const nameOpacity = isMobile ? collapsing : 0;
+  const towardName = isMobile ? clamp01((span - readSlot) / Math.max(48, nameCeiling - readSlot)) : 0;
+  const oracleOpacity = isMobile ? (collapsing < 0.05 ? 1 : 1 - towardName) : 0;
+  const collapsed = isMobile && nameOpacity > 0.55;
 
   function step(delta: number) {
     setIndex((cur) => wrap(cur + delta, length));
@@ -222,7 +224,7 @@ export function DeckScrollStage({
       ev.preventDefault();
       const delta = (isMobile ? ev.clientY : ev.clientX) - start;
       const raw = startSize - delta;
-    const max = isMobile ? nameCeiling : Math.min(760, window.innerWidth * 0.52);
+      const max = isMobile ? nameCeiling : Math.min(760, window.innerWidth * 0.52);
       const min = isMobile ? 0 : 320;
       const next = Math.max(min, Math.min(max, raw));
       spanRef.current = next;
@@ -233,13 +235,14 @@ export function DeckScrollStage({
       document.documentElement.style.overflow = prevOverflow;
       let next = spanRef.current;
       if (isMobile) {
-        const slots = [cardSlot, readSlot, nameCeiling];
         if (next < 48) {
           if (startSize > 96) openHeight.current = startSize;
           next = 0;
+        } else if (next < readSlot - fadeBand) {
+          openHeight.current = next;
         } else {
-          next = slots.reduce((best, slot) => (Math.abs(slot - next) < Math.abs(best - next) ? slot : best));
-          if (next === cardSlot) openHeight.current = next;
+          const mid = (readSlot + nameCeiling) / 2;
+          next = next < mid ? readSlot : nameCeiling;
         }
         spanRef.current = next;
       }
@@ -272,7 +275,6 @@ export function DeckScrollStage({
   const shownImage = faceIndex > 0 && backImage ? backImage : frontImage;
   const pt = statLine(shownFace ?? scry);
   const oracle = (shownFace?.oracle_text ?? scry?.oracle_text ?? "").trim();
-  const oracleLong = oracle.length > 110 || oracle.split("\n").length > 3;
   const displayName = shownFace?.name ?? current.name;
   const displayType = shownFace?.type_line ?? current.type_line;
   const displayCost = shownFace?.mana_cost ?? current.mana_cost;
@@ -332,30 +334,61 @@ export function DeckScrollStage({
         </p>
       </aside>
       <div
-        className={styles.preview}
+        className={`${styles.preview}${collapsed ? ` ${styles.previewText}` : ""}`}
         onClick={(e) => {
           if (suppressClick.current) return;
           const t = e.target as HTMLElement;
-          if (t.closest("img, button, a, article, p, h2, [data-keep]")) return;
+          if (t.closest("img, button, a, article, h2, [data-keep]")) return;
           onClose();
+        }}
+        onPointerDown={(e) => {
+          if (!collapsed) return;
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* ignore */
+          }
+          sideSwipe.current = { x: e.clientX, y: e.clientY, locked: false };
+        }}
+        onPointerMove={(e) => {
+          const start = sideSwipe.current;
+          if (!start || start.locked) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            start.locked = true;
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              /* ignore */
+            }
+          } else {
+            sideSwipe.current = null;
+          }
+        }}
+        onPointerUp={(e) => {
+          const start = sideSwipe.current;
+          sideSwipe.current = null;
+          if (!start || !collapsed) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClick.current = true;
+          window.setTimeout(() => {
+            suppressClick.current = false;
+          }, 300);
+          step(dx < 0 ? 1 : -1);
         }}
       >
       {nameOpacity > 0.04 && (
         <div
           className={styles.nameHead}
           data-keep=""
-          style={{ opacity: nameOpacity, pointerEvents: nameOpacity < 0.7 ? "none" : "auto" }}
-          onPointerDown={(e) => {
-            nameSwipe.current = e.clientX;
-          }}
-          onPointerUp={(e) => {
-            const start = nameSwipe.current;
-            nameSwipe.current = null;
-            if (start == null) return;
-            const dx = e.clientX - start;
-            if (dx <= -48) step(1);
-            else if (dx >= 48) step(-1);
-          }}
+          style={{ opacity: nameOpacity }}
         >
           <p className={styles.place}>
             {wrap(index, length) + 1} of {length}
@@ -370,7 +403,7 @@ export function DeckScrollStage({
           className={styles.cardFit}
           style={{
             opacity: imageOpacity,
-            flex: oracleOpen ? "0.45 1 auto" : "1 1 auto",
+            flex: "1 1 auto",
             pointerEvents: imageOpacity < 0.45 ? "none" : "auto",
           }}
         >
@@ -425,18 +458,18 @@ export function DeckScrollStage({
       )}
       {isMobile && oracleOpacity > 0.04 && (
         <div
-          className={`${styles.oracleUnder}${oracleLong && nameOpacity < 0.5 && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}
+          className={`${styles.oracleUnder}${collapsed ? "" : ` ${styles.oracleClip}`}`}
           data-panel-scroll=""
+          data-keep=""
           style={{
             opacity: oracleOpacity,
-            flex: nameOpacity > 0.5 ? "1 1 auto" : undefined,
-            maxHeight: nameOpacity > 0.5 ? undefined : oracleOpen ? "46%" : undefined,
-            overflow: nameOpacity < 0.5 && !oracleOpen ? "hidden" : "auto",
+            flex: collapsed && oracleOpacity > 0.08 ? "1 1 auto" : "0 0 auto",
+            maxHeight: collapsed ? (oracleOpacity < 0.08 ? 0 : "100%") : "3.9em",
           }}
           onClick={(e) => {
-            if (nameOpacity > 0.5 || !oracleLong) return;
+            if (collapsed) return;
             e.stopPropagation();
-            setOracleOpen((open) => !open);
+            onClose();
           }}
         >
           {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
