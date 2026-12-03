@@ -343,6 +343,12 @@
   width: 52px;
   height: 5px;
   transform: translateX(-50%);
+  transition: transform 0.18s ease, background 0.18s ease, width 0.18s ease;
+}
+
+.handlePulse::after {
+  width: 72px;
+  background: #fff;
 }
 
 .flip {

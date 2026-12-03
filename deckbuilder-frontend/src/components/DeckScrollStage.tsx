@@ -15,13 +15,12 @@ import styles from "./DeckScrollStage.module.css";
 
 type ReaderMode = "card" | "read" | "name";
 
-function readerSlots(viewH: number, nameH: number, oracleH: number) {
+function readerSlots(viewH: number) {
   const chrome = 64;
-  const nameStrip = nameH + 8;
+  const nameStrip = 108;
+  const readPreview = Math.round(Math.min(230, Math.max(176, viewH * 0.26)));
   const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
-  const minPanel = Math.round(viewH * 0.34);
-  const idealPanel = viewH - chrome - (nameH + Math.max(oracleH, 0) + 14);
-  const readSlot = Math.min(nameCeiling - 28, Math.max(minPanel, idealPanel));
+  const readSlot = Math.min(nameCeiling - 72, Math.max(180, viewH - chrome - readPreview));
   return { nameCeiling, readSlot };
 }
 
@@ -104,6 +103,7 @@ export function DeckScrollStage({
   const [faceIndex, setFaceIndex] = useState(0);
   const [oracleOpen, setOracleOpen] = useState(false);
   const [sliding, setSliding] = useState(false);
+  const [snapPulse, setSnapPulse] = useState(false);
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
   const length = cards.length;
@@ -123,21 +123,16 @@ export function DeckScrollStage({
       setNameNeeded((cur) => (cur === nameH ? cur : nameH));
     }
     const el = oracleRef.current;
-    let needed = oracleBox.needed;
-    let line = oracleBox.line || 18;
     if (el) {
-      line = parseFloat(getComputedStyle(el).lineHeight) || 18;
-      needed = el.scrollHeight;
+      const prevMax = el.style.maxHeight;
+      const prevFlex = el.style.flex;
+      el.style.maxHeight = "none";
+      el.style.flex = "0 0 auto";
+      const line = parseFloat(getComputedStyle(el).lineHeight) || 18;
+      const needed = el.scrollHeight;
+      el.style.maxHeight = prevMax;
+      el.style.flex = prevFlex;
       setOracleBox((cur) => (cur.needed === needed && cur.line === line ? cur : { needed, line }));
-    }
-    if (!isMobile || sliding || readerMode.current === "card") return;
-    const viewH = window.innerHeight;
-    const slots = readerSlots(viewH, nameH, readerMode.current === "name" ? 0 : needed);
-    const slot = readerMode.current === "name" ? slots.nameCeiling : slots.readSlot;
-    if (Math.abs(spanRef.current - slot) > 3) {
-      spanRef.current = slot;
-      setSpan(slot);
-      writeInspectorSpan("height", slot);
     }
   });
 
@@ -216,7 +211,7 @@ export function DeckScrollStage({
   const visibleCap = Math.round(line * 2);
   const oracleFits = oracleBox.needed > 0 && oracleBox.needed <= visibleCap + 4;
   const oracleClipPx = oracleBox.needed > 0 ? Math.min(oracleBox.needed, visibleCap) : Math.round(line * 2);
-  const slots = readerSlots(viewH, nameNeeded, oracleBox.needed);
+  const slots = readerSlots(viewH);
   const nameCeiling = slots.nameCeiling;
   const readSlot = slots.readSlot;
   const fadeBand = 40;
@@ -260,6 +255,29 @@ export function DeckScrollStage({
     const startSize = spanRef.current;
     if (startSize > 80) openHeight.current = startSize;
     const kind = isMobile ? "height" : "width";
+    const modeAtStart: ReaderMode =
+      startSize >= nameCeiling - 20 ? "name" : startSize >= readSlot - 20 ? "read" : "card";
+    readerMode.current = modeAtStart;
+    let tripped = false;
+    const travel = 56;
+    function pulse() {
+      try {
+        navigator.vibrate?.(14);
+      } catch {
+        /* ignore */
+      }
+      setSnapPulse(true);
+      window.setTimeout(() => setSnapPulse(false), 320);
+    }
+    function commit(mode: ReaderMode, next: number) {
+      tripped = true;
+      readerMode.current = mode;
+      spanRef.current = next;
+      setSliding(false);
+      setSpan(next);
+      writeInspectorSpan(kind, next);
+      pulse();
+    }
     const blockTouch = (ev: TouchEvent) => {
       ev.preventDefault();
     };
@@ -269,43 +287,73 @@ export function DeckScrollStage({
     function move(ev: PointerEvent) {
       ev.preventDefault();
       const delta = (isMobile ? ev.clientY : ev.clientX) - start;
+      if (!isMobile) {
+        const raw = startSize - delta;
+        const max = Math.min(760, window.innerWidth * 0.52);
+        const next = Math.max(320, Math.min(max, raw));
+        spanRef.current = next;
+        setSpan(next);
+        return;
+      }
+      if (tripped) return;
+      if (modeAtStart === "read") {
+        if (delta > travel) {
+          const back = openHeight.current > 80 ? openHeight.current : Math.round(viewH * 0.42);
+          commit("card", back);
+          return;
+        }
+        if (delta < -travel) {
+          commit("name", nameCeiling);
+          return;
+        }
+        const resisted = startSize - delta * 0.22;
+        spanRef.current = resisted;
+        setSpan(resisted);
+        return;
+      }
+      if (modeAtStart === "name") {
+        if (delta > travel) {
+          commit("read", readSlot);
+          return;
+        }
+        const resisted = nameCeiling - Math.max(0, delta) * 0.22;
+        spanRef.current = resisted;
+        setSpan(resisted);
+        return;
+      }
       const raw = startSize - delta;
-      const max = isMobile ? nameCeiling : Math.min(760, window.innerWidth * 0.52);
-      const min = isMobile ? 0 : 320;
-      const next = Math.max(min, Math.min(max, raw));
+      if (raw >= readSlot - 10) {
+        if (startSize < readSlot - 24) openHeight.current = startSize;
+        commit("read", readSlot);
+        return;
+      }
+      const next = Math.max(0, raw);
       spanRef.current = next;
       setSpan(next);
     }
     function up() {
       window.removeEventListener("touchmove", blockTouch, true);
       document.documentElement.style.overflow = prevOverflow;
-      let next = spanRef.current;
-      if (isMobile) {
-        if (next < 48) {
-          if (startSize > 96) openHeight.current = startSize;
-          next = 0;
-          readerMode.current = "card";
-        } else if (next < readSlot - fadeBand) {
-          openHeight.current = next;
-          readerMode.current = "card";
-        } else {
-          const mid = (readSlot + nameCeiling) / 2;
-          if (next < mid) {
-            next = readSlot;
-            readerMode.current = "read";
-          } else {
-            next = nameCeiling;
-            readerMode.current = "name";
-          }
-        }
-        spanRef.current = next;
-      }
-      writeInspectorSpan(kind, next);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      if (!tripped && isMobile) {
+        let next = spanRef.current;
+        if (modeAtStart === "read") next = readSlot;
+        else if (modeAtStart === "name") next = nameCeiling;
+        else if (next < 48) {
+          if (startSize > 96) openHeight.current = startSize;
+          next = 0;
+          readerMode.current = "card";
+        } else {
+          openHeight.current = next;
+          readerMode.current = "card";
+        }
+        spanRef.current = next;
+        writeInspectorSpan(kind, next);
+        window.requestAnimationFrame(() => setSpan(next));
+      }
       setSliding(false);
-      window.requestAnimationFrame(() => setSpan(next));
       window.setTimeout(() => {
         suppressClick.current = false;
       }, 350);
@@ -575,7 +623,7 @@ export function DeckScrollStage({
         }
       >
         <div
-          className={isMobile ? styles.resizeTop : styles.resizeEdge}
+          className={`${isMobile ? styles.resizeTop : styles.resizeEdge}${snapPulse ? ` ${styles.handlePulse}` : ""}`}
           onPointerDown={onResizeDown}
           role="separator"
           aria-orientation={isMobile ? "horizontal" : "vertical"}
