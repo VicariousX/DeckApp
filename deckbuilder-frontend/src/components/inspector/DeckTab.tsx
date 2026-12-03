@@ -14,12 +14,18 @@ import type { Deck, DeckBoard, DeckTag } from "../../types/deck";
 import type { CardInspectorDeckControls } from "./types";
 import styles from "../CardInspectorModal.module.css";
 
-const BOARDS: { id: DeckBoard; label: string }[] = [
-  { id: "main", label: "Main" },
-  { id: "side", label: "Side" },
-  { id: "maybe", label: "Maybe" },
-  { id: "commander", label: "Command" },
-];
+const BOARD_ORDER: DeckBoard[] = ["main", "side", "maybe", "commander"];
+const BOARD_LABEL: Record<DeckBoard, string> = {
+  main: "Main",
+  side: "Side",
+  maybe: "Maybe",
+  commander: "Command",
+};
+
+function nextBoard(current: DeckBoard): DeckBoard {
+  const index = BOARD_ORDER.indexOf(current);
+  return BOARD_ORDER[(index + 1) % BOARD_ORDER.length];
+}
 
 function DeckTagRows({
   tags,
@@ -330,6 +336,15 @@ export function DeckTab({
   return (
     <div className={styles.deckFill}>
       <div className={styles.controlStrip}>
+        <button
+          type="button"
+          className={styles.boardToggle}
+          disabled={!deck.isOwner}
+          aria-label={`Board is ${BOARD_LABEL[deck.card.board]}. Next is ${BOARD_LABEL[nextBoard(deck.card.board)]}.`}
+          onClick={() => deck.onBoard(nextBoard(deck.card.board))}
+        >
+          {BOARD_LABEL[deck.card.board]}
+        </button>
         <div className={styles.qtyControls}>
           <button
             type="button"
@@ -350,20 +365,6 @@ export function DeckTab({
           >
             +
           </button>
-        </div>
-        <div className={styles.boardSeg} role="group" aria-label="Board">
-          {BOARDS.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              className={`${styles.boardPill}${deck.card.board === b.id ? ` ${styles.boardPillOn}` : ""}`}
-              disabled={!deck.isOwner}
-              aria-pressed={deck.card.board === b.id}
-              onClick={() => deck.onBoard(b.id)}
-            >
-              {b.label}
-            </button>
-          ))}
         </div>
       </div>
       <div className={styles.tagLane}>

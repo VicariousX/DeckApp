@@ -27,6 +27,13 @@ function TagChip({
   const [value, setValue] = useState(tag.name);
   const skip = useRef(false);
 
+  if (tag.profile_tag_id) {
+    return (
+      <span className={styles.tagChip} title="From your profile. Edit it there.">
+        {tag.name}
+      </span>
+    );
+  }
   if (!isOwner) return <span className={styles.tagChip}>{tag.name}</span>;
   if (!editing) {
     return (

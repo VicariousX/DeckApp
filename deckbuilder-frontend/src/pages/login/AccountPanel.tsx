@@ -13,6 +13,7 @@ import styles from "../LoginPage.module.css";
 import { ThemePicker } from "../../components/ThemePicker";
 import { HapticToggle } from "../../components/HapticToggle";
 import { SkyPlotter } from "../../components/SkyPlotter";
+import { ProfileTagsManager } from "../../components/ProfileTagsManager";
 import { BulkDataPanel } from "../../components/BulkDataPanel";
 import {
   clearRandomHistory,
@@ -27,13 +28,14 @@ import {
   resetScryfallPause,
 } from "../../lib/scryfallPause";
 
-type AccountSection = "profile" | "themes" | "data" | "random" | "password" | "scryfall";
+type AccountSection = "profile" | "tags" | "themes" | "data" | "random" | "password" | "scryfall";
 
 function sectionFromSearch(raw: string | null): AccountSection {
   if (
     raw === "themes" ||
     raw === "password" ||
     raw === "profile" ||
+    raw === "tags" ||
     raw === "data" ||
     raw === "random" ||
     raw === "scryfall"
@@ -173,6 +175,15 @@ export function AccountPanel() {
           <button
             type="button"
             className={`${styles.accountNavBtn} ${
+              section === "tags" ? styles.accountNavBtnActive : ""
+            }`}
+            onClick={() => goSection("tags")}
+          >
+            Tags
+          </button>
+          <button
+            type="button"
+            className={`${styles.accountNavBtn} ${
               section === "themes" ? styles.accountNavBtnActive : ""
             }`}
             onClick={() => goSection("themes")}
@@ -294,6 +305,8 @@ export function AccountPanel() {
             <SkyPlotter />
           </>
         )}
+
+        {section === "tags" && <ProfileTagsManager />}
 
         {section === "themes" && (
           <>

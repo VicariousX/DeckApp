@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { ensureProfileTags } from "./profileTags";
 import type {
   AddDeckCardInput,
   CreateDeckInput,
@@ -85,6 +86,7 @@ export async function createDeck(
     .single();
 
   if (error) return { deck: null, error: error.message };
+  await ensureProfileTags(data.id as string, userId);
   return { deck: data as Deck, error: null };
 }
 

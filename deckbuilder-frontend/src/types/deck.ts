@@ -17,6 +17,8 @@ export type DeckTag = {
   name: string;
   color: string;
   created_at: string;
+  /** Set when this row is the deck's copy of a profile tag. */
+  profile_tag_id?: string | null;
 };
 
 export type DeckCard = {

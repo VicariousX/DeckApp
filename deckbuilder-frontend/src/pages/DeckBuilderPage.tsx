@@ -101,6 +101,7 @@ import {
   stackDeckCards,
   updateDeck,
 } from "../services/deckService";
+import { ensureProfileTags } from "../services/profileTags";
 import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { branchTree, loadBranchParent, loadHistory, rememberBranchNode, rememberDeck, renameBranchLabel, saveBranchParent, type DeckSnapshot } from "../services/deckHistory";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
@@ -283,10 +284,14 @@ export function DeckBuilderPage() {
     if (!id) return;
     if (!opts?.silent) setInitialLoading(true);
     const { detail: d, error: err } = await fetchDeckDetail(id);
+    if (d && user && d.deck.user_id === user.id) {
+      const synced = await ensureProfileTags(d.deck.id, user.id);
+      if (synced) d.tags = synced;
+    }
     setDetail(d);
     setError(err);
     if (!opts?.silent) setInitialLoading(false);
-  }, [id]);
+  }, [id, user]);
 
   useEffect(() => {
     void loadDeck();
