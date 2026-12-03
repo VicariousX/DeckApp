@@ -52,6 +52,7 @@ export function InfoTab({
           {displayCard && (
             <CardDetail
               card={displayCard}
+              compact
               hidePrintingMeta={Boolean(
                 frontSrc && frontSrc !== getFaceImage(displayCard, 0)
               )}

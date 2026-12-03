@@ -109,18 +109,14 @@ function DeckTagRows({
   }
 
   return (
-    <>
-      <div className={styles.tagLane}>
-        <span className={styles.extraLabel}>Active tags</span>
-        <div className={styles.tagList}>{activeTags.map((t) => chip(t, true))}</div>
+    <div className={styles.tagLane}>
+      <span className={styles.extraLabel}>Tags</span>
+      <div className={styles.tagList}>
+        {activeTags.length === 0 && <span className={styles.tagEmpty}>None</span>}
+        {activeTags.map((t) => chip(t, true))}
+        {availableTags.map((t) => chip(t, false))}
       </div>
-      <div className={styles.tagLane}>
-        <span className={styles.extraLabel}>Available tags</span>
-        <div className={styles.tagList}>
-          {availableTags.map((t) => chip(t, false))}
-        </div>
-      </div>
-    </>
+    </div>
   );
 }
 

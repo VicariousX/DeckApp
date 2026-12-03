@@ -20,9 +20,10 @@ type Props = {
    * printing-specific flavor text and artist credit.
    */
   hidePrintingMeta?: boolean;
+  compact?: boolean;
 };
 
-export function CardDetail({ card, hidePrintingMeta = false }: Props) {
+export function CardDetail({ card, hidePrintingMeta = false, compact = false }: Props) {
   const faces = getFaces(card);
   const oracleText = getOracleText(card);
   const bgUrl =
@@ -32,7 +33,7 @@ export function CardDetail({ card, hidePrintingMeta = false }: Props) {
     getFaceImage(card, 0);
 
   return (
-    <div className={styles.detailContainer}>
+    <div className={`${styles.detailContainer}${compact ? ` ${styles.compact}` : ""}`}>
       <div
         className={styles.modalBackgroundImage}
         style={bgUrl ? { backgroundImage: `url(${bgUrl})` } : undefined}

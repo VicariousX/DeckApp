@@ -140,7 +140,7 @@ export function CollectionsTab({
               ? "✓"
               : "Add";
           return (
-            <div key={c.id} className={styles.qtyRow}>
+            <div key={c.id} className={`${styles.qtyRow} ${styles.deckGroup}`}>
               <span>
                 {c.name}
                 {c.is_default ? " · default" : ""}
@@ -158,7 +158,7 @@ export function CollectionsTab({
                 )}
                 <button
                   type="button"
-                  className={styles.addDeckBtn}
+                  className={styles.pillBtn}
                   disabled={busyId === c.id || (!c.quantity_counters && qty > 0)}
                   onClick={() => void add(c)}
                 >
