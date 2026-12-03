@@ -595,7 +595,9 @@ export function DeckScrollStage({
             setOracleOpen((open) => !open);
           }}
         >
-          {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
+          <div className={styles.oracleBody}>
+            {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
+          </div>
         </div>
       )}
       </div>
