@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { CardEnlargeOverlay } from "./CardImage";
 import { CardInspectorModal } from "./CardInspectorModal";
@@ -72,6 +72,10 @@ export function DeckScrollStage({
   const openHeight = useRef(span > 80 ? span : Math.round(window.innerHeight * 0.42));
   const suppressClick = useRef(false);
   const sideSwipe = useRef<{ x: number; y: number; locked: boolean } | null>(null);
+  const oracleRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLDivElement>(null);
+  const [oracleBox, setOracleBox] = useState({ needed: 0, line: 18 });
+  const [nameNeeded, setNameNeeded] = useState(92);
   useEffect(() => {
     const next = readInspectorSpan(
       isMobile ? "height" : "width",
@@ -97,7 +101,21 @@ export function DeckScrollStage({
   useEffect(() => {
     setFaceIndex(0);
     setOracleOpen(false);
+    setOracleBox({ needed: 0, line: 18 });
   }, [current?.id]);
+
+  useLayoutEffect(() => {
+    const name = nameRef.current;
+    if (name && name.offsetHeight > 48) {
+      const next = name.offsetHeight;
+      setNameNeeded((cur) => (cur === next ? cur : next));
+    }
+    const el = oracleRef.current;
+    if (!el) return;
+    const line = parseFloat(getComputedStyle(el).lineHeight) || 18;
+    const needed = el.scrollHeight;
+    setOracleBox((cur) => (cur.needed === needed && cur.line === line ? cur : { needed, line }));
+  });
 
   useEffect(() => {
     const found = cards.findIndex((c) => c.id === startId);
@@ -171,8 +189,13 @@ export function DeckScrollStage({
   const hidden = isMobile && span < 24;
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
   const chrome = 64;
-  const nameStrip = 104;
-  const readStrip = 208;
+  const line = oracleBox.line || 18;
+  const visibleCap = Math.round(line * 4);
+  const oracleFits = oracleBox.needed > 0 && oracleBox.needed <= visibleCap + 4;
+  const oracleClipPx = oracleBox.needed > 0 ? Math.min(oracleBox.needed, visibleCap) : undefined;
+  const readOracle = oracleBox.needed > 0 ? Math.min(oracleBox.needed, Math.round(line * 7)) : Math.round(line * 3);
+  const nameStrip = nameNeeded + 8;
+  const readStrip = nameNeeded + readOracle + 14;
   const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
   const readSlot = Math.min(nameCeiling - 36, Math.max(120, viewH - chrome - readStrip));
   const fadeBand = 40;
@@ -392,6 +415,7 @@ export function DeckScrollStage({
         <div
           className={styles.nameHead}
           data-keep=""
+          ref={nameRef}
           style={{
             opacity: nameOpacity,
             paddingRight: canFlip && oracleOpacity > 0.25 ? "2.75rem" : undefined,
@@ -432,7 +456,7 @@ export function DeckScrollStage({
           className={styles.cardFit}
           style={{
             opacity: imageOpacity,
-            flex: oracleOpen && !collapsed ? "0.42 1 auto" : "1 1 auto",
+            flex: "1 1 auto",
             pointerEvents: imageOpacity < 0.45 ? "none" : "auto",
           }}
         >
@@ -487,15 +511,23 @@ export function DeckScrollStage({
       )}
       {isMobile && oracleOpacity > 0.04 && (
         <div
-          className={`${styles.oracleUnder}${!collapsed && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}
+          ref={oracleRef}
+          className={`${styles.oracleUnder}${!collapsed && !oracleFits && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}
           data-oracle=""
           data-panel-scroll=""
           data-keep=""
           style={{
             opacity: oracleOpacity,
-            flex: oracleOpen && !collapsed ? "1 1 auto" : "0 1 auto",
-            maxHeight: !collapsed ? (oracleOpen ? "48%" : "3.9em") : oracleOpacity < 0.08 ? 0 : "8.6em",
-            overflow: !collapsed && !oracleOpen ? "hidden" : "auto",
+            flex: "0 1 auto",
+            maxHeight: !collapsed
+              ? oracleOpen && !oracleFits
+                ? Math.min(oracleBox.needed, Math.round(line * 8))
+                : oracleClipPx
+              : oracleOpacity < 0.08
+                ? 0
+                : readOracle,
+            overflow: !collapsed && !oracleFits && !oracleOpen ? "hidden" : "auto",
+            cursor: !collapsed && !oracleFits ? "pointer" : undefined,
           }}
           onPointerDown={(e) => {
             e.stopPropagation();
@@ -503,7 +535,7 @@ export function DeckScrollStage({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (collapsed) return;
+            if (collapsed || oracleFits) return;
             setOracleOpen((open) => !open);
           }}
         >
