@@ -47,6 +47,7 @@
 
 .railRight > :last-child {
   flex: 1 1 auto;
+  height: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -352,6 +353,38 @@
   touch-action: pan-y;
 }
 
+.textStage {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  overflow: hidden;
+}
+
+.textOracle {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: pre-wrap;
+}
+
+.textOracle :global(.inline-symbol) {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: -0.15em;
+  margin: 0 0.04em;
+}
+
 .sheetFull .preview {
   flex: 0 0 auto;
   justify-content: flex-start;
@@ -406,6 +439,10 @@
   .railRight {
     width: 100%;
     max-height: none;
-    overflow: visible;
+    overflow: hidden;
+  }
+  .preview:has(.textStage) {
+    justify-content: flex-start;
+    overflow: hidden;
   }
 }

@@ -72,6 +72,7 @@ export function DeckScrollStage({
   const openHeight = useRef(span > 80 ? span : Math.round(window.innerHeight * 0.42));
   const suppressClick = useRef(false);
   const nameSwipe = useRef<number | null>(null);
+  const nameSwipeY = useRef<number | null>(null);
   useEffect(() => {
     const next = readInspectorSpan(
       isMobile ? "height" : "width",
@@ -167,6 +168,8 @@ export function DeckScrollStage({
   const viewH = window.innerHeight;
   const full = isMobile && span >= viewH - 72;
   const hidden = isMobile && span < 24;
+  const previewSpace = viewH - Math.max(span, 0) - 72;
+  const textStage = isMobile && !full && !hidden && previewSpace < 300;
 
   function step(delta: number) {
     setIndex((cur) => wrap(cur + delta, length));
@@ -323,6 +326,7 @@ export function DeckScrollStage({
           data-keep=""
           onPointerDown={(e) => {
             nameSwipe.current = e.clientX;
+            nameSwipeY.current = e.clientY;
           }}
           onPointerUp={(e) => {
             const start = nameSwipe.current;
@@ -339,6 +343,38 @@ export function DeckScrollStage({
           </p>
           <h2 className={styles.name}>{displayName}</h2>
           <p className={styles.type}>{displayType}</p>
+        </div>
+      ) : textStage ? (
+        <div
+          className={styles.textStage}
+          data-keep=""
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest("button, a, [data-panel-scroll]")) return;
+            nameSwipe.current = e.clientX;
+            nameSwipeY.current = e.clientY;
+          }}
+          onPointerUp={(e) => {
+            const startX = nameSwipe.current;
+            const startY = nameSwipeY.current;
+            nameSwipe.current = null;
+            nameSwipeY.current = null;
+            if (startX == null || startY == null) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (Math.abs(dy) < 48 || Math.abs(dy) < Math.abs(dx)) return;
+            step(dy < 0 ? 1 : -1);
+          }}
+        >
+          <p className={styles.place}>
+            {wrap(index, length) + 1} of {length}
+            <span>Swipe up</span>
+          </p>
+          <h2 className={styles.name}>{displayName}</h2>
+          <ManaCost cost={displayCost} size={16} />
+          <p className={styles.type}>{displayType}</p>
+          <div className={styles.textOracle} data-panel-scroll="">
+            {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
+          </div>
         </div>
       ) : (
         <>
@@ -392,7 +428,7 @@ export function DeckScrollStage({
       />
       </div>
       {isMobile ? (
-        <p className={styles.oracleUnder}>
+        <p className={styles.oracleUnder} data-panel-scroll="">
           {oracle ? renderTextWithSymbols(oracle, 15) : scry ? "No oracle text." : "Loading text…"}
         </p>
       ) : null}
