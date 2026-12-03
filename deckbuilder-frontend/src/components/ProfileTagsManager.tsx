@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthProvider";
 import {
   createProfileTag,
   deleteProfileTag,
+  importDrawerNames,
   listProfileTags,
   renameProfileTag,
   type ProfileTag,
@@ -39,6 +40,19 @@ export function ProfileTagsManager() {
     setTags((cur) => [...cur, tag].sort((a, b) => a.name.localeCompare(b.name)));
   }
 
+  async function onImport() {
+    if (!user || busy) return;
+    setBusy(true);
+    const { tags: rows, error: err } = await importDrawerNames(user.id);
+    setBusy(false);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError(null);
+    setTags(rows);
+  }
+
   async function onRename(tag: ProfileTag, next: string) {
     const trimmed = next.trim();
     if (!trimmed || trimmed === tag.name) return;
@@ -67,7 +81,8 @@ export function ProfileTagsManager() {
     <>
       <h1 className={styles.title}>Tags</h1>
       <p className={styles.subtitle}>
-        These tags are added to every deck you build. A tag you create inside one deck stays on that deck only.
+        These tags show up the next time you open a deck. A tag you create inside one deck stays on that deck only.
+        A card in a drawer with the same name gets that tag automatically.
       </p>
       <form className={styles.field} onSubmit={(e) => void onCreate(e)}>
         <label className={styles.label} htmlFor="profile-tag">
@@ -84,6 +99,9 @@ export function ProfileTagsManager() {
           {busy ? "Adding…" : "Add tag"}
         </button>
       </form>
+      <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={() => void onImport()}>
+        Import drawer names
+      </button>
       {error && <p className={styles.subtitle}>{error}</p>}
       {tags.length === 0 && !error && <p className={styles.subtitle}>No profile tags yet.</p>}
       <ul className={styles.field}>

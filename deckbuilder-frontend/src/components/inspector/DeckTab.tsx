@@ -19,13 +19,8 @@ const BOARD_LABEL: Record<DeckBoard, string> = {
   main: "Main",
   side: "Side",
   maybe: "Maybe",
-  commander: "Command",
+  commander: "Cmd",
 };
-
-function nextBoard(current: DeckBoard): DeckBoard {
-  const index = BOARD_ORDER.indexOf(current);
-  return BOARD_ORDER[(index + 1) % BOARD_ORDER.length];
-}
 
 function DeckTagRows({
   tags,
@@ -336,15 +331,26 @@ export function DeckTab({
   return (
     <div className={styles.deckFill}>
       <div className={styles.controlStrip}>
-        <button
-          type="button"
-          className={styles.boardToggle}
-          disabled={!deck.isOwner}
-          aria-label={`Board is ${BOARD_LABEL[deck.card.board]}. Next is ${BOARD_LABEL[nextBoard(deck.card.board)]}.`}
-          onClick={() => deck.onBoard(nextBoard(deck.card.board))}
+        <div
+          className={styles.boardSlide}
+          role="group"
+          aria-label="Board"
+          style={{ ["--i" as string]: Math.max(0, BOARD_ORDER.indexOf(deck.card.board)) }}
         >
-          {BOARD_LABEL[deck.card.board]}
-        </button>
+          <span className={styles.boardThumb} aria-hidden />
+          {BOARD_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={deck.card.board === id ? styles.boardOptOn : styles.boardOpt}
+              disabled={!deck.isOwner}
+              aria-pressed={deck.card.board === id}
+              onClick={() => deck.onBoard(id)}
+            >
+              {BOARD_LABEL[id]}
+            </button>
+          ))}
+        </div>
         <div className={styles.qtyControls}>
           <button
             type="button"

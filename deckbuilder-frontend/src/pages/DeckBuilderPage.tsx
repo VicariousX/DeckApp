@@ -101,7 +101,7 @@ import {
   stackDeckCards,
   updateDeck,
 } from "../services/deckService";
-import { ensureProfileTags } from "../services/profileTags";
+import { applyDrawerNameTags, ensureProfileTags } from "../services/profileTags";
 import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { branchTree, loadBranchParent, loadHistory, rememberBranchNode, rememberDeck, renameBranchLabel, saveBranchParent, type DeckSnapshot } from "../services/deckHistory";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
@@ -287,6 +287,12 @@ export function DeckBuilderPage() {
     if (d && user && d.deck.user_id === user.id) {
       const synced = await ensureProfileTags(d.deck.id, user.id);
       if (synced) d.tags = synced;
+      const tagged = await applyDrawerNameTags(user.id, d.cards, d.tags);
+      if (tagged) {
+        d.cards = d.cards.map((card) =>
+          tagged.has(card.id) ? { ...card, tag_ids: tagged.get(card.id) } : card
+        );
+      }
     }
     setDetail(d);
     setError(err);
