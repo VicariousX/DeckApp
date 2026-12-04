@@ -1,4 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
+import { normalizeColorIdentity, type ColorLetter } from "../lib/cards/cardSort";
+import { fetchCollectionByIds } from "../lib/scryfallApi";
 import { ensureProfileTags } from "./profileTags";
 import type {
   AddDeckCardInput,
@@ -48,6 +50,7 @@ export async function cloneDeck(
       cmc: card.cmc,
       quantity: card.quantity,
       board: card.board,
+      color_identity: card.color_identity ?? null,
     });
   }
   return created;
@@ -88,6 +91,89 @@ export async function listCommandersForDecks(
     out[id] = list;
   }
   return out;
+}
+
+const COLOR_SYNC = new Map<string, ReturnType<typeof setTimeout>>();
+
+function identityOf(value: string[] | null | undefined): string[] | null {
+  if (value == null) return null;
+  return normalizeColorIdentity(value);
+}
+
+/** Drop the finished mark now, then recompute color after the burst of edits settles. */
+async function noteDeckEdit(deckId: string) {
+  await supabase.from("decks").update({ completed_at: null }).eq("id", deckId);
+  const pending = COLOR_SYNC.get(deckId);
+  if (pending) clearTimeout(pending);
+  COLOR_SYNC.set(
+    deckId,
+    setTimeout(() => {
+      COLOR_SYNC.delete(deckId);
+      void syncDeckColor(deckId);
+    }, 400)
+  );
+}
+
+export async function setDeckComplete(deckId: string, complete: boolean) {
+  const completed_at = complete ? new Date().toISOString() : null;
+  const { data, error } = await supabase
+    .from("decks")
+    .update({ completed_at })
+    .eq("id", deckId)
+    .select("*")
+    .single();
+  if (error) return { deck: null as Deck | null, error: error.message };
+  return { deck: data as Deck, error: null };
+}
+
+/** Commanders define the identity when the deck has any. Otherwise every card does. */
+export async function syncDeckColor(
+  deckId: string
+): Promise<{ color_identity: ColorLetter[]; colors_known: boolean } | null> {
+  const { data, error } = await supabase
+    .from("deck_cards")
+    .select("id, board, scryfall_id, color_identity")
+    .eq("deck_id", deckId);
+  if (error || !data) return null;
+
+  const rows = data as {
+    id: string;
+    board: string;
+    scryfall_id: string;
+    color_identity: string[] | null;
+  }[];
+  const unknown = [...new Set(rows.filter((row) => row.color_identity == null).map((row) => row.scryfall_id))];
+  if (unknown.length > 0) {
+    const { cards } = await fetchCollectionByIds(unknown);
+    const byId = new Map(
+      cards.filter((card) => card.id).map((card) => [card.id.toLowerCase(), normalizeColorIdentity(card.color_identity)])
+    );
+    const found = rows.filter((row) => row.color_identity == null && byId.has(row.scryfall_id.toLowerCase()));
+    for (let i = 0; i < found.length; i += 20) {
+      await Promise.all(
+        found.slice(i, i + 20).map(async (row) => {
+          const identity = byId.get(row.scryfall_id.toLowerCase()) ?? [];
+          row.color_identity = identity;
+          await supabase.from("deck_cards").update({ color_identity: identity }).eq("id", row.id);
+        })
+      );
+    }
+  }
+
+  const commanders = rows.filter((row) => row.board === "commander");
+  const source = commanders.length > 0 ? commanders : rows;
+  if (source.some((row) => row.color_identity == null)) return null;
+  const have = new Set<string>();
+  for (const row of source) {
+    for (const letter of normalizeColorIdentity(row.color_identity)) have.add(letter);
+  }
+  const color_identity = (["W", "U", "B", "R", "G"] as const).filter((letter) => have.has(letter));
+  const { error: writeErr } = await supabase
+    .from("decks")
+    .update({ color_identity, colors_known: true })
+    .eq("id", deckId);
+  if (writeErr) return null;
+  return { color_identity, colors_known: true };
 }
 
 export async function createDeck(
@@ -214,6 +300,7 @@ export async function addCardToDeck(
 ): Promise<{ card: DeckCard | null; error: string | null }> {
   const board = input.board ?? "main";
   const quantity = input.quantity ?? 1;
+  const known = identityOf(input.color_identity);
 
   // Upsert quantity if same DeckApp identity (oracle) already on same board
   const oracleId = (input.oracle_id ?? "").toLowerCase();
@@ -228,11 +315,15 @@ export async function addCardToDeck(
   if (existing) {
     const { data, error } = await supabase
       .from("deck_cards")
-      .update({ quantity: (existing.quantity as number) + quantity })
+      .update({
+        quantity: (existing.quantity as number) + quantity,
+        ...(existing.color_identity == null && known ? { color_identity: known } : {}),
+      })
       .eq("id", existing.id)
       .select("*")
       .single();
     if (error) return { card: null, error: error.message };
+    await noteDeckEdit(deckId);
     return {
       card: {
         ...(data as DeckCard),
@@ -268,11 +359,13 @@ export async function addCardToDeck(
       quantity,
       board,
       sort_order: nextSort,
+      color_identity: known,
     })
     .select("*")
     .single();
 
   if (error) return { card: null, error: error.message };
+  await noteDeckEdit(deckId);
   return {
     card: {
       ...(data as DeckCard),
@@ -347,6 +440,7 @@ export async function setCardBoard(
       .delete()
       .eq("id", card.id);
     if (delErr) return { card: null, removedId: null, error: delErr.message };
+    await noteDeckEdit(card.deck_id);
     return {
       card: {
         ...(data as DeckCard),
@@ -377,6 +471,7 @@ export async function setCardBoard(
     .select("*")
     .single();
   if (error) return { card: null, removedId: null, error: error.message };
+  await noteDeckEdit(card.deck_id);
   return {
     card: {
       ...(data as DeckCard),
@@ -432,6 +527,7 @@ export async function stackDeckCards(
     .delete()
     .eq("id", dragged.id);
   if (delErr) return { card: null, error: delErr.message };
+  await noteDeckEdit(target.deck_id);
   return {
     card: {
       ...(data as DeckCard),
@@ -446,24 +542,23 @@ export async function setCardQuantity(
   cardId: string,
   quantity: number
 ): Promise<{ error: string | null }> {
+  const { data: row } = await supabase.from("deck_cards").select("deck_id").eq("id", cardId).maybeSingle();
   if (quantity <= 0) {
-    const { error } = await supabase
-      .from("deck_cards")
-      .delete()
-      .eq("id", cardId);
+    const { error } = await supabase.from("deck_cards").delete().eq("id", cardId);
+    if (!error && row?.deck_id) await noteDeckEdit(row.deck_id as string);
     return { error: error?.message ?? null };
   }
-  const { error } = await supabase
-    .from("deck_cards")
-    .update({ quantity })
-    .eq("id", cardId);
+  const { error } = await supabase.from("deck_cards").update({ quantity }).eq("id", cardId);
+  if (!error && row?.deck_id) await noteDeckEdit(row.deck_id as string);
   return { error: error?.message ?? null };
 }
 
 export async function removeCardFromDeck(
   cardId: string
 ): Promise<{ error: string | null }> {
+  const { data: row } = await supabase.from("deck_cards").select("deck_id").eq("id", cardId).maybeSingle();
   const { error } = await supabase.from("deck_cards").delete().eq("id", cardId);
+  if (!error && row?.deck_id) await noteDeckEdit(row.deck_id as string);
   return { error: error?.message ?? null };
 }
 

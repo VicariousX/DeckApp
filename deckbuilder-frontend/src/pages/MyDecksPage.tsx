@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { ColorPips } from "../components/ColorPips";
+import { colorIdentitySortKey } from "../lib/cards/cardSort";
 import {
   createDeck,
   deleteDeck,
   listCommandersForDecks,
   listMyDecks,
+  setDeckComplete,
+  syncDeckColor,
   updateDeck,
   type DeckCover,
 } from "../services/deckService";
@@ -31,7 +35,7 @@ const VIEW_KEY = "deckapp.deckLibrary.view";
 const SORT_KEY = "deckapp.deckLibrary.sort";
 
 type View = "covers" | "rows";
-type Sort = "updated" | "name";
+type Sort = "updated" | "name" | "color";
 
 function stored(key: string, fallback: string) {
   try {
@@ -84,6 +88,21 @@ function ancestorsOf(folders: DeckFolder[], folderId: string) {
   return path;
 }
 
+async function fillColors(
+  ids: string[],
+  apply: (id: string, next: { color_identity: string[]; colors_known: boolean }) => void
+) {
+  let cursor = 0;
+  async function worker() {
+    while (cursor < ids.length) {
+      const deckId = ids[cursor++];
+      const next = await syncDeckColor(deckId);
+      if (next) apply(deckId, next);
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+}
+
 function flattenFolders(folders: DeckFolder[], parentId: string | null, depth: number): { folder: DeckFolder; depth: number }[] {
   const out: { folder: DeckFolder; depth: number }[] = [];
   for (const folder of folders.filter((f) => (f.parentId ?? null) === parentId)) {
@@ -111,7 +130,10 @@ export function MyDecksPage() {
   const [folderName, setFolderName] = useState("");
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>(() => (stored(VIEW_KEY, "covers") === "rows" ? "rows" : "covers"));
-  const [sort, setSort] = useState<Sort>(() => (stored(SORT_KEY, "updated") === "name" ? "name" : "updated"));
+  const [sort, setSort] = useState<Sort>(() => {
+    const value = stored(SORT_KEY, "updated");
+    return value === "name" || value === "color" ? value : "updated";
+  });
   const [menuId, setMenuId] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -132,6 +154,10 @@ export function MyDecksPage() {
     setAssignments(library.assignments);
     setError(err);
     setLoading(false);
+    const missing = list.filter((deck) => !deck.colors_known).map((deck) => deck.id);
+    void fillColors(missing, (deckId, next) => {
+      setDecks((prev) => prev.map((deck) => (deck.id === deckId ? { ...deck, ...next } : deck)));
+    });
   }, [user]);
 
   useEffect(() => {
@@ -191,9 +217,15 @@ export function MyDecksPage() {
         );
       });
     }
-    return [...list].sort((a, b) =>
-      sort === "name" ? a.name.localeCompare(b.name) : b.updated_at.localeCompare(a.updated_at)
-    );
+    return [...list].sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name);
+      if (sort === "color") {
+        const [rankA, keyA] = colorIdentitySortKey(a.color_identity);
+        const [rankB, keyB] = colorIdentitySortKey(b.color_identity);
+        return rankA - rankB || keyA.localeCompare(keyB) || a.name.localeCompare(b.name);
+      }
+      return b.updated_at.localeCompare(a.updated_at);
+    });
   }, [activeFolder, assignments, covers, decks, folders, houseFormats, query, sort]);
 
   if (!authLoading && !user) {
@@ -295,6 +327,16 @@ export function MyDecksPage() {
     setMenuId(null);
   }
 
+  async function onComplete(deck: Deck) {
+    const { deck: updated, error: err } = await setDeckComplete(deck.id, !deck.completed_at);
+    if (err || !updated) {
+      setError(err ?? "Could not update the deck.");
+      return;
+    }
+    setDecks((prev) => prev.map((item) => (item.id === deck.id ? updated : item)));
+    setMenuId(null);
+  }
+
   async function onDelete(id: string, deckName: string) {
     if (!confirm(`Delete deck “${deckName}”? This cannot be undone.`)) return;
     const { error: err } = await deleteDeck(id);
@@ -348,6 +390,9 @@ export function MyDecksPage() {
                 <button type="button" className={styles.menuLink} role="menuitem" onClick={() => setMoving(true)}>
                   Move to
                 </button>
+                <button type="button" className={styles.menuLink} role="menuitem" onClick={() => void onComplete(deck)}>
+                  {deck.completed_at ? "Clear complete" : "Mark complete"}
+                </button>
                 {hasBranches(deck.id) && (
                   <Link to={`/deck/${deck.id}/branches`} className={styles.menuLink} role="menuitem">
                     View branches
@@ -392,6 +437,12 @@ export function MyDecksPage() {
     const commander = commanderLine(deck.id);
     return (
       <>
+        {(deck.colors_known || deck.completed_at) && (
+          <span className={styles.identityRow}>
+            {deck.colors_known ? <ColorPips identity={deck.color_identity} /> : null}
+            {deck.completed_at ? <span className={styles.done}>Complete</span> : null}
+          </span>
+        )}
         <span className={styles.deckName}>{deck.name}</span>
         {commander ? <span className={styles.commander}>{commander}</span> : null}
         <span className={styles.deckMeta}>
@@ -466,6 +517,7 @@ export function MyDecksPage() {
         <select className={styles.select} aria-label="Sort decks" value={sort} onChange={(e) => rememberSort(e.target.value as Sort)}>
           <option value="updated">Updated</option>
           <option value="name">Name</option>
+          <option value="color">Color</option>
         </select>
         <div className={styles.viewToggle} role="group" aria-label="Library density">
           <button type="button" className={view === "covers" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "covers"} onClick={() => rememberView("covers")}>

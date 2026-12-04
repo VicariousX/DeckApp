@@ -19,12 +19,14 @@ export type DeckPageControls = {
   setFormat: (id: string) => void;
   canCopy: boolean;
   isPublic: boolean;
+  isComplete: boolean;
   parentId: string | null;
   history: { at: string; label: string }[];
   onClone: () => void;
   onBranches: () => void;
   onRestore: (at: string) => void;
   onTogglePublic: () => void;
+  onToggleComplete: () => void;
 };
 
 let current: DeckPageControls | null = null;

@@ -9,6 +9,12 @@ export type Deck = {
   is_public: boolean;
   created_at: string;
   updated_at: string;
+  /** WUBRG. Commanders when the deck has any, otherwise every card. */
+  color_identity?: string[];
+  /** True once color_identity has been computed, including colorless. */
+  colors_known?: boolean;
+  /** Set when the owner marks the deck finished. Cleared by a list edit. */
+  completed_at?: string | null;
 };
 
 export type DeckTag = {
@@ -35,6 +41,8 @@ export type DeckCard = {
   /** Display order within a board (lower first). */
   sort_order: number;
   notes: string | null;
+  /** Null until the printing's identity has been stored. */
+  color_identity?: string[] | null;
   created_at: string;
   updated_at: string;
   /** Populated when loading deck detail */
@@ -63,4 +71,5 @@ export type AddDeckCardInput = {
   cmc?: number | null;
   quantity?: number;
   board?: DeckBoard;
+  color_identity?: string[] | null;
 };

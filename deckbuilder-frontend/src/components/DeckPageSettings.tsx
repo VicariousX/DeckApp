@@ -139,6 +139,11 @@ export function DeckPageSettings() {
                 </button>
               )}
               {controls.isOwner && (
+                <button type="button" className={`${styles.pill}${controls.isComplete ? ` ${styles.pillOn}` : ""}`} onClick={controls.onToggleComplete}>
+                  {controls.isComplete ? "Complete" : "Mark complete"}
+                </button>
+              )}
+              {controls.isOwner && (
                 <button type="button" className={styles.pill} onClick={controls.onTogglePublic}>
                   {controls.isPublic ? "Public" : "Make public"}
                 </button>

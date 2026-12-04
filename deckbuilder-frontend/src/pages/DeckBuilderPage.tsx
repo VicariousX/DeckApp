@@ -98,13 +98,16 @@ import {
   setCardBoard,
   setCardQuantity,
   setCardTag,
+  setDeckComplete,
   stackDeckCards,
+  syncDeckColor,
   updateDeck,
 } from "../services/deckService";
 import { applyDrawerNameTags, ensureProfileTags } from "../services/profileTags";
 import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { branchTree, loadBranchParent, loadHistory, rememberBranchNode, rememberDeck, renameBranchLabel, saveBranchParent, type DeckSnapshot } from "../services/deckHistory";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
+import { ColorPips } from "../components/ColorPips";
 import type { DeckBoard, DeckCard, DeckDetail, DeckTag } from "../types/deck";
 import { checkDeck, type CardLegality, type LegalityIssue } from "../lib/formats/checkLegality";
 import { LegalityDropdown } from "../components/LegalityDropdown";
@@ -522,6 +525,7 @@ export function DeckBuilderPage() {
         cmc: sc.cmc,
         quantity: e.quantity,
         board: e.board ?? addTargetBoard,
+        color_identity: sc.color_identity,
       });
       if (addErr || !saved) {
         setError(addErr ?? `Could not add ${sc.name}.`);
@@ -815,6 +819,28 @@ export function DeckBuilderPage() {
     };
   }, [commanderKey, detail]);
 
+  const listSig =
+    detail?.cards.map((card) => `${card.oracle_id}:${card.board}:${card.quantity}`).join("|") ?? "";
+  const seenList = useRef("");
+  useEffect(() => {
+    if (!id || !detail) return;
+    const key = `${id}:${listSig}`;
+    const changed = seenList.current !== "" && seenList.current !== key && seenList.current.startsWith(`${id}:`);
+    seenList.current = key;
+    if (changed) {
+      setDetail((prev) =>
+        prev?.deck.completed_at ? { ...prev, deck: { ...prev.deck, completed_at: null } } : prev
+      );
+    }
+    const handle = window.setTimeout(() => {
+      void syncDeckColor(id).then((next) => {
+        if (!next) return;
+        setDetail((prev) => (prev && prev.deck.id === id ? { ...prev, deck: { ...prev.deck, ...next } } : prev));
+      });
+    }, changed ? 500 : 0);
+    return () => window.clearTimeout(handle);
+  }, [id, listSig]);
+
   const exportSections = useMemo((): ExportSection[] => {
     if (!detail) return [];
     const labels: Record<string, string> = {
@@ -960,6 +986,7 @@ export function DeckBuilderPage() {
       cmc: card.cmc,
       quantity: 1,
       board,
+      color_identity: card.color_identity,
     });
     setAddBusy(false);
     if (addErr || !saved) {
@@ -1667,6 +1694,7 @@ export function DeckBuilderPage() {
       },
       canCopy: Boolean(user),
       isPublic: detail.deck.is_public,
+      isComplete: Boolean(detail.deck.completed_at),
       parentId,
       history: history.map((snap) => ({ at: snap.at, label: snap.label })),
       onClone: () => setCopyAsk("clone"),
@@ -1674,6 +1702,16 @@ export function DeckBuilderPage() {
       onRestore: (at) => {
         const snap = history.find((item) => item.at === at);
         if (snap) void restoreSnapshot(snap);
+      },
+      onToggleComplete: () => {
+        const next = !detail.deck.completed_at;
+        void setDeckComplete(id, next).then(({ deck, error: err }) => {
+          if (err || !deck) {
+            setError(err ?? "Could not update the deck.");
+            return;
+          }
+          setDetail((prev) => (prev ? { ...prev, deck } : prev));
+        });
       },
       onTogglePublic: () => {
         const next = !detail.deck.is_public;
@@ -1790,6 +1828,10 @@ export function DeckBuilderPage() {
               />
               <p className={styles.meta}>
                 <span className={styles.format}>{formatRule.name}</span>
+                {(detail.deck.colors_known || commanderColorIdentity.length > 0) && (
+                  <ColorPips identity={detail.deck.colors_known ? detail.deck.color_identity : commanderColorIdentity} />
+                )}
+                {detail.deck.completed_at ? <span className={styles.done}>Complete</span> : null}
                 <span>
                   {totalCards} card{totalCards === 1 ? "" : "s"} ·{" "}
                   {deckCards.length} unique

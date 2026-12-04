@@ -170,6 +170,14 @@
   color: var(--color-accent);
 }
 
+.done {
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
 .desc {
   margin: 0.5rem 0 0;
   font-size: 0.9rem;
