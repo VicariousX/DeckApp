@@ -66,6 +66,30 @@ export async function listMyDecks(
   return { decks: (data ?? []) as Deck[], error: null };
 }
 
+export type DeckCover = { name: string; scryfallId: string };
+
+/** Commander printings for a library page. One query, not every card. */
+export async function listCommandersForDecks(
+  deckIds: string[]
+): Promise<Record<string, DeckCover[]>> {
+  const out: Record<string, DeckCover[]> = {};
+  if (deckIds.length === 0) return out;
+  const { data, error } = await supabase
+    .from("deck_cards")
+    .select("deck_id, name, scryfall_id, sort_order")
+    .eq("board", "commander")
+    .in("deck_id", deckIds)
+    .order("sort_order", { ascending: true });
+  if (error || !data) return out;
+  for (const row of data) {
+    const id = row.deck_id as string;
+    const list = out[id] ?? [];
+    list.push({ name: row.name as string, scryfallId: row.scryfall_id as string });
+    out[id] = list;
+  }
+  return out;
+}
+
 export async function createDeck(
   userId: string,
   input: CreateDeckInput

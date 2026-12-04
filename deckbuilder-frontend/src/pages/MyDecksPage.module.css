@@ -359,6 +359,309 @@
   border-color: var(--color-error-border, rgba(232, 93, 93, 0.35));
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.ghostBtn {
+  appearance: none;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  border-radius: 999px;
+  min-height: var(--control-h);
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ghostBtn:hover,
+.ghostBtn:focus-visible {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+}
+
+.composer,
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.search {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: 0 0.8rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-alt) 90%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.search:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.toolbar .select {
+  flex: 0 1 8.5rem;
+}
+
+.viewToggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+
+.viewBtn,
+.viewOn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  min-height: calc(var(--control-h) - 6px);
+  padding: 0 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.viewOn {
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.crumbPart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-muted);
+}
+
+.crumbBtn,
+.crumbCurrent {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 0.15rem 0.1rem;
+}
+
+.crumbBtn {
+  color: var(--color-text-muted);
+}
+
+.crumbCurrent {
+  color: var(--color-text);
+  cursor: default;
+}
+
+.crumbForm .input {
+  max-width: 14rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip,
+.chipOn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--control-h);
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.chipOn {
+  color: var(--color-text);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+}
+
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+
+.cover:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+}
+
+.coverLink {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.art,
+.artEmpty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface));
+  border-top-left-radius: 13px;
+  border-top-right-radius: 13px;
+}
+
+.coverBody,
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.65rem 2.4rem 0.7rem 0.75rem;
+}
+
+.commander {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.rowItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 4.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+
+.rowItem:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 2.6rem 0.45rem 0.45rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.rowText {
+  padding: 0;
+}
+
+.thumb,
+.thumbEmpty {
+  width: 4.5rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface));
+}
+
+.iconBtn {
+  width: var(--control-h);
+  height: var(--control-h);
+  min-width: 24px;
+  min-height: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cover .menuWrap,
+.rowItem .menuWrap {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+
+.menuSheet {
+  max-height: 16rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 900px) {
+  .headerActions {
+    width: 100%;
+  }
+  .shelf {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
   .page {
     padding: 0.85rem 0.75rem 1.5rem;

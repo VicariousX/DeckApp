@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { createDeck, deleteDeck, listMyDecks, updateDeck } from "../services/deckService";
-import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
+import {
+  createDeck,
+  deleteDeck,
+  listCommandersForDecks,
+  listMyDecks,
+  updateDeck,
+  type DeckCover,
+} from "../services/deckService";
+import { setTargetable } from "../services/searchTargetService";
 import { hasBranches, pruneBranches } from "../services/deckHistory";
 import {
   deleteFolder,
@@ -14,54 +21,104 @@ import {
   type DeckFolder,
 } from "../services/deckFolders";
 import { hydrateProfileLibrary } from "../services/profileLibrary";
-import { BUILTIN_FORMATS } from "../lib/formats/rules";
+import { BUILTIN_FORMATS, type HouseFormat } from "../lib/formats/rules";
 import { loadHouseFormats } from "../services/houseFormatService";
 import type { Deck } from "../types/deck";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./MyDecksPage.module.css";
 
-function FolderChoice({
-  folder,
-  folders,
-  onPick,
-}: {
-  folder: DeckFolder;
-  folders: DeckFolder[];
-  onPick: (id: string) => void;
-}) {
-  const children = folders.filter((f) => f.parentId === folder.id);
-  return (
-    <div className={styles.menuItem}>
-      <button type="button" onClick={() => onPick(folder.id)}>{folder.name}</button>
-      {children.length > 0 && (
-        <div className={styles.popout}>
-          {children.map((child) => (
-            <FolderChoice key={child.id} folder={child} folders={folders} onPick={onPick} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+const VIEW_KEY = "deckapp.deckLibrary.view";
+const SORT_KEY = "deckapp.deckLibrary.sort";
+
+type View = "covers" | "rows";
+type Sort = "updated" | "name";
+
+function stored(key: string, fallback: string) {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function artCrop(scryfallId: string) {
+  return `https://api.scryfall.com/cards/${scryfallId}?format=image&version=art_crop`;
+}
+
+function formatLabel(format: string, houses: HouseFormat[]) {
+  if (format.startsWith("house:")) {
+    return houses.find((h) => h.id === format.slice(6))?.name ?? "House";
+  }
+  return BUILTIN_FORMATS.find((f) => f.id === format)?.name ?? format;
+}
+
+function when(iso?: string) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function folderIdsAt(folders: DeckFolder[], folderId: string) {
+  const ids = new Set<string>([folderId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const folder of folders) {
+      if (folder.parentId && ids.has(folder.parentId) && !ids.has(folder.id)) {
+        ids.add(folder.id);
+        grew = true;
+      }
+    }
+  }
+  return ids;
+}
+
+function ancestorsOf(folders: DeckFolder[], folderId: string) {
+  const path: DeckFolder[] = [];
+  let current = folders.find((f) => f.id === folderId);
+  const guard = new Set<string>();
+  while (current && !guard.has(current.id)) {
+    guard.add(current.id);
+    path.unshift(current);
+    current = current.parentId ? folders.find((f) => f.id === current!.parentId) : undefined;
+  }
+  return path;
+}
+
+function flattenFolders(folders: DeckFolder[], parentId: string | null, depth: number): { folder: DeckFolder; depth: number }[] {
+  const out: { folder: DeckFolder; depth: number }[] = [];
+  for (const folder of folders.filter((f) => (f.parentId ?? null) === parentId)) {
+    out.push({ folder, depth });
+    out.push(...flattenFolders(folders, folder.id, depth + 1));
+  }
+  return out;
 }
 
 export function MyDecksPage() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [covers, setCovers] = useState<Record<string, DeckCover[]>>({});
   const [folders, setFolders] = useState<DeckFolder[]>([]);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
-  const [folderName, setFolderName] = useState("");
   const [activeFolder, setActiveFolder] = useState<string>("all");
-  const [activeSubfolder, setActiveSubfolder] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [format, setFormat] = useState("commander");
   const [houseFormats, setHouseFormats] = useState(loadHouseFormats());
   const [busy, setBusy] = useState(false);
+  const [composer, setComposer] = useState<"deck" | "folder" | null>(null);
+  const [folderName, setFolderName] = useState("");
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<View>(() => (stored(VIEW_KEY, "covers") === "rows" ? "rows" : "covers"));
+  const [sort, setSort] = useState<Sort>(() => (stored(SORT_KEY, "updated") === "name" ? "name" : "updated"));
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [renamingFolder, setRenamingFolder] = useState(false);
   const [folderDraft, setFolderDraft] = useState("");
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const reload = useCallback(async () => {
     if (!user) return;
@@ -69,6 +126,7 @@ export function MyDecksPage() {
     const { decks: list, error: err } = await listMyDecks(user.id);
     setDecks(list);
     pruneBranches(new Set(list.map((d) => d.id)));
+    setCovers(await listCommandersForDecks(list.map((d) => d.id)));
     const library = await hydrateProfileLibrary(user.id);
     setFolders(library.folders);
     setAssignments(library.assignments);
@@ -81,38 +139,88 @@ export function MyDecksPage() {
     setHouseFormats(loadHouseFormats());
   }, [reload]);
 
-  const roots = folders.filter((f) => !f.parentId);
-  const subfolders = folders.filter((f) => f.parentId === activeFolder);
-  function folderIdsAt(folderId: string): Set<string> {
-    const ids = new Set<string>([folderId]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const folder of folders) {
-        if (folder.parentId && ids.has(folder.parentId) && !ids.has(folder.id)) {
-          ids.add(folder.id);
-          grew = true;
-        }
-      }
-    }
-    return ids;
-  }
-
-  const shownFolderId = activeSubfolder || (activeFolder !== "all" && activeFolder !== "unfiled" ? activeFolder : "");
   useEffect(() => {
-    const folder = folders.find((f) => f.id === shownFolderId);
-    setFolderDraft(folder?.name ?? "");
-  }, [shownFolderId, folders]);
+    if (!menuId) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuId(null);
+    }
+    function onDown(e: PointerEvent) {
+      if (menuRef.current?.contains(e.target as Node)) return;
+      setMenuId(null);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [menuId]);
 
-  const visibleDecks = decks.filter((d) => {
-    if (activeFolder === "all") return true;
-    if (activeFolder === "unfiled") return !assignments[d.id];
-    if (activeSubfolder) return assignments[d.id] === activeSubfolder;
-    return folderIdsAt(activeFolder).has(assignments[d.id] ?? "");
-  });
+  const inside = activeFolder !== "all" && activeFolder !== "unfiled";
+  const path = inside ? ancestorsOf(folders, activeFolder) : [];
+  const currentFolder = path[path.length - 1];
+  const roots = folders.filter((f) => !f.parentId);
+  const children = inside ? folders.filter((f) => f.parentId === activeFolder) : [];
+  const flat = useMemo(() => flattenFolders(folders, null, 0), [folders]);
+
+  function countIn(folderId: string) {
+    const ids = folderIdsAt(folders, folderId);
+    return decks.filter((d) => ids.has(assignments[d.id] ?? "")).length;
+  }
+  const unfiledCount = decks.filter((d) => !assignments[d.id]).length;
+
+  useEffect(() => {
+    setFolderDraft(currentFolder?.name ?? "");
+    setRenamingFolder(false);
+  }, [currentFolder?.id, currentFolder?.name]);
+
+  const visibleDecks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = decks.filter((d) => {
+      if (activeFolder === "all") return true;
+      if (activeFolder === "unfiled") return !assignments[d.id];
+      return folderIdsAt(folders, activeFolder).has(assignments[d.id] ?? "");
+    });
+    if (q) {
+      list = list.filter((d) => {
+        const commanders = covers[d.id] ?? [];
+        return (
+          d.name.toLowerCase().includes(q) ||
+          formatLabel(d.format, houseFormats).toLowerCase().includes(q) ||
+          commanders.some((c) => c.name.toLowerCase().includes(q))
+        );
+      });
+    }
+    return [...list].sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name) : b.updated_at.localeCompare(a.updated_at)
+    );
+  }, [activeFolder, assignments, covers, decks, folders, houseFormats, query, sort]);
 
   if (!authLoading && !user) {
     return <Navigate to="/login" replace />;
+  }
+
+  function openMenu(id: string) {
+    setMoving(false);
+    setMenuId((cur) => (cur === id ? null : id));
+  }
+
+  function rememberView(next: View) {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function rememberSort(next: Sort) {
+    setSort(next);
+    try {
+      localStorage.setItem(SORT_KEY, next);
+    } catch {
+      /* ignore */
+    }
   }
 
   async function onCreate(e: FormEvent) {
@@ -120,27 +228,27 @@ export function MyDecksPage() {
     if (!user || !name.trim()) return;
     setBusy(true);
     setError(null);
-    const { deck, error: err } = await createDeck(user.id, {
-      name: name.trim(),
-      format,
-    });
+    const { deck, error: err } = await createDeck(user.id, { name: name.trim(), format });
     setBusy(false);
     if (err || !deck) {
       setError(err ?? "Could not create deck.");
       return;
     }
+    if (inside) setDeckFolder(user.id, deck.id, activeFolder);
     setName("");
+    setComposer(null);
     navigate(`/deck/${deck.id}`);
   }
 
   function onCreateFolder(e: FormEvent) {
     e.preventDefault();
     if (!user || !folderName.trim()) return;
-    const parentId = activeFolder !== "all" && activeFolder !== "unfiled" ? activeFolder : null;
+    const parentId = inside ? activeFolder : null;
     const next = [...folders, { id: crypto.randomUUID(), name: folderName.trim(), parentId }];
     saveFolders(user.id, next);
     setFolders(next);
     setFolderName("");
+    setComposer(null);
   }
 
   function onRemoveFolder(folder: DeckFolder) {
@@ -148,17 +256,21 @@ export function MyDecksPage() {
     deleteFolder(user.id, folder.id);
     setFolders(loadFolders(user.id));
     setAssignments(loadFolderAssignments(user.id));
+    setActiveFolder(folder.parentId || "all");
+    setMenuId(null);
   }
 
   function onRenameFolder(e: FormEvent) {
     e.preventDefault();
-    if (!user) return;
-    const folderId = activeSubfolder || activeFolder;
-    const folder = folders.find((f) => f.id === folderId);
+    if (!user || !currentFolder) return;
     const next = folderDraft.trim();
-    if (!folder || !next || next === folder.name) return;
-    renameFolder(user.id, folder.id, next);
+    if (!next || next === currentFolder.name) {
+      setRenamingFolder(false);
+      return;
+    }
+    renameFolder(user.id, currentFolder.id, next);
     setFolders(loadFolders(user.id));
+    setRenamingFolder(false);
   }
 
   async function onRenameDeck(deck: Deck) {
@@ -180,6 +292,7 @@ export function MyDecksPage() {
     if (!user) return;
     setDeckFolder(user.id, deckId, folderId || null);
     setAssignments(loadFolderAssignments(user.id));
+    setMenuId(null);
   }
 
   async function onDelete(id: string, deckName: string) {
@@ -187,122 +300,133 @@ export function MyDecksPage() {
     const { error: err } = await deleteDeck(id);
     if (err) setError(err);
     else void reload();
+    setMenuId(null);
   }
 
-  function DeckRow({ deck }: { deck: Deck }) {
-    const [open, setOpen] = useState(false);
+  function commanderLine(deckId: string) {
+    const list = covers[deckId] ?? [];
+    if (list.length === 0) return "";
+    return list.map((c) => c.name).join(" & ");
+  }
+
+  function DeckMenu({ deck }: { deck: Deck }) {
+    const id = `deck:${deck.id}`;
+    const open = menuId === id;
     return (
-      <li className={styles.deckItem}>
-        {renamingId === deck.id ? (
-          <form
-            className={styles.deckLink}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void onRenameDeck(deck);
-            }}
-          >
-            <input
-              className={styles.input}
-              value={renameValue}
-              maxLength={80}
-              aria-label={`Rename ${deck.name}`}
-              autoFocus
-              onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setRenamingId(null);
-              }}
-            />
-            <span className={styles.deckMeta}>Enter to save · Esc to cancel</span>
-          </form>
-        ) : (
-        <Link to={`/deck/${deck.id}`} className={styles.deckLink}>
-            <span className={styles.deckName}>{deck.name}</span>
-          <span className={styles.deckMeta}>
-            {deck.format}
-            {deck.is_public ? " · public" : " · private"}
-          </span>
-          {deck.updated_at ? (
-            <span className={styles.deckWhen}>
-              {new Date(deck.updated_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-            </span>
-          ) : null}
-        </Link>
-        )}
-        <div className={styles.menuWrap}>
-          <button
-            type="button"
-            className={styles.menuBtn}
-            aria-label={`Options for ${deck.name}`}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            ⋯
-          </button>
-          {open && (
-            <div className={styles.menu} onMouseLeave={() => setOpen(false)}>
-              <div className={styles.menuItem}>
-                Move to
-                <div className={styles.popout}>
-                  <button type="button" onClick={() => { onMove(deck.id, ""); setOpen(false); }}>Unfiled</button>
-                  {roots.map((folder) => (
-                    <FolderChoice
-                      key={folder.id}
-                      folder={folder}
-                      folders={folders}
-                      onPick={(id) => { onMove(deck.id, id); setOpen(false); }}
-                    />
-                  ))}
-                </div>
+      <div className={styles.menuWrap} ref={open ? menuRef : undefined}>
+        <button
+          type="button"
+          className={styles.iconBtn}
+          aria-label={`Options for ${deck.name}`}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          onClick={() => openMenu(id)}
+        >
+          ⋯
+        </button>
+        {open && (
+          <div className={styles.menu} role="menu">
+            {moving ? (
+              <div className={styles.menuSheet}>
+                <button type="button" className={styles.menuLink} onClick={() => onMove(deck.id, "")}>
+                  Unfiled
+                </button>
+                {flat.map(({ folder, depth }) => (
+                  <button
+                    key={folder.id}
+                    type="button"
+                    className={styles.menuLink}
+                    style={{ paddingLeft: `${0.55 + depth * 0.75}rem` }}
+                    onClick={() => onMove(deck.id, folder.id)}
+                  >
+                    {folder.name}
+                  </button>
+                ))}
               </div>
-              {hasBranches(deck.id) && (
-                <Link to={`/deck/${deck.id}/branches`} className={styles.menuLink}>View Branches</Link>
-              )}
-              <button
-                type="button"
-                className={styles.menuLink}
-                onClick={() => {
-                  setRenameValue(deck.name);
-                  setRenamingId(deck.id);
-                  setOpen(false);
-                }}
-              >
-                Rename
-              </button>
-              <button
-                type="button"
-                className={styles.menuLink}
-                onClick={() => {
-                  if (!user) return;
-                  void setTargetable(user.id, { kind: "deck", id: deck.id, name: deck.name }, true);
-                  setOpen(false);
-                }}
-              >
-                Make search target
-              </button>
-              <button type="button" className={styles.menuDanger} onClick={() => onDelete(deck.id, deck.name)}>
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
-      </li>
+            ) : (
+              <>
+                <button type="button" className={styles.menuLink} role="menuitem" onClick={() => setMoving(true)}>
+                  Move to
+                </button>
+                {hasBranches(deck.id) && (
+                  <Link to={`/deck/${deck.id}/branches`} className={styles.menuLink} role="menuitem">
+                    View branches
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  className={styles.menuLink}
+                  role="menuitem"
+                  onClick={() => {
+                    setRenameValue(deck.name);
+                    setRenamingId(deck.id);
+                    setMenuId(null);
+                  }}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuLink}
+                  role="menuitem"
+                  onClick={() => {
+                    if (!user) return;
+                    void setTargetable(user.id, { kind: "deck", id: deck.id, name: deck.name }, true);
+                    setMenuId(null);
+                  }}
+                >
+                  Make search target
+                </button>
+                <button type="button" className={styles.menuDanger} role="menuitem" onClick={() => onDelete(deck.id, deck.name)}>
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     );
   }
+
+  function DeckFacts({ deck }: { deck: Deck }) {
+    const commander = commanderLine(deck.id);
+    return (
+      <>
+        <span className={styles.deckName}>{deck.name}</span>
+        {commander ? <span className={styles.commander}>{commander}</span> : null}
+        <span className={styles.deckMeta}>
+          {formatLabel(deck.format, houseFormats)}
+          {deck.is_public ? " · Public" : " · Private"}
+          {deck.updated_at ? ` · ${when(deck.updated_at)}` : ""}
+        </span>
+      </>
+    );
+  }
+
+  const chips = inside ? children : roots;
 
   return (
     <div className={`${transitions.page} ${styles.page}`}>
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>My decks</h1>
-          <p className={styles.subtitle}>Create decks, group them into folders, and open a branch tree from the menu.</p>
+          <p className={styles.subtitle}>
+            {decks.length === 0 ? "Your lists will live here." : `${decks.length} deck${decks.length === 1 ? "" : "s"}`}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <button type="button" className={styles.ghostBtn} onClick={() => setComposer((c) => (c === "folder" ? null : "folder"))}>
+            New folder
+          </button>
+          <button type="button" className={styles.primaryBtn} onClick={() => setComposer((c) => (c === "deck" ? null : "deck"))}>
+            New deck
+          </button>
         </div>
       </header>
 
-      <div className={styles.forms}>
-      <form className={styles.createCard} onSubmit={onCreate}>
-        <h2 className={styles.createTitle}>New deck</h2>
-        <div className={styles.createRow}>
-          <input className={styles.input} placeholder="Deck name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+      {composer === "deck" && (
+        <form className={styles.composer} onSubmit={onCreate}>
+          <input className={styles.input} placeholder="Deck name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoFocus />
           <select className={styles.select} value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Format">
             <option value="commander">Commander</option>
             {BUILTIN_FORMATS.filter((f) => f.id !== "commander").map((f) => (
@@ -313,74 +437,233 @@ export function MyDecksPage() {
             ))}
           </select>
           <button type="submit" className={styles.primaryBtn} disabled={busy}>{busy ? "Creating…" : "Create"}</button>
-        </div>
-      </form>
+        </form>
+      )}
 
-      <form className={styles.createCard} onSubmit={onCreateFolder}>
-        <h2 className={styles.createTitle}>{activeFolder !== "all" && activeFolder !== "unfiled" ? "New subfolder" : "New folder"}</h2>
-        <div className={styles.createRow}>
-          <input className={styles.input} placeholder="Folder name" value={folderName} onChange={(e) => setFolderName(e.target.value)} maxLength={60} />
-          <button type="submit" className={styles.primaryBtn}>
-            {activeFolder !== "all" && activeFolder !== "unfiled" ? "Add subfolder" : "Add folder"}
+      {composer === "folder" && (
+        <form className={styles.composer} onSubmit={onCreateFolder}>
+          <input
+            className={styles.input}
+            placeholder={inside && currentFolder ? `Folder inside ${currentFolder.name}` : "Folder name"}
+            value={folderName}
+            onChange={(e) => setFolderName(e.target.value)}
+            maxLength={60}
+            required
+            autoFocus
+          />
+          <button type="submit" className={styles.primaryBtn}>Add folder</button>
+        </form>
+      )}
+
+      <div className={styles.toolbar}>
+        <input
+          className={styles.search}
+          value={query}
+          placeholder="Search decks"
+          aria-label="Search decks"
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <select className={styles.select} aria-label="Sort decks" value={sort} onChange={(e) => rememberSort(e.target.value as Sort)}>
+          <option value="updated">Updated</option>
+          <option value="name">Name</option>
+        </select>
+        <div className={styles.viewToggle} role="group" aria-label="Library density">
+          <button type="button" className={view === "covers" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "covers"} onClick={() => rememberView("covers")}>
+            Covers
+          </button>
+          <button type="button" className={view === "rows" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "rows"} onClick={() => rememberView("rows")}>
+            Rows
           </button>
         </div>
-      </form>
       </div>
+
+      {path.length > 0 && (
+        <nav className={styles.crumb} aria-label="Folder">
+          <button type="button" className={styles.crumbBtn} onClick={() => setActiveFolder("all")}>All</button>
+          {path.map((folder, i) => {
+            const last = i === path.length - 1;
+            return (
+              <span key={folder.id} className={styles.crumbPart}>
+                <span aria-hidden="true">/</span>
+                {last && renamingFolder ? (
+                  <form onSubmit={onRenameFolder} className={styles.crumbForm}>
+                    <input
+                      className={styles.input}
+                      aria-label="Folder name"
+                      value={folderDraft}
+                      maxLength={60}
+                      autoFocus
+                      onChange={(e) => setFolderDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setRenamingFolder(false);
+                      }}
+                    />
+                  </form>
+                ) : (
+                  <button type="button" className={last ? styles.crumbCurrent : styles.crumbBtn} onClick={() => setActiveFolder(folder.id)}>
+                    {folder.name}
+                  </button>
+                )}
+              </span>
+            );
+          })}
+          {currentFolder && (
+            <div className={styles.menuWrap} ref={menuId === `folder:${currentFolder.id}` ? menuRef : undefined}>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={`Options for ${currentFolder.name}`}
+                aria-expanded={menuId === `folder:${currentFolder.id}`}
+                onClick={() => openMenu(`folder:${currentFolder.id}`)}
+              >
+                ⋯
+              </button>
+              {menuId === `folder:${currentFolder.id}` && (
+                <div className={styles.menu} role="menu">
+                  <button
+                    type="button"
+                    className={styles.menuLink}
+                    onClick={() => {
+                      setFolderDraft(currentFolder.name);
+                      setRenamingFolder(true);
+                      setMenuId(null);
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button type="button" className={styles.menuDanger} onClick={() => onRemoveFolder(currentFolder)}>
+                    Delete folder
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </nav>
+      )}
+
+      {( !inside || chips.length > 0) && (
+      <div className={styles.filters} role="group" aria-label="Folders">
+        {!inside && (
+          <>
+            <button type="button" className={activeFolder === "all" ? styles.chipOn : styles.chip} aria-pressed={activeFolder === "all"} onClick={() => setActiveFolder("all")}>
+              All <span className={styles.count}>{decks.length}</span>
+            </button>
+            <button type="button" className={activeFolder === "unfiled" ? styles.chipOn : styles.chip} aria-pressed={activeFolder === "unfiled"} onClick={() => setActiveFolder("unfiled")}>
+              Unfiled <span className={styles.count}>{unfiledCount}</span>
+            </button>
+          </>
+        )}
+        {chips.map((folder) => (
+          <button
+            key={folder.id}
+            type="button"
+            className={activeFolder === folder.id ? styles.chipOn : styles.chip}
+            aria-pressed={activeFolder === folder.id}
+            onClick={() => setActiveFolder(folder.id)}
+          >
+            {folder.name} <span className={styles.count}>{countIn(folder.id)}</span>
+          </button>
+        ))}
+      </div>
+      )}
 
       {error && <p className={styles.error} role="alert">{error}</p>}
       {loading && <p className={styles.status}>Loading decks…</p>}
 
-      <div className={styles.tabs} role="tablist" aria-label="Deck folders">
-        <button type="button" className={`${styles.tab} ${activeFolder === "all" ? styles.tabOn : ""}`} onClick={() => { setActiveFolder("all"); setActiveSubfolder(""); }}>All</button>
-        <button type="button" className={`${styles.tab} ${activeFolder === "unfiled" ? styles.tabOn : ""}`} onClick={() => { setActiveFolder("unfiled"); setActiveSubfolder(""); }}>Unfiled</button>
-        {roots.map((folder) => (
-          <button
-            key={folder.id}
-            type="button"
-            className={`${styles.tab} ${activeFolder === folder.id ? styles.tabOn : ""}`}
-            onClick={() => { setActiveFolder(folder.id); setActiveSubfolder(""); }}
-          >
-            {folder.name}
-          </button>
-        ))}
-      </div>
-
-      {subfolders.length > 0 && (
-        <div className={styles.subTabs} role="tablist" aria-label="Subfolders">
-          <button type="button" className={`${styles.subTab} ${!activeSubfolder ? styles.subTabOn : ""}`} onClick={() => setActiveSubfolder("")}>All</button>
-          {subfolders.map((folder) => (
-            <button
-              key={folder.id}
-              type="button"
-              className={`${styles.subTab} ${activeSubfolder === folder.id ? styles.subTabOn : ""}`}
-              onClick={() => setActiveSubfolder(folder.id)}
-            >
-              {folder.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {activeFolder !== "all" && activeFolder !== "unfiled" && (
-        <form className={styles.folderHead} onSubmit={onRenameFolder}>
-          <input
-            className={styles.input}
-            aria-label="Folder name"
-            value={folderDraft}
-            maxLength={60}
-            onChange={(e) => setFolderDraft(e.target.value)}
-          />
-          <button type="submit" className={styles.primaryBtn}>Rename</button>
-          <button type="button" className={styles.deleteBtn} onClick={() => onRemoveFolder(folders.find((f) => f.id === (activeSubfolder || activeFolder))!)}>
-            Delete {activeSubfolder ? "subfolder" : "folder"}
-          </button>
-        </form>
-      )}
-
       {!loading && visibleDecks.length === 0 && (
-        <p className={styles.empty}>No decks in this tab. Name one above, then create it.</p>
+        <p className={styles.empty}>
+          {query ? "No decks match that search." : decks.length === 0 ? "No decks yet. Create one to start." : "No decks in this folder."}
+        </p>
       )}
-      <ul className={styles.list}>{visibleDecks.map((deck) => <DeckRow key={deck.id} deck={deck} />)}</ul>
+
+      {view === "covers" ? (
+        <ul className={styles.shelf}>
+          {visibleDecks.map((deck) => {
+            const art = covers[deck.id]?.[0];
+            return (
+              <li key={deck.id} className={styles.cover}>
+                {renamingId === deck.id ? (
+                  <form
+                    className={styles.coverBody}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void onRenameDeck(deck);
+                    }}
+                  >
+                    <input
+                      className={styles.input}
+                      value={renameValue}
+                      maxLength={80}
+                      aria-label={`Rename ${deck.name}`}
+                      autoFocus
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setRenamingId(null);
+                      }}
+                    />
+                    <span className={styles.deckMeta}>Enter to save · Esc to cancel</span>
+                  </form>
+                ) : (
+                  <Link to={`/deck/${deck.id}`} className={styles.coverLink}>
+                    {art ? (
+                      <img className={styles.art} src={artCrop(art.scryfallId)} alt="" />
+                    ) : (
+                      <span className={styles.artEmpty} aria-hidden="true" />
+                    )}
+                    <span className={styles.coverBody}>
+                      <DeckFacts deck={deck} />
+                    </span>
+                  </Link>
+                )}
+                <DeckMenu deck={deck} />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <ul className={styles.rows}>
+          {visibleDecks.map((deck) => {
+            const art = covers[deck.id]?.[0];
+            return (
+              <li key={deck.id} className={styles.rowItem}>
+                {renamingId === deck.id ? (
+                  <form
+                    className={styles.rowMain}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void onRenameDeck(deck);
+                    }}
+                  >
+                    <input
+                      className={styles.input}
+                      value={renameValue}
+                      maxLength={80}
+                      aria-label={`Rename ${deck.name}`}
+                      autoFocus
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setRenamingId(null);
+                      }}
+                    />
+                  </form>
+                ) : (
+                  <Link to={`/deck/${deck.id}`} className={styles.rowMain}>
+                    {art ? (
+                      <img className={styles.thumb} src={artCrop(art.scryfallId)} alt="" />
+                    ) : (
+                      <span className={styles.thumbEmpty} aria-hidden="true" />
+                    )}
+                    <span className={styles.rowText}>
+                      <DeckFacts deck={deck} />
+                    </span>
+                  </Link>
+                )}
+                <DeckMenu deck={deck} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
