@@ -37,7 +37,6 @@ import styles from "./CombosPage.module.css";
 
 type ViewMode = "lock" | "mesh" | "map" | "atlas";
 
-let combosSettingsReady = false;
 
 function cardFromNamed(card: {
   id: string;
@@ -306,9 +305,7 @@ export function CombosPage() {
   const [view, setView] = useState<ViewMode>("lock");
   const cardSize = useCardSize("combos");
   useEffect(() => {
-    if (combosSettingsReady) return;
-    combosSettingsReady = true;
-    registerSettings((pathname) => {
+    return registerSettings((pathname) => {
       if (pathname !== "/combos") return null;
       return { title: "Combos", content: <CardSizeSlider sizeKey="combos" /> };
     });

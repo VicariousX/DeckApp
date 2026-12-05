@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { PillSwitch } from "./PillSwitch";
 import { CardSizeSlider } from "./CardSizeSlider";
+import { PillSwitch } from "./PillSwitch";
 import { getSearchPageControls, subscribeSearchPageControls } from "../lib/searchPageControls";
-import styles from "./ToolsMenu.module.css";
+import styles from "./SettingsDrawer.module.css";
 
 export function SearchPageSettings() {
   const controls = useSyncExternalStore(subscribeSearchPageControls, getSearchPageControls, getSearchPageControls);
@@ -16,9 +16,9 @@ export function SearchPageSettings() {
   });
 
   return (
-    <div className={styles.stack}>
-      <div className={styles.menuSection}>
-        <div className={styles.menuHeading}>View</div>
+    <>
+      <div className={styles.field}>
+        <div className={styles.sectionTitle}>Look</div>
         <div className={styles.seg} role="group" aria-label="Result view">
           {(["text", "catalog", "scroll"] as const).map((mode) => (
             <button
@@ -32,40 +32,55 @@ export function SearchPageSettings() {
             </button>
           ))}
         </div>
+        <CardSizeSlider sizeKey="search" />
       </div>
-      <div className={styles.menuSection}>
-        <div className={styles.menuHeading}>Sort</div>
+      <div className={styles.field}>
+        <div className={styles.sectionTitle}>Order</div>
         <select
           className={styles.select}
           value={controls.sortKey}
           aria-label="Sort"
           onChange={(e) => controls.setSort(e.target.value)}
         >
-          {controls.sortOptions.map((o) => (
-            <option key={o.key} value={o.key}>{o.label}</option>
+          {controls.sortOptions.map((option) => (
+            <option key={option.key} value={option.key}>{option.label}</option>
           ))}
         </select>
-        <div className={styles.seg}>
-          <button type="button" onClick={controls.toggleDir}>
-            {controls.sortDir === "desc" ? "Z → A" : "A → Z"}
-          </button>
-          {controls.pageSizes.map((n) => (
+        <div className={styles.seg} role="group" aria-label="Sort direction">
+          {(["asc", "desc"] as const).map((dir) => (
             <button
-              key={n}
+              key={dir}
               type="button"
-              className={controls.pageSize === n ? styles.segOn : undefined}
-              aria-pressed={controls.pageSize === n}
-              onClick={() => controls.setPageSize(n)}
+              className={controls.sortDir === dir ? styles.segOn : undefined}
+              aria-pressed={controls.sortDir === dir}
+              onClick={() => {
+                if (controls.sortDir !== dir) controls.toggleDir();
+              }}
             >
-              {n}
+              {dir === "asc" ? "Ascending" : "Descending"}
+            </button>
+          ))}
+        </div>
+        <div className={styles.seg} role="group" aria-label="Cards per page">
+          {controls.pageSizes.map((size) => (
+            <button
+              key={size}
+              type="button"
+              className={controls.pageSize === size ? styles.segOn : undefined}
+              aria-pressed={controls.pageSize === size}
+              onClick={() => controls.setPageSize(size)}
+            >
+              {size}
             </button>
           ))}
         </div>
       </div>
-      <div className={styles.menuSection}>
-        <div className={styles.menuHeading}>Target group</div>
+      <div className={styles.field}>
+        <div className={styles.sectionTitle}>Target</div>
         {targets.length === 0 ? (
-          <p className={styles.hint}>No targetable groups. Enable one from Drawers, Collections, or a deck.</p>
+          <p style={{ margin: 0, color: "var(--color-text-muted)", fontSize: "0.82rem" }}>
+            No targetable groups. Enable one from Drawers, Collections, or a deck.
+          </p>
         ) : (
           <>
             <select
@@ -75,34 +90,28 @@ export function SearchPageSettings() {
               onChange={(e) => controls.setTarget(e.target.value)}
             >
               <option value="">None</option>
-              {targets.map((t) => {
-                const key = `${t.kind}:${t.id}`;
+              {targets.map((target) => {
+                const key = `${target.kind}:${target.id}`;
                 return (
                   <option key={key} value={key}>
-                    {controls.pinned.includes(key) ? "★ " : ""}{t.kind} · {t.name}
+                    {controls.pinned.includes(key) ? "Pinned · " : ""}{target.kind} · {target.name}
                   </option>
                 );
               })}
             </select>
             {controls.targetKey && (
-              <button type="button" className={styles.linkBtn} onClick={() => controls.togglePin(controls.targetKey)}>
+              <button type="button" className={styles.action} onClick={() => controls.togglePin(controls.targetKey)}>
                 {controls.pinned.includes(controls.targetKey) ? "Unpin this target" : "Pin this target"}
               </button>
             )}
           </>
         )}
-      </div>
-      <div className={styles.menuSection}>
         <PillSwitch
           checked={controls.showTargetChip}
           onChange={controls.setShowTargetChip}
           label="Show target indicator"
         />
       </div>
-      <div className={styles.menuSection}>
-        <div className={styles.menuHeading}>Cards</div>
-        <CardSizeSlider sizeKey="search" />
-      </div>
-    </div>
+    </>
   );
 }

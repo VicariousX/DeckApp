@@ -34,7 +34,6 @@ import styles from "./SearchPage.module.css";
 import resultStyles from "./SearchResultsPage.module.css";
 
 const PAGE_SIZES = [15, 30, 50];
-let searchSettingsReady = false;
 
 const SCRYFALL_ORDER = new Set([
   "name",
@@ -329,14 +328,14 @@ export function SearchResultsPage() {
   });
 
   useEffect(() => {
-    if (!searchSettingsReady) {
-      searchSettingsReady = true;
-      registerSettings((pathname) => {
-        if (!pathname.startsWith("/search/results")) return null;
-        return { title: "Search", content: <SearchPageSettings /> };
-      });
-    }
-    return () => publishSearchPageControls(null);
+    const unregister = registerSettings((pathname) => {
+      if (!pathname.startsWith("/search/results")) return null;
+      return { title: "Search", content: <SearchPageSettings /> };
+    });
+    return () => {
+      unregister();
+      publishSearchPageControls(null);
+    };
   }, []);
 
   return (

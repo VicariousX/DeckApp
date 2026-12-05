@@ -139,8 +139,6 @@ import styles from "./DeckBuilderPage.module.css";
 
 type GroupMode = "type" | "tag" | "none" | "grid";
 
-let deckScrollSettingReady = false;
-
 const BOARDS: { id: DeckBoard; label: string }[] = [
   { id: "commander", label: "Commander" },
   { id: "main", label: "Mainboard" },
@@ -236,9 +234,7 @@ export function DeckBuilderPage() {
 
   useEffect(() => onDeckScrollText(() => setScrollText(getDeckScrollText())), []);
   useEffect(() => {
-    if (deckScrollSettingReady) return;
-    deckScrollSettingReady = true;
-    registerSettings((pathname) => {
+    return registerSettings((pathname) => {
       if (!pathname.startsWith("/deck/")) return null;
       return {
         title: "Deck",

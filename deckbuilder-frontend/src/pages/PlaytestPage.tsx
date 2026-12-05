@@ -65,7 +65,6 @@ type PlaySizeControls = {
 
 let playSizes: PlaySizeControls | null = null;
 const playSizeListeners = new Set<() => void>();
-let playSettingsReady = false;
 
 function publishPlaySizes(next: PlaySizeControls | null) {
   playSizes = next;
@@ -474,13 +473,14 @@ export function PlaytestPage() {
   });
 
   useEffect(() => {
-    if (playSettingsReady) return;
-    playSettingsReady = true;
-    registerSettings((pathname) => {
+    const unregister = registerSettings((pathname) => {
       if (!pathname.startsWith("/play/")) return null;
       return { title: "Table", content: <PlaySizeSettings /> };
     });
-    return () => publishPlaySizes(null);
+    return () => {
+      unregister();
+      publishPlaySizes(null);
+    };
   }, []);
   const xv = (n: number) => (settings.showXGlyph ? "X" : String(n));
 

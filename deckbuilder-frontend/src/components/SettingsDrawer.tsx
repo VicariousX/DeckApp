@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useTheme } from "../theme/ThemeProvider";
 import { THEMES, type AppThemeId } from "../theme/themes";
@@ -19,6 +19,20 @@ const contributors: SettingsContributor[] = [];
 
 export function registerSettings(fn: SettingsContributor) {
   contributors.push(fn);
+  return () => {
+    const index = contributors.indexOf(fn);
+    if (index >= 0) contributors.splice(index, 1);
+  };
+}
+
+function coarsePointer() {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
+function subscribeCoarse(onChange: () => void) {
+  const media = window.matchMedia("(pointer: coarse)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
 }
 
 export function SettingsButton({ onClick }: { onClick: () => void }) {
@@ -37,6 +51,12 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   const location = useLocation();
   const { theme, setTheme, skyNav, setSkyNav } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
+  const [appChoice, setAppChoice] = useState<boolean | null>(null);
+  const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
+
+  useEffect(() => {
+    setAppChoice(null);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,66 +75,74 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   const pageSections = contributors
     .map((fn) => fn(location.pathname))
     .filter((s): s is SettingsSection => s !== null);
+  const title = pageSections[0]?.title ?? "Settings";
+  const appOpen = appChoice ?? pageSections.length === 0;
+
+  const appControls = (
+    <div className={styles.appBody}>
+      <div className={styles.sectionTitle}>Appearance</div>
+      <div className={styles.swatches}>
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`${styles.swatch}${theme === t.id ? ` ${styles.swatchOn}` : ""}`}
+            style={{ background: t.swatch }}
+            title={t.label}
+            aria-label={t.label}
+            aria-pressed={theme === t.id}
+            onClick={() => setTheme(t.id as AppThemeId)}
+          />
+        ))}
+      </div>
+      <PillSwitch checked={skyNav} onChange={setSkyNav} label="SkyNav" />
+      <div className={styles.sectionTitle}>Catalog</div>
+      <div className={styles.seg} role="group" aria-label="Catalog tier">
+        {(["live", "core"] as const).map((tier) => (
+          <button
+            key={tier}
+            type="button"
+            className={catalogTier === tier ? styles.segOn : undefined}
+            aria-pressed={catalogTier === tier}
+            onClick={() => setTier(tier)}
+          >
+            {tier === "live" ? "Live" : "Core"}
+          </button>
+        ))}
+      </div>
+      {touch && <HapticToggle />}
+    </div>
+  );
 
   return (
     <>
       <div className={`${styles.backdrop}${open ? ` ${styles.backdropOn}` : ""}`} onClick={onClose} />
       <aside className={`${styles.drawer}${open ? ` ${styles.drawerOn}` : ""}`} {...(!open ? { inert: true } : {})}>
         <header className={styles.header}>
-          <h2 className={styles.title}>Settings</h2>
+          <h2 className={styles.title}>{title}</h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
             ×
           </button>
         </header>
         <div className={styles.body}>
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Appearance</h3>
-            <div className={styles.swatches}>
-              {THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`${styles.swatch}${theme === t.id ? ` ${styles.swatchOn}` : ""}`}
-                  style={{ background: t.swatch }}
-                  title={t.label}
-                  onClick={() => setTheme(t.id as AppThemeId)}
-                />
-              ))}
+          {pageSections.map((section) => (
+            <div key={section.title} className={styles.pageBlock}>
+              {section.content}
             </div>
-            <div className={styles.row}>
-              <PillSwitch checked={skyNav} onChange={setSkyNav} label="SkyNav" />
-            </div>
-          </section>
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Catalog</h3>
-            <div className={styles.row}>
-              <span>Tier</span>
-              <span className={styles.pills}>
-                {(["live", "core"] as const).map((tier) => (
-                  <button
-                    key={tier}
-                    type="button"
-                    className={`${styles.pill}${catalogTier === tier ? ` ${styles.pillOn}` : ""}`}
-                    onClick={() => setTier(tier)}
-                  >
-                    {tier}
-                  </button>
-                ))}
-              </span>
-            </div>
-          </section>
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Feel</h3>
-            <div className={styles.row}>
-              <HapticToggle />
-            </div>
-          </section>
-          {pageSections.map((s) => (
-            <section key={s.title} className={styles.section}>
-              <h3 className={styles.sectionTitle}>{s.title}</h3>
-              {s.content}
-            </section>
           ))}
+          <div className={pageSections.length > 0 ? styles.app : undefined}>
+            {pageSections.length > 0 && (
+              <button
+                type="button"
+                className={styles.appToggle}
+                aria-expanded={appOpen}
+                onClick={() => setAppChoice(!appOpen)}
+              >
+                App
+              </button>
+            )}
+            {appOpen && appControls}
+          </div>
         </div>
       </aside>
     </>
