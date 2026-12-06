@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useTheme } from "../theme/ThemeProvider";
 import { THEMES, type AppThemeId } from "../theme/themes";
@@ -53,6 +53,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
   const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setAppChoice(null);
@@ -60,11 +61,17 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
   useEffect(() => {
     if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panelRef.current?.focus();
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose]);
 
   function setTier(tier: CatalogTier) {
@@ -117,7 +124,15 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   return (
     <>
       <div className={`${styles.backdrop}${open ? ` ${styles.backdropOn}` : ""}`} onClick={onClose} />
-      <aside className={`${styles.drawer}${open ? ` ${styles.drawerOn}` : ""}`} {...(!open ? { inert: true } : {})}>
+      <aside
+        ref={panelRef}
+        className={`${styles.drawer}${open ? ` ${styles.drawerOn}` : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        {...(!open ? { inert: true } : {})}
+      >
         <header className={styles.header}>
           <h2 className={styles.title}>{title}</h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
@@ -130,19 +145,19 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
               {section.content}
             </div>
           ))}
-          <div className={pageSections.length > 0 ? styles.app : undefined}>
-            {pageSections.length > 0 && (
-              <button
-                type="button"
-                className={styles.appToggle}
-                aria-expanded={appOpen}
-                onClick={() => setAppChoice(!appOpen)}
-              >
-                App
-              </button>
-            )}
-            {appOpen && appControls}
-          </div>
+        </div>
+        <div className={pageSections.length > 0 ? styles.app : styles.appSolo}>
+          {pageSections.length > 0 && (
+            <button
+              type="button"
+              className={styles.appToggle}
+              aria-expanded={appOpen}
+              onClick={() => setAppChoice(!appOpen)}
+            >
+              App
+            </button>
+          )}
+          {appOpen && appControls}
         </div>
       </aside>
     </>
