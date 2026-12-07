@@ -34,7 +34,7 @@ function chromeGradient(colors: string[]): string {
   return `linear-gradient(135deg, color-mix(in srgb, ${first} 22%, var(--color-surface)), color-mix(in srgb, ${last} 16%, var(--color-surface)))`;
 }
 
-export function applyAccent(theme: ThemeMeta, tone: AccentTone) {
+export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
   const root = document.documentElement;
   const colors = theme.colors;
   const lead = readableAccent(colors, tone);
@@ -52,4 +52,5 @@ export function applyAccent(theme: ThemeMeta, tone: AccentTone) {
   root.style.setProperty("--color-accent-contrast", ink);
   root.style.setProperty("--accent-gradient", chromeGradient(colors));
   root.style.setProperty("--focus-ring", `0 0 0 2px ${lead}`);
+  return lead;
 }

@@ -1,0 +1,33 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: min(100%, 28rem);
+}
+
+.wrap input {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.stops {
+  display: flex;
+  justify-content: space-between;
+}
+
+.stops button {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0;
+}
+
+.stops button.on {
+  color: var(--color-text);
+}

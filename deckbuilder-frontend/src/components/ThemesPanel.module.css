@@ -69,6 +69,41 @@
   accent-color: var(--color-accent);
 }
 
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(100%, 28rem);
+}
+
+.layerTitle {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.layer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--color-text);
+  font-size: 0.84rem;
+}
+
+.layer select {
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
 .sky {
   display: grid;
   gap: 0.45rem;

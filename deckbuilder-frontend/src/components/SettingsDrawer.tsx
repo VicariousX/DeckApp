@@ -7,6 +7,7 @@ import type { CatalogTier } from "../lib/catalog/types";
 import styles from "./SettingsDrawer.module.css";
 import { HapticToggle } from "./HapticToggle";
 import { ThemeCatalog } from "./ThemeCatalog";
+import { StageControl } from "./StageControl";
 
 type SettingsSection = {
   title: string;
@@ -49,7 +50,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
-  const { theme, setTheme, mode, setMode, lift, setLift, unlocked } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, unlocked } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
   const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
@@ -106,19 +107,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           </button>
         ))}
       </div>
-      {mode === "traditional" && (
-        <label className={styles.lift}>
-          <span>Brightness</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(lift * 100)}
-            aria-label="Brightness"
-            onChange={(e) => setLift(Number(e.target.value) / 100)}
-          />
-        </label>
-      )}
+      {mode === "traditional" && <StageControl stage={stage} onChange={setStage} />}
       <div className={styles.sectionTitle}>Accent</div>
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={(id: AppThemeId) => setTheme(id)} />
       <div className={styles.sectionTitle}>Catalog</div>

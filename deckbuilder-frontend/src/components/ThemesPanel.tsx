@@ -3,6 +3,8 @@ import { MapOverviewContext } from "../layout/RouteStage";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { useAuth } from "../auth/AuthProvider";
 import { useTheme, type AppMode } from "../theme/ThemeProvider";
+import { StageControl } from "./StageControl";
+import { MID_STYLES } from "../theme/midground";
 import { SkyPlotter } from "./SkyPlotter";
 import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
@@ -16,7 +18,7 @@ const MODES: [AppMode, string][] = [
 
 export function ThemesPanel() {
   const { user } = useAuth();
-  const { theme, setTheme, mode, setMode, lift, setLift, unlocked } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, mids, setMid, unlocked, unlockedMids } = useTheme();
   const map = useContext(MapOverviewContext);
 
   return (
@@ -24,8 +26,8 @@ export function ThemesPanel() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
-          The base is dark, light, or a tune between them. A theme only changes the accent.
-          Arcane is unlocked. The rest open later.
+          Night through Paper are fixed stages. A theme colors the layers between
+          the background and the page. Arcane, Wash, Echo, and Grain start unlocked.
         </p>
       </header>
 
@@ -43,20 +45,7 @@ export function ThemesPanel() {
         ))}
       </div>
 
-      {mode === "traditional" && (
-        <label className={styles.tune}>
-          <span>Dark</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(lift * 100)}
-            aria-label="Brightness"
-            onChange={(event) => setLift(Number(event.target.value) / 100)}
-          />
-          <span>Light</span>
-        </label>
-      )}
+      {mode === "traditional" && <StageControl stage={stage} onChange={setStage} />}
 
       {mode === "sky" && (
         <button type="button" className={styles.sky} onClick={map.openOverview}>
@@ -64,6 +53,25 @@ export function ThemesPanel() {
           <span>Open the map</span>
         </button>
       )}
+
+      <section className={styles.layers}>
+        <h2 className={styles.layerTitle}>Midgrounds</h2>
+        {mids.map((style, slot) => (
+          <label key={slot} className={styles.layer}>
+            <span>Layer {slot + 1}</span>
+            <select
+              value={style}
+              onChange={(event) => setMid(slot, event.target.value as typeof style)}
+            >
+              {MID_STYLES.filter((item) => unlockedMids.includes(item.id)).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </section>
 
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
 
