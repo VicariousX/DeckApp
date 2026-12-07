@@ -13,16 +13,16 @@ import { isProxyAdmin } from "../lib/proxyAdmin";
 import { applyAccent, type AccentTone } from "./accent";
 import { ensureContrast } from "./contrast";
 import {
-  expandPaints,
+  composeArtwork,
   isPaintStyle,
   PAINT_STYLES,
   reconcile,
   sameWeight,
   starterStyles,
   withWeight,
+  type Artwork,
   type ColorPaint,
   type OpacityStop,
-  type PaintLayer,
   type PaintStyle,
 } from "./paint";
 import { STAGES, stageFromLift } from "./stages";
@@ -46,7 +46,7 @@ type ThemeContextValue = {
   stage: number;
   setStage: (stage: number) => void;
   paints: ColorPaint[];
-  layers: PaintLayer[];
+  artwork: Artwork[];
   setPaintStyle: (index: number, style: PaintStyle) => void;
   setPaintWeight: (index: number, weight: number) => void;
   setPaintOpacity: (index: number, opacity: OpacityStop) => void;
@@ -270,7 +270,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       stage,
       setStage,
       paints,
-      layers: expandPaints(paints, mode === "sky" ? strength * 0.7 : strength),
+      artwork: composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
       setPaintStyle,
       setPaintWeight,
       setPaintOpacity,

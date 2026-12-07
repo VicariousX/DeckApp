@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "../theme/ThemeProvider";
 import styles from "./AmbientBackdrop.module.css";
 
-/** The stage colors the field. Each theme color paints the layers above it. */
+/** The stage colors the field. Each style is composed on its own rules. */
 export function AmbientBackdrop() {
-  const { layers } = useTheme();
+  const { artwork } = useTheme();
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
@@ -33,22 +33,33 @@ export function AmbientBackdrop() {
   return (
     <div className={styles.root} aria-hidden>
       <div className={styles.vignette} />
-      {layers.map((layer) => (
-        <div
-          key={layer.key}
-          className={styles[layer.style]}
-          style={{
-            opacity: layer.opacity,
-            ["--paint" as string]: layer.color,
-            ["--x" as string]: `${layer.x}%`,
-            ["--y" as string]: `${layer.y}%`,
-            ["--angle" as string]: `${layer.angle}deg`,
-            ["--phase" as string]: `${layer.phase}px`,
-            ["--size" as string]: `${layer.size}vmin`,
-            zIndex: layer.z,
-          }}
-        />
-      ))}
+      {artwork.map((piece) =>
+        piece.kind === "field" ? (
+          <div
+            key={piece.key}
+            className={styles.field}
+            style={{
+              zIndex: piece.z,
+              backgroundImage: piece.image,
+              WebkitMaskImage: piece.mask,
+              maskImage: piece.mask,
+            }}
+          />
+        ) : (
+          <div
+            key={piece.key}
+            className={piece.style ? styles[piece.style] : undefined}
+            style={{
+              zIndex: piece.z,
+              opacity: piece.opacity,
+              ["--paint" as string]: piece.color,
+              ["--x" as string]: `${piece.x}%`,
+              ["--y" as string]: `${piece.y}%`,
+              ["--size" as string]: `${piece.size}vmin`,
+            }}
+          />
+        )
+      )}
     </div>
   );
 }

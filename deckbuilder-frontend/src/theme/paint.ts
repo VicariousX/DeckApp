@@ -19,29 +19,21 @@ export type ColorPaint = {
   opacity: OpacityStop;
 };
 
-export type PaintLayer = {
+export type Artwork = {
   key: string;
-  color: string;
-  style: PaintStyle;
-  opacity: number;
-  x: number;
-  y: number;
-  angle: number;
-  phase: number;
-  size: number;
+  kind: "field" | "mark";
+  style?: "splotch" | "watercolor" | "bubbles";
   z: number;
+  color?: string;
+  opacity?: number;
+  x?: number;
+  y?: number;
+  size?: number;
+  image?: string;
+  mask?: string;
 };
 
 export const MAX_LAYERS = 5;
-
-/** Separated homes. The center is smaller so it sits in the gap. */
-export const PLACEMENTS = [
-  { x: 22, y: 26, size: 46, angle: 112, phase: 10 },
-  { x: 78, y: 24, size: 42, angle: 22, phase: 42 },
-  { x: 20, y: 74, size: 44, angle: 158, phase: 74 },
-  { x: 80, y: 76, size: 40, angle: 68, phase: 26 },
-  { x: 50, y: 48, size: 32, angle: 90, phase: 54 },
-];
 
 export const PAINT_STYLES: { id: PaintStyle; label: string; starter: boolean }[] = [
   { id: "splotch", label: "Splotch", starter: true },
@@ -141,26 +133,249 @@ export function withWeight(paints: ColorPaint[], index: number, weight: number):
   return next;
 }
 
-export function expandPaints(paints: ColorPaint[], strength: number): PaintLayer[] {
-  const layers: PaintLayer[] = [];
-  paints.forEach((paint, colorIndex) => {
-    const amount = (OPACITY_STOPS[paint.opacity]?.amount ?? 0.76) * strength;
-    for (let copy = 0; copy < paint.weight; copy += 1) {
-      if (layers.length >= MAX_LAYERS) return;
-      const place = PLACEMENTS[layers.length];
-      layers.push({
-        key: `${colorIndex}-${copy}-${paint.color}`,
+function ink(color: string, amount: number) {
+  return `color-mix(in srgb, ${color} ${Math.round(amount * 100)}%, transparent)`;
+}
+
+function amountOf(paint: ColorPaint, strength: number) {
+  return (OPACITY_STOPS[paint.opacity]?.amount ?? 0.66) * strength;
+}
+
+function depth(paints: ColorPaint[], paint: ColorPaint) {
+  return paints.length - paints.indexOf(paint);
+}
+
+type Part = { color: string; amount: number; weight: number; z: number };
+
+function partsOf(paints: ColorPaint[], style: PaintStyle, strength: number): Part[] {
+  return paints
+    .filter((paint) => paint.style === style)
+    .map((paint) => ({
+      color: paint.color,
+      amount: amountOf(paint, strength),
+      weight: paint.weight,
+      z: depth(paints, paint),
+    }));
+}
+
+function sequence(parts: Part[]) {
+  const row: Part[] = [];
+  parts.forEach((part) => {
+    for (let copy = 0; copy < part.weight; copy += 1) row.push(part);
+  });
+  return row;
+}
+
+function frontZ(parts: Part[]) {
+  return parts.reduce((z, part) => Math.max(z, part.z), 0);
+}
+
+function bands(parts: Part[]): Artwork {
+  const row = sequence(parts);
+  const height = 11;
+  let at = 0;
+  const stops = row.map((part) => {
+    const stop = `${ink(part.color, part.amount)} ${at}vh ${at + height}vh`;
+    at += height;
+    return stop;
+  });
+  return {
+    key: "bands",
+    kind: "field",
+    z: frontZ(parts),
+    image: `repeating-linear-gradient(to bottom, ${stops.join(", ")})`,
+  };
+}
+
+function stripes(parts: Part[]): Artwork {
+  const row = sequence(parts);
+  const width = 36;
+  let at = 0;
+  const stops = row.map((part) => {
+    const stop = `${ink(part.color, part.amount)} ${at}px ${at + width}px`;
+    at += width;
+    return stop;
+  });
+  return {
+    key: "stripes",
+    kind: "field",
+    z: frontZ(parts),
+    image: `repeating-linear-gradient(90deg, ${stops.join(", ")})`,
+  };
+}
+
+function horizon(parts: Part[]): Artwork {
+  const total = parts.reduce((sum, part) => sum + part.weight, 0);
+  const span = Math.min(40, 12 + total * 5);
+  let at = 0;
+  const stops = parts.map((part, index) => {
+    const share = (part.weight / total) * span;
+    const from = at;
+    const to = at + share;
+    at = to;
+    const color = ink(part.color, part.amount);
+    if (index === parts.length - 1) {
+      const feather = Math.min(4, share * 0.4);
+      return `${color} ${from.toFixed(2)}% ${(to - feather).toFixed(2)}%, transparent ${(to + feather).toFixed(2)}%`;
+    }
+    return `${color} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
+  });
+  return {
+    key: "horizon",
+    kind: "field",
+    z: frontZ(parts),
+    image: `linear-gradient(to top, ${stops.join(", ")})`,
+  };
+}
+
+function tide(parts: Part[]): Artwork {
+  const image = parts
+    .map((part, index) => {
+      const rise = 18 + index * 8 + part.weight * 2;
+      return `radial-gradient(ellipse 160% ${rise}% at 50% 122%, ${ink(part.color, part.amount)} 0 54%, transparent 68%)`;
+    })
+    .join(", ");
+  return { key: "tide", kind: "field", z: frontZ(parts), image };
+}
+
+function rings(parts: Part[]): Artwork {
+  let radius = 7;
+  const stops = [`transparent 0 ${radius}%`];
+  parts.forEach((part) => {
+    const thick = 1.8 + part.weight * 1.4;
+    const next = radius + thick;
+    stops.push(`${ink(part.color, part.amount)} ${radius.toFixed(2)}% ${next.toFixed(2)}%`);
+    radius = next + 2.4;
+    stops.push(`transparent ${next.toFixed(2)}% ${radius.toFixed(2)}%`);
+  });
+  return {
+    key: "rings",
+    kind: "field",
+    z: frontZ(parts),
+    image: `radial-gradient(circle at 50% 50%, ${stops.join(", ")})`,
+  };
+}
+
+function shards(parts: Part[]): Artwork {
+  const row = sequence(parts);
+  const slice = 100 / row.length;
+  const gap = slice * 0.22;
+  let at = 0;
+  const stops = row.flatMap((part) => {
+    const color = ink(part.color, part.amount);
+    const bit = [
+      `${color} ${at.toFixed(2)}% ${(at + slice - gap).toFixed(2)}%`,
+      `transparent ${(at + slice - gap).toFixed(2)}% ${(at + slice).toFixed(2)}%`,
+    ];
+    at += slice;
+    return bit;
+  });
+  return {
+    key: "shards",
+    kind: "field",
+    z: frontZ(parts),
+    image: `conic-gradient(from -90deg at 50% 50%, ${stops.join(", ")})`,
+    mask: "radial-gradient(circle at 50% 50%, #000 0 30vmin, transparent 32vmin)",
+  };
+}
+
+function lattice(parts: Part[]): Artwork {
+  const across = sequence(parts);
+  const down = parts.length > 1 ? sequence([...parts.slice(1), parts[0]]) : across;
+  const axis = (row: Part[], direction: string) => {
+    const step = 44;
+    const stroke = 3;
+    let at = 0;
+    const stops = row.flatMap((part) => {
+      const bit = [
+        `transparent ${at}px ${at + step - stroke}px`,
+        `${ink(part.color, part.amount)} ${at + step - stroke}px ${at + step}px`,
+      ];
+      at += step;
+      return bit;
+    });
+    return `repeating-linear-gradient(${direction}, ${stops.join(", ")})`;
+  };
+  return {
+    key: "lattice",
+    kind: "field",
+    z: frontZ(parts),
+    image: `${axis(across, "to right")}, ${axis(down, "to bottom")}`,
+  };
+}
+
+const SPLOTCH_SPOTS = [
+  [18, 30, 28],
+  [76, 22, 20],
+  [44, 50, 24],
+  [84, 64, 18],
+  [24, 76, 22],
+];
+
+const WASH_SPOTS = [
+  [34, 20, 48],
+  [72, 42, 42],
+  [16, 54, 50],
+  [52, 72, 44],
+  [82, 80, 36],
+];
+
+const BUBBLE_SPOTS = [
+  [14, 18, 13],
+  [42, 14, 10],
+  [70, 26, 15],
+  [88, 48, 11],
+  [28, 62, 12],
+];
+
+function scatter(
+  paints: ColorPaint[],
+  style: "splotch" | "watercolor" | "bubbles",
+  spots: number[][],
+  strength: number,
+): Artwork[] {
+  const marks: Artwork[] = [];
+  let slot = 0;
+  paints.forEach((paint) => {
+    if (paint.style !== style) return;
+    const z = depth(paints, paint);
+    for (let copy = 0; copy < paint.weight && slot < spots.length; copy += 1) {
+      const [x, y, size] = spots[slot];
+      slot += 1;
+      marks.push({
+        key: `${style}-${slot}`,
+        kind: "mark",
+        style,
+        z,
         color: paint.color,
-        style: paint.style,
-        opacity: amount,
-        x: place.x,
-        y: place.y,
-        angle: place.angle,
-        phase: place.phase,
-        size: place.size,
-        z: MAX_LAYERS - layers.length,
+        opacity: amountOf(paint, strength),
+        x,
+        y,
+        size,
       });
     }
   });
-  return layers;
+  return marks;
+}
+
+export function composeArtwork(paints: ColorPaint[], strength: number): Artwork[] {
+  const artwork: Artwork[] = [
+    ...scatter(paints, "splotch", SPLOTCH_SPOTS, strength),
+    ...scatter(paints, "watercolor", WASH_SPOTS, strength),
+    ...scatter(paints, "bubbles", BUBBLE_SPOTS, strength),
+  ];
+  const fields: [PaintStyle, (parts: Part[]) => Artwork][] = [
+    ["bands", bands],
+    ["stripes", stripes],
+    ["horizon", horizon],
+    ["tide", tide],
+    ["rings", rings],
+    ["shards", shards],
+    ["lattice", lattice],
+  ];
+  fields.forEach(([style, build]) => {
+    const parts = partsOf(paints, style, strength);
+    if (parts.length) artwork.push(build(parts));
+  });
+  return artwork.sort((a, b) => a.z - b.z);
 }
