@@ -19,8 +19,7 @@ html:not([data-mode]) {
   --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
-html[data-mode="light"],
-html[data-tone="light"] {
+html[data-mode="light"] {
   --color-bg: #f3f0e8;
   --color-surface: #faf8f3;
   --color-surface-alt: #eae6dc;
@@ -44,12 +43,12 @@ html[data-mode="traditional"] {
   --color-surface-highlight: color-mix(in srgb, #e0dbcf calc(var(--mode-lift) * 100%), #313138);
   --color-border: color-mix(in srgb, #d2ccbf calc(var(--mode-lift) * 100%), #3a3a40);
   --color-border-strong: color-mix(in srgb, #b7b09f calc(var(--mode-lift) * 100%), #4e4e56);
+  --color-text: color-mix(in srgb, #1c1a16 calc(var(--mode-lift) * 100%), #ececf0);
+  --color-text-muted: color-mix(in srgb, #5f5a52 calc(var(--mode-lift) * 100%), #a4a4ae);
   --overlay-bg: color-mix(in srgb, rgba(28, 26, 22, 0.4) calc(var(--mode-lift) * 100%), rgba(0, 0, 0, 0.55));
-}
-
-html[data-mode="traditional"][data-tone="dark"] {
-  --color-text: #ececf0;
-  --color-text-muted: #a4a4ae;
+  --shadow-sm: 0 2px 8px color-mix(in srgb, rgba(28, 26, 22, 0.08) calc(var(--mode-lift) * 100%), rgba(0, 0, 0, 0.3));
+  --shadow-md: 0 8px 20px color-mix(in srgb, rgba(28, 26, 22, 0.1) calc(var(--mode-lift) * 100%), rgba(0, 0, 0, 0.35));
+  --shadow-lg: 0 16px 36px color-mix(in srgb, rgba(28, 26, 22, 0.14) calc(var(--mode-lift) * 100%), rgba(0, 0, 0, 0.45));
 }
 
 html[data-theme] {

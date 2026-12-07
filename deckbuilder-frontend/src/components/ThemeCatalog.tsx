@@ -1,9 +1,7 @@
 import { THEME_GROUPS, themesInGroup, type AppThemeId, type ThemeMeta } from "../theme/themes";
 import styles from "./ThemeCatalog.module.css";
 
-const COUNTS = ["One", "Two", "Three", "Four", "Five"];
-
-function Swatches({
+function Cards({
   themes,
   theme,
   unlocked,
@@ -15,7 +13,7 @@ function Swatches({
   onSelect: (id: AppThemeId) => void;
 }) {
   return (
-    <div className={styles.swatches}>
+    <div className={styles.grid}>
       {themes.map((item) => {
         const open = unlocked.includes(item.id);
         const selected = theme === item.id;
@@ -23,14 +21,18 @@ function Swatches({
           <button
             key={item.id}
             type="button"
-            className={`${styles.swatch}${selected ? ` ${styles.on}` : ""}${open ? "" : ` ${styles.locked}`}`}
-            style={{ background: item.swatch }}
-            title={open ? item.label : `${item.label} · locked`}
-            aria-label={open ? item.label : `${item.label}, locked`}
+            className={`${styles.card}${selected ? ` ${styles.on}` : ""}${open ? "" : ` ${styles.locked}`}`}
+            title={open ? item.blurb : `${item.label} is locked`}
             aria-pressed={selected}
             disabled={!open}
             onClick={() => onSelect(item.id)}
-          />
+          >
+            <span className={styles.swatch} style={{ background: item.swatch }} aria-hidden />
+            <span className={styles.copy}>
+              <span className={styles.name}>{item.label}</span>
+              <span className={styles.blurb}>{open ? item.blurb : "Locked"}</span>
+            </span>
+          </button>
         );
       })}
     </div>
@@ -48,32 +50,12 @@ export function ThemeCatalog({
 }) {
   return (
     <div className={styles.catalog}>
-      {THEME_GROUPS.map((group) => {
-        const themes = themesInGroup(group.id);
-        if (group.id !== "deckapp") {
-          return (
-            <section key={group.id} className={styles.group}>
-              <h3 className={styles.heading}>{group.label}</h3>
-              <Swatches themes={themes} theme={theme} unlocked={unlocked} onSelect={onSelect} />
-            </section>
-          );
-        }
-        return (
-          <section key={group.id} className={styles.group}>
-            <h3 className={styles.heading}>{group.label}</h3>
-            {COUNTS.map((label, index) => {
-              const row = themes.filter((item) => item.colors.length === index + 1);
-              if (row.length === 0) return null;
-              return (
-                <div key={label} className={styles.sub}>
-                  <div className={styles.subhead}>{label}</div>
-                  <Swatches themes={row} theme={theme} unlocked={unlocked} onSelect={onSelect} />
-                </div>
-              );
-            })}
-          </section>
-        );
-      })}
+      {THEME_GROUPS.map((group) => (
+        <section key={group.id} className={styles.group}>
+          <h3 className={styles.heading}>{group.label}</h3>
+          <Cards themes={themesInGroup(group.id)} theme={theme} unlocked={unlocked} onSelect={onSelect} />
+        </section>
+      ))}
     </div>
   );
 }

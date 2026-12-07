@@ -10,9 +10,8 @@ import {
 } from "../../auth/userDisplay";
 import { PasswordSetForm } from "./PasswordSetForm";
 import styles from "../LoginPage.module.css";
-import { ThemePicker } from "../../components/ThemePicker";
+import { ThemesPanel } from "../../components/ThemesPanel";
 import { HapticToggle } from "../../components/HapticToggle";
-import { SkyPlotter } from "../../components/SkyPlotter";
 import { ProfileTagsManager } from "../../components/ProfileTagsManager";
 import { BulkDataPanel } from "../../components/BulkDataPanel";
 import {
@@ -302,25 +301,12 @@ export function AccountPanel() {
                 {busy ? "Saving…" : "Save profile"}
               </button>
             </form>
-            <SkyPlotter />
           </>
         )}
 
         {section === "tags" && <ProfileTagsManager />}
 
-        {section === "themes" && (
-          <>
-            <h1 className={styles.title}>Themes</h1>
-            <p className={styles.subtitle}>
-              Choose a look for the whole app. Guild themes follow two-color
-              identities. Later, finishing a deck in a theme’s colors can unlock
-              that theme.
-            </p>
-            <div className={styles.themePickerWrap}>
-              <ThemePicker />
-            </div>
-          </>
-        )}
+        {section === "themes" && <ThemesPanel />}
 
         {section === "data" && (
           <>
