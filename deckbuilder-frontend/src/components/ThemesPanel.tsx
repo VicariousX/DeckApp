@@ -3,12 +3,13 @@ import { MapOverviewContext } from "../layout/RouteStage";
 import { useTheme } from "../theme/ThemeProvider";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
+import { ButtonCatalog } from "./ButtonCatalog";
 import { SkyPlotter } from "./SkyPlotter";
 import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, unlocked } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, unlocked, buttons, setButtons } = useTheme();
   const map = useContext(MapOverviewContext);
 
   return (
@@ -51,6 +52,8 @@ export function ThemesPanel() {
       )}
 
       <ColorStack />
+
+      <ButtonCatalog look={buttons} onChange={setButtons} />
 
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
 

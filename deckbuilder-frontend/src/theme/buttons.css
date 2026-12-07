@@ -1,0 +1,131 @@
+html[data-btn-blend="solid"] button:not([data-choice]),
+html[data-btn-blend="solid"] [role="button"]:not([data-choice]) {
+  background: var(--color-accent) !important;
+  color: var(--color-on-accent) !important;
+  border-color: transparent !important;
+}
+
+html[data-btn-blend="tint"] button:not([data-choice]),
+html[data-btn-blend="tint"] [role="button"]:not([data-choice]) {
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+html[data-btn-blend="glass"] button:not([data-choice]),
+html[data-btn-blend="glass"] [role="button"]:not([data-choice]) {
+  background: color-mix(in srgb, var(--color-surface) 38%, transparent) !important;
+  color: var(--color-text) !important;
+  border: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+html[data-btn-blend="ghost"] button:not([data-choice]),
+html[data-btn-blend="ghost"] [role="button"]:not([data-choice]) {
+  background: transparent !important;
+  color: var(--color-text) !important;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 65%, var(--color-border)) !important;
+}
+
+html[data-btn-blend="wash"] button:not([data-choice]),
+html[data-btn-blend="wash"] [role="button"]:not([data-choice]) {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--color-accent) 62%, transparent),
+    color-mix(in srgb, var(--color-accent) 12%, var(--color-surface))
+  ) !important;
+  color: var(--color-text) !important;
+  border-color: transparent !important;
+}
+
+html[data-btn-form="soft"] button:not([data-choice]),
+html[data-btn-form="soft"] [role="button"]:not([data-choice]) {
+  border-radius: 12px !important;
+}
+
+html[data-btn-form="pill"] button:not([data-choice]),
+html[data-btn-form="pill"] [role="button"]:not([data-choice]) {
+  border-radius: 999px !important;
+}
+
+html[data-btn-form="sharp"] button:not([data-choice]),
+html[data-btn-form="sharp"] [role="button"]:not([data-choice]) {
+  border-radius: 2px !important;
+}
+
+html[data-btn-form="outline"] button:not([data-choice]),
+html[data-btn-form="outline"] [role="button"]:not([data-choice]) {
+  background: transparent !important;
+  border: 1px solid var(--color-accent) !important;
+  border-radius: 10px !important;
+}
+
+html[data-btn-form="raised"] button:not([data-choice]),
+html[data-btn-form="raised"] [role="button"]:not([data-choice]) {
+  border-radius: 12px !important;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+html[data-btn-motion] button:not([data-choice]),
+html[data-btn-motion] [role="button"]:not([data-choice]) {
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease,
+    transform 0.16s ease;
+}
+
+html[data-btn-motion="fade"] button:not([data-choice]):hover,
+html[data-btn-motion="fade"] [role="button"]:not([data-choice]):hover {
+  filter: brightness(1.12);
+}
+
+html[data-btn-motion="fill"] button:not([data-choice]):hover,
+html[data-btn-motion="fill"] [role="button"]:not([data-choice]):hover {
+  background: var(--color-accent) !important;
+  color: var(--color-on-accent) !important;
+}
+
+html[data-btn-motion="press"] button:not([data-choice]):active,
+html[data-btn-motion="press"] [role="button"]:not([data-choice]):active {
+  transform: scale(0.96);
+}
+
+html[data-btn-motion="glow"] button:not([data-choice]):hover,
+html[data-btn-motion="glow"] button:not([data-choice]):focus-visible,
+html[data-btn-motion="glow"] [role="button"]:not([data-choice]):hover,
+html[data-btn-motion="glow"] [role="button"]:not([data-choice]):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 48%, transparent);
+}
+
+@keyframes button-drift {
+  50% {
+    filter: hue-rotate(16deg) brightness(1.05);
+  }
+}
+
+html[data-btn-motion="drift"] button:not([data-choice]),
+html[data-btn-motion="drift"] [role="button"]:not([data-choice]) {
+  animation: button-drift 9s ease-in-out infinite;
+}
+
+@keyframes button-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  }
+}
+
+html[data-btn-motion="pulse"] button:not([data-choice]),
+html[data-btn-motion="pulse"] [role="button"]:not([data-choice]) {
+  animation: button-pulse 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-btn-motion="drift"] button:not([data-choice]),
+  html[data-btn-motion="pulse"] button:not([data-choice]),
+  html[data-btn-motion="drift"] [role="button"]:not([data-choice]),
+  html[data-btn-motion="pulse"] [role="button"]:not([data-choice]) {
+    animation: none;
+  }
+}

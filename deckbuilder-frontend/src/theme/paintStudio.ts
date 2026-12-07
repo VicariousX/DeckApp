@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { readButtonLook, type ButtonLook } from "./buttons";
 import type { ColorPaint } from "./paint";
 
 export type PaintStudio = {
@@ -6,6 +7,7 @@ export type PaintStudio = {
   balanced: boolean;
   rotation: number;
   peek: boolean;
+  buttons: ButtonLook | null;
 };
 
 export async function loadPaintStudio(userId: string | null): Promise<PaintStudio | null> {
@@ -23,6 +25,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     balanced: raw.balanced === true,
     rotation: typeof raw.rotation === "number" ? raw.rotation : 0,
     peek: raw.peek !== false,
+    buttons: raw.buttons ? readButtonLook(raw.buttons) : null,
   };
 }
 

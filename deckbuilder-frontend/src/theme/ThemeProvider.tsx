@@ -26,6 +26,7 @@ import {
   type ColorPaint,
   type PaintStyle,
 } from "./paint";
+import { applyButtonLook, DEFAULT_BUTTONS, readButtonLook, type ButtonLook } from "./buttons";
 import { STAGES, stageFromLift } from "./stages";
 import { loadPaintStudio, savePaintStudio } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
@@ -39,6 +40,7 @@ const SKY_KEY = "deckapp-skynav.v2";
 const BALANCE_KEY = "deckapp-paint-balance";
 const ROTATION_KEY = "deckapp-paint-rotation";
 const PEEK_KEY = "deckapp-paint-peek";
+const BUTTON_KEY = "deckapp-buttons";
 
 export type AppMode = "standard" | "sky";
 
@@ -70,6 +72,8 @@ type ThemeContextValue = {
   setRotation: (rotation: number) => void;
   peek: boolean;
   setPeek: (on: boolean) => void;
+  buttons: ButtonLook;
+  setButtons: (look: ButtonLook) => void;
   unlocked: AppThemeId[];
   unlockedStyles: PaintStyle[];
   skyNav: boolean;
@@ -184,6 +188,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return Number.isFinite(stored) ? ((stored % 360) + 360) % 360 : 0;
   });
   const [peek, setPeekState] = useState(() => readFlag(PEEK_KEY, true));
+  const [buttons, setButtonsState] = useState<ButtonLook>(() => {
+    try {
+      return readButtonLook(JSON.parse(localStorage.getItem(BUTTON_KEY) || "null"));
+    } catch {
+      return DEFAULT_BUTTONS;
+    }
+  });
   const [studioReady, setStudioReady] = useState(false);
   const [unlocked, setUnlocked] = useState<AppThemeId[]>([STARTER_THEME]);
   const owner = isProxyAdmin(user);
@@ -214,12 +225,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(BALANCE_KEY, balanced ? "on" : "off");
       localStorage.setItem(ROTATION_KEY, String(rotation));
       localStorage.setItem(PEEK_KEY, peek ? "on" : "off");
+      localStorage.setItem(BUTTON_KEY, JSON.stringify(buttons));
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -228,7 +240,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.add(`theme-${theme}`);
     const edge = paints.find((paint) => paint.style === "stripes" || paint.style === "bands");
     root.style.setProperty("--control-edge", edge ? edge.color : "transparent");
-  }, [theme, paints]);
+    applyButtonLook(buttons);
+  }, [theme, paints, buttons]);
 
   useEffect(() => {
     let cancel = false;
@@ -255,11 +268,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setStudioReady(false);
     void loadPaintStudio(user.id).then((remote) => {
       if (cancel) return;
-      if (remote && remote.recipe.length) {
-        setRecipe(remote.recipe);
-        setBalancedState(remote.balanced);
-        setRotationState(((remote.rotation % 360) + 360) % 360);
-        setPeekState(remote.peek);
+      if (remote) {
+        if (remote.recipe.length) {
+          setRecipe(remote.recipe);
+          setBalancedState(remote.balanced);
+          setRotationState(((remote.rotation % 360) + 360) % 360);
+          setPeekState(remote.peek);
+        }
+        if (remote.buttons) setButtonsState(remote.buttons);
       }
       setStudioReady(true);
     });
@@ -271,10 +287,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -394,6 +410,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPeekState(on);
   }, []);
 
+  const setButtons = useCallback((look: ButtonLook) => {
+    setButtonsState(readButtonLook(look));
+  }, []);
+
   const unlockedRef = useRef(unlockedStyles);
   unlockedRef.current = unlockedStyles;
 
@@ -445,6 +465,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setRotation,
       peek,
       setPeek,
+      buttons,
+      setButtons,
       unlocked,
       unlockedStyles,
       skyNav: mode === "sky",
@@ -478,6 +500,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setRotation,
       peek,
       setPeek,
+      buttons,
+      setButtons,
       unlocked,
       unlockedStyles,
       setSkyNav,

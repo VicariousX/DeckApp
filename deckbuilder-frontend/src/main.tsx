@@ -3,6 +3,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import "./theme/buttons.css";
 import "./ui/tokens/spacing.css";
 import "./ui/tokens/motion.css";
 import "./ui/tokens/colors.css";
