@@ -1,11 +1,11 @@
 import { useTheme } from "../theme/ThemeProvider";
 import {
-  BLOOM_AIMS,
-  BLOOM_REACH,
-  MAX_LAYERS,
+  COMPASS,
+  DISTANCE_STOPS,
   OPACITY_STOPS,
-  PAINT_STYLES,
+  SCALE_STOPS,
   STYLE_GROUPS,
+  PAINT_STYLES,
   styleMeta,
   type OpacityStop,
   type PaintStyle,
@@ -53,16 +53,13 @@ export function ColorStack() {
     setPaintReach,
     setAllStyle,
     setAllWeight,
+    setAllReach,
     movePaint,
     unlockedStyles,
   } = useTheme();
-  const used = paints.reduce((total, paint) => total + (styleMeta(paint.style).slots ? paint.weight : 0), 0);
   const sharedStyle = paints.every((paint) => paint.style === paints[0]?.style) ? paints[0]?.style ?? "" : "";
-  const sharedStep = paints.every((paint) => styleMeta(paint.style).step === styleMeta(paints[0]?.style).step)
-    ? styleMeta(paints[0]?.style).step
-    : "";
-  const sharedMeta = sharedStyle ? styleMeta(sharedStyle) : paints[0] ? styleMeta(paints[0].style) : null;
-  const sharedWeight = paints.every((paint) => paint.weight === paints[0]?.weight) ? paints[0]?.weight ?? 0 : 0;
+  const sharedDistance = paints.every((paint) => paint.reach === paints[0]?.reach) ? paints[0]?.reach : undefined;
+  const sharedScale = paints.every((paint) => paint.weight === paints[0]?.weight) ? paints[0]?.weight : undefined;
 
   function startDrag(index: number, event: React.PointerEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -97,33 +94,47 @@ export function ColorStack() {
     <section className={styles.stack} data-stack>
       <div className={styles.head}>
         <h2>Colors</h2>
-        <span>
-          {used} of {MAX_LAYERS}
-        </span>
       </div>
       <div className={styles.all}>
         <span>All</span>
         <StyleSelect value={sharedStyle} unlocked={unlockedStyles} label="Set every style" onChange={setAllStyle} />
-        {sharedStep && sharedMeta && (
-          <div className={styles.segments} role="group" aria-label={`Set every ${sharedStep}`}>
-            {sharedMeta.steps.map((label, step) => (
-              <button
-                key={label}
-                type="button"
-                disabled={sharedMeta.slots && paints.length * (step + 1) > MAX_LAYERS}
-                className={sharedWeight === step + 1 ? styles.on : undefined}
-                aria-pressed={sharedWeight === step + 1}
-                onClick={() => setAllWeight(step + 1)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+      </div>
+      <div className={styles.control}>
+        <span>Distance</span>
+        <div className={styles.segments} role="group" aria-label="Set every distance">
+          {DISTANCE_STOPS.map((label, step) => (
+            <button
+              key={label}
+              type="button"
+              className={sharedDistance === step ? styles.on : undefined}
+              aria-pressed={sharedDistance === step}
+              onClick={() => setAllReach(step)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={styles.control}>
+        <span>Scale</span>
+        <div className={styles.segments} role="group" aria-label="Set every scale">
+          {SCALE_STOPS.map((label, step) => (
+            <button
+              key={label}
+              type="button"
+              className={sharedScale === step + 1 ? styles.on : undefined}
+              aria-pressed={sharedScale === step + 1}
+              onClick={() => setAllWeight(step + 1)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {paints.map((paint, index) => {
         const meta = styleMeta(paint.style);
-        const max = meta.slots ? Math.max(1, MAX_LAYERS - (used - paint.weight)) : meta.steps.length;
+        const aim = paint.aim ?? index % COMPASS.length;
+        const distance = paint.reach ?? Math.min(DISTANCE_STOPS.length - 1, 1 + (index % 3));
         return (
           <article key={paint.color} className={styles.row} data-paint>
             <button
@@ -143,13 +154,44 @@ export function ColorStack() {
                 onChange={(style) => setPaintStyle(index, style)}
               />
               <div className={styles.control}>
-                <span>{meta.step}</span>
-                <div className={styles.segments} role="group" aria-label={meta.step}>
-                  {meta.steps.map((label, step) => (
+                <span>Aim</span>
+                <div className={styles.segments} role="group" aria-label="Aim">
+                  {COMPASS.map((label, step) => (
                     <button
                       key={label}
                       type="button"
-                      disabled={step + 1 > max}
+                      className={aim === step ? styles.on : undefined}
+                      aria-pressed={aim === step}
+                      onClick={() => setPaintAim(index, step)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.control}>
+                <span>Distance</span>
+                <div className={styles.segments} role="group" aria-label="Distance">
+                  {DISTANCE_STOPS.map((label, step) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={distance === step ? styles.on : undefined}
+                      aria-pressed={distance === step}
+                      onClick={() => setPaintReach(index, step)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.control}>
+                <span>Scale</span>
+                <div className={styles.segments} role="group" aria-label="Scale">
+                  {SCALE_STOPS.map((label, step) => (
+                    <button
+                      key={label}
+                      type="button"
                       className={paint.weight === step + 1 ? styles.on : undefined}
                       aria-pressed={paint.weight === step + 1}
                       onClick={() => setPaintWeight(index, step + 1)}
@@ -159,42 +201,6 @@ export function ColorStack() {
                   ))}
                 </div>
               </div>
-              {paint.style === "bloom" && (
-                <>
-                  <div className={styles.control}>
-                    <span>Aim</span>
-                    <div className={styles.segments} role="group" aria-label="Aim">
-                      {BLOOM_AIMS.map((label, aim) => (
-                        <button
-                          key={label}
-                          type="button"
-                          className={(paint.aim ?? index % BLOOM_AIMS.length) === aim ? styles.on : undefined}
-                          aria-pressed={(paint.aim ?? index % BLOOM_AIMS.length) === aim}
-                          onClick={() => setPaintAim(index, aim)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className={styles.control}>
-                    <span>Reach</span>
-                    <div className={styles.segments} role="group" aria-label="Reach">
-                      {BLOOM_REACH.map((label, reach) => (
-                        <button
-                          key={label}
-                          type="button"
-                          className={(paint.reach ?? 2) === reach ? styles.on : undefined}
-                          aria-pressed={(paint.reach ?? 2) === reach}
-                          onClick={() => setPaintReach(index, reach)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
               <div className={styles.control}>
                 <span>Presence</span>
                 <div className={styles.opacity} role="group" aria-label="Presence">

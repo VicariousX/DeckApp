@@ -40,8 +40,11 @@ const COUNT = ["1", "2", "3", "4", "5"] as const;
 const EDGE = ["Soft", "Easy", "Even", "Firm", "Sharp"] as const;
 const THICK = ["Thin", "Light", "Even", "Bold", "Heavy"] as const;
 
-export const BLOOM_AIMS = ["NW", "N", "NE", "E", "SE", "S", "SW", "W"] as const;
-export const BLOOM_REACH = ["Near", "Short", "Mid", "Long", "Far"] as const;
+export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+export const BLOOM_AIMS = COMPASS;
+export const DISTANCE_STOPS = ["Center", "Near", "Mid", "Far", "Edge"] as const;
+export const BLOOM_REACH = DISTANCE_STOPS;
+export const SCALE_STOPS = ["Hair", "Thin", "Medium", "Thick", "Heavy"] as const;
 
 export const STYLE_GROUPS: { id: StyleGroup; label: string }[] = [
   { id: "scatter", label: "Scatter" },
@@ -70,10 +73,6 @@ const STYLE_META = new Map(PAINT_STYLES.map((style) => [style.id, style]));
 
 export function styleMeta(id: PaintStyle) {
   return STYLE_META.get(id) ?? PAINT_STYLES[0];
-}
-
-function slotCost(paint: ColorPaint) {
-  return styleMeta(paint.style).slots ? paint.weight : 0;
 }
 
 export type Artwork = {
@@ -132,8 +131,8 @@ export function reconcile(
       style: unlocked.includes(paint.style) ? paint.style : starters[rows.length % starters.length],
       weight: Math.min(MAX_LAYERS, Math.max(1, Math.round(paint.weight) || 1)),
       opacity: paint.opacity >= 0 && paint.opacity <= 4 ? paint.opacity : 2,
-      aim: paint.aim !== undefined && paint.aim >= 0 && paint.aim < BLOOM_AIMS.length ? Math.round(paint.aim) : undefined,
-      reach: paint.reach !== undefined && paint.reach >= 0 && paint.reach < BLOOM_REACH.length ? Math.round(paint.reach) : undefined,
+      aim: paint.aim !== undefined && paint.aim >= 0 && paint.aim < COMPASS.length ? Math.round(paint.aim) : undefined,
+      reach: paint.reach !== undefined && paint.reach >= 0 && paint.reach < DISTANCE_STOPS.length ? Math.round(paint.reach) : undefined,
     });
   }
 
@@ -147,46 +146,17 @@ export function reconcile(
     });
   });
 
-  let sum = rows.reduce((total, row) => total + slotCost(row), 0);
-  for (let index = rows.length - 1; index >= 0 && sum > MAX_LAYERS; index -= 1) {
-    if (!styleMeta(rows[index].style).slots) continue;
-    const spare = rows[index].weight - 1;
-    const cut = Math.min(spare, sum - MAX_LAYERS);
-    rows[index].weight -= cut;
-    sum -= cut;
-  }
   return rows;
 }
 
 export function sameWeight(paints: ColorPaint[], weight: number): ColorPaint[] {
-  const request = Math.min(MAX_LAYERS, Math.max(1, Math.round(weight)));
-  if (!paints.some((paint) => styleMeta(paint.style).slots)) {
-    return paints.map((paint) => ({ ...paint, weight: request }));
-  }
-  const count = paints.length;
-  if (!count) return paints;
-  if (count * request <= MAX_LAYERS) {
-    return paints.map((paint) => ({ ...paint, weight: request }));
-  }
-  const base = Math.max(1, Math.floor(MAX_LAYERS / count));
-  let extra = MAX_LAYERS - base * count;
-  return paints.map((paint) => {
-    const bonus = extra > 0 ? 1 : 0;
-    extra -= bonus;
-    return { ...paint, weight: Math.min(request, base + bonus) };
-  });
+  const request = Math.min(SCALE_STOPS.length, Math.max(1, Math.round(weight)));
+  return paints.map((paint) => ({ ...paint, weight: request }));
 }
 
 export function withWeight(paints: ColorPaint[], index: number, weight: number): ColorPaint[] {
   const next = paints.map((paint) => ({ ...paint }));
-  const request = Math.min(MAX_LAYERS, Math.max(1, Math.round(weight)));
-  if (!styleMeta(next[index].style).slots) {
-    next[index].weight = request;
-    return next;
-  }
-  const others = next.reduce((total, paint, item) => total + (item === index ? 0 : slotCost(paint)), 0);
-  const room = Math.max(1, MAX_LAYERS - others);
-  next[index].weight = Math.min(room, request);
+  next[index].weight = Math.min(SCALE_STOPS.length, Math.max(1, Math.round(weight)));
   return next;
 }
 
@@ -198,297 +168,121 @@ function amountOf(paint: ColorPaint, strength: number) {
   return (OPACITY_STOPS[paint.opacity]?.amount ?? 0.66) * strength;
 }
 
-function depth(paints: ColorPaint[], paint: ColorPaint) {
-  return paints.length - paints.indexOf(paint);
+const COMPASS_DEG = [-90, -45, 0, 45, 90, 135, 180, -135];
+const DISTANCE = [0, 14, 28, 42, 54];
+const THICKNESS = [8, 14, 22, 32, 44];
+
+function featherOf(paint: ColorPaint) {
+  return [26, 16, 9, 4, 1.5][paint.opacity] ?? 9;
 }
 
-type Part = { color: string; amount: number; weight: number; z: number };
-
-function partsOf(paints: ColorPaint[], style: PaintStyle, strength: number): Part[] {
-  return paints
-    .filter((paint) => paint.style === style)
-    .map((paint) => ({
-      color: paint.color,
-      amount: amountOf(paint, strength),
-      weight: paint.weight,
-      z: depth(paints, paint),
-    }));
+function thickOf(paint: ColorPaint) {
+  return THICKNESS[Math.min(THICKNESS.length - 1, Math.max(0, (paint.weight || 1) - 1))];
 }
 
-function sequence(parts: Part[]) {
-  const row: Part[] = [];
-  parts.forEach((part) => {
-    for (let copy = 0; copy < part.weight; copy += 1) row.push(part);
-  });
-  return row;
-}
-
-function frontZ(parts: Part[]) {
-  return parts.reduce((z, part) => Math.max(z, part.z), 0);
-}
-
-function bands(parts: Part[]): Artwork {
-  const row = sequence(parts);
-  const height = 11;
-  let at = 0;
-  const stops = row.map((part) => {
-    const stop = `${ink(part.color, part.amount)} ${at}vh ${at + height}vh`;
-    at += height;
-    return stop;
-  });
+function placed(paint: ColorPaint, index: number) {
+  const aim = paint.aim ?? index % COMPASS.length;
+  const dist = DISTANCE[paint.reach ?? Math.min(4, 1 + (index % 3))] ?? DISTANCE[2];
+  const deg = COMPASS_DEG[aim] ?? -90;
+  const rad = (deg * Math.PI) / 180;
   return {
-    key: "bands",
-    kind: "field",
-    z: frontZ(parts),
-    image: `repeating-linear-gradient(to bottom, ${stops.join(", ")})`,
+    deg,
+    dist,
+    x: 50 + Math.cos(rad) * dist,
+    y: 50 + Math.sin(rad) * dist,
   };
-}
-
-function stripes(parts: Part[]): Artwork {
-  const row = sequence(parts);
-  const width = 36;
-  let at = 0;
-  const stops = row.map((part) => {
-    const stop = `${ink(part.color, part.amount)} ${at}px ${at + width}px`;
-    at += width;
-    return stop;
-  });
-  return {
-    key: "stripes",
-    kind: "field",
-    z: frontZ(parts),
-    image: `repeating-linear-gradient(90deg, ${stops.join(", ")})`,
-  };
-}
-
-/** Weight 1 is a long blend. Weight 5 is a short one. There is always a blend. */
-function edgeGradient(parts: Part[], direction: "to top" | "to bottom") {
-  const bands = parts.map((part) => ({
-    part,
-    body: 8,
-    feather: Math.max(1.5, 9.5 - (part.weight - 1) * 2),
-  }));
-  const total = bands.reduce((sum, band) => sum + band.body + band.feather, 0);
-  const scale = total > 44 ? 44 / total : 1;
-  let at = 0;
-  const stops: string[] = [];
-  bands.forEach((band, index) => {
-    const color = ink(band.part.color, band.part.amount);
-    const body = band.body * scale;
-    const feather = band.feather * scale;
-    const hold = at + body;
-    stops.push(`${color} ${at.toFixed(2)}% ${hold.toFixed(2)}%`);
-    at = hold;
-    if (index === bands.length - 1) {
-      stops.push(`transparent ${(at + feather).toFixed(2)}%`);
-    } else {
-      const next = bands[index + 1].part;
-      stops.push(`${ink(next.color, next.amount)} ${(at + feather).toFixed(2)}%`);
-      at += feather;
-    }
-  });
-  return `linear-gradient(${direction}, ${stops.join(", ")})`;
-}
-
-function horizon(parts: Part[]): Artwork {
-  return {
-    key: "horizon",
-    kind: "field",
-    z: frontZ(parts),
-    image: edgeGradient(parts, "to top"),
-  };
-}
-
-function sky(parts: Part[]): Artwork {
-  return {
-    key: "sky",
-    kind: "field",
-    z: frontZ(parts),
-    image: edgeGradient(parts, "to bottom"),
-  };
-}
-
-function tide(parts: Part[]): Artwork {
-  const image = parts
-    .map((part, index) => {
-      const rise = 18 + index * 8 + part.weight * 2;
-      return `radial-gradient(ellipse 160% ${rise}% at 50% 122%, ${ink(part.color, part.amount)} 0 54%, transparent 68%)`;
-    })
-    .join(", ");
-  return { key: "tide", kind: "field", z: frontZ(parts), image };
-}
-
-function rings(parts: Part[]): Artwork {
-  let radius = 7;
-  const stops = [`transparent 0 ${radius}%`];
-  parts.forEach((part) => {
-    const thick = 1.8 + part.weight * 1.4;
-    const next = radius + thick;
-    stops.push(`${ink(part.color, part.amount)} ${radius.toFixed(2)}% ${next.toFixed(2)}%`);
-    radius = next + 2.4;
-    stops.push(`transparent ${next.toFixed(2)}% ${radius.toFixed(2)}%`);
-  });
-  return {
-    key: "rings",
-    kind: "field",
-    z: frontZ(parts),
-    image: `radial-gradient(circle at 50% 50%, ${stops.join(", ")})`,
-  };
-}
-
-function shards(parts: Part[]): Artwork {
-  const row = sequence(parts);
-  const slice = 100 / row.length;
-  const gap = slice * 0.22;
-  let at = 0;
-  const stops = row.flatMap((part) => {
-    const color = ink(part.color, part.amount);
-    const bit = [
-      `${color} ${at.toFixed(2)}% ${(at + slice - gap).toFixed(2)}%`,
-      `transparent ${(at + slice - gap).toFixed(2)}% ${(at + slice).toFixed(2)}%`,
-    ];
-    at += slice;
-    return bit;
-  });
-  return {
-    key: "shards",
-    kind: "field",
-    z: frontZ(parts),
-    image: `conic-gradient(from -90deg at 50% 50%, ${stops.join(", ")})`,
-    mask: "radial-gradient(circle at 50% 50%, #000 0 30vmin, transparent 32vmin)",
-  };
-}
-
-function lattice(parts: Part[]): Artwork {
-  const across = sequence(parts);
-  const down = parts.length > 1 ? sequence([...parts.slice(1), parts[0]]) : across;
-  const axis = (row: Part[], direction: string) => {
-    const step = 44;
-    const stroke = 3;
-    let at = 0;
-    const stops = row.flatMap((part) => {
-      const bit = [
-        `transparent ${at}px ${at + step - stroke}px`,
-        `${ink(part.color, part.amount)} ${at + step - stroke}px ${at + step}px`,
-      ];
-      at += step;
-      return bit;
-    });
-    return `repeating-linear-gradient(${direction}, ${stops.join(", ")})`;
-  };
-  return {
-    key: "lattice",
-    kind: "field",
-    z: frontZ(parts),
-    image: `${axis(across, "to right")}, ${axis(down, "to bottom")}`,
-  };
-}
-
-const SPLOTCH_SPOTS = [
-  [18, 30, 28],
-  [76, 22, 20],
-  [44, 50, 24],
-  [84, 64, 18],
-  [24, 76, 22],
-];
-
-const WASH_SPOTS = [
-  [34, 20, 48],
-  [72, 42, 42],
-  [16, 54, 50],
-  [52, 72, 44],
-  [82, 80, 36],
-];
-
-const BUBBLE_SPOTS = [
-  [14, 18, 13],
-  [42, 14, 10],
-  [70, 26, 15],
-  [88, 48, 11],
-  [28, 62, 12],
-];
-
-const AIM_ANGLE = [-120, -75, -30, 15, 60, 105, 150, 195];
-const REACH_SIZE = [64, 76, 88, 100, 112];
-const REACH_SPAN = [70, 88, 104, 122, 140];
-
-function bloom(paints: ColorPaint[], strength: number): Artwork[] {
-  const marks: Artwork[] = [];
-  paints.forEach((paint) => {
-    if (paint.style !== "bloom") return;
-    const z = depth(paints, paint);
-    const aim = AIM_ANGLE[paint.aim ?? paints.indexOf(paint) % AIM_ANGLE.length] ?? AIM_ANGLE[0];
-    const reach = paint.reach ?? 2;
-    const size = REACH_SIZE[reach] ?? REACH_SIZE[2];
-    const span = REACH_SPAN[reach] ?? REACH_SPAN[2];
-    for (let copy = 0; copy < paint.weight; copy += 1) {
-      const spread = (copy - (paint.weight - 1) / 2) * 14;
-      marks.push({
-        key: `bloom-${paint.color}-${copy}`,
-        kind: "mark",
-        style: "bloom",
-        z,
-        color: paint.color,
-        opacity: amountOf(paint, strength),
-        angle: aim + spread,
-        span,
-        size: Math.min(120, size + copy * 6),
-      });
-    }
-  });
-  return marks;
-}
-
-function scatter(
-  paints: ColorPaint[],
-  style: "splotch" | "watercolor" | "bubbles",
-  spots: number[][],
-  strength: number,
-): Artwork[] {
-  const marks: Artwork[] = [];
-  let slot = 0;
-  paints.forEach((paint) => {
-    if (paint.style !== style) return;
-    const z = depth(paints, paint);
-    for (let copy = 0; copy < paint.weight && slot < spots.length; copy += 1) {
-      const [x, y, size] = spots[slot];
-      slot += 1;
-      marks.push({
-        key: `${style}-${slot}`,
-        kind: "mark",
-        style,
-        z,
-        color: paint.color,
-        opacity: amountOf(paint, strength),
-        x,
-        y,
-        size,
-      });
-    }
-  });
-  return marks;
 }
 
 export function composeArtwork(paints: ColorPaint[], strength: number): Artwork[] {
-  const artwork: Artwork[] = [
-    ...scatter(paints, "splotch", SPLOTCH_SPOTS, strength),
-    ...scatter(paints, "watercolor", WASH_SPOTS, strength),
-    ...scatter(paints, "bubbles", BUBBLE_SPOTS, strength),
-    ...bloom(paints, strength),
-  ];
-  const fields: [PaintStyle, (parts: Part[]) => Artwork][] = [
-    ["bands", bands],
-    ["stripes", stripes],
-    ["horizon", horizon],
-    ["sky", sky],
-    ["tide", tide],
-    ["rings", rings],
-    ["shards", shards],
-    ["lattice", lattice],
-  ];
-  fields.forEach(([style, build]) => {
-    const parts = partsOf(paints, style, strength);
-    if (parts.length) artwork.push(build(parts));
+  return paints.map((paint, index) => {
+    const spot = placed(paint, index);
+    const tone = ink(paint.color, amountOf(paint, strength));
+    const thick = thickOf(paint);
+    const fade = featherOf(paint);
+    const z = paints.length - index;
+    const key = `${paint.style}-${index}-${paint.color}`;
+    if (paint.style === "horizon" || paint.style === "sky" || paint.style === "tide") {
+      const anchor = paint.style === "sky" ? -8 : paint.style === "tide" ? 112 : 104;
+      const rise = Math.max(thick + 10, Math.abs(spot.y - anchor));
+      const width = paint.style === "tide" ? 80 + thick : 46 + thick;
+      return {
+        key,
+        kind: "field" as const,
+        z,
+        image: `radial-gradient(ellipse ${width}% ${rise}% at ${spot.x}% ${anchor}%, ${tone} 0 ${thick}%, transparent ${thick + fade}%)`,
+      };
+    }
+    if (paint.style === "bands") {
+      const from = Math.max(0, spot.y - thick / 2);
+      return {
+        key,
+        kind: "field" as const,
+        z,
+        image: `linear-gradient(to bottom, transparent ${from}%, ${tone} ${from}% ${from + thick}%, transparent ${from + thick + fade}%)`,
+      };
+    }
+    if (paint.style === "stripes") {
+      const from = Math.max(0, spot.x - thick / 2);
+      return {
+        key,
+        kind: "field" as const,
+        z,
+        image: `linear-gradient(to right, transparent ${from}%, ${tone} ${from}% ${from + thick}%, transparent ${from + thick + fade}%)`,
+      };
+    }
+    if (paint.style === "lattice") {
+      const y = Math.max(0, spot.y - thick / 4);
+      const x = Math.max(0, spot.x - thick / 4);
+      const bar = Math.max(2, thick / 3);
+      return {
+        key,
+        kind: "field" as const,
+        z,
+        image: [
+          `linear-gradient(to bottom, transparent ${y}%, ${tone} ${y}% ${y + bar}%, transparent ${y + bar + fade}%)`,
+          `linear-gradient(to right, transparent ${x}%, ${tone} ${x}% ${x + bar}%, transparent ${x + bar + fade}%)`,
+        ].join(", "),
+      };
+    }
+    if (paint.style === "rings" || paint.style === "bloom") {
+      const radius = Math.max(12, spot.dist + 10);
+      const stroke = Math.max(1.5, thick / (paint.style === "bloom" ? 4 : 3));
+      const inner = Math.max(0, radius - stroke);
+      const outer = radius + stroke;
+      const arc = paint.style === "bloom" ? thick * 2.2 + 36 : 360;
+      const css = spot.deg + 90 - arc / 2;
+      return {
+        key,
+        kind: "field" as const,
+        z,
+        image: `radial-gradient(circle at 50% 50%, transparent 0 ${inner}%, ${tone} ${inner}% ${outer}%, transparent ${outer + fade * 0.35}%)`,
+        mask:
+          paint.style === "bloom"
+            ? `conic-gradient(from ${css}deg, transparent 0deg, #000 ${Math.max(6, fade)}deg, #000 ${arc}deg, transparent ${arc + Math.max(6, fade)}deg, transparent 360deg)`
+            : undefined,
+      };
+    }
+    if (paint.style === "shards") {
+      const arc = 16 + thick;
+      const css = spot.deg + 90 - arc / 2;
+      const reach = Math.max(18, spot.dist + 16);
+      return {
+        key,
+        kind: "field" as const,
+        z,
+        image: `conic-gradient(from ${css}deg, transparent 0deg, ${tone} ${Math.max(4, fade / 2)}deg, ${tone} ${arc}deg, transparent ${arc + Math.max(4, fade / 2)}deg, transparent 360deg)`,
+        mask: `radial-gradient(circle at 50% 50%, #000 0 ${reach}%, transparent ${reach + fade}%)`,
+      };
+    }
+    const core = paint.style === "bubbles" ? thick * 0.55 : paint.style === "watercolor" ? thick * 0.7 : thick * 0.45;
+    const edge = core + (paint.style === "bubbles" ? Math.max(1.5, fade * 0.15) : fade * (paint.style === "watercolor" ? 0.9 : 0.55));
+    return {
+      key,
+      kind: "field" as const,
+      z,
+      image: `radial-gradient(circle at ${spot.x}% ${spot.y}%, ${tone} 0 ${core}%, transparent ${edge}%)`,
+    };
   });
-  return artwork.sort((a, b) => a.z - b.z);
 }
+
+

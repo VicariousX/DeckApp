@@ -54,6 +54,7 @@ type ThemeContextValue = {
   setPaintReach: (index: number, reach: number) => void;
   setAllStyle: (style: PaintStyle) => void;
   setAllWeight: (weight: number) => void;
+  setAllReach: (reach: number) => void;
   movePaint: (from: number, to: number) => void;
   unlocked: AppThemeId[];
   unlockedStyles: PaintStyle[];
@@ -252,6 +253,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(sameWeight(paints, weight));
   }, [paints, savePaints]);
 
+  const setAllReach = useCallback((reach: number) => {
+    savePaints(paints.map((paint) => ({ ...paint, reach })));
+  }, [paints, savePaints]);
+
   const unlockedRef = useRef(unlockedStyles);
   unlockedRef.current = unlockedStyles;
 
@@ -288,6 +293,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPaintReach,
       setAllStyle,
       setAllWeight,
+      setAllReach,
       movePaint,
       unlocked,
       unlockedStyles,
@@ -311,6 +317,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPaintReach,
       setAllStyle,
       setAllWeight,
+      setAllReach,
       movePaint,
       unlocked,
       unlockedStyles,

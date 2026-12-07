@@ -16,8 +16,10 @@ export function ThemesPanel() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
-          Standard runs from Night to Paper. A color’s controls follow its kind of
-          mark. Drag a swatch to change the order.
+          Standard runs from Night to Paper. Aim and distance place a color.
+          Scale is its thickness. Presence is how it blends into the next color,
+          or into the page. Ground stays on the top or bottom and pulls toward
+          that point.
         </p>
       </header>
 
