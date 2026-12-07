@@ -74,15 +74,27 @@
   top: 50%;
   width: var(--size);
   height: var(--size);
+  border-radius: 50%;
+  border: 0.42vmin solid var(--paint);
+  background: transparent;
   transform: translate(-50%, -50%) rotate(var(--angle));
-  background: conic-gradient(
+  -webkit-mask-image: conic-gradient(
     from 0deg,
-    transparent 0 5%,
-    var(--paint) 7% calc(7% + var(--span)),
-    transparent calc(9% + var(--span)) 100%
+    transparent 0deg,
+    #000 7deg,
+    #000 var(--span),
+    transparent calc(var(--span) + 8deg),
+    transparent 360deg
   );
-  -webkit-mask-image: radial-gradient(circle, transparent 0 54%, #000 60% 76%, transparent 82%);
-  mask-image: radial-gradient(circle, transparent 0 54%, #000 60% 76%, transparent 82%);
+  mask-image: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    #000 7deg,
+    #000 var(--span),
+    transparent calc(var(--span) + 8deg),
+    transparent 360deg
+  );
+  filter: drop-shadow(0 0 1.1vmin color-mix(in srgb, var(--paint) 80%, transparent));
 }
 
 @media (max-width: 720px) {

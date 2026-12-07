@@ -358,11 +358,11 @@ const BUBBLE_SPOTS = [
 ];
 
 const BLOOM_ARCS = [
-  { angle: -16, size: 72, span: 14 },
-  { angle: 32, size: 54, span: 20 },
-  { angle: 74, size: 88, span: 11 },
-  { angle: 118, size: 62, span: 18 },
-  { angle: 164, size: 80, span: 13 },
+  { angle: -108, size: 108, span: 34 },
+  { angle: 16, size: 76, span: 22 },
+  { angle: 92, size: 128, span: 18 },
+  { angle: 156, size: 94, span: 40 },
+  { angle: 220, size: 140, span: 26 },
 ];
 
 function bloom(paints: ColorPaint[], strength: number): Artwork[] {
