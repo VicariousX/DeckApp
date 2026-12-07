@@ -1,13 +1,9 @@
 import { useTheme } from "../theme/ThemeProvider";
 import {
-  COMPASS,
-  DISTANCE_STOPS,
-  OPACITY_STOPS,
-  SCALE_STOPS,
   STYLE_GROUPS,
   PAINT_STYLES,
+  compassLabel,
   styleMeta,
-  type OpacityStop,
   type PaintStyle,
 } from "../theme/paint";
 import styles from "./ColorStack.module.css";
@@ -40,6 +36,41 @@ function StyleSelect({
         );
       })}
     </select>
+  );
+}
+
+function Scale({
+  label,
+  min,
+  max,
+  value,
+  text,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  value: number;
+  text: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className={styles.control}>
+      <span>
+        {label}
+        <b>{text}</b>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        aria-label={label}
+        aria-valuetext={text}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
   );
 }
 
@@ -99,42 +130,26 @@ export function ColorStack() {
         <span>All</span>
         <StyleSelect value={sharedStyle} unlocked={unlockedStyles} label="Set every style" onChange={setAllStyle} />
       </div>
-      <div className={styles.control}>
-        <span>Distance</span>
-        <div className={styles.segments} role="group" aria-label="Set every distance">
-          {DISTANCE_STOPS.map((label, step) => (
-            <button
-              key={label}
-              type="button"
-              className={sharedDistance === step ? styles.on : undefined}
-              aria-pressed={sharedDistance === step}
-              onClick={() => setAllReach(step)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className={styles.control}>
-        <span>Scale</span>
-        <div className={styles.segments} role="group" aria-label="Set every scale">
-          {SCALE_STOPS.map((label, step) => (
-            <button
-              key={label}
-              type="button"
-              className={sharedScale === step + 1 ? styles.on : undefined}
-              aria-pressed={sharedScale === step + 1}
-              onClick={() => setAllWeight(step + 1)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Scale
+        label="Distance"
+        min={0}
+        max={100}
+        value={sharedDistance ?? 40}
+        text={sharedDistance === undefined ? "Mixed" : String(sharedDistance)}
+        onChange={setAllReach}
+      />
+      <Scale
+        label="Scale"
+        min={0}
+        max={100}
+        value={sharedScale ?? 48}
+        text={sharedScale === undefined ? "Mixed" : String(sharedScale)}
+        onChange={setAllWeight}
+      />
       {paints.map((paint, index) => {
         const meta = styleMeta(paint.style);
-        const aim = paint.aim ?? index % COMPASS.length;
-        const distance = paint.reach ?? Math.min(DISTANCE_STOPS.length - 1, 1 + (index % 3));
+        const aim = paint.aim ?? (index * 45) % 360;
+        const distance = paint.reach ?? 40;
         return (
           <article key={paint.color} className={styles.row} data-paint>
             <button
@@ -153,70 +168,38 @@ export function ColorStack() {
                 label="Style"
                 onChange={(style) => setPaintStyle(index, style)}
               />
-              <div className={styles.control}>
-                <span>Aim</span>
-                <div className={styles.segments} role="group" aria-label="Aim">
-                  {COMPASS.map((label, step) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className={aim === step ? styles.on : undefined}
-                      aria-pressed={aim === step}
-                      onClick={() => setPaintAim(index, step)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className={styles.control}>
-                <span>Distance</span>
-                <div className={styles.segments} role="group" aria-label="Distance">
-                  {DISTANCE_STOPS.map((label, step) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className={distance === step ? styles.on : undefined}
-                      aria-pressed={distance === step}
-                      onClick={() => setPaintReach(index, step)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className={styles.control}>
-                <span>Scale</span>
-                <div className={styles.segments} role="group" aria-label="Scale">
-                  {SCALE_STOPS.map((label, step) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className={paint.weight === step + 1 ? styles.on : undefined}
-                      aria-pressed={paint.weight === step + 1}
-                      onClick={() => setPaintWeight(index, step + 1)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className={styles.control}>
-                <span>Presence</span>
-                <div className={styles.opacity} role="group" aria-label="Presence">
-                  {OPACITY_STOPS.map((stop) => (
-                    <button
-                      key={stop.id}
-                      type="button"
-                      className={paint.opacity === stop.id ? styles.on : undefined}
-                      aria-pressed={paint.opacity === stop.id}
-                      onClick={() => setPaintOpacity(index, stop.id as OpacityStop)}
-                    >
-                      {stop.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Scale
+                label="Aim"
+                min={0}
+                max={359}
+                value={aim}
+                text={`${compassLabel(aim)} ${aim}°`}
+                onChange={(value) => setPaintAim(index, value)}
+              />
+              <Scale
+                label="Distance"
+                min={0}
+                max={100}
+                value={distance}
+                text={String(distance)}
+                onChange={(value) => setPaintReach(index, value)}
+              />
+              <Scale
+                label="Scale"
+                min={0}
+                max={100}
+                value={paint.weight}
+                text={String(paint.weight)}
+                onChange={(value) => setPaintWeight(index, value)}
+              />
+              <Scale
+                label="Presence"
+                min={0}
+                max={100}
+                value={paint.opacity}
+                text={String(paint.opacity)}
+                onChange={(value) => setPaintOpacity(index, value)}
+              />
             </div>
           </article>
         );

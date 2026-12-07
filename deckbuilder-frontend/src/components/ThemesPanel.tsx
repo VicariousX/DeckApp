@@ -16,10 +16,8 @@ export function ThemesPanel() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
-          Standard runs from Night to Paper. Aim and distance place a color.
-          Scale is its thickness. Presence is how it blends into the next color,
-          or into the page. Ground stays on the top or bottom and pulls toward
-          that point.
+          Standard runs from Night to Paper. Aim is a degree around the compass.
+          Distance, scale, and presence are sliders.
         </p>
       </header>
 

@@ -22,7 +22,6 @@ import {
   withWeight,
   type Artwork,
   type ColorPaint,
-  type OpacityStop,
   type PaintStyle,
 } from "./paint";
 import { STAGES, stageFromLift } from "./stages";
@@ -49,7 +48,7 @@ type ThemeContextValue = {
   artwork: Artwork[];
   setPaintStyle: (index: number, style: PaintStyle) => void;
   setPaintWeight: (index: number, weight: number) => void;
-  setPaintOpacity: (index: number, opacity: OpacityStop) => void;
+  setPaintOpacity: (index: number, opacity: number) => void;
   setPaintAim: (index: number, aim: number) => void;
   setPaintReach: (index: number, reach: number) => void;
   setAllStyle: (style: PaintStyle) => void;
@@ -232,16 +231,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(withWeight(paints, index, weight));
   }, [paints, savePaints]);
 
-  const setPaintOpacity = useCallback((index: number, opacity: OpacityStop) => {
-    savePaints(paints.map((paint, item) => (item === index ? { ...paint, opacity } : paint)));
+  const setPaintOpacity = useCallback((index: number, opacity: number) => {
+    savePaints(paints.map((paint, item) => (item === index ? { ...paint, opacity, fine: true } : paint)));
   }, [paints, savePaints]);
 
   const setPaintAim = useCallback((index: number, aim: number) => {
-    savePaints(paints.map((paint, item) => (item === index ? { ...paint, aim } : paint)));
+    savePaints(paints.map((paint, item) => (item === index ? { ...paint, aim, fine: true } : paint)));
   }, [paints, savePaints]);
 
   const setPaintReach = useCallback((index: number, reach: number) => {
-    savePaints(paints.map((paint, item) => (item === index ? { ...paint, reach } : paint)));
+    savePaints(paints.map((paint, item) => (item === index ? { ...paint, reach, fine: true } : paint)));
   }, [paints, savePaints]);
 
   const setAllStyle = useCallback((style: PaintStyle) => {
@@ -254,7 +253,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [paints, savePaints]);
 
   const setAllReach = useCallback((reach: number) => {
-    savePaints(paints.map((paint) => ({ ...paint, reach })));
+    savePaints(paints.map((paint) => ({ ...paint, reach, fine: true })));
   }, [paints, savePaints]);
 
   const unlockedRef = useRef(unlockedStyles);

@@ -18,9 +18,10 @@ export type ColorPaint = {
   color: string;
   style: PaintStyle;
   weight: number;
-  opacity: OpacityStop;
+  opacity: number;
   aim?: number;
   reach?: number;
+  fine?: boolean;
 };
 
 export type StyleGroup = "scatter" | "rhythm" | "ground" | "bloom" | "center";
@@ -111,6 +112,47 @@ export function starterStyles(): PaintStyle[] {
   return PAINT_STYLES.filter((style) => style.starter).map((style) => style.id);
 }
 
+const OLD_AIM = [0, 45, 90, 135, 180, 225, 270, 315];
+const OLD_DISTANCE = [0, 25, 50, 75, 100];
+const OLD_SCALE = [12, 30, 48, 70, 88];
+const OLD_PRESENCE = [8, 28, 50, 74, 96];
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function compassLabel(degrees: number) {
+  const names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const turn = ((degrees % 360) + 360) % 360;
+  return names[Math.round(turn / 45) % 8];
+}
+
+function tune(paint: ColorPaint, index: number): ColorPaint {
+  if (paint.fine) {
+    return {
+      ...paint,
+      aim: clamp(paint.aim ?? (index * 45) % 360, 0, 359),
+      reach: clamp(paint.reach ?? 40, 0, 100),
+      weight: clamp(paint.weight, 0, 100),
+      opacity: clamp(paint.opacity, 0, 100),
+      fine: true,
+    };
+  }
+  const aim = paint.aim !== undefined && paint.aim >= 0 && paint.aim < OLD_AIM.length ? Math.round(paint.aim) : index % OLD_AIM.length;
+  const distance = paint.reach !== undefined && paint.reach >= 0 && paint.reach < OLD_DISTANCE.length
+    ? Math.round(paint.reach)
+    : Math.min(OLD_DISTANCE.length - 1, 1 + (index % 3));
+  const scale = clamp(Math.round(paint.weight || 1) - 1, 0, OLD_SCALE.length - 1);
+  const presence = paint.opacity >= 0 && paint.opacity <= 4 ? Math.round(paint.opacity) : 2;
+  return {
+    ...paint,
+    aim: OLD_AIM[aim],
+    reach: OLD_DISTANCE[distance],
+    weight: OLD_SCALE[scale],
+    opacity: OLD_PRESENCE[presence],
+    fine: true,
+  };
+}
 export function reconcile(
   colors: string[],
   stored: ColorPaint[] | undefined,
@@ -126,37 +168,38 @@ export function reconcile(
     const color = canonical.get(key);
     if (!color || used.has(key)) continue;
     used.add(key);
-    rows.push({
+    rows.push(tune({
       color,
       style: unlocked.includes(paint.style) ? paint.style : starters[rows.length % starters.length],
-      weight: Math.min(MAX_LAYERS, Math.max(1, Math.round(paint.weight) || 1)),
-      opacity: paint.opacity >= 0 && paint.opacity <= 4 ? paint.opacity : 2,
-      aim: paint.aim !== undefined && paint.aim >= 0 && paint.aim < COMPASS.length ? Math.round(paint.aim) : undefined,
-      reach: paint.reach !== undefined && paint.reach >= 0 && paint.reach < DISTANCE_STOPS.length ? Math.round(paint.reach) : undefined,
-    });
+      weight: paint.weight,
+      opacity: paint.opacity,
+      aim: paint.aim,
+      reach: paint.reach,
+      fine: paint.fine,
+    }, rows.length));
   }
 
   colors.forEach((color) => {
     if (used.has(color.toLowerCase())) return;
-    rows.push({
+    rows.push(tune({
       color,
       style: starters[rows.length % starters.length],
       weight: 1,
       opacity: 2,
-    });
+    }, rows.length));
   });
 
   return rows;
 }
 
 export function sameWeight(paints: ColorPaint[], weight: number): ColorPaint[] {
-  const request = Math.min(SCALE_STOPS.length, Math.max(1, Math.round(weight)));
-  return paints.map((paint) => ({ ...paint, weight: request }));
+  const request = clamp(weight, 0, 100);
+  return paints.map((paint) => ({ ...paint, weight: request, fine: true }));
 }
 
 export function withWeight(paints: ColorPaint[], index: number, weight: number): ColorPaint[] {
   const next = paints.map((paint) => ({ ...paint }));
-  next[index].weight = Math.min(SCALE_STOPS.length, Math.max(1, Math.round(weight)));
+  next[index] = { ...next[index], weight: clamp(weight, 0, 100), fine: true };
   return next;
 }
 
@@ -165,25 +208,22 @@ function ink(color: string, amount: number) {
 }
 
 function amountOf(paint: ColorPaint, strength: number) {
-  return (OPACITY_STOPS[paint.opacity]?.amount ?? 0.66) * strength;
+  const presence = clamp(paint.opacity, 0, 100) / 100;
+  return (0.28 + presence * 0.7) * strength;
 }
 
-const COMPASS_DEG = [-90, -45, 0, 45, 90, 135, 180, -135];
-const DISTANCE = [0, 14, 28, 42, 54];
-const THICKNESS = [8, 14, 22, 32, 44];
-
 function featherOf(paint: ColorPaint) {
-  return [26, 16, 9, 4, 1.5][paint.opacity] ?? 9;
+  return 28 - (clamp(paint.opacity, 0, 100) / 100) * 26;
 }
 
 function thickOf(paint: ColorPaint) {
-  return THICKNESS[Math.min(THICKNESS.length - 1, Math.max(0, (paint.weight || 1) - 1))];
+  return 4 + (clamp(paint.weight, 0, 100) / 100) * 42;
 }
 
 function placed(paint: ColorPaint, index: number) {
-  const aim = paint.aim ?? index % COMPASS.length;
-  const dist = DISTANCE[paint.reach ?? Math.min(4, 1 + (index % 3))] ?? DISTANCE[2];
-  const deg = COMPASS_DEG[aim] ?? -90;
+  const aim = paint.aim ?? (index * 45) % 360;
+  const dist = (clamp(paint.reach ?? 40, 0, 100) / 100) * 56;
+  const deg = aim - 90;
   const rad = (deg * Math.PI) / 180;
   return {
     deg,
