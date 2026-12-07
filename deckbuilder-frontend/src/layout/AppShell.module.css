@@ -52,6 +52,11 @@
   z-index: 20;
 }
 
+:global(html[data-adjusting="1"]) .header {
+  background: color-mix(in srgb, var(--color-surface) 18%, transparent);
+  border-bottom-color: transparent;
+}
+
 .brand {
   font-size: 1.12rem;
   font-weight: 750;

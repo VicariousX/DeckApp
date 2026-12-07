@@ -18,6 +18,7 @@ import {
   PAINT_STYLES,
   reconcile,
   sameLength,
+  sameOpacity,
   sameWeight,
   starterStyles,
   withWeight,
@@ -26,6 +27,7 @@ import {
   type PaintStyle,
 } from "./paint";
 import { STAGES, stageFromLift } from "./stages";
+import { loadPaintStudio, savePaintStudio } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
@@ -34,6 +36,9 @@ const MODE_KEY = "deckapp-mode";
 const STAGE_KEY = "deckapp-stage";
 const PAINT_KEY = "deckapp-paints";
 const SKY_KEY = "deckapp-skynav.v2";
+const BALANCE_KEY = "deckapp-paint-balance";
+const ROTATION_KEY = "deckapp-paint-rotation";
+const PEEK_KEY = "deckapp-paint-peek";
 
 export type AppMode = "standard" | "sky";
 
@@ -57,7 +62,14 @@ type ThemeContextValue = {
   setAllWeight: (weight: number) => void;
   setAllLength: (length: number) => void;
   setAllReach: (reach: number) => void;
+  setAllOpacity: (opacity: number) => void;
   movePaint: (from: number, to: number) => void;
+  balanced: boolean;
+  setBalanced: (on: boolean) => void;
+  rotation: number;
+  setRotation: (rotation: number) => void;
+  peek: boolean;
+  setPeek: (on: boolean) => void;
   unlocked: AppThemeId[];
   unlockedStyles: PaintStyle[];
   skyNav: boolean;
@@ -105,24 +117,37 @@ function readStage(): number {
   return 0;
 }
 
-function readStore(): Record<string, ColorPaint[]> {
+function readRecipe(): ColorPaint[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(PAINT_KEY) || "{}") as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const store: Record<string, ColorPaint[]> = {};
-    for (const [id, value] of Object.entries(parsed)) {
-      if (!Array.isArray(value)) continue;
-      const paints = value.filter((item): item is ColorPaint => {
-        if (!item || typeof item !== "object") return false;
-        const paint = item as ColorPaint;
-        return typeof paint.color === "string" && isPaintStyle(paint.style);
-      });
-      if (paints.length) store[id] = paints;
+    const parsed = JSON.parse(localStorage.getItem(PAINT_KEY) || "null") as unknown;
+    const lists: ColorPaint[][] = [];
+    if (Array.isArray(parsed)) lists.push(parsed as ColorPaint[]);
+    else if (parsed && typeof parsed === "object") {
+      const bag = parsed as Record<string, unknown>;
+      const theme = localStorage.getItem(STORAGE_KEY);
+      if (theme && Array.isArray(bag[theme]) && bag[theme].length) {
+        return (bag[theme] as ColorPaint[]).filter((item) => item && isPaintStyle(item.style));
+      }
+      for (const value of Object.values(bag)) {
+        if (Array.isArray(value)) lists.push(value as ColorPaint[]);
+      }
     }
-    return store;
+    const best = lists.sort((a, b) => b.length - a.length)[0] ?? [];
+    return best.filter((item) => item && typeof item === "object" && isPaintStyle(item.style));
   } catch {
-    return {};
+    return [];
   }
+}
+
+function readFlag(key: string, fallback: boolean) {
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored === "on") return true;
+    if (stored === "off") return false;
+  } catch {
+    /* ignore */
+  }
+  return fallback;
 }
 
 function applyStage(mode: AppMode, index: number, theme: AppThemeId) {
@@ -152,17 +177,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<AppThemeId>(STARTER_THEME);
   const [mode, setModeState] = useState<AppMode>(readMode);
   const [stage, setStageState] = useState(readStage);
-  const [store, setStore] = useState<Record<string, ColorPaint[]>>(readStore);
+  const [recipe, setRecipe] = useState<ColorPaint[]>(readRecipe);
+  const [balanced, setBalancedState] = useState(() => readFlag(BALANCE_KEY, false));
+  const [rotation, setRotationState] = useState(() => {
+    const stored = Number(localStorage.getItem(ROTATION_KEY));
+    return Number.isFinite(stored) ? ((stored % 360) + 360) % 360 : 0;
+  });
+  const [peek, setPeekState] = useState(() => readFlag(PEEK_KEY, true));
+  const [studioReady, setStudioReady] = useState(false);
   const [unlocked, setUnlocked] = useState<AppThemeId[]>([STARTER_THEME]);
   const owner = isProxyAdmin(user);
   const unlockedStyles = useMemo(
     () => (owner ? PAINT_STYLES.map((item) => item.id) : starterStyles()),
     [owner]
   );
-  const paints = useMemo(
-    () => reconcile(themeById(theme).colors, store[theme], unlockedStyles),
-    [theme, store, unlockedStyles]
+  const basePaints = useMemo(
+    () => reconcile(themeById(theme).colors, recipe, unlockedStyles),
+    [theme, recipe, unlockedStyles]
   );
+  const paints = useMemo(() => {
+    if (!balanced || basePaints.length === 0) return basePaints;
+    const step = 360 / basePaints.length;
+    return basePaints.map((paint, index) => ({
+      ...paint,
+      aim: (rotation + index * step) % 360,
+    }));
+  }, [basePaints, balanced, rotation]);
   const strength = 0.78 + (STAGES[stage]?.mid ?? 1) * 0.22;
 
   useEffect(() => {
@@ -170,13 +210,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(MODE_KEY, mode);
       localStorage.setItem(STAGE_KEY, String(stage));
-      localStorage.setItem(PAINT_KEY, JSON.stringify(store));
+      localStorage.setItem(PAINT_KEY, JSON.stringify(recipe));
+      localStorage.setItem(BALANCE_KEY, balanced ? "on" : "off");
+      localStorage.setItem(ROTATION_KEY, String(rotation));
+      localStorage.setItem(PEEK_KEY, peek ? "on" : "off");
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, store]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -203,9 +246,70 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
+  useEffect(() => {
+    if (!user) {
+      setStudioReady(true);
+      return;
+    }
+    let cancel = false;
+    setStudioReady(false);
+    void loadPaintStudio(user.id).then((remote) => {
+      if (cancel) return;
+      if (remote && remote.recipe.length) {
+        setRecipe(remote.recipe);
+        setBalancedState(remote.balanced);
+        setRotationState(((remote.rotation % 360) + 360) % 360);
+        setPeekState(remote.peek);
+      }
+      setStudioReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || !studioReady) return;
+    const timer = window.setTimeout(() => {
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [user, studioReady, recipe, balanced, rotation, peek]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!peek) {
+      delete root.dataset.adjusting;
+      return;
+    }
+    const down = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[data-paint-controls] input[type='range']")) root.dataset.adjusting = "1";
+    };
+    const up = () => {
+      delete root.dataset.adjusting;
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      delete root.dataset.adjusting;
+    };
+  }, [peek]);
+
   const savePaints = useCallback((next: ColorPaint[]) => {
-    setStore((current) => ({ ...current, [theme]: next }));
-  }, [theme]);
+    setRecipe((current) => {
+      const copy = current.slice();
+      next.forEach((paint, index) => {
+        copy[index] = paint;
+      });
+      return copy;
+    });
+  }, []);
 
   const setTheme = useCallback((next: AppThemeId) => {
     if (!isAppTheme(next) || !unlocked.includes(next)) return;
@@ -243,8 +347,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [paints, savePaints]);
 
   const setPaintAim = useCallback((index: number, aim: number) => {
+    if (balanced && basePaints.length > 0) {
+      const step = 360 / basePaints.length;
+      setRotationState(((aim - index * step) % 360 + 360) % 360);
+      return;
+    }
     savePaints(paints.map((paint, item) => (item === index ? { ...paint, aim, fine: true } : paint)));
-  }, [paints, savePaints]);
+  }, [balanced, basePaints.length, paints, savePaints]);
 
   const setPaintReach = useCallback((index: number, reach: number) => {
     savePaints(paints.map((paint, item) => (item === index ? { ...paint, reach, fine: true } : paint)));
@@ -267,17 +376,39 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(paints.map((paint) => ({ ...paint, reach, fine: true })));
   }, [paints, savePaints]);
 
+  const setAllOpacity = useCallback((opacity: number) => {
+    savePaints(sameOpacity(paints, opacity));
+  }, [paints, savePaints]);
+
+  const setBalanced = useCallback((on: boolean) => {
+    if (on) setRotationState(basePaints[0]?.aim ?? 0);
+    setBalancedState(on);
+    if (!on) savePaints(paints);
+  }, [basePaints, paints, savePaints]);
+
+  const setRotation = useCallback((next: number) => {
+    setRotationState(((next % 360) + 360) % 360);
+  }, []);
+
+  const setPeek = useCallback((on: boolean) => {
+    setPeekState(on);
+  }, []);
+
   const unlockedRef = useRef(unlockedStyles);
   unlockedRef.current = unlockedStyles;
 
   const movePaint = useCallback((from: number, to: number) => {
-    setStore((current) => {
-      const base = reconcile(themeById(theme).colors, current[theme], unlockedRef.current);
+    setRecipe((current) => {
+      const base = reconcile(themeById(theme).colors, current, unlockedRef.current);
       if (from === to || from < 0 || to < 0 || from >= base.length || to >= base.length) return current;
       const next = base.slice();
       const [moved] = next.splice(from, 1);
       next.splice(to, 0, moved);
-      return { ...current, [theme]: next };
+      const copy = current.slice();
+      next.forEach((paint, index) => {
+        copy[index] = paint;
+      });
+      return copy;
     });
   }, [theme]);
 
@@ -306,7 +437,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setAllWeight,
       setAllLength,
       setAllReach,
+      setAllOpacity,
       movePaint,
+      balanced,
+      setBalanced,
+      rotation,
+      setRotation,
+      peek,
+      setPeek,
       unlocked,
       unlockedStyles,
       skyNav: mode === "sky",
@@ -332,7 +470,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setAllWeight,
       setAllLength,
       setAllReach,
+      setAllOpacity,
       movePaint,
+      balanced,
+      setBalanced,
+      rotation,
+      setRotation,
+      peek,
+      setPeek,
       unlocked,
       unlockedStyles,
       setSkyNav,

@@ -383,6 +383,13 @@
   box-shadow: var(--shadow-lg);
 }
 
+:global(html[data-adjusting="1"]) .accountMenu,
+:global(html[data-adjusting="1"]) .accountContent {
+  background: color-mix(in srgb, var(--color-surface) 14%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .avatarPreviewWrap {
   margin-bottom: 0.85rem;
 }

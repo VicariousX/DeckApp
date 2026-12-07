@@ -163,39 +163,29 @@ export function reconcile(
   stored: ColorPaint[] | undefined,
   unlocked: PaintStyle[],
 ): ColorPaint[] {
-  const canonical = new Map(colors.map((color) => [color.toLowerCase(), color]));
   const starters = starterStyles();
-  const used = new Set<string>();
-  const rows: ColorPaint[] = [];
-
-  for (const paint of stored ?? []) {
-    const key = paint.color.toLowerCase();
-    const color = canonical.get(key);
-    if (!color || used.has(key)) continue;
-    used.add(key);
-    rows.push(tune({
-      color,
-      style: unlocked.includes(paint.style) ? paint.style : starters[rows.length % starters.length],
-      weight: paint.weight,
-      length: paint.length,
-      opacity: paint.opacity,
-      aim: paint.aim,
-      reach: paint.reach,
-      fine: paint.fine,
-    }, rows.length));
-  }
-
-  colors.forEach((color) => {
-    if (used.has(color.toLowerCase())) return;
-    rows.push(tune({
-      color,
-      style: starters[rows.length % starters.length],
-      weight: 1,
-      opacity: 2,
-    }, rows.length));
+  return colors.map((color, index) => {
+    const slot = stored?.[index];
+    const style = slot && unlocked.includes(slot.style) ? slot.style : starters[index % starters.length];
+    return tune(
+      {
+        color,
+        style,
+        weight: slot?.weight ?? 1,
+        length: slot?.length,
+        opacity: slot?.opacity ?? 2,
+        aim: slot?.aim,
+        reach: slot?.reach,
+        fine: slot?.fine,
+      },
+      index,
+    );
   });
+}
 
-  return rows;
+export function sameOpacity(paints: ColorPaint[], opacity: number): ColorPaint[] {
+  const request = clamp(opacity, 0, 100);
+  return paints.map((paint) => ({ ...paint, opacity: request, fine: true }));
 }
 
 export function sameWeight(paints: ColorPaint[], weight: number): ColorPaint[] {

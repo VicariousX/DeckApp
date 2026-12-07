@@ -45,6 +45,7 @@ function Scale({
   max,
   value,
   text,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -52,10 +53,11 @@ function Scale({
   max: number;
   value: number;
   text: string;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }) {
   return (
-    <label className={styles.control}>
+    <label className={disabled ? `${styles.control} ${styles.locked}` : styles.control}>
       <span>
         {label}
         <b>{text}</b>
@@ -66,6 +68,7 @@ function Scale({
         max={max}
         step={1}
         value={value}
+        disabled={disabled}
         aria-label={label}
         aria-valuetext={text}
         onChange={(event) => onChange(Number(event.target.value))}
@@ -87,8 +90,15 @@ export function ColorStack() {
     setAllWeight,
     setAllLength,
     setAllReach,
+    setAllOpacity,
     movePaint,
     unlockedStyles,
+    balanced,
+    setBalanced,
+    rotation,
+    setRotation,
+    peek,
+    setPeek,
   } = useTheme();
   const sharedStyle = paints.every((paint) => paint.style === paints[0]?.style) ? paints[0]?.style ?? "" : "";
   const sharedDistance = paints.every((paint) => paint.reach === paints[0]?.reach) ? paints[0]?.reach : undefined;
@@ -96,6 +106,7 @@ export function ColorStack() {
   const sharedLength = paints.every((paint) => (paint.length ?? 100) === (paints[0]?.length ?? 100))
     ? paints[0]?.length ?? 100
     : undefined;
+  const sharedOpacity = paints.every((paint) => paint.opacity === paints[0]?.opacity) ? paints[0]?.opacity : undefined;
 
   function startDrag(index: number, event: React.PointerEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -130,6 +141,14 @@ export function ColorStack() {
     <section className={styles.stack} data-stack>
       <div className={styles.head}>
         <h2>Colors</h2>
+        <button
+          type="button"
+          className={peek ? styles.peekOn : styles.peek}
+          aria-pressed={peek}
+          onClick={() => setPeek(!peek)}
+        >
+          Peek
+        </button>
       </div>
       <div className={styles.all}>
         <span>All</span>
@@ -159,6 +178,32 @@ export function ColorStack() {
         text={sharedLength === undefined ? "Mixed" : String(sharedLength)}
         onChange={setAllLength}
       />
+      <Scale
+        label="Presence"
+        min={0}
+        max={100}
+        value={sharedOpacity ?? 50}
+        text={sharedOpacity === undefined ? "Mixed" : String(sharedOpacity)}
+        onChange={setAllOpacity}
+      />
+      <div className={styles.balance}>
+        <button
+          type="button"
+          className={balanced ? styles.peekOn : styles.peek}
+          aria-pressed={balanced}
+          onClick={() => setBalanced(!balanced)}
+        >
+          {balanced ? "Balanced" : "Balance"}
+        </button>
+        <Scale
+          label="Rotation"
+          min={0}
+          max={359}
+          value={rotation}
+          text={`${compassLabel(rotation)} ${Math.round(rotation)}°`}
+          onChange={setRotation}
+        />
+      </div>
       {paints.map((paint, index) => {
         const meta = styleMeta(paint.style);
         const aim = paint.aim ?? (index * 45) % 360;
@@ -186,7 +231,8 @@ export function ColorStack() {
                 min={0}
                 max={359}
                 value={aim}
-                text={`${compassLabel(aim)} ${aim}°`}
+                text={`${compassLabel(aim)} ${Math.round(aim)}°`}
+                disabled={balanced}
                 onChange={(value) => setPaintAim(index, value)}
               />
               <Scale

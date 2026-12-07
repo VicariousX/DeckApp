@@ -12,12 +12,13 @@ export function ThemesPanel() {
   const map = useContext(MapOverviewContext);
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-paint-controls>
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
           Standard runs from Night to Paper. Aim is a degree around the compass.
-          Width and length are separate, and both can shrink to a speck.
+          Styles stay when you change colors. Peek fades the panels while you
+          adjust, and you can turn that off.
         </p>
       </header>
 
