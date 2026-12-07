@@ -6,6 +6,8 @@ export type PaintStyle =
   | "bubbles"
   | "rings"
   | "horizon"
+  | "sky"
+  | "bloom"
   | "lattice"
   | "tide"
   | "shards";
@@ -22,13 +24,15 @@ export type ColorPaint = {
 export type Artwork = {
   key: string;
   kind: "field" | "mark";
-  style?: "splotch" | "watercolor" | "bubbles";
+  style?: "splotch" | "watercolor" | "bubbles" | "bloom";
   z: number;
   color?: string;
   opacity?: number;
   x?: number;
   y?: number;
   size?: number;
+  angle?: number;
+  span?: number;
   image?: string;
   mask?: string;
 };
@@ -42,6 +46,8 @@ export const PAINT_STYLES: { id: PaintStyle; label: string; starter: boolean }[]
   { id: "bubbles", label: "Bubbles", starter: true },
   { id: "rings", label: "Rings", starter: true },
   { id: "horizon", label: "Horizon", starter: false },
+  { id: "sky", label: "Sky", starter: false },
+  { id: "bloom", label: "Bloom", starter: false },
   { id: "watercolor", label: "Watercolor", starter: false },
   { id: "lattice", label: "Lattice", starter: false },
   { id: "tide", label: "Tide", starter: false },
@@ -204,27 +210,50 @@ function stripes(parts: Part[]): Artwork {
   };
 }
 
-function horizon(parts: Part[]): Artwork {
-  const total = parts.reduce((sum, part) => sum + part.weight, 0);
-  const span = Math.min(40, 12 + total * 5);
+/** Weight 1 is a long blend. Weight 5 is a short one. There is always a blend. */
+function edgeGradient(parts: Part[], direction: "to top" | "to bottom") {
+  const bands = parts.map((part) => ({
+    part,
+    body: 8,
+    feather: Math.max(1.5, 9.5 - (part.weight - 1) * 2),
+  }));
+  const total = bands.reduce((sum, band) => sum + band.body + band.feather, 0);
+  const scale = total > 44 ? 44 / total : 1;
   let at = 0;
-  const stops = parts.map((part, index) => {
-    const share = (part.weight / total) * span;
-    const from = at;
-    const to = at + share;
-    at = to;
-    const color = ink(part.color, part.amount);
-    if (index === parts.length - 1) {
-      const feather = Math.min(4, share * 0.4);
-      return `${color} ${from.toFixed(2)}% ${(to - feather).toFixed(2)}%, transparent ${(to + feather).toFixed(2)}%`;
+  const stops: string[] = [];
+  bands.forEach((band, index) => {
+    const color = ink(band.part.color, band.part.amount);
+    const body = band.body * scale;
+    const feather = band.feather * scale;
+    const hold = at + body;
+    stops.push(`${color} ${at.toFixed(2)}% ${hold.toFixed(2)}%`);
+    at = hold;
+    if (index === bands.length - 1) {
+      stops.push(`transparent ${(at + feather).toFixed(2)}%`);
+    } else {
+      const next = bands[index + 1].part;
+      stops.push(`${ink(next.color, next.amount)} ${(at + feather).toFixed(2)}%`);
+      at += feather;
     }
-    return `${color} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
   });
+  return `linear-gradient(${direction}, ${stops.join(", ")})`;
+}
+
+function horizon(parts: Part[]): Artwork {
   return {
     key: "horizon",
     kind: "field",
     z: frontZ(parts),
-    image: `linear-gradient(to top, ${stops.join(", ")})`,
+    image: edgeGradient(parts, "to top"),
+  };
+}
+
+function sky(parts: Part[]): Artwork {
+  return {
+    key: "sky",
+    kind: "field",
+    z: frontZ(parts),
+    image: edgeGradient(parts, "to bottom"),
   };
 }
 
@@ -328,6 +357,39 @@ const BUBBLE_SPOTS = [
   [28, 62, 12],
 ];
 
+const BLOOM_ARCS = [
+  { angle: -16, size: 72, span: 14 },
+  { angle: 32, size: 54, span: 20 },
+  { angle: 74, size: 88, span: 11 },
+  { angle: 118, size: 62, span: 18 },
+  { angle: 164, size: 80, span: 13 },
+];
+
+function bloom(paints: ColorPaint[], strength: number): Artwork[] {
+  const marks: Artwork[] = [];
+  let slot = 0;
+  paints.forEach((paint) => {
+    if (paint.style !== "bloom") return;
+    const z = depth(paints, paint);
+    for (let copy = 0; copy < paint.weight && slot < BLOOM_ARCS.length; copy += 1) {
+      const arc = BLOOM_ARCS[slot];
+      slot += 1;
+      marks.push({
+        key: `bloom-${slot}`,
+        kind: "mark",
+        style: "bloom",
+        z,
+        color: paint.color,
+        opacity: amountOf(paint, strength),
+        angle: arc.angle,
+        span: arc.span,
+        size: arc.size,
+      });
+    }
+  });
+  return marks;
+}
+
 function scatter(
   paints: ColorPaint[],
   style: "splotch" | "watercolor" | "bubbles",
@@ -363,11 +425,13 @@ export function composeArtwork(paints: ColorPaint[], strength: number): Artwork[
     ...scatter(paints, "splotch", SPLOTCH_SPOTS, strength),
     ...scatter(paints, "watercolor", WASH_SPOTS, strength),
     ...scatter(paints, "bubbles", BUBBLE_SPOTS, strength),
+    ...bloom(paints, strength),
   ];
   const fields: [PaintStyle, (parts: Part[]) => Artwork][] = [
     ["bands", bands],
     ["stripes", stripes],
     ["horizon", horizon],
+    ["sky", sky],
     ["tide", tide],
     ["rings", rings],
     ["shards", shards],

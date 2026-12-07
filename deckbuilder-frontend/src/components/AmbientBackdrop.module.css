@@ -30,14 +30,20 @@
 
 .splotch,
 .watercolor,
-.bubbles {
+.bubbles,
+.bloom {
   position: absolute;
+  pointer-events: none;
+}
+
+.splotch,
+.watercolor,
+.bubbles {
   left: var(--x);
   top: var(--y);
   width: var(--size);
   height: var(--size);
   transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 .splotch {
@@ -61,6 +67,22 @@
 
 .bubbles {
   background: radial-gradient(circle, var(--paint) 0 46%, transparent 48%);
+}
+
+.bloom {
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  transform: translate(-50%, -50%) rotate(var(--angle));
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 5%,
+    var(--paint) 7% calc(7% + var(--span)),
+    transparent calc(9% + var(--span)) 100%
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 0 54%, #000 60% 76%, transparent 82%);
+  mask-image: radial-gradient(circle, transparent 0 54%, #000 60% 76%, transparent 82%);
 }
 
 @media (max-width: 720px) {
