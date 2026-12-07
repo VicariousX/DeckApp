@@ -31,30 +31,61 @@
 .splotch,
 .watercolor,
 .bubbles,
-.bloom {
+.band,
+.stripe,
+.cross,
+.shard {
   position: absolute;
+  left: var(--x);
+  top: var(--y);
   pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--angle));
 }
 
 .splotch,
 .watercolor,
-.bubbles {
-  left: var(--x);
-  top: var(--y);
-  width: var(--size);
-  height: var(--size);
-  transform: translate(-50%, -50%);
+.bubbles,
+.shard {
+  width: var(--long);
+  height: var(--wide);
 }
 
-.splotch {
-  background: radial-gradient(circle, var(--paint) 0 42%, transparent 72%);
+.splotch,
+.bubbles {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--paint) 0 var(--hold), transparent var(--fade));
 }
 
 .watercolor {
+  border-radius: 50%;
   background:
-    radial-gradient(ellipse at 42% 46%, var(--paint), transparent 64%),
-    radial-gradient(ellipse at 60% 40%, color-mix(in srgb, var(--paint) 70%, white), transparent 52%);
-  filter: blur(16px);
+    radial-gradient(ellipse at 42% 46%, var(--paint), transparent var(--fade)),
+    radial-gradient(ellipse at 62% 40%, color-mix(in srgb, var(--paint) 70%, white), transparent 70%);
+}
+
+.band {
+  width: var(--long);
+  height: var(--wide);
+  background: linear-gradient(to bottom, transparent, var(--paint) var(--hold), transparent);
+}
+
+.stripe {
+  width: var(--long);
+  height: var(--wide);
+  background: linear-gradient(to right, transparent, var(--paint) var(--hold), transparent);
+}
+
+.cross {
+  width: var(--long);
+  height: var(--wide);
+  background:
+    linear-gradient(var(--paint), var(--paint)) center / 100% var(--hold) no-repeat,
+    linear-gradient(var(--paint), var(--paint)) center / var(--hold) 100% no-repeat;
+}
+
+.shard {
+  background: linear-gradient(to right, transparent, var(--paint) 30%, var(--paint) 70%, transparent);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
 }
 
 :global(html[data-tone="dark"]) .watercolor {
@@ -63,38 +94,6 @@
 
 :global(html[data-tone="light"]) .watercolor {
   mix-blend-mode: multiply;
-}
-
-.bubbles {
-  background: radial-gradient(circle, var(--paint) 0 46%, transparent 48%);
-}
-
-.bloom {
-  left: 50%;
-  top: 50%;
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  border: 1.15vmin solid var(--paint);
-  background: transparent;
-  transform: translate(-50%, -50%) rotate(var(--angle));
-  -webkit-mask-image: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    #000 7deg,
-    #000 var(--span),
-    transparent calc(var(--span) + 8deg),
-    transparent 360deg
-  );
-  mask-image: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    #000 7deg,
-    #000 var(--span),
-    transparent calc(var(--span) + 8deg),
-    transparent 360deg
-  );
-  filter: drop-shadow(0 0 1.1vmin color-mix(in srgb, var(--paint) 80%, transparent));
 }
 
 @media (max-width: 720px) {

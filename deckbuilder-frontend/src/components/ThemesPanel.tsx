@@ -17,7 +17,7 @@ export function ThemesPanel() {
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
           Standard runs from Night to Paper. Aim is a degree around the compass.
-          Distance, scale, and presence are sliders.
+          Width and length are separate, and both can shrink to a speck.
         </p>
       </header>
 

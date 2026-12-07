@@ -17,6 +17,7 @@ import {
   isPaintStyle,
   PAINT_STYLES,
   reconcile,
+  sameLength,
   sameWeight,
   starterStyles,
   withWeight,
@@ -48,11 +49,13 @@ type ThemeContextValue = {
   artwork: Artwork[];
   setPaintStyle: (index: number, style: PaintStyle) => void;
   setPaintWeight: (index: number, weight: number) => void;
+  setPaintLength: (index: number, length: number) => void;
   setPaintOpacity: (index: number, opacity: number) => void;
   setPaintAim: (index: number, aim: number) => void;
   setPaintReach: (index: number, reach: number) => void;
   setAllStyle: (style: PaintStyle) => void;
   setAllWeight: (weight: number) => void;
+  setAllLength: (length: number) => void;
   setAllReach: (reach: number) => void;
   movePaint: (from: number, to: number) => void;
   unlocked: AppThemeId[];
@@ -231,6 +234,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(withWeight(paints, index, weight));
   }, [paints, savePaints]);
 
+  const setPaintLength = useCallback((index: number, length: number) => {
+    savePaints(paints.map((paint, item) => (item === index ? { ...paint, length, fine: true } : paint)));
+  }, [paints, savePaints]);
+
   const setPaintOpacity = useCallback((index: number, opacity: number) => {
     savePaints(paints.map((paint, item) => (item === index ? { ...paint, opacity, fine: true } : paint)));
   }, [paints, savePaints]);
@@ -250,6 +257,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setAllWeight = useCallback((weight: number) => {
     savePaints(sameWeight(paints, weight));
+  }, [paints, savePaints]);
+
+  const setAllLength = useCallback((length: number) => {
+    savePaints(sameLength(paints, length));
   }, [paints, savePaints]);
 
   const setAllReach = useCallback((reach: number) => {
@@ -287,11 +298,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       artwork: composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
       setPaintStyle,
       setPaintWeight,
+      setPaintLength,
       setPaintOpacity,
       setPaintAim,
       setPaintReach,
       setAllStyle,
       setAllWeight,
+      setAllLength,
       setAllReach,
       movePaint,
       unlocked,
@@ -311,11 +324,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       strength,
       setPaintStyle,
       setPaintWeight,
+      setPaintLength,
       setPaintOpacity,
       setPaintAim,
       setPaintReach,
       setAllStyle,
       setAllWeight,
+      setAllLength,
       setAllReach,
       movePaint,
       unlocked,

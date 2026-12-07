@@ -79,11 +79,13 @@ export function ColorStack() {
     paints,
     setPaintStyle,
     setPaintWeight,
+    setPaintLength,
     setPaintOpacity,
     setPaintAim,
     setPaintReach,
     setAllStyle,
     setAllWeight,
+    setAllLength,
     setAllReach,
     movePaint,
     unlockedStyles,
@@ -91,6 +93,9 @@ export function ColorStack() {
   const sharedStyle = paints.every((paint) => paint.style === paints[0]?.style) ? paints[0]?.style ?? "" : "";
   const sharedDistance = paints.every((paint) => paint.reach === paints[0]?.reach) ? paints[0]?.reach : undefined;
   const sharedScale = paints.every((paint) => paint.weight === paints[0]?.weight) ? paints[0]?.weight : undefined;
+  const sharedLength = paints.every((paint) => (paint.length ?? 100) === (paints[0]?.length ?? 100))
+    ? paints[0]?.length ?? 100
+    : undefined;
 
   function startDrag(index: number, event: React.PointerEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -139,12 +144,20 @@ export function ColorStack() {
         onChange={setAllReach}
       />
       <Scale
-        label="Scale"
+        label="Width"
         min={0}
         max={100}
         value={sharedScale ?? 48}
         text={sharedScale === undefined ? "Mixed" : String(sharedScale)}
         onChange={setAllWeight}
+      />
+      <Scale
+        label="Length"
+        min={0}
+        max={100}
+        value={sharedLength ?? 100}
+        text={sharedLength === undefined ? "Mixed" : String(sharedLength)}
+        onChange={setAllLength}
       />
       {paints.map((paint, index) => {
         const meta = styleMeta(paint.style);
@@ -185,12 +198,20 @@ export function ColorStack() {
                 onChange={(value) => setPaintReach(index, value)}
               />
               <Scale
-                label="Scale"
+                label="Width"
                 min={0}
                 max={100}
                 value={paint.weight}
                 text={String(paint.weight)}
                 onChange={(value) => setPaintWeight(index, value)}
+              />
+              <Scale
+                label="Length"
+                min={0}
+                max={100}
+                value={paint.length ?? 100}
+                text={String(paint.length ?? 100)}
+                onChange={(value) => setPaintLength(index, value)}
               />
               <Scale
                 label="Presence"

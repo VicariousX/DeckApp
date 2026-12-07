@@ -55,9 +55,11 @@ export function AmbientBackdrop() {
               ["--paint" as string]: piece.color,
               ["--x" as string]: `${piece.x}%`,
               ["--y" as string]: `${piece.y}%`,
-              ["--size" as string]: `${piece.size}vmin`,
+              ["--long" as string]: `${piece.long ?? piece.size ?? 10}%`,
+              ["--wide" as string]: `${piece.wide ?? piece.size ?? 10}%`,
+              ["--hold" as string]: `${piece.span ?? 40}%`,
+              ["--fade" as string]: `${piece.size ?? 80}%`,
               ["--angle" as string]: `${piece.angle ?? 0}deg`,
-              ["--span" as string]: piece.style === "bloom" ? `${piece.span ?? 24}deg` : `${piece.span ?? 16}%`,
             }}
           />
         )
