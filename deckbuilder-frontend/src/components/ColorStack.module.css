@@ -41,6 +41,7 @@
 }
 
 .all select,
+.body > select,
 .line select {
   min-height: 2rem;
   border-radius: 8px;
@@ -49,6 +50,12 @@
   color: var(--color-text);
   font: inherit;
   font-size: 0.82rem;
+}
+
+.body > select,
+.line select {
+  width: 100%;
+  padding: 0 0.45rem;
 }
 
 .all select {
@@ -120,8 +127,23 @@
   padding: 0 0.45rem;
 }
 
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.control > span {
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
 .segments {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 

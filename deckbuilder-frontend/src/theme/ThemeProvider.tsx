@@ -50,6 +50,8 @@ type ThemeContextValue = {
   setPaintStyle: (index: number, style: PaintStyle) => void;
   setPaintWeight: (index: number, weight: number) => void;
   setPaintOpacity: (index: number, opacity: OpacityStop) => void;
+  setPaintAim: (index: number, aim: number) => void;
+  setPaintReach: (index: number, reach: number) => void;
   setAllStyle: (style: PaintStyle) => void;
   setAllWeight: (weight: number) => void;
   movePaint: (from: number, to: number) => void;
@@ -233,6 +235,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(paints.map((paint, item) => (item === index ? { ...paint, opacity } : paint)));
   }, [paints, savePaints]);
 
+  const setPaintAim = useCallback((index: number, aim: number) => {
+    savePaints(paints.map((paint, item) => (item === index ? { ...paint, aim } : paint)));
+  }, [paints, savePaints]);
+
+  const setPaintReach = useCallback((index: number, reach: number) => {
+    savePaints(paints.map((paint, item) => (item === index ? { ...paint, reach } : paint)));
+  }, [paints, savePaints]);
+
   const setAllStyle = useCallback((style: PaintStyle) => {
     if (!unlockedStyles.includes(style)) return;
     savePaints(paints.map((paint) => ({ ...paint, style })));
@@ -274,6 +284,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPaintStyle,
       setPaintWeight,
       setPaintOpacity,
+      setPaintAim,
+      setPaintReach,
       setAllStyle,
       setAllWeight,
       movePaint,
@@ -295,6 +307,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPaintStyle,
       setPaintWeight,
       setPaintOpacity,
+      setPaintAim,
+      setPaintReach,
       setAllStyle,
       setAllWeight,
       movePaint,

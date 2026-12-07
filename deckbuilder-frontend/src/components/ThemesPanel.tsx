@@ -16,9 +16,8 @@ export function ThemesPanel() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
-          Standard runs from Night to Paper. Each color paints on its own spot.
-          Drag the swatch to change which color sits in front. Splotch, Bands,
-          Stripes, Bubbles, and Rings start unlocked.
+          Standard runs from Night to Paper. A color’s controls follow its kind of
+          mark. Drag a swatch to change the order.
         </p>
       </header>
 

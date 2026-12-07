@@ -19,7 +19,62 @@ export type ColorPaint = {
   style: PaintStyle;
   weight: number;
   opacity: OpacityStop;
+  aim?: number;
+  reach?: number;
 };
+
+export type StyleGroup = "scatter" | "rhythm" | "ground" | "bloom" | "center";
+
+export type StyleMeta = {
+  id: PaintStyle;
+  label: string;
+  starter: boolean;
+  group: StyleGroup;
+  order: string;
+  step: string;
+  steps: readonly string[];
+  slots: boolean;
+};
+
+const COUNT = ["1", "2", "3", "4", "5"] as const;
+const EDGE = ["Soft", "Easy", "Even", "Firm", "Sharp"] as const;
+const THICK = ["Thin", "Light", "Even", "Bold", "Heavy"] as const;
+
+export const BLOOM_AIMS = ["NW", "N", "NE", "E", "SE", "S", "SW", "W"] as const;
+export const BLOOM_REACH = ["Near", "Short", "Mid", "Long", "Far"] as const;
+
+export const STYLE_GROUPS: { id: StyleGroup; label: string }[] = [
+  { id: "scatter", label: "Scatter" },
+  { id: "rhythm", label: "Rhythm" },
+  { id: "ground", label: "Ground" },
+  { id: "bloom", label: "Bloom" },
+  { id: "center", label: "Center" },
+];
+
+export const PAINT_STYLES: StyleMeta[] = [
+  { id: "splotch", label: "Splotch", starter: true, group: "scatter", order: "Front", step: "Marks", steps: COUNT, slots: true },
+  { id: "watercolor", label: "Watercolor", starter: false, group: "scatter", order: "Front", step: "Marks", steps: COUNT, slots: true },
+  { id: "bubbles", label: "Bubbles", starter: true, group: "scatter", order: "Front", step: "Marks", steps: COUNT, slots: true },
+  { id: "bands", label: "Bands", starter: true, group: "rhythm", order: "First", step: "Repeats", steps: COUNT, slots: true },
+  { id: "stripes", label: "Stripes", starter: true, group: "rhythm", order: "First", step: "Repeats", steps: COUNT, slots: true },
+  { id: "lattice", label: "Lattice", starter: false, group: "rhythm", order: "First", step: "Repeats", steps: COUNT, slots: true },
+  { id: "horizon", label: "Horizon", starter: false, group: "ground", order: "Nearest", step: "Edge", steps: EDGE, slots: false },
+  { id: "sky", label: "Sky", starter: false, group: "ground", order: "Nearest", step: "Edge", steps: EDGE, slots: false },
+  { id: "tide", label: "Tide", starter: false, group: "ground", order: "Nearest", step: "Edge", steps: EDGE, slots: false },
+  { id: "bloom", label: "Bloom", starter: false, group: "bloom", order: "Front", step: "Arches", steps: COUNT, slots: true },
+  { id: "rings", label: "Rings", starter: true, group: "center", order: "Inner", step: "Thick", steps: THICK, slots: false },
+  { id: "shards", label: "Shards", starter: false, group: "center", order: "First", step: "Wedges", steps: COUNT, slots: true },
+];
+
+const STYLE_META = new Map(PAINT_STYLES.map((style) => [style.id, style]));
+
+export function styleMeta(id: PaintStyle) {
+  return STYLE_META.get(id) ?? PAINT_STYLES[0];
+}
+
+function slotCost(paint: ColorPaint) {
+  return styleMeta(paint.style).slots ? paint.weight : 0;
+}
 
 export type Artwork = {
   key: string;
@@ -38,21 +93,6 @@ export type Artwork = {
 };
 
 export const MAX_LAYERS = 5;
-
-export const PAINT_STYLES: { id: PaintStyle; label: string; starter: boolean }[] = [
-  { id: "splotch", label: "Splotch", starter: true },
-  { id: "bands", label: "Bands", starter: true },
-  { id: "stripes", label: "Stripes", starter: true },
-  { id: "bubbles", label: "Bubbles", starter: true },
-  { id: "rings", label: "Rings", starter: true },
-  { id: "horizon", label: "Horizon", starter: false },
-  { id: "sky", label: "Sky", starter: false },
-  { id: "bloom", label: "Bloom", starter: false },
-  { id: "watercolor", label: "Watercolor", starter: false },
-  { id: "lattice", label: "Lattice", starter: false },
-  { id: "tide", label: "Tide", starter: false },
-  { id: "shards", label: "Shards", starter: false },
-];
 
 export const OPACITY_STOPS: { id: OpacityStop; label: string; amount: number }[] = [
   { id: 0, label: "Subtle", amount: 0.34 },
@@ -92,6 +132,8 @@ export function reconcile(
       style: unlocked.includes(paint.style) ? paint.style : starters[rows.length % starters.length],
       weight: Math.min(MAX_LAYERS, Math.max(1, Math.round(paint.weight) || 1)),
       opacity: paint.opacity >= 0 && paint.opacity <= 4 ? paint.opacity : 2,
+      aim: paint.aim !== undefined && paint.aim >= 0 && paint.aim < BLOOM_AIMS.length ? Math.round(paint.aim) : undefined,
+      reach: paint.reach !== undefined && paint.reach >= 0 && paint.reach < BLOOM_REACH.length ? Math.round(paint.reach) : undefined,
     });
   }
 
@@ -105,8 +147,9 @@ export function reconcile(
     });
   });
 
-  let sum = rows.reduce((total, row) => total + row.weight, 0);
+  let sum = rows.reduce((total, row) => total + slotCost(row), 0);
   for (let index = rows.length - 1; index >= 0 && sum > MAX_LAYERS; index -= 1) {
+    if (!styleMeta(rows[index].style).slots) continue;
     const spare = rows[index].weight - 1;
     const cut = Math.min(spare, sum - MAX_LAYERS);
     rows[index].weight -= cut;
@@ -116,9 +159,12 @@ export function reconcile(
 }
 
 export function sameWeight(paints: ColorPaint[], weight: number): ColorPaint[] {
+  const request = Math.min(MAX_LAYERS, Math.max(1, Math.round(weight)));
+  if (!paints.some((paint) => styleMeta(paint.style).slots)) {
+    return paints.map((paint) => ({ ...paint, weight: request }));
+  }
   const count = paints.length;
   if (!count) return paints;
-  const request = Math.min(MAX_LAYERS, Math.max(1, Math.round(weight)));
   if (count * request <= MAX_LAYERS) {
     return paints.map((paint) => ({ ...paint, weight: request }));
   }
@@ -133,9 +179,14 @@ export function sameWeight(paints: ColorPaint[], weight: number): ColorPaint[] {
 
 export function withWeight(paints: ColorPaint[], index: number, weight: number): ColorPaint[] {
   const next = paints.map((paint) => ({ ...paint }));
-  const others = next.reduce((total, paint, item) => total + (item === index ? 0 : paint.weight), 0);
+  const request = Math.min(MAX_LAYERS, Math.max(1, Math.round(weight)));
+  if (!styleMeta(next[index].style).slots) {
+    next[index].weight = request;
+    return next;
+  }
+  const others = next.reduce((total, paint, item) => total + (item === index ? 0 : slotCost(paint)), 0);
   const room = Math.max(1, MAX_LAYERS - others);
-  next[index].weight = Math.min(room, Math.max(1, Math.round(weight)));
+  next[index].weight = Math.min(room, request);
   return next;
 }
 
@@ -357,33 +408,31 @@ const BUBBLE_SPOTS = [
   [28, 62, 12],
 ];
 
-const BLOOM_ARCS = [
-  { angle: -108, size: 108, span: 34 },
-  { angle: 16, size: 76, span: 22 },
-  { angle: 92, size: 128, span: 18 },
-  { angle: 156, size: 94, span: 40 },
-  { angle: 220, size: 140, span: 26 },
-];
+const AIM_ANGLE = [-120, -75, -30, 15, 60, 105, 150, 195];
+const REACH_SIZE = [72, 92, 112, 132, 152];
+const REACH_SPAN = [16, 22, 28, 36, 44];
 
 function bloom(paints: ColorPaint[], strength: number): Artwork[] {
   const marks: Artwork[] = [];
-  let slot = 0;
   paints.forEach((paint) => {
     if (paint.style !== "bloom") return;
     const z = depth(paints, paint);
-    for (let copy = 0; copy < paint.weight && slot < BLOOM_ARCS.length; copy += 1) {
-      const arc = BLOOM_ARCS[slot];
-      slot += 1;
+    const aim = AIM_ANGLE[paint.aim ?? 0] ?? AIM_ANGLE[0];
+    const reach = paint.reach ?? 2;
+    const size = REACH_SIZE[reach] ?? REACH_SIZE[2];
+    const span = REACH_SPAN[reach] ?? REACH_SPAN[2];
+    for (let copy = 0; copy < paint.weight; copy += 1) {
+      const spread = (copy - (paint.weight - 1) / 2) * 14;
       marks.push({
-        key: `bloom-${slot}`,
+        key: `bloom-${paint.color}-${copy}`,
         kind: "mark",
         style: "bloom",
         z,
         color: paint.color,
         opacity: amountOf(paint, strength),
-        angle: arc.angle,
-        span: arc.span,
-        size: arc.size,
+        angle: aim + spread,
+        span,
+        size: size + copy * 12,
       });
     }
   });
