@@ -1,4 +1,14 @@
-export type PaintStyle = "splotch" | "watercolor" | "bands" | "stripes" | "bubbles";
+export type PaintStyle =
+  | "splotch"
+  | "watercolor"
+  | "bands"
+  | "stripes"
+  | "bubbles"
+  | "rings"
+  | "horizon"
+  | "lattice"
+  | "tide"
+  | "shards";
 
 export type OpacityStop = 0 | 1 | 2 | 3;
 
@@ -14,17 +24,34 @@ export type PaintLayer = {
   color: string;
   style: PaintStyle;
   opacity: number;
-  copy: number;
+  x: number;
+  y: number;
+  angle: number;
+  phase: number;
 };
 
 export const MAX_LAYERS = 5;
+
+/** Five homes so the same style never lands on itself. */
+export const PLACEMENTS = [
+  { x: 16, y: 18, angle: 96, phase: 0 },
+  { x: 82, y: 20, angle: 28, phase: 54 },
+  { x: 24, y: 76, angle: 162, phase: 108 },
+  { x: 78, y: 72, angle: 54, phase: 22 },
+  { x: 48, y: 44, angle: 180, phase: 76 },
+];
 
 export const PAINT_STYLES: { id: PaintStyle; label: string; starter: boolean }[] = [
   { id: "splotch", label: "Splotch", starter: true },
   { id: "bands", label: "Bands", starter: true },
   { id: "stripes", label: "Stripes", starter: true },
+  { id: "bubbles", label: "Bubbles", starter: true },
+  { id: "rings", label: "Rings", starter: true },
+  { id: "horizon", label: "Horizon", starter: false },
   { id: "watercolor", label: "Watercolor", starter: false },
-  { id: "bubbles", label: "Bubbles", starter: false },
+  { id: "lattice", label: "Lattice", starter: false },
+  { id: "tide", label: "Tide", starter: false },
+  { id: "shards", label: "Shards", starter: false },
 ];
 
 export const OPACITY_STOPS: { id: OpacityStop; label: string; amount: number }[] = [
@@ -49,21 +76,34 @@ export function reconcile(
   stored: ColorPaint[] | undefined,
   unlocked: PaintStyle[],
 ): ColorPaint[] {
-  const known = new Map((stored ?? []).map((paint) => [paint.color.toLowerCase(), paint]));
+  const canonical = new Map(colors.map((color) => [color.toLowerCase(), color]));
   const starters = starterStyles();
-  const rows = colors.map((color, index) => {
-    const existing = known.get(color.toLowerCase());
-    const style =
-      existing && unlocked.includes(existing.style) ? existing.style : starters[index % starters.length];
-    const opacity: OpacityStop =
-      existing && existing.opacity >= 0 && existing.opacity <= 3 ? existing.opacity : 2;
-    return {
+  const used = new Set<string>();
+  const rows: ColorPaint[] = [];
+
+  for (const paint of stored ?? []) {
+    const key = paint.color.toLowerCase();
+    const color = canonical.get(key);
+    if (!color || used.has(key)) continue;
+    used.add(key);
+    rows.push({
       color,
-      style,
-      weight: existing ? Math.min(MAX_LAYERS, Math.max(1, Math.round(existing.weight))) : 1,
-      opacity,
-    };
+      style: unlocked.includes(paint.style) ? paint.style : starters[rows.length % starters.length],
+      weight: Math.min(MAX_LAYERS, Math.max(1, Math.round(paint.weight) || 1)),
+      opacity: paint.opacity >= 0 && paint.opacity <= 3 ? paint.opacity : 2,
+    });
+  }
+
+  colors.forEach((color) => {
+    if (used.has(color.toLowerCase())) return;
+    rows.push({
+      color,
+      style: starters[rows.length % starters.length],
+      weight: 1,
+      opacity: 2,
+    });
   });
+
   let sum = rows.reduce((total, row) => total + row.weight, 0);
   for (let index = rows.length - 1; index >= 0 && sum > MAX_LAYERS; index -= 1) {
     const spare = rows[index].weight - 1;
@@ -88,12 +128,16 @@ export function expandPaints(paints: ColorPaint[], strength: number): PaintLayer
     const amount = (OPACITY_STOPS[paint.opacity]?.amount ?? 0.76) * strength;
     for (let copy = 0; copy < paint.weight; copy += 1) {
       if (layers.length >= MAX_LAYERS) return;
+      const place = PLACEMENTS[layers.length];
       layers.push({
         key: `${colorIndex}-${copy}-${paint.color}`,
         color: paint.color,
         style: paint.style,
         opacity: amount,
-        copy,
+        x: place.x,
+        y: place.y,
+        angle: place.angle,
+        phase: place.phase,
       });
     }
   });

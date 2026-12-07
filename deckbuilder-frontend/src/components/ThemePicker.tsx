@@ -49,8 +49,8 @@ export function ThemePicker() {
           <div className={styles.skyRow}>
             <div className={styles.seg} role="group" aria-label="Lighting">
               {([
-                ["lighting", "Lighting"],
-                ["sky", "Sky"],
+                ["standard", "Standard"],
+                ["sky", "Image-Map"],
               ] as const).map(([id, label]) => (
                 <button
                   key={id}

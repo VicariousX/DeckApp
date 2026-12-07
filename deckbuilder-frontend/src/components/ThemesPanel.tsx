@@ -1,7 +1,5 @@
 import { useContext } from "react";
 import { MapOverviewContext } from "../layout/RouteStage";
-import { isProxyAdmin } from "../lib/proxyAdmin";
-import { useAuth } from "../auth/AuthProvider";
 import { useTheme } from "../theme/ThemeProvider";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
@@ -10,7 +8,6 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { user } = useAuth();
   const { theme, setTheme, mode, setMode, stage, setStage, unlocked } = useTheme();
   const map = useContext(MapOverviewContext);
 
@@ -19,20 +16,20 @@ export function ThemesPanel() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
-          Lighting runs from Night to Paper. Each color in a theme paints its own
-          layers. Drag a color to change what sits in front. Splotch, Bands, and
-          Stripes start unlocked.
+          Standard runs from Night to Paper. Each color paints on its own spot.
+          Drag the swatch to change which color sits in front. Splotch, Bands,
+          Stripes, Bubbles, and Rings start unlocked.
         </p>
       </header>
 
       <div className={styles.modes} role="group" aria-label="Lighting">
         <button
           type="button"
-          className={mode === "lighting" ? styles.modeOn : undefined}
-          aria-pressed={mode === "lighting"}
-          onClick={() => setMode("lighting")}
+          className={mode === "standard" ? styles.modeOn : undefined}
+          aria-pressed={mode === "standard"}
+          onClick={() => setMode("standard")}
         >
-          Lighting
+          Standard
         </button>
         <button
           type="button"
@@ -40,7 +37,7 @@ export function ThemesPanel() {
           aria-pressed={mode === "sky"}
           onClick={() => setMode("sky")}
         >
-          Sky
+          Image-Map
         </button>
       </div>
 
@@ -57,7 +54,7 @@ export function ThemesPanel() {
 
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
 
-      {mode === "sky" && isProxyAdmin(user) && <SkyPlotter />}
+      {mode === "sky" && <SkyPlotter />}
     </div>
   );
 }

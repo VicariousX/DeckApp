@@ -88,15 +88,15 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
   const appControls = (
     <div className={styles.appBody}>
-      <div className={styles.sectionTitle}>Lighting</div>
-      <div className={styles.seg} role="group" aria-label="Lighting">
+      <div className={styles.sectionTitle}>Standard</div>
+      <div className={styles.seg} role="group" aria-label="Base">
         <button
           type="button"
-          className={mode === "lighting" ? styles.segOn : undefined}
-          aria-pressed={mode === "lighting"}
-          onClick={() => setMode("lighting")}
+          className={mode === "standard" ? styles.segOn : undefined}
+          aria-pressed={mode === "standard"}
+          onClick={() => setMode("standard")}
         >
-          Lighting
+          Standard
         </button>
         <button
           type="button"
@@ -104,7 +104,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           aria-pressed={mode === "sky"}
           onClick={() => setMode("sky")}
         >
-          Sky
+          Image-Map
         </button>
       </div>
       <StageControl stage={stage} onChange={setStage} />

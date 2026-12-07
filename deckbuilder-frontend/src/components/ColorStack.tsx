@@ -1,17 +1,16 @@
-import { useRef } from "react";
 import { useTheme } from "../theme/ThemeProvider";
 import { MAX_LAYERS, OPACITY_STOPS, PAINT_STYLES, type OpacityStop, type PaintStyle } from "../theme/paint";
 import styles from "./ColorStack.module.css";
 
 export function ColorStack() {
   const { paints, setPaintStyle, setPaintWeight, setPaintOpacity, movePaint, unlockedStyles } = useTheme();
-  const from = useRef(0);
   const used = paints.reduce((total, paint) => total + paint.weight, 0);
 
-  function startDrag(index: number, event: React.PointerEvent) {
+  function startDrag(index: number, event: React.PointerEvent<HTMLButtonElement>) {
     event.preventDefault();
-    from.current = index;
-    const list = (event.currentTarget as HTMLElement).closest("[data-stack]");
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const from = { current: index };
+    const list = event.currentTarget.closest("[data-stack]");
     const move = (ev: PointerEvent) => {
       if (!list) return;
       const rows = [...list.querySelectorAll<HTMLElement>("[data-paint]")];

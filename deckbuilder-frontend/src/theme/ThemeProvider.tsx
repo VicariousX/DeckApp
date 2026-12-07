@@ -34,7 +34,7 @@ const STAGE_KEY = "deckapp-stage";
 const PAINT_KEY = "deckapp-paints";
 const SKY_KEY = "deckapp-skynav.v2";
 
-export type AppMode = "lighting" | "sky";
+export type AppMode = "standard" | "sky";
 
 type ThemeContextValue = {
   theme: AppThemeId;
@@ -69,7 +69,7 @@ function readStoredTheme(): AppThemeId {
 }
 
 function isMode(value: string | null): value is AppMode {
-  return value === "lighting" || value === "sky";
+  return value === "standard" || value === "sky";
 }
 
 function readMode(): AppMode {
@@ -80,7 +80,7 @@ function readMode(): AppMode {
   } catch {
     /* ignore */
   }
-  return "lighting";
+  return "standard";
 }
 
 function readStage(): number {
@@ -230,16 +230,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(paints.map((paint, item) => (item === index ? { ...paint, opacity } : paint)));
   }, [paints, savePaints]);
 
+  const unlockedRef = useRef(unlockedStyles);
+  unlockedRef.current = unlockedStyles;
+
   const movePaint = useCallback((from: number, to: number) => {
-    if (from === to || from < 0 || to < 0 || from >= paints.length || to >= paints.length) return;
-    const next = paints.slice();
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
-    savePaints(next);
-  }, [paints, savePaints]);
+    setStore((current) => {
+      const base = reconcile(themeById(theme).colors, current[theme], unlockedRef.current);
+      if (from === to || from < 0 || to < 0 || from >= base.length || to >= base.length) return current;
+      const next = base.slice();
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return { ...current, [theme]: next };
+    });
+  }, [theme]);
 
   const setSkyNav = useCallback((on: boolean) => {
-    setModeState(on ? "sky" : "lighting");
+    setModeState(on ? "sky" : "standard");
   }, []);
 
   const value = useMemo(

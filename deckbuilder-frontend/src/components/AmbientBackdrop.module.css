@@ -18,6 +18,11 @@
 .bands,
 .stripes,
 .bubbles,
+.rings,
+.horizon,
+.lattice,
+.tide,
+.shards,
 .vignette {
   position: absolute;
   inset: 0;
@@ -25,18 +30,14 @@
 }
 
 .splotch {
-  background:
-    radial-gradient(circle at calc(16% + var(--shift, 0%)) calc(18% + var(--shift, 0%)), var(--paint) 0 16%, transparent 34%),
-    radial-gradient(circle at calc(74% - var(--shift, 0%)) 36%, var(--paint) 0 20%, transparent 38%),
-    radial-gradient(circle at 42% calc(78% - var(--shift, 0%)), var(--paint) 0 13%, transparent 30%);
+  background: radial-gradient(circle at var(--x) var(--y), var(--paint) 0 18%, transparent 38%);
 }
 
 .watercolor {
   background:
-    radial-gradient(ellipse at calc(28% + var(--shift, 0%)) 40%, var(--paint), transparent 58%),
-    radial-gradient(ellipse at calc(62% - var(--shift, 0%)) 58%, color-mix(in srgb, var(--paint) 75%, white), transparent 52%),
-    radial-gradient(ellipse at 48% calc(22% + var(--shift, 0%)), var(--paint), transparent 46%);
-  filter: blur(18px);
+    radial-gradient(ellipse at var(--x) var(--y), var(--paint), transparent 46%),
+    radial-gradient(ellipse at calc(var(--x) + 12%) calc(var(--y) - 10%), color-mix(in srgb, var(--paint) 70%, white), transparent 40%);
+  filter: blur(16px);
 }
 
 :global(html[data-tone="dark"]) .watercolor {
@@ -49,28 +50,68 @@
 
 .bands {
   background: repeating-linear-gradient(
-    to bottom,
-    var(--paint) 0 84px,
-    transparent 84px 168px
+    var(--angle),
+    transparent 0 var(--phase),
+    var(--paint) var(--phase) calc(var(--phase) + 72px),
+    transparent calc(var(--phase) + 72px) calc(var(--phase) + 168px)
   );
-  background-position: 0 calc(var(--shift, 0%) * 2);
 }
 
 .stripes {
   background: repeating-linear-gradient(
-    128deg,
-    var(--paint) 0 26px,
-    transparent 26px 54px
+    var(--angle),
+    var(--paint) 0 18px,
+    transparent 18px 46px
   );
-  background-position: calc(var(--shift, 0%) * 3) 0;
+  background-position: var(--phase) 0;
 }
 
 .bubbles {
   background:
-    radial-gradient(circle at calc(18% + var(--shift, 0%)) 24%, var(--paint) 0 70px, transparent 72px),
-    radial-gradient(circle at 68% calc(30% + var(--shift, 0%)), var(--paint) 0 110px, transparent 112px),
-    radial-gradient(circle at calc(40% - var(--shift, 0%)) 72%, var(--paint) 0 54px, transparent 56px),
-    radial-gradient(circle at 82% 78%, var(--paint) 0 86px, transparent 88px);
+    radial-gradient(circle at var(--x) var(--y), var(--paint) 0 64px, transparent 66px),
+    radial-gradient(circle at calc(var(--x) + 14%) calc(var(--y) + 16%), var(--paint) 0 36px, transparent 38px),
+    radial-gradient(circle at calc(var(--x) - 12%) calc(var(--y) + 8%), var(--paint) 0 24px, transparent 26px);
+}
+
+.rings {
+  background: radial-gradient(
+    circle at var(--x) var(--y),
+    transparent 0 36px,
+    var(--paint) 36px 48px,
+    transparent 48px 78px,
+    var(--paint) 78px 90px,
+    transparent 90px
+  );
+}
+
+.horizon {
+  background: linear-gradient(
+    var(--angle),
+    transparent 0 28%,
+    var(--paint) 40% 60%,
+    transparent 72% 100%
+  );
+}
+
+.lattice {
+  background:
+    repeating-linear-gradient(var(--angle), var(--paint) 0 3px, transparent 3px 34px),
+    repeating-linear-gradient(calc(var(--angle) + 90deg), var(--paint) 0 3px, transparent 3px 34px);
+  background-position: var(--phase) var(--phase);
+}
+
+.tide {
+  background: radial-gradient(ellipse at var(--x) 115%, var(--paint) 0 42%, transparent 70%);
+}
+
+.shards {
+  background: conic-gradient(
+    from var(--angle) at var(--x) var(--y),
+    var(--paint) 0 16%,
+    transparent 16% 38%,
+    var(--paint) 38% 52%,
+    transparent 52% 100%
+  );
 }
 
 .vignette {

@@ -40,7 +40,10 @@ export function AmbientBackdrop() {
           style={{
             opacity: layer.opacity,
             ["--paint" as string]: layer.color,
-            ["--shift" as string]: `${layer.copy * 9}%`,
+            ["--x" as string]: `${layer.x}%`,
+            ["--y" as string]: `${layer.y}%`,
+            ["--angle" as string]: `${layer.angle}deg`,
+            ["--phase" as string]: `${layer.phase}px`,
           }}
         />
       ))}
