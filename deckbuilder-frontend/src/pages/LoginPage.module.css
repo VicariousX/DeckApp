@@ -137,7 +137,7 @@
 .primaryBtn {
   min-height: var(--control-h-primary);
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-soft));
+  background: var(--accent-gradient);
   color: var(--color-on-accent);
   border: 1px solid transparent;
 }
@@ -295,7 +295,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--color-on-accent);
-  background: linear-gradient(145deg, var(--color-accent), var(--color-accent-soft));
+  background: var(--accent-gradient);
   overflow: hidden;
 }
 
@@ -372,7 +372,7 @@
 
 .accountNavBtnActive {
   color: var(--color-on-accent);
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-soft));
+  background: var(--accent-gradient);
 }
 
 .accountContent {
@@ -432,7 +432,7 @@
 }
 
 .themeOptionActive {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-soft));
+  background: var(--accent-gradient);
   color: var(--color-on-accent);
 }
 

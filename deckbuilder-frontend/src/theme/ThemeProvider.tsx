@@ -4,10 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { isAppTheme, type AppThemeId, THEME_IDS } from "./themes";
+import { useAuth } from "../auth/AuthProvider";
+import { applyAccent, type AccentTone } from "./accent";
+import { syncUnlockedThemes } from "./unlocks";
+import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
 const STORAGE_KEY = "deckapp-theme";
 const MODE_KEY = "deckapp-mode";
@@ -22,10 +26,9 @@ type ThemeContextValue = {
   toggleTheme: () => void;
   mode: AppMode;
   setMode: (mode: AppMode) => void;
-  /** 0 is the dark base, 1 is the light base. Used by traditional mode. */
   lift: number;
   setLift: (lift: number) => void;
-  /** True while Sky mode is on. Kept so existing page transitions still follow it. */
+  unlocked: AppThemeId[];
   skyNav: boolean;
   setSkyNav: (on: boolean) => void;
 };
@@ -34,16 +37,16 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredTheme(): AppThemeId {
   try {
-    const v = localStorage.getItem(STORAGE_KEY);
-    if (isAppTheme(v)) return v;
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (isAppTheme(stored)) return stored;
   } catch {
     /* ignore */
   }
-  return "arcane";
+  return STARTER_THEME;
 }
 
-function isMode(v: string | null): v is AppMode {
-  return v === "dark" || v === "light" || v === "traditional" || v === "sky";
+function isMode(value: string | null): value is AppMode {
+  return value === "dark" || value === "light" || value === "traditional" || value === "sky";
 }
 
 function readMode(): AppMode {
@@ -59,52 +62,42 @@ function readMode(): AppMode {
 
 function readLift(): number {
   try {
-    const n = Number(localStorage.getItem(LIFT_KEY));
-    if (Number.isFinite(n)) return Math.min(1, Math.max(0, n));
+    const value = Number(localStorage.getItem(LIFT_KEY));
+    if (Number.isFinite(value)) return Math.min(1, Math.max(0, value));
   } catch {
     /* ignore */
   }
   return 0.45;
 }
 
-function applyTheme(theme: AppThemeId) {
+function toneFor(mode: AppMode, lift: number): AccentTone {
+  return mode === "light" || (mode === "traditional" && lift >= 0.55) ? "light" : "dark";
+}
+
+function applyTheme(theme: AppThemeId, tone: AccentTone) {
   const root = document.documentElement;
   root.dataset.theme = theme;
   for (const id of THEME_IDS) root.classList.remove(`theme-${id}`);
   root.classList.add(`theme-${theme}`);
+  applyAccent(themeById(theme), tone);
 }
 
 function applyMode(mode: AppMode, lift: number) {
   const root = document.documentElement;
   root.dataset.mode = mode;
-  root.dataset.tone = mode === "light" || (mode === "traditional" && lift >= 0.55) ? "light" : "dark";
+  root.dataset.tone = toneFor(mode, lift);
   root.dataset.skynav = mode === "sky" ? "on" : "off";
   root.style.setProperty("--mode-lift", lift.toFixed(3));
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<AppThemeId>(() => {
-    if (typeof document !== "undefined") {
-      const initial = readStoredTheme();
-      const mode = readMode();
-      const lift = readLift();
-      applyTheme(initial);
-      applyMode(mode, lift);
-      return initial;
-    }
-    return "arcane";
-  });
+  const { user } = useAuth();
+  const pending = useRef(readStoredTheme());
+  const [theme, setThemeState] = useState<AppThemeId>(STARTER_THEME);
   const [mode, setModeState] = useState<AppMode>(readMode);
   const [lift, setLiftState] = useState(readLift);
-
-  useEffect(() => {
-    applyTheme(theme);
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      /* ignore */
-    }
-  }, [theme]);
+  const [unlocked, setUnlocked] = useState<AppThemeId[]>([STARTER_THEME]);
+  const tone = toneFor(mode, lift);
 
   useEffect(() => {
     applyMode(mode, lift);
@@ -117,13 +110,40 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [mode, lift]);
 
+  useEffect(() => {
+    applyTheme(theme, tone);
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      /* ignore */
+    }
+  }, [theme, tone]);
+
+  useEffect(() => {
+    let cancel = false;
+    void syncUnlockedThemes(user).then((ids) => {
+      if (cancel) return;
+      setUnlocked(ids);
+      setThemeState((current) => {
+        const want = pending.current;
+        if (ids.includes(want)) return want;
+        return ids.includes(current) ? current : STARTER_THEME;
+      });
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [user]);
+
   const setTheme = useCallback((next: AppThemeId) => {
+    if (!isAppTheme(next) || !unlocked.includes(next)) return;
+    pending.current = next;
     setThemeState(next);
-  }, []);
+  }, [unlocked]);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((t) => (t === "premium" ? "arcane" : "premium"));
-  }, []);
+    setTheme(theme === STARTER_THEME ? STARTER_THEME : STARTER_THEME);
+  }, [setTheme, theme]);
 
   const setMode = useCallback((next: AppMode) => {
     setModeState(next);
@@ -146,10 +166,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setMode,
       lift,
       setLift,
+      unlocked,
       skyNav: mode === "sky",
       setSkyNav,
     }),
-    [theme, setTheme, toggleTheme, mode, setMode, lift, setLift, setSkyNav]
+    [theme, setTheme, toggleTheme, mode, setMode, lift, setLift, unlocked, setSkyNav]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../theme/ThemeProvider";
-import {
-  THEME_GROUPS,
-  themesInGroup,
-  type AppThemeId,
-} from "../theme/themes";
+import { themeById } from "../theme/themes";
+import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemePicker.module.css";
 
 export function ThemePicker() {
-  const { theme, setTheme, mode, setMode } = useTheme();
+  const { theme, setTheme, mode, setMode, unlocked } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -28,10 +25,7 @@ export function ThemePicker() {
     };
   }, [open]);
 
-  const current =
-    themesInGroup("signature")
-      .concat(themesInGroup("realm"), themesInGroup("guild"))
-      .find((t) => t.id === theme) ?? null;
+  const current = themeById(theme);
 
   return (
     <div className={styles.wrap} ref={ref}>
@@ -72,37 +66,14 @@ export function ThemePicker() {
               ))}
             </div>
           </div>
-          {THEME_GROUPS.map((g) => (
-            <div key={g.id} className={styles.group}>
-              <div className={styles.groupLabel}>{g.label}</div>
-              <div className={styles.grid}>
-                {themesInGroup(g.id).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="option"
-                    aria-selected={theme === t.id}
-                    className={`${styles.option}${
-                      theme === t.id ? ` ${styles.optionActive}` : ""
-                    }`}
-                    onClick={() => {
-                      setTheme(t.id as AppThemeId);
-                      setOpen(false);
-                    }}
-                  >
-                    <span
-                      className={styles.optionSwatch}
-                      style={{ background: t.swatch }}
-                    />
-                    <span className={styles.optionText}>
-                      <span className={styles.optionName}>{t.label}</span>
-                      <span className={styles.optionBlurb}>{t.blurb}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+          <ThemeCatalog
+            theme={theme}
+            unlocked={unlocked}
+            onSelect={(id) => {
+              setTheme(id);
+              setOpen(false);
+            }}
+          />
         </div>
       )}
     </div>

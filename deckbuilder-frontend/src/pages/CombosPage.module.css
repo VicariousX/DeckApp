@@ -553,7 +553,7 @@
 .primaryBtn {
   appearance: none;
   border: none;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-soft));
+  background: var(--accent-gradient);
   color: var(--color-on-accent);
   border-radius: 999px;
   min-height: var(--control-h-primary);

@@ -1,0 +1,36 @@
+import type { User } from "@supabase/supabase-js";
+import { isProxyAdmin } from "../lib/proxyAdmin";
+import { supabase } from "../lib/supabaseClient";
+import { ensureProfile } from "../services/socialService";
+import { getDisplayName } from "../auth/userDisplay";
+import { isAppTheme, STARTER_THEME, THEME_IDS, type AppThemeId } from "./themes";
+
+const STARTER: AppThemeId[] = [STARTER_THEME];
+
+function cleaned(ids: unknown): AppThemeId[] {
+  const list = Array.isArray(ids) ? ids : [];
+  return [...new Set(list.filter((id): id is AppThemeId => typeof id === "string" && isAppTheme(id)))];
+}
+
+async function writeUnlocks(userId: string, displayName: string, ids: AppThemeId[]) {
+  await ensureProfile(userId, displayName);
+  const { error } = await supabase.from("profiles").update({ unlocked_themes: ids }).eq("id", userId);
+  if (error) return;
+}
+
+/** Arcane is always unlocked. VicariousX is granted the full catalog. */
+export async function syncUnlockedThemes(user: User | null | undefined): Promise<AppThemeId[]> {
+  if (!user) return STARTER;
+  if (isProxyAdmin(user)) {
+    await writeUnlocks(user.id, getDisplayName(user), THEME_IDS);
+    return THEME_IDS;
+  }
+  const { data, error } = await supabase.from("profiles").select("unlocked_themes").eq("id", user.id).maybeSingle();
+  if (error) return STARTER;
+  const next = [...new Set([STARTER_THEME, ...cleaned(data?.unlocked_themes)])];
+  const stored = cleaned(data?.unlocked_themes);
+  if (stored.length !== next.length || stored.some((id) => !next.includes(id))) {
+    await writeUnlocks(user.id, getDisplayName(user), next);
+  }
+  return next;
+}

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useTheme } from "../theme/ThemeProvider";
-import { THEMES, type AppThemeId } from "../theme/themes";
+import { type AppThemeId } from "../theme/themes";
 import { readCatalogTier, writeCatalogTier } from "../lib/catalog/preference";
 import type { CatalogTier } from "../lib/catalog/types";
 import styles from "./SettingsDrawer.module.css";
 import { HapticToggle } from "./HapticToggle";
+import { ThemeCatalog } from "./ThemeCatalog";
 
 type SettingsSection = {
   title: string;
@@ -48,7 +49,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
-  const { theme, setTheme, mode, setMode, lift, setLift } = useTheme();
+  const { theme, setTheme, mode, setMode, lift, setLift, unlocked } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
   const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
@@ -119,20 +120,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
         </label>
       )}
       <div className={styles.sectionTitle}>Accent</div>
-      <div className={styles.swatches}>
-        {THEMES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`${styles.swatch}${theme === t.id ? ` ${styles.swatchOn}` : ""}`}
-            style={{ background: t.swatch }}
-            title={t.label}
-            aria-label={t.label}
-            aria-pressed={theme === t.id}
-            onClick={() => setTheme(t.id as AppThemeId)}
-          />
-        ))}
-      </div>
+      <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={(id: AppThemeId) => setTheme(id)} />
       <div className={styles.sectionTitle}>Catalog</div>
       <div className={styles.seg} role="group" aria-label="Catalog tier">
         {(["live", "core"] as const).map((tier) => (
