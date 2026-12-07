@@ -168,8 +168,8 @@ export function ColorStack() {
                         <button
                           key={label}
                           type="button"
-                          className={(paint.aim ?? 0) === aim ? styles.on : undefined}
-                          aria-pressed={(paint.aim ?? 0) === aim}
+                          className={(paint.aim ?? index % BLOOM_AIMS.length) === aim ? styles.on : undefined}
+                          aria-pressed={(paint.aim ?? index % BLOOM_AIMS.length) === aim}
                           onClick={() => setPaintAim(index, aim)}
                         >
                           {label}

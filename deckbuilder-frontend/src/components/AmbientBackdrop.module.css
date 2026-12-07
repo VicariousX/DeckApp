@@ -75,7 +75,7 @@
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  border: 0.42vmin solid var(--paint);
+  border: 1.15vmin solid var(--paint);
   background: transparent;
   transform: translate(-50%, -50%) rotate(var(--angle));
   -webkit-mask-image: conic-gradient(

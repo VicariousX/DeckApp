@@ -409,15 +409,15 @@ const BUBBLE_SPOTS = [
 ];
 
 const AIM_ANGLE = [-120, -75, -30, 15, 60, 105, 150, 195];
-const REACH_SIZE = [72, 92, 112, 132, 152];
-const REACH_SPAN = [16, 22, 28, 36, 44];
+const REACH_SIZE = [64, 76, 88, 100, 112];
+const REACH_SPAN = [70, 88, 104, 122, 140];
 
 function bloom(paints: ColorPaint[], strength: number): Artwork[] {
   const marks: Artwork[] = [];
   paints.forEach((paint) => {
     if (paint.style !== "bloom") return;
     const z = depth(paints, paint);
-    const aim = AIM_ANGLE[paint.aim ?? 0] ?? AIM_ANGLE[0];
+    const aim = AIM_ANGLE[paint.aim ?? paints.indexOf(paint) % AIM_ANGLE.length] ?? AIM_ANGLE[0];
     const reach = paint.reach ?? 2;
     const size = REACH_SIZE[reach] ?? REACH_SIZE[2];
     const span = REACH_SPAN[reach] ?? REACH_SPAN[2];
@@ -432,7 +432,7 @@ function bloom(paints: ColorPaint[], strength: number): Artwork[] {
         opacity: amountOf(paint, strength),
         angle: aim + spread,
         span,
-        size: size + copy * 12,
+        size: Math.min(120, size + copy * 6),
       });
     }
   });
