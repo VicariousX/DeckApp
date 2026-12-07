@@ -1,16 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "../theme/ThemeProvider";
-import type { MidStyle } from "../theme/midground";
 import styles from "./AmbientBackdrop.module.css";
 
-const PAINTED: MidStyle[] = ["wash", "echo", "grain", "veil", "sheen", "ring"];
-
-/**
- * Background is the stage color. Up to five midgrounds sit on it.
- * The foreground (the page) is a sibling, not a child of this layer.
- */
+/** The stage colors the field. Each theme color paints the layers above it. */
 export function AmbientBackdrop() {
-  const { mids } = useTheme();
+  const { layers } = useTheme();
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
@@ -24,9 +18,7 @@ export function AmbientBackdrop() {
       }
       const y = window.scrollY || 0;
       if (Math.abs(y - last) >= 0.5) {
-        const t = Math.min(1, y / 1200);
-        root.style.setProperty("--scroll-y", String(y));
-        root.style.setProperty("--scroll-t", t.toFixed(4));
+        root.style.setProperty("--scroll-t", Math.min(1, y / 1200).toFixed(4));
         last = y;
       }
       raf.current = requestAnimationFrame(tick);
@@ -41,9 +33,17 @@ export function AmbientBackdrop() {
   return (
     <div className={styles.root} aria-hidden>
       <div className={styles.vignette} />
-      {mids.map((style, slot) =>
-        PAINTED.includes(style) ? <div key={`${slot}-${style}`} className={styles[style]} /> : null
-      )}
+      {layers.map((layer) => (
+        <div
+          key={layer.key}
+          className={styles[layer.style]}
+          style={{
+            opacity: layer.opacity,
+            ["--paint" as string]: layer.color,
+            ["--shift" as string]: `${layer.copy * 9}%`,
+          }}
+        />
+      ))}
     </div>
   );
 }

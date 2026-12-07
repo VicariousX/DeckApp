@@ -47,11 +47,9 @@ export function ThemePicker() {
       {open && (
         <div className={styles.panel} role="listbox" aria-label="Themes">
           <div className={styles.skyRow}>
-            <div className={styles.seg} role="group" aria-label="Appearance mode">
+            <div className={styles.seg} role="group" aria-label="Lighting">
               {([
-                ["dark", "Dark"],
-                ["light", "Light"],
-                ["traditional", "Tune"],
+                ["lighting", "Lighting"],
                 ["sky", "Sky"],
               ] as const).map(([id, label]) => (
                 <button

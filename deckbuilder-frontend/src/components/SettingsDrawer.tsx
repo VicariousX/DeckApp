@@ -88,26 +88,26 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
   const appControls = (
     <div className={styles.appBody}>
-      <div className={styles.sectionTitle}>Mode</div>
-      <div className={styles.seg} role="group" aria-label="Appearance mode">
-        {([
-          ["dark", "Dark"],
-          ["light", "Light"],
-          ["traditional", "Tune"],
-          ["sky", "Sky"],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={mode === id ? styles.segOn : undefined}
-            aria-pressed={mode === id}
-            onClick={() => setMode(id)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className={styles.sectionTitle}>Lighting</div>
+      <div className={styles.seg} role="group" aria-label="Lighting">
+        <button
+          type="button"
+          className={mode === "lighting" ? styles.segOn : undefined}
+          aria-pressed={mode === "lighting"}
+          onClick={() => setMode("lighting")}
+        >
+          Lighting
+        </button>
+        <button
+          type="button"
+          className={mode === "sky" ? styles.segOn : undefined}
+          aria-pressed={mode === "sky"}
+          onClick={() => setMode("sky")}
+        >
+          Sky
+        </button>
       </div>
-      {mode === "traditional" && <StageControl stage={stage} onChange={setStage} />}
+      <StageControl stage={stage} onChange={setStage} />
       <div className={styles.sectionTitle}>Accent</div>
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={(id: AppThemeId) => setTheme(id)} />
       <div className={styles.sectionTitle}>Catalog</div>
