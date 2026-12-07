@@ -10,7 +10,7 @@ export type PaintStyle =
   | "tide"
   | "shards";
 
-export type OpacityStop = 0 | 1 | 2 | 3;
+export type OpacityStop = 0 | 1 | 2 | 3 | 4;
 
 export type ColorPaint = {
   color: string;
@@ -28,17 +28,19 @@ export type PaintLayer = {
   y: number;
   angle: number;
   phase: number;
+  size: number;
+  z: number;
 };
 
 export const MAX_LAYERS = 5;
 
-/** Five homes so the same style never lands on itself. */
+/** Separated homes. The center is smaller so it sits in the gap. */
 export const PLACEMENTS = [
-  { x: 16, y: 18, angle: 96, phase: 0 },
-  { x: 82, y: 20, angle: 28, phase: 54 },
-  { x: 24, y: 76, angle: 162, phase: 108 },
-  { x: 78, y: 72, angle: 54, phase: 22 },
-  { x: 48, y: 44, angle: 180, phase: 76 },
+  { x: 22, y: 26, size: 46, angle: 112, phase: 10 },
+  { x: 78, y: 24, size: 42, angle: 22, phase: 42 },
+  { x: 20, y: 74, size: 44, angle: 158, phase: 74 },
+  { x: 80, y: 76, size: 40, angle: 68, phase: 26 },
+  { x: 50, y: 48, size: 32, angle: 90, phase: 54 },
 ];
 
 export const PAINT_STYLES: { id: PaintStyle; label: string; starter: boolean }[] = [
@@ -55,10 +57,11 @@ export const PAINT_STYLES: { id: PaintStyle; label: string; starter: boolean }[]
 ];
 
 export const OPACITY_STOPS: { id: OpacityStop; label: string; amount: number }[] = [
-  { id: 0, label: "Subtle", amount: 0.4 },
-  { id: 1, label: "Soft", amount: 0.58 },
-  { id: 2, label: "Clear", amount: 0.76 },
-  { id: 3, label: "Strong", amount: 0.96 },
+  { id: 0, label: "Subtle", amount: 0.34 },
+  { id: 1, label: "Soft", amount: 0.5 },
+  { id: 2, label: "Noticeable", amount: 0.66 },
+  { id: 3, label: "Strong", amount: 0.82 },
+  { id: 4, label: "Full", amount: 0.96 },
 ];
 
 const STYLE_SET = new Set(PAINT_STYLES.map((style) => style.id));
@@ -90,7 +93,7 @@ export function reconcile(
       color,
       style: unlocked.includes(paint.style) ? paint.style : starters[rows.length % starters.length],
       weight: Math.min(MAX_LAYERS, Math.max(1, Math.round(paint.weight) || 1)),
-      opacity: paint.opacity >= 0 && paint.opacity <= 3 ? paint.opacity : 2,
+      opacity: paint.opacity >= 0 && paint.opacity <= 4 ? paint.opacity : 2,
     });
   }
 
@@ -112,6 +115,22 @@ export function reconcile(
     sum -= cut;
   }
   return rows;
+}
+
+export function sameWeight(paints: ColorPaint[], weight: number): ColorPaint[] {
+  const count = paints.length;
+  if (!count) return paints;
+  const request = Math.min(MAX_LAYERS, Math.max(1, Math.round(weight)));
+  if (count * request <= MAX_LAYERS) {
+    return paints.map((paint) => ({ ...paint, weight: request }));
+  }
+  const base = Math.max(1, Math.floor(MAX_LAYERS / count));
+  let extra = MAX_LAYERS - base * count;
+  return paints.map((paint) => {
+    const bonus = extra > 0 ? 1 : 0;
+    extra -= bonus;
+    return { ...paint, weight: Math.min(request, base + bonus) };
+  });
 }
 
 export function withWeight(paints: ColorPaint[], index: number, weight: number): ColorPaint[] {
@@ -138,6 +157,8 @@ export function expandPaints(paints: ColorPaint[], strength: number): PaintLayer
         y: place.y,
         angle: place.angle,
         phase: place.phase,
+        size: place.size,
+        z: MAX_LAYERS - layers.length,
       });
     }
   });

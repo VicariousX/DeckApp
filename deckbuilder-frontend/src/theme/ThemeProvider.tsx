@@ -17,6 +17,7 @@ import {
   isPaintStyle,
   PAINT_STYLES,
   reconcile,
+  sameWeight,
   starterStyles,
   withWeight,
   type ColorPaint,
@@ -49,6 +50,8 @@ type ThemeContextValue = {
   setPaintStyle: (index: number, style: PaintStyle) => void;
   setPaintWeight: (index: number, weight: number) => void;
   setPaintOpacity: (index: number, opacity: OpacityStop) => void;
+  setAllStyle: (style: PaintStyle) => void;
+  setAllWeight: (weight: number) => void;
   movePaint: (from: number, to: number) => void;
   unlocked: AppThemeId[];
   unlockedStyles: PaintStyle[];
@@ -230,6 +233,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     savePaints(paints.map((paint, item) => (item === index ? { ...paint, opacity } : paint)));
   }, [paints, savePaints]);
 
+  const setAllStyle = useCallback((style: PaintStyle) => {
+    if (!unlockedStyles.includes(style)) return;
+    savePaints(paints.map((paint) => ({ ...paint, style })));
+  }, [paints, savePaints, unlockedStyles]);
+
+  const setAllWeight = useCallback((weight: number) => {
+    savePaints(sameWeight(paints, weight));
+  }, [paints, savePaints]);
+
   const unlockedRef = useRef(unlockedStyles);
   unlockedRef.current = unlockedStyles;
 
@@ -262,6 +274,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPaintStyle,
       setPaintWeight,
       setPaintOpacity,
+      setAllStyle,
+      setAllWeight,
       movePaint,
       unlocked,
       unlockedStyles,
@@ -281,6 +295,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPaintStyle,
       setPaintWeight,
       setPaintOpacity,
+      setAllStyle,
+      setAllWeight,
       movePaint,
       unlocked,
       unlockedStyles,

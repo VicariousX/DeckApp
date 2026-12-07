@@ -22,22 +22,38 @@
 .horizon,
 .lattice,
 .tide,
-.shards,
+.shards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 0 calc(var(--size) * 0.55),
+    transparent var(--size)
+  );
+  mask-image: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 0 calc(var(--size) * 0.55),
+    transparent var(--size)
+  );
+}
+
 .vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, color-mix(in srgb, var(--color-bg) 40%, transparent) 100%);
 }
 
 .splotch {
-  background: radial-gradient(circle at var(--x) var(--y), var(--paint) 0 18%, transparent 38%);
+  background: var(--paint);
 }
 
 .watercolor {
   background:
-    radial-gradient(ellipse at var(--x) var(--y), var(--paint), transparent 46%),
-    radial-gradient(ellipse at calc(var(--x) + 12%) calc(var(--y) - 10%), color-mix(in srgb, var(--paint) 70%, white), transparent 40%);
-  filter: blur(16px);
+    radial-gradient(ellipse at var(--x) var(--y), var(--paint), transparent 62%),
+    radial-gradient(ellipse at calc(var(--x) + 8%) calc(var(--y) - 6%), color-mix(in srgb, var(--paint) 65%, white), transparent 50%);
+  filter: blur(10px);
 }
 
 :global(html[data-tone="dark"]) .watercolor {
@@ -112,10 +128,6 @@
     var(--paint) 38% 52%,
     transparent 52% 100%
   );
-}
-
-.vignette {
-  background: radial-gradient(ellipse at center, transparent 52%, color-mix(in srgb, var(--color-bg) 40%, transparent) 100%);
 }
 
 @media (max-width: 720px) {

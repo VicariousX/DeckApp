@@ -25,6 +25,43 @@
   color: var(--color-text-muted);
 }
 
+.all {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.all > span,
+.front {
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.all select,
+.line select {
+  min-height: 2rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.all select {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.45rem;
+}
+
+.all .segments {
+  width: 8.5rem;
+  flex: none;
+}
+
 .row {
   display: flex;
   gap: 0.45rem;
@@ -83,6 +120,35 @@
   padding: 0 0.45rem;
 }
 
+.segments {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.segments button {
+  flex: 1;
+  min-height: 1.7rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.segments button.on,
+.opacity button.on {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.segments button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .weight {
   display: flex;
   align-items: center;
@@ -121,9 +187,4 @@
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
-}
-
-.opacity button.on {
-  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
-  color: var(--color-text);
 }

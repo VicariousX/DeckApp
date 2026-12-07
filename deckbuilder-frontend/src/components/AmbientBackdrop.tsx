@@ -44,6 +44,8 @@ export function AmbientBackdrop() {
             ["--y" as string]: `${layer.y}%`,
             ["--angle" as string]: `${layer.angle}deg`,
             ["--phase" as string]: `${layer.phase}px`,
+            ["--size" as string]: `${layer.size}vmin`,
+            zIndex: layer.z,
           }}
         />
       ))}
