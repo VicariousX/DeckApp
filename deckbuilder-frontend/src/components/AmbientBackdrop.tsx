@@ -37,6 +37,7 @@ export function AmbientBackdrop() {
   return (
     <div className={styles.root} aria-hidden>
       <div className={styles.glowA} />
+      <div className={styles.glowB} />
       <div className={styles.grain} />
       <div className={styles.haze} />
       <div className={styles.vignette} />

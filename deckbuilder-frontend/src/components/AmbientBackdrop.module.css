@@ -4,11 +4,14 @@
   z-index: -2;
   pointer-events: none;
   overflow: hidden;
-  background: transparent;
+  background: var(--color-bg);
 }
 
-:global(html[data-skynav="off"]) .root {
-  background: var(--color-bg);
+:global(html[data-mode="sky"]) .root {
+  background:
+    radial-gradient(ellipse at 15% 0%, var(--color-accent-glow) 0%, transparent 46%),
+    radial-gradient(ellipse at 100% 100%, var(--color-accent-glow-2, transparent) 0%, transparent 42%),
+    var(--color-bg);
 }
 
 .glowA {
@@ -17,18 +20,33 @@
   height: 70vmax;
   left: 50%;
   top: -20%;
-  transform: translate3d(
-    -50%,
-    calc(var(--scroll-t, 0) * -40px),
-    0
-  );
-  background: radial-gradient(
-    ellipse at center,
-    var(--color-accent-glow) 0%,
-    transparent 60%
-  );
-  opacity: 0.45;
+  transform: translate3d(-50%, calc(var(--scroll-t, 0) * -40px), 0);
+  background: radial-gradient(ellipse at center, var(--color-accent-glow) 0%, transparent 60%);
+  opacity: 0.2;
   will-change: transform;
+}
+
+.glowB {
+  position: absolute;
+  width: 70vmax;
+  height: 60vmax;
+  right: -18%;
+  bottom: -24%;
+  background: radial-gradient(ellipse at center, var(--color-accent-glow-2, transparent) 0%, transparent 62%);
+  opacity: 0;
+  transform: translate3d(0, calc(var(--scroll-t, 0) * 28px), 0);
+  will-change: transform;
+}
+
+:global(html[data-mode="sky"]) .glowA {
+  opacity: 0.9;
+  left: -10%;
+  top: -30%;
+  transform: translate3d(calc(var(--scroll-t, 0) * -20px), calc(var(--scroll-t, 0) * -36px), 0);
+}
+
+:global(html[data-mode="sky"]) .glowB {
+  opacity: 0.75;
 }
 
 .grain {
@@ -46,9 +64,9 @@
   inset: -10%;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--color-surface-alt) 55%, transparent) 0%,
-    transparent 42%,
-    color-mix(in srgb, var(--color-bg) 40%, transparent) 100%
+    color-mix(in srgb, var(--color-surface-alt) 40%, transparent) 0%,
+    transparent 46%,
+    color-mix(in srgb, var(--color-bg) 50%, transparent) 100%
   );
   transform: translate3d(0, calc(var(--scroll-t, 0) * 18px), 0);
   will-change: transform;
@@ -57,15 +75,17 @@
 .vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 40%,
-    rgba(0, 0, 0, 0.18) 100%
-  );
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+:global(html[data-mode="light"]) .vignette,
+:global(html[data-tone="light"]) .vignette {
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(28, 26, 22, 0.08) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .glowA,
+  .glowB,
   .haze {
     transform: none !important;
   }

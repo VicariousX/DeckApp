@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../theme/ThemeProvider";
-import { PillSwitch } from "./PillSwitch";
 import {
   THEME_GROUPS,
   themesInGroup,
@@ -9,7 +8,7 @@ import {
 import styles from "./ThemePicker.module.css";
 
 export function ThemePicker() {
-  const { theme, setTheme, skyNav, setSkyNav } = useTheme();
+  const { theme, setTheme, mode, setMode } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -54,7 +53,24 @@ export function ThemePicker() {
       {open && (
         <div className={styles.panel} role="listbox" aria-label="Themes">
           <div className={styles.skyRow}>
-            <PillSwitch checked={skyNav} onChange={setSkyNav} label="SkyNav" />
+            <div className={styles.seg} role="group" aria-label="Appearance mode">
+              {([
+                ["dark", "Dark"],
+                ["light", "Light"],
+                ["traditional", "Tune"],
+                ["sky", "Sky"],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={mode === id ? styles.segOn : undefined}
+                  aria-pressed={mode === id}
+                  onClick={() => setMode(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           {THEME_GROUPS.map((g) => (
             <div key={g.id} className={styles.group}>

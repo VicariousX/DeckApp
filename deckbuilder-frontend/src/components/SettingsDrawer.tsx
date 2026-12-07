@@ -5,7 +5,6 @@ import { THEMES, type AppThemeId } from "../theme/themes";
 import { readCatalogTier, writeCatalogTier } from "../lib/catalog/preference";
 import type { CatalogTier } from "../lib/catalog/types";
 import styles from "./SettingsDrawer.module.css";
-import { PillSwitch } from "./PillSwitch";
 import { HapticToggle } from "./HapticToggle";
 
 type SettingsSection = {
@@ -49,7 +48,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
-  const { theme, setTheme, skyNav, setSkyNav } = useTheme();
+  const { theme, setTheme, mode, setMode, lift, setLift } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
   const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
@@ -87,7 +86,39 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
   const appControls = (
     <div className={styles.appBody}>
-      <div className={styles.sectionTitle}>Appearance</div>
+      <div className={styles.sectionTitle}>Mode</div>
+      <div className={styles.seg} role="group" aria-label="Appearance mode">
+        {([
+          ["dark", "Dark"],
+          ["light", "Light"],
+          ["traditional", "Tune"],
+          ["sky", "Sky"],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={mode === id ? styles.segOn : undefined}
+            aria-pressed={mode === id}
+            onClick={() => setMode(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === "traditional" && (
+        <label className={styles.lift}>
+          <span>Brightness</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(lift * 100)}
+            aria-label="Brightness"
+            onChange={(e) => setLift(Number(e.target.value) / 100)}
+          />
+        </label>
+      )}
+      <div className={styles.sectionTitle}>Accent</div>
       <div className={styles.swatches}>
         {THEMES.map((t) => (
           <button
@@ -102,7 +133,6 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           />
         ))}
       </div>
-      <PillSwitch checked={skyNav} onChange={setSkyNav} label="SkyNav" />
       <div className={styles.sectionTitle}>Catalog</div>
       <div className={styles.seg} role="group" aria-label="Catalog tier">
         {(["live", "core"] as const).map((tier) => (

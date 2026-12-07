@@ -57,6 +57,32 @@
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
+.seg {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+}
+
+.seg button {
+  flex: 1;
+  min-height: 1.7rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg button.segOn {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: var(--color-text);
+}
+
 .group + .group {
   margin-top: 0.55rem;
   padding-top: 0.45rem;

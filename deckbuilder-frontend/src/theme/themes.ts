@@ -1,4 +1,4 @@
-/** App theme catalog — aesthetic names + MTG two-color guild names. */
+/** Accents only. Surfaces come from the mode, not the theme. */
 
 export type ThemeGroup = "signature" | "realm" | "guild";
 
@@ -28,23 +28,27 @@ export type ThemeMeta = {
   swatch: string;
 };
 
+function pair(a: string, b: string) {
+  return `linear-gradient(135deg, ${a} 0 46%, ${b} 54% 100%)`;
+}
+
 export const THEMES: ThemeMeta[] = [
-  { id: "premium", label: "Premium", group: "signature", blurb: "Gold & ink", swatch: "#d4af37" },
-  { id: "arcane", label: "Arcane", group: "signature", blurb: "Violet mystery", swatch: "#a78bfa" },
-  { id: "ember", label: "Ember", group: "realm", blurb: "Warm ruby", swatch: "#e85d4c" },
-  { id: "frost", label: "Frost", group: "realm", blurb: "Cold sapphire", swatch: "#5b9fd4" },
-  { id: "verdant", label: "Verdant", group: "realm", blurb: "Living green", swatch: "#6dbf6a" },
-  { id: "nocturne", label: "Nocturne", group: "realm", blurb: "Moonlit silver", swatch: "#9aa3b2" },
-  { id: "azorius", label: "Azorius", group: "guild", blurb: "W/U — law", swatch: "#c9d6e8" },
-  { id: "dimir", label: "Dimir", group: "guild", blurb: "U/B — secrecy", swatch: "#6b7db3" },
-  { id: "rakdos", label: "Rakdos", group: "guild", blurb: "B/R — chaos", swatch: "#c44b5a" },
-  { id: "gruul", label: "Gruul", group: "guild", blurb: "R/G — wild", swatch: "#c47a3a" },
-  { id: "selesnya", label: "Selesnya", group: "guild", blurb: "G/W — growth", swatch: "#8fbf7a" },
-  { id: "orzhov", label: "Orzhov", group: "guild", blurb: "W/B — debt", swatch: "#b8a9c9" },
-  { id: "izzet", label: "Izzet", group: "guild", blurb: "U/R — genius", swatch: "#5c9ec9" },
-  { id: "golgari", label: "Golgari", group: "guild", blurb: "B/G — rot", swatch: "#6a8f5c" },
-  { id: "boros", label: "Boros", group: "guild", blurb: "R/W — justice", swatch: "#d4845a" },
-  { id: "simic", label: "Simic", group: "guild", blurb: "G/U — evolve", swatch: "#4db6a0" },
+  { id: "premium", label: "Premium", group: "signature", blurb: "Gold and oxblood", swatch: pair("#e6c36a", "#a33b4a") },
+  { id: "arcane", label: "Arcane", group: "signature", blurb: "Violet and teal", swatch: pair("#a78bfa", "#2ec4b6") },
+  { id: "ember", label: "Ember", group: "realm", blurb: "Flame and amber", swatch: pair("#ff6a3d", "#ffc14d") },
+  { id: "frost", label: "Frost", group: "realm", blurb: "Ice and lilac", swatch: pair("#7ecbff", "#b7a6ff") },
+  { id: "verdant", label: "Verdant", group: "realm", blurb: "Leaf and sap", swatch: pair("#6ecf6a", "#e2b84a") },
+  { id: "nocturne", label: "Nocturne", group: "realm", blurb: "Silver and indigo", swatch: pair("#c5cedd", "#6d7cff") },
+  { id: "azorius", label: "Azorius", group: "guild", blurb: "White and blue", swatch: pair("#f4efe2", "#4c8fe0") },
+  { id: "dimir", label: "Dimir", group: "guild", blurb: "Blue and violet", swatch: pair("#6ea8ff", "#9b8cff") },
+  { id: "rakdos", label: "Rakdos", group: "guild", blurb: "Red and gold", swatch: pair("#ff4d5a", "#e8b15a") },
+  { id: "gruul", label: "Gruul", group: "guild", blurb: "Red and green", swatch: pair("#e85d2c", "#6dbb3a") },
+  { id: "selesnya", label: "Selesnya", group: "guild", blurb: "Green and white", swatch: pair("#7dce6a", "#f0e6c2") },
+  { id: "orzhov", label: "Orzhov", group: "guild", blurb: "White and purple", swatch: pair("#f3ead8", "#b79cff") },
+  { id: "izzet", label: "Izzet", group: "guild", blurb: "Blue and red", swatch: pair("#3aa0e8", "#ff5a3c") },
+  { id: "golgari", label: "Golgari", group: "guild", blurb: "Green and purple", swatch: pair("#6aaa4a", "#b794f6") },
+  { id: "boros", label: "Boros", group: "guild", blurb: "Red and white", swatch: pair("#ff6a3c", "#f6e7cf") },
+  { id: "simic", label: "Simic", group: "guild", blurb: "Green and blue", swatch: pair("#3ecf9a", "#3aa0e8") },
 ];
 
 export const THEME_IDS = THEMES.map((t) => t.id);
