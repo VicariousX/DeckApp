@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "./Button";
 import type { BranchNode } from "../services/deckHistory";
 import styles from "../pages/DeckBuilderPage.module.css";
 
@@ -16,7 +17,7 @@ export function BranchManagerDialog({ open, deckId, tree, onClose, onNewBranch }
     <div className={styles.branchManager} role="dialog" aria-label="Branches">
       <div className={styles.branchManagerHead}>
         <h2>Branches</h2>
-        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onClose}>Close</button>
+        <Button type="button" level="support" className={styles.secondaryBtn} onClick={onClose}>Close</Button>
       </div>
       <p className={styles.hint}>View existing branches or start a new one from this deck.</p>
       <ul className={styles.branchList}>
@@ -29,8 +30,8 @@ export function BranchManagerDialog({ open, deckId, tree, onClose, onNewBranch }
         ))}
       </ul>
       <div className={styles.branchManagerActions}>
-        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onNewBranch}>New branch</button>
-        <Link to={`/deck/${deckId}/branches`} className={(styles.secondaryBtn + " weight-support")} onClick={onClose}>Open branch tool</Link>
+        <Button type="button" level="support" className={styles.secondaryBtn} onClick={onNewBranch}>New branch</Button>
+        <Button to={`/deck/${deckId}/branches`} level="support" className={styles.secondaryBtn} onClick={onClose}>Open branch tool</Button>
       </div>
     </div>
   );

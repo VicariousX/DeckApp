@@ -1,5 +1,4 @@
 import { useSyncExternalStore, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   getDeckPageControls,
   subscribeDeckPageControls,
@@ -9,6 +8,7 @@ import type { CardSortKey } from "../lib/deckPreferences";
 import { getDeckScrollText, onDeckScrollText, setDeckScrollText } from "../lib/deckScrollPreference";
 import { CardSizeSlider } from "./CardSizeSlider";
 import { PillSwitch } from "./PillSwitch";
+import { Button } from "./Button";
 import styles from "./SettingsDrawer.module.css";
 
 const GROUPS: [DeckGroupMode, string][] = [
@@ -136,19 +136,20 @@ export function DeckPageSettings() {
           <div className={styles.sectionTitle}>More</div>
           {controls.canCopy && (
             <>
-              <button type="button" className={styles.action} onClick={controls.onClone}>Clone</button>
-              <button type="button" className={styles.action} onClick={controls.onBranches}>Branches</button>
+              <Button type="button" level="plain" className={styles.action} onClick={controls.onClone}>Clone</Button>
+              <Button type="button" level="plain" className={styles.action} onClick={controls.onBranches}>Branches</Button>
             </>
           )}
           {controls.isOwner && (
-            <button
+            <Button
               type="button"
+              level="plain"
               className={styles.action}
               aria-expanded={historyOpen}
               onClick={() => setHistoryOpen((open) => !open)}
             >
               History
-            </button>
+            </Button>
           )}
           {historyOpen && (
             <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "0.2rem" }}>
@@ -157,15 +158,15 @@ export function DeckPageSettings() {
               )}
               {controls.history.map((snap) => (
                 <li key={snap.at}>
-                  <button type="button" className={styles.action} onClick={() => controls.onRestore(snap.at)}>
+                  <Button type="button" level="plain" className={styles.action} onClick={() => controls.onRestore(snap.at)}>
                     {new Date(snap.at).toLocaleString()} · {snap.label}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
           {controls.parentId && (
-            <Link to={`/deck/${controls.parentId}`} className={styles.action}>Parent</Link>
+            <Button to={`/deck/${controls.parentId}`} level="plain" className={styles.action}>Parent</Button>
           )}
         </div>
       )}

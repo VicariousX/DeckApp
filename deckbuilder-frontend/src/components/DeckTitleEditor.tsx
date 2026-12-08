@@ -103,16 +103,17 @@ export function DeckTitleEditor({ name, description, isOwner, onSave }: Props) {
         <Button type="submit" level="primary" className={styles.secondaryBtn} disabled={busy}>
           {busy ? "Saving…" : "Save"}
         </Button>
-        <button
+        <Button
           type="button"
-          className={(styles.ghostBtn + " weight-quiet")}
+          level="quiet"
+          className={styles.ghostBtn}
           onClick={() => {
             setEditing(false);
             setError(null);
           }}
         >
           Cancel
-        </button>
+        </Button>
       </div>
       {error ? <p className={styles.hint}>{error}</p> : null}
     </form>

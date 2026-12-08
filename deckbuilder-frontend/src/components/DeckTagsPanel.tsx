@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Button } from "./Button";
 import type { DeckTag } from "../types/deck";
 import styles from "../pages/DeckBuilderPage.module.css";
 
@@ -98,7 +99,7 @@ export function DeckTagsPanel({ tags, isOwner, newTagName, onNewTagName, onCreat
             onChange={(e) => onNewTagName(e.target.value)}
             maxLength={40}
           />
-          <button type="submit" className={(styles.secondaryBtn + " weight-support")}>Create tag</button>
+          <Button type="submit" level="primary" className={styles.secondaryBtn}>Create tag</Button>
         </form>
       )}
       <div className={styles.tagChips}>

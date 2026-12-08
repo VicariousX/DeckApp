@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { BoardCycle } from "./BoardCycle";
 import { DeckSearchToggle } from "./search/DeckSearchDock";
+import { Button } from "./Button";
 import type { DeckBoard } from "../types/deck";
 import type { PanelTab } from "./PanelTabs";
 import styles from "../pages/DeckBuilderPage.module.css";
@@ -90,14 +91,15 @@ export function AddCardRow({
           </ul>
         )}
       </div>
-      <button
+      <Button
         type="button"
-        className={(styles.primaryBtn + " weight-primary")}
+        level="primary"
+        className={styles.primaryBtn}
         disabled={addBusy || !query.trim()}
         onClick={() => onAdd(query.trim())}
       >
         {addBusy ? "Adding…" : "Add"}
-      </button>
+      </Button>
       {panel === "deck" && <span className={styles.barRule} aria-hidden="true" />}
       {panel === "tokens" && (
         <button

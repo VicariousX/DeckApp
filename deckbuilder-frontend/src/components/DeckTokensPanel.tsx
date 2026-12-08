@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Button } from "./Button";
 import { fetchCardsByNames, fetchCollectionByIds, fetchNamedCard } from "../lib/scryfallApi";
 import {
   loadDeckTokens,
@@ -142,23 +143,25 @@ export function DeckTokensPanel({ deckId, cards, onTokensChange }: Props) {
         Official printings linked on Scryfall as faces, tokens, and other parts.
       </p>
       <div className={styles.toolRow}>
-        <button type="button" className={(styles.primaryBtn + " weight-primary")} disabled={busy} onClick={() => void generate()}>
+        <Button type="button" level="primary" className={styles.primaryBtn} disabled={busy} onClick={() => void generate()}>
           {busy ? "Scanning…" : "Refresh from deck"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={tab === "token" ? (styles.primaryBtn + " weight-primary") : (styles.ghostBtn + " weight-quiet")}
+          level={tab === "token" ? "primary" : "quiet"}
+          className={tab === "token" ? styles.primaryBtn : styles.ghostBtn}
           onClick={() => setTab("token")}
         >
           Tokens ({tokens.filter((t) => t.kind === "token").length})
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={tab === "extra" ? (styles.primaryBtn + " weight-primary") : (styles.ghostBtn + " weight-quiet")}
+          level={tab === "extra" ? "primary" : "quiet"}
+          className={tab === "extra" ? styles.primaryBtn : styles.ghostBtn}
           onClick={() => setTab("extra")}
         >
           Extras ({tokens.filter((t) => t.kind === "extra").length})
-        </button>
+        </Button>
       </div>
       <div className={styles.addRow}>
         <input
@@ -173,9 +176,9 @@ export function DeckTokensPanel({ deckId, cards, onTokensChange }: Props) {
             }
           }}
         />
-        <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={() => void addManual()}>
+        <Button type="button" level="quiet" className={styles.ghostBtn} onClick={() => void addManual()}>
           Add
-        </button>
+        </Button>
       </div>
       {error && <p className={styles.error}>{error}</p>}
       <div className={styles.tokenGrid}>

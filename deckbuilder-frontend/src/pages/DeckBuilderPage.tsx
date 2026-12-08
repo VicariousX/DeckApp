@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { ManaCost } from "../components/ManaCost";
@@ -1794,9 +1795,9 @@ export function DeckBuilderPage() {
             <LegalityDropdown issues={legalityIssues} />
           )}
           {id && (
-            <Link to={`/play/${id}`} className={(styles.primaryBtn + " weight-primary")}>
+            <Button to={`/play/${id}`} level="primary" className={styles.primaryBtn}>
               Play
-            </Link>
+            </Button>
           )}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Button } from "./Button";
 import { updateDeck } from "../services/deckService";
 import type { Deck } from "../types/deck";
 import styles from "../pages/DeckBuilderPage.module.css";
@@ -60,18 +61,18 @@ export function DeckHeaderActions({
     <>
       {user && (
         <>
-          <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onClone}>Clone</button>
-          <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onBranches}>Branches</button>
+          <Button type="button" level="support" className={styles.secondaryBtn} onClick={onClone}>Clone</Button>
+          <Button type="button" level="support" className={styles.secondaryBtn} onClick={onBranches}>Branches</Button>
         </>
       )}
       {isOwner && (
-        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onHistory}>History</button>
+        <Button type="button" level="support" className={styles.secondaryBtn} onClick={onHistory}>History</Button>
       )}
       {parentId && <Link to={`/deck/${parentId}`} className={styles.backLink}>Parent</Link>}
       {isOwner ? (
-        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={() => void togglePublic()}>
+        <Button type="button" level="support" className={styles.secondaryBtn} onClick={() => void togglePublic()}>
           {deck.is_public ? "Public" : "Make public"}
-        </button>
+        </Button>
       ) : deck.is_public ? (
         <span className={styles.format}>Public</span>
       ) : null}

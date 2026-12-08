@@ -10,6 +10,7 @@ import {
   type TextExportOptions,
 } from "../lib/cards/exportCardList";
 import { buildTtsSavedObject, type TtsDeckPart } from "../lib/cards/ttsDeck";
+import { Button } from "./Button";
 import { PillSwitch } from "./PillSwitch";
 import styles from "./TextExportMenu.module.css";
 
@@ -155,16 +156,16 @@ export function TextExportMenu({
             onPointerDown={onResizePointerDown("se")}
           />
           <div className={styles.actions}>
-            <button type="button" className={(styles.primaryBtn + " weight-primary")} onClick={() => void onCopy()}>
+            <Button type="button" level="primary" className={styles.primaryBtn} onClick={() => void onCopy()}>
               Copy
-            </button>
-            <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={onDownload}>
+            </Button>
+            <Button type="button" level="quiet" className={styles.ghostBtn} onClick={onDownload}>
               Download .txt
-            </button>
+            </Button>
             {ttsParts?.length ? (
-              <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={onTts}>
+              <Button type="button" level="quiet" className={styles.ghostBtn} onClick={onTts}>
                 Download TTS object
-              </button>
+              </Button>
             ) : null}
             <p className={styles.hint}>
               Mark the deck public, then in Tabletop Simulator paste the DeckApp importer onto an object. Sleeves and the public deck list are in that object's menu.
