@@ -31,7 +31,7 @@ export function readableAccent(colors: string[], tone: AccentTone): string {
 function chromeGradient(colors: string[]): string {
   const first = colors[0] ?? "#6d5efc";
   const last = colors[colors.length - 1] ?? first;
-  return `linear-gradient(135deg, color-mix(in srgb, ${first} 22%, var(--color-surface)), color-mix(in srgb, ${last} 16%, var(--color-surface)))`;
+  return `linear-gradient(135deg in oklch shorter hue, color-mix(in oklch, ${first} 22%, var(--color-surface)), color-mix(in oklch, ${last} 16%, var(--color-surface)))`;
 }
 
 export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
@@ -44,8 +44,8 @@ export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
   root.style.setProperty("--color-accent-2", colors[1] ?? lead);
   root.style.setProperty("--color-accent-3", colors[2] ?? last);
   root.style.setProperty("--color-accent-soft", last === lead ? (colors[0] ?? lead) : last);
-  root.style.setProperty("--color-accent-glow", `color-mix(in srgb, ${lead} 28%, transparent)`);
-  root.style.setProperty("--color-accent-glow-2", `color-mix(in srgb, ${last} 22%, transparent)`);
+  root.style.setProperty("--color-accent-glow", `color-mix(in oklab, ${lead} 28%, transparent)`);
+  root.style.setProperty("--color-accent-glow-2", `color-mix(in oklab, ${last} 22%, transparent)`);
   root.style.setProperty("--color-text-accent", lead);
   root.style.setProperty("--color-border-accent", lead);
   root.style.setProperty("--color-on-accent", ink);
