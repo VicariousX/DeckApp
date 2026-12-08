@@ -102,7 +102,7 @@ button,
   --btn-ink-5: var(--btn-primary-slot-5-p);
 }
 
-html[data-w-primary="drift"] .weight-primary,
+html[data-w-primary="drift"] .weight-primary:not(:hover):not(:focus-visible):not(:active),
 html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible),
 html[data-w-primary-p="drift"] .weight-primary:active {
   position: relative;
@@ -113,7 +113,7 @@ html[data-w-primary-p="drift"] .weight-primary:active {
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-primary="drift"] .weight-primary::before,
+html[data-w-primary="drift"] .weight-primary:not(:hover):not(:focus-visible):not(:active)::before,
 html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible)::before,
 html[data-w-primary-p="drift"] .weight-primary:active::before {
   content: "";
@@ -188,7 +188,7 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   --btn-ink-5: var(--btn-support-slot-5-p);
 }
 
-html[data-w-support="drift"] .weight-support,
+html[data-w-support="drift"] .weight-support:not(:hover):not(:focus-visible):not(:active),
 html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible),
 html[data-w-support-p="drift"] .weight-support:active {
   position: relative;
@@ -199,7 +199,7 @@ html[data-w-support-p="drift"] .weight-support:active {
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-support="drift"] .weight-support::before,
+html[data-w-support="drift"] .weight-support:not(:hover):not(:focus-visible):not(:active)::before,
 html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible)::before,
 html[data-w-support-p="drift"] .weight-support:active::before {
   content: "";
@@ -274,7 +274,7 @@ html[data-w-support-p="static"] .weight-support:active::before {
   --btn-ink-5: var(--btn-quiet-slot-5-p);
 }
 
-html[data-w-quiet="drift"] .weight-quiet,
+html[data-w-quiet="drift"] .weight-quiet:not(:hover):not(:focus-visible):not(:active),
 html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible),
 html[data-w-quiet-p="drift"] .weight-quiet:active {
   position: relative;
@@ -285,7 +285,7 @@ html[data-w-quiet-p="drift"] .weight-quiet:active {
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-quiet="drift"] .weight-quiet::before,
+html[data-w-quiet="drift"] .weight-quiet:not(:hover):not(:focus-visible):not(:active)::before,
 html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible)::before,
 html[data-w-quiet-p="drift"] .weight-quiet:active::before {
   content: "";
@@ -490,10 +490,10 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
   --btn-ink-5: var(--btn-primary-slot-5-p);
 }
 
-html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
+html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active),
 html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
 html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
+html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active),
 html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
 html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
   position: relative;
@@ -503,10 +503,10 @@ html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet)::before,
+html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active)::before,
 html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)::before,
 html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active::before,
-html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet)::before,
+html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active)::before,
 html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)::before,
 html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active::before {
   content: "";
