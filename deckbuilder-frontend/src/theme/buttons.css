@@ -70,7 +70,7 @@ button,
   --btn-ink-5: var(--btn-primary-slot-5);
 }
 
-.weight-primary:is(:hover, :focus-visible) {
+.weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
   --btn-fill: var(--btn-primary-fill-h, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-h, var(--btn-primary-toward));
   --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
@@ -86,7 +86,7 @@ button,
   --btn-ink-5: var(--btn-primary-slot-5-h);
 }
 
-.weight-primary:active {
+.weight-primary:is(:active, [data-phase="press"]) {
   --btn-fill: var(--btn-primary-fill-p, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-p, var(--btn-primary-toward));
   --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
@@ -102,9 +102,9 @@ button,
   --btn-ink-5: var(--btn-primary-slot-5-p);
 }
 
-html[data-w-primary="drift"] .weight-primary:not(:hover):not(:focus-visible):not(:active),
-html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-primary-p="drift"] .weight-primary:active {
+html[data-w-primary="drift"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"]),
+html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-p="drift"] .weight-primary:is(:active, [data-phase="press"]) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -113,9 +113,9 @@ html[data-w-primary-p="drift"] .weight-primary:active {
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-primary="drift"] .weight-primary:not(:hover):not(:focus-visible):not(:active)::before,
-html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible)::before,
-html[data-w-primary-p="drift"] .weight-primary:active::before {
+html[data-w-primary="drift"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"])::before,
+html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-primary-p="drift"] .weight-primary:is(:active, [data-phase="press"])::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -127,14 +127,14 @@ html[data-w-primary-p="drift"] .weight-primary:active::before {
   pointer-events: none;
 }
 
-html[data-w-primary-h="static"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-primary-p="static"] .weight-primary:active {
+html[data-w-primary-h="static"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-p="static"] .weight-primary:is(:active, [data-phase="press"]) {
   animation: none;
   overflow: visible;
 }
 
-html[data-w-primary-h="static"] .weight-primary:is(:hover, :focus-visible)::before,
-html[data-w-primary-p="static"] .weight-primary:active::before {
+html[data-w-primary-h="static"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-primary-p="static"] .weight-primary:is(:active, [data-phase="press"])::before {
   content: none;
   animation: none;
 }
@@ -156,7 +156,7 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   --btn-ink-5: var(--btn-support-slot-5);
 }
 
-.weight-support:is(:hover, :focus-visible) {
+.weight-support:is(:hover, :focus-visible, [data-phase="hover"]) {
   --btn-fill: var(--btn-support-fill-h, var(--btn-support-fill));
   --btn-toward: var(--btn-support-toward-h, var(--btn-support-toward));
   --btn-d: var(--btn-support-d-h, var(--btn-support-d, 100%));
@@ -172,7 +172,7 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   --btn-ink-5: var(--btn-support-slot-5-h);
 }
 
-.weight-support:active {
+.weight-support:is(:active, [data-phase="press"]) {
   --btn-fill: var(--btn-support-fill-p, var(--btn-support-fill));
   --btn-toward: var(--btn-support-toward-p, var(--btn-support-toward));
   --btn-d: var(--btn-support-d-p, var(--btn-support-d, 100%));
@@ -188,9 +188,9 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   --btn-ink-5: var(--btn-support-slot-5-p);
 }
 
-html[data-w-support="drift"] .weight-support:not(:hover):not(:focus-visible):not(:active),
-html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible),
-html[data-w-support-p="drift"] .weight-support:active {
+html[data-w-support="drift"] .weight-support:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"]),
+html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-p="drift"] .weight-support:is(:active, [data-phase="press"]) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -199,9 +199,9 @@ html[data-w-support-p="drift"] .weight-support:active {
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-support="drift"] .weight-support:not(:hover):not(:focus-visible):not(:active)::before,
-html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible)::before,
-html[data-w-support-p="drift"] .weight-support:active::before {
+html[data-w-support="drift"] .weight-support:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"])::before,
+html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-support-p="drift"] .weight-support:is(:active, [data-phase="press"])::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -213,14 +213,14 @@ html[data-w-support-p="drift"] .weight-support:active::before {
   pointer-events: none;
 }
 
-html[data-w-support-h="static"] .weight-support:is(:hover, :focus-visible),
-html[data-w-support-p="static"] .weight-support:active {
+html[data-w-support-h="static"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-p="static"] .weight-support:is(:active, [data-phase="press"]) {
   animation: none;
   overflow: visible;
 }
 
-html[data-w-support-h="static"] .weight-support:is(:hover, :focus-visible)::before,
-html[data-w-support-p="static"] .weight-support:active::before {
+html[data-w-support-h="static"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-support-p="static"] .weight-support:is(:active, [data-phase="press"])::before {
   content: none;
   animation: none;
 }
@@ -242,7 +242,7 @@ html[data-w-support-p="static"] .weight-support:active::before {
   --btn-ink-5: var(--btn-quiet-slot-5);
 }
 
-.weight-quiet:is(:hover, :focus-visible) {
+.weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   --btn-fill: var(--btn-quiet-fill-h, var(--btn-quiet-fill));
   --btn-toward: var(--btn-quiet-toward-h, var(--btn-quiet-toward));
   --btn-d: var(--btn-quiet-d-h, var(--btn-quiet-d, 100%));
@@ -258,7 +258,7 @@ html[data-w-support-p="static"] .weight-support:active::before {
   --btn-ink-5: var(--btn-quiet-slot-5-h);
 }
 
-.weight-quiet:active {
+.weight-quiet:is(:active, [data-phase="press"]) {
   --btn-fill: var(--btn-quiet-fill-p, var(--btn-quiet-fill));
   --btn-toward: var(--btn-quiet-toward-p, var(--btn-quiet-toward));
   --btn-d: var(--btn-quiet-d-p, var(--btn-quiet-d, 100%));
@@ -274,9 +274,9 @@ html[data-w-support-p="static"] .weight-support:active::before {
   --btn-ink-5: var(--btn-quiet-slot-5-p);
 }
 
-html[data-w-quiet="drift"] .weight-quiet:not(:hover):not(:focus-visible):not(:active),
-html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible),
-html[data-w-quiet-p="drift"] .weight-quiet:active {
+html[data-w-quiet="drift"] .weight-quiet:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"]),
+html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-p="drift"] .weight-quiet:is(:active, [data-phase="press"]) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -285,9 +285,9 @@ html[data-w-quiet-p="drift"] .weight-quiet:active {
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-quiet="drift"] .weight-quiet:not(:hover):not(:focus-visible):not(:active)::before,
-html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible)::before,
-html[data-w-quiet-p="drift"] .weight-quiet:active::before {
+html[data-w-quiet="drift"] .weight-quiet:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"])::before,
+html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-quiet-p="drift"] .weight-quiet:is(:active, [data-phase="press"])::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -299,14 +299,14 @@ html[data-w-quiet-p="drift"] .weight-quiet:active::before {
   pointer-events: none;
 }
 
-html[data-w-quiet-h="static"] .weight-quiet:is(:hover, :focus-visible),
-html[data-w-quiet-p="static"] .weight-quiet:active {
+html[data-w-quiet-h="static"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-p="static"] .weight-quiet:is(:active, [data-phase="press"]) {
   animation: none;
   overflow: visible;
 }
 
-html[data-w-quiet-h="static"] .weight-quiet:is(:hover, :focus-visible)::before,
-html[data-w-quiet-p="static"] .weight-quiet:active::before {
+html[data-w-quiet-h="static"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-quiet-p="static"] .weight-quiet:is(:active, [data-phase="press"])::before {
   content: none;
   animation: none;
 }
@@ -321,24 +321,24 @@ html[data-w-support-line="border"] .weight-support,
 html[data-w-quiet-line="border"] .weight-quiet {
   border-color: var(--color-border) !important;
 }
-html[data-w-primary-line-h="accent"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-support-line-h="accent"] .weight-support:is(:hover, :focus-visible),
-html[data-w-quiet-line-h="accent"] .weight-quiet:is(:hover, :focus-visible) {
+html[data-w-primary-line-h="accent"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-line-h="accent"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-line-h="accent"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   border-color: color-mix(in oklch, var(--color-accent) 35%, var(--color-border)) !important;
 }
-html[data-w-primary-line-h="border"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-support-line-h="border"] .weight-support:is(:hover, :focus-visible),
-html[data-w-quiet-line-h="border"] .weight-quiet:is(:hover, :focus-visible) {
+html[data-w-primary-line-h="border"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-line-h="border"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-line-h="border"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   border-color: var(--color-border) !important;
 }
-html[data-w-primary-line-p="accent"] .weight-primary:active,
-html[data-w-support-line-p="accent"] .weight-support:active,
-html[data-w-quiet-line-p="accent"] .weight-quiet:active {
+html[data-w-primary-line-p="accent"] .weight-primary:is(:active, [data-phase="press"]),
+html[data-w-support-line-p="accent"] .weight-support:is(:active, [data-phase="press"]),
+html[data-w-quiet-line-p="accent"] .weight-quiet:is(:active, [data-phase="press"]) {
   border-color: color-mix(in oklch, var(--color-accent) 35%, var(--color-border)) !important;
 }
-html[data-w-primary-line-p="border"] .weight-primary:active,
-html[data-w-support-line-p="border"] .weight-support:active,
-html[data-w-quiet-line-p="border"] .weight-quiet:active {
+html[data-w-primary-line-p="border"] .weight-primary:is(:active, [data-phase="press"]),
+html[data-w-support-line-p="border"] .weight-support:is(:active, [data-phase="press"]),
+html[data-w-quiet-line-p="border"] .weight-quiet:is(:active, [data-phase="press"]) {
   border-color: var(--color-border) !important;
 }
 html[data-w-primary-fx="fade"] .weight-primary,
@@ -346,14 +346,14 @@ html[data-w-support-fx="fade"] .weight-support,
 html[data-w-quiet-fx="fade"] .weight-quiet {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
-html[data-w-primary-fx-h="fade"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-support-fx-h="fade"] .weight-support:is(:hover, :focus-visible),
-html[data-w-quiet-fx-h="fade"] .weight-quiet:is(:hover, :focus-visible) {
+html[data-w-primary-fx-h="fade"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-fx-h="fade"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-fx-h="fade"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
-html[data-w-primary-fx-p="fade"] .weight-primary:active,
-html[data-w-support-fx-p="fade"] .weight-support:active,
-html[data-w-quiet-fx-p="fade"] .weight-quiet:active {
+html[data-w-primary-fx-p="fade"] .weight-primary:is(:active, [data-phase="press"]),
+html[data-w-support-fx-p="fade"] .weight-support:is(:active, [data-phase="press"]),
+html[data-w-quiet-fx-p="fade"] .weight-quiet:is(:active, [data-phase="press"]) {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 html[data-w-primary-fx="glow"] .weight-primary,
@@ -361,14 +361,14 @@ html[data-w-support-fx="glow"] .weight-support,
 html[data-w-quiet-fx="glow"] .weight-quiet {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
-html[data-w-primary-fx-h="glow"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-support-fx-h="glow"] .weight-support:is(:hover, :focus-visible),
-html[data-w-quiet-fx-h="glow"] .weight-quiet:is(:hover, :focus-visible) {
+html[data-w-primary-fx-h="glow"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-fx-h="glow"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-fx-h="glow"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
-html[data-w-primary-fx-p="glow"] .weight-primary:active,
-html[data-w-support-fx-p="glow"] .weight-support:active,
-html[data-w-quiet-fx-p="glow"] .weight-quiet:active {
+html[data-w-primary-fx-p="glow"] .weight-primary:is(:active, [data-phase="press"]),
+html[data-w-support-fx-p="glow"] .weight-support:is(:active, [data-phase="press"]),
+html[data-w-quiet-fx-p="glow"] .weight-quiet:is(:active, [data-phase="press"]) {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx="raised"] .weight-primary,
@@ -376,51 +376,51 @@ html[data-w-support-fx="raised"] .weight-support,
 html[data-w-quiet-fx="raised"] .weight-quiet {
   filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
-html[data-w-primary-fx-h="raised"] .weight-primary:is(:hover, :focus-visible),
-html[data-w-support-fx-h="raised"] .weight-support:is(:hover, :focus-visible),
-html[data-w-quiet-fx-h="raised"] .weight-quiet:is(:hover, :focus-visible) {
+html[data-w-primary-fx-h="raised"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-support-fx-h="raised"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-quiet-fx-h="raised"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
-html[data-w-primary-fx-p="raised"] .weight-primary:active,
-html[data-w-support-fx-p="raised"] .weight-support:active,
-html[data-w-quiet-fx-p="raised"] .weight-quiet:active {
+html[data-w-primary-fx-p="raised"] .weight-primary:is(:active, [data-phase="press"]),
+html[data-w-support-fx-p="raised"] .weight-support:is(:active, [data-phase="press"]),
+html[data-w-quiet-fx-p="raised"] .weight-quiet:is(:active, [data-phase="press"]) {
   filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 
-html[data-w-primary-fx="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
-html[data-w-primary-fx="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+html[data-w-primary-fx="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain),
+html[data-w-primary-fx="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain) {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
-html[data-w-primary-fx-h="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-fx-h="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+html[data-w-primary-fx-h="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-fx-h="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]) {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
-html[data-w-primary-fx-p="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-html[data-w-primary-fx-p="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+html[data-w-primary-fx-p="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]),
+html[data-w-primary-fx-p="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]) {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
-html[data-w-primary-fx="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
-html[data-w-primary-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+html[data-w-primary-fx="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain),
+html[data-w-primary-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain) {
   filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
-html[data-w-primary-fx-h="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-fx-h="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+html[data-w-primary-fx-h="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-fx-h="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]) {
   filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
-html[data-w-primary-fx-p="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-html[data-w-primary-fx-p="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+html[data-w-primary-fx-p="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]),
+html[data-w-primary-fx-p="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]) {
   filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
-html[data-w-primary-fx="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
-html[data-w-primary-fx="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+html[data-w-primary-fx="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain),
+html[data-w-primary-fx="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain) {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
-html[data-w-primary-fx-h="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-fx-h="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+html[data-w-primary-fx-h="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-fx-h="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]) {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
-html[data-w-primary-fx-p="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+html[data-w-primary-fx-p="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]),
+html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]) {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 
@@ -433,17 +433,17 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
   .weight-quiet::before,
   button[data-drift],
   button[data-drift]::before,
-  :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
-  :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet)::before,
-  [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
-  [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet)::before {
+  :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain),
+  :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain)::before,
+  [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain),
+  [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain)::before {
     animation: none !important;
   }
 }
 
 /* Color and motion only. Shape, outline, and effects stay on the three weights. */
-:is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
-[role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+:is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain),
+[role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain) {
   --btn-fill: var(--btn-primary-fill, var(--color-accent));
   --btn-toward: var(--btn-primary-toward, var(--color-surface));
   --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d, 100%), var(--btn-toward) calc(100% - var(--btn-d, 100%)));
@@ -458,8 +458,8 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
   --btn-ink-5: var(--btn-primary-slot-5);
 }
 
-:is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-[role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+:is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+[role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]) {
   --btn-fill: var(--btn-primary-fill-h, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-h, var(--btn-primary-toward));
   --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
@@ -474,8 +474,8 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
   --btn-ink-5: var(--btn-primary-slot-5-h);
 }
 
-:is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-[role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+:is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]),
+[role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]) {
   --btn-fill: var(--btn-primary-fill-p, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-p, var(--btn-primary-toward));
   --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
@@ -490,12 +490,12 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
   --btn-ink-5: var(--btn-primary-slot-5-p);
 }
 
-html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active),
-html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active),
-html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"]),
+html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]),
+html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"]),
+html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -503,12 +503,12 @@ html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
 
-html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active)::before,
-html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)::before,
-html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active::before,
-html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(:hover):not(:focus-visible):not(:active)::before,
-html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)::before,
-html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active::before {
+html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"])::before,
+html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"])::before,
+html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])):not([data-phase="hover"]):not([data-phase="press"])::before,
+html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"])::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -520,18 +520,18 @@ html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   pointer-events: none;
 }
 
-html[data-w-primary-h="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-p="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
-html[data-w-primary-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
-html[data-w-primary-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+html[data-w-primary-h="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-p="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]),
+html[data-w-primary-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"]),
+html[data-w-primary-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"]) {
   animation: none;
   overflow: visible;
 }
 
-html[data-w-primary-h="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)::before,
-html[data-w-primary-p="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active::before,
-html[data-w-primary-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)::before,
-html[data-w-primary-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active::before {
+html[data-w-primary-h="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-primary-p="static"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"])::before,
+html[data-w-primary-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"])::before,
+html[data-w-primary-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"])::before {
   content: none;
   animation: none;
 }

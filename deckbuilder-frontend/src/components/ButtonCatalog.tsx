@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "./Button";
 import {
   BUTTON_ALIVES,
   BUTTON_EFFECTS,
@@ -7,8 +8,6 @@ import {
   BUTTON_SHAPES,
   BUTTON_WEIGHTS,
   driftSeconds,
-  describePhase,
-  sampleStyle,
   type ButtonAlive,
   type ButtonEffect,
   type ButtonFill,
@@ -92,46 +91,37 @@ export function ButtonCatalog({
       <h2>Buttons</h2>
       <div className={styles.preview} role="tablist" aria-label="Button weight">
         {BUTTON_WEIGHTS.map((item) => (
-          <button
+          <Button
             key={item.id}
-            type="button"
-            data-choice
+            level={item.id}
+            data-choice=""
             role="tab"
             aria-selected={weight === item.id}
-            data-sample=""
-            data-fx={describePhase(weights[item.id].rest, item.id).fx}
-            data-line={describePhase(weights[item.id].rest, item.id).line}
-            data-drift={weights[item.id].rest.alive === "drift" ? "" : undefined}
             className={weight === item.id ? styles.sampleOn : undefined}
-            style={sampleStyle(weights[item.id].rest, weights[item.id].speed, item.id)}
             onClick={() => {
               setWeight(item.id);
               setPhase("rest");
             }}
           >
             {item.label}
-          </button>
+          </Button>
         ))}
       </div>
       <p className={styles.hint}>{weightHint}</p>
       <div className={styles.phases} role="tablist" aria-label="Button state">
         {BUTTON_PHASES.map((item) => (
-          <button
+          <Button
             key={item.id}
-            type="button"
-            data-choice
+            level={weight}
+            phase={item.id}
+            data-choice=""
             role="tab"
             aria-selected={phase === item.id}
-            data-sample=""
-            data-fx={describePhase(look[item.id], weight).fx}
-            data-line={describePhase(look[item.id], weight).line}
-            data-drift={look[item.id].alive === "drift" ? "" : undefined}
             className={phase === item.id ? styles.phaseOn : undefined}
-            style={sampleStyle(look[item.id], look.speed, weight)}
             onClick={() => setPhase(item.id)}
           >
             {item.label}
-          </button>
+          </Button>
         ))}
       </div>
       <p className={styles.hint}>{hint}</p>
