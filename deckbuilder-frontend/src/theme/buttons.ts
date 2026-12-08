@@ -1,11 +1,13 @@
 export type ButtonBlend = "app" | "solid" | "tint" | "glass" | "ghost" | "wash";
 export type ButtonForm = "app" | "soft" | "pill" | "sharp" | "outline" | "raised";
-export type ButtonMotion = "app" | "fade" | "fill" | "press" | "drift" | "sweep" | "pulse" | "glow";
+export type ButtonHover = "none" | "fade" | "fill" | "glow";
+export type ButtonTempo = "static" | "drift";
 
 export type ButtonLook = {
   blend: ButtonBlend;
   form: ButtonForm;
-  motion: ButtonMotion;
+  hover: ButtonHover;
+  tempo: ButtonTempo;
   speed: number;
 };
 
@@ -27,42 +29,52 @@ export const BUTTON_FORMS: { id: ButtonForm; label: string; hint: string }[] = [
   { id: "raised", label: "Raised", hint: "Sits up off the page." },
 ];
 
-export const BUTTON_MOTIONS: { id: ButtonMotion; label: string; hint: string; group: "rest" | "pointer" | "click" | "time" }[] = [
-  { id: "app", label: "As built", hint: "Keep the motion the page already uses.", group: "rest" },
-  { id: "fade", label: "Fade", hint: "Lightens while the pointer is over it.", group: "pointer" },
-  { id: "fill", label: "Fill", hint: "Fills with the accent on hover.", group: "pointer" },
-  { id: "glow", label: "Glow", hint: "A halo on hover or keyboard focus.", group: "pointer" },
-  { id: "sweep", label: "Drift", hint: "Walks the theme colors while the pointer is over it.", group: "pointer" },
-  { id: "press", label: "Press", hint: "Shrinks for the click, then lets go.", group: "click" },
-  { id: "drift", label: "Drift", hint: "Walks through this theme’s colors.", group: "time" },
-  { id: "pulse", label: "Pulse", hint: "A soft ring on a timer.", group: "time" },
+export const BUTTON_HOVERS: { id: ButtonHover; label: string; hint: string }[] = [
+  { id: "none", label: "None", hint: "No change when the pointer arrives." },
+  { id: "fade", label: "Fade", hint: "Lightens while the pointer is over it." },
+  { id: "fill", label: "Fill", hint: "Fills with the accent on hover." },
+  { id: "glow", label: "Glow", hint: "A halo on hover or keyboard focus." },
 ];
 
-export const MOTION_GROUPS: { id: "pointer" | "click" | "time"; label: string }[] = [
-  { id: "pointer", label: "Pointer" },
-  { id: "click", label: "Click" },
-  { id: "time", label: "Time" },
+export const BUTTON_TEMPOS: { id: ButtonTempo; label: string; hint: string }[] = [
+  { id: "static", label: "Static", hint: "Holds one color." },
+  { id: "drift", label: "Drift", hint: "Walks through this theme’s colors." },
 ];
 
-export const DEFAULT_BUTTONS: ButtonLook = { blend: "app", form: "app", motion: "app", speed: 40 };
+export const DEFAULT_BUTTONS: ButtonLook = {
+  blend: "app",
+  form: "app",
+  hover: "none",
+  tempo: "static",
+  speed: 40,
+};
 
-export function motionSeconds(motion: ButtonMotion, speed: number) {
+export function driftSeconds(speed: number) {
   const t = Math.min(100, Math.max(0, speed)) / 100;
-  if (motion === "pulse") return 5.5 - t * 4.2;
-  if (motion === "sweep") return 6.2 - t * 5;
   return 16 - t * 14;
 }
 
 const BLENDS = new Set(BUTTON_BLENDS.map((item) => item.id));
 const FORMS = new Set(BUTTON_FORMS.map((item) => item.id));
-const MOTIONS = new Set(BUTTON_MOTIONS.map((item) => item.id));
+const HOVERS = new Set(BUTTON_HOVERS.map((item) => item.id));
+const TEMPOS = new Set(BUTTON_TEMPOS.map((item) => item.id));
+
+function fromMotion(motion: unknown): Pick<ButtonLook, "hover" | "tempo"> {
+  if (motion === "fade") return { hover: "fade", tempo: "static" };
+  if (motion === "fill") return { hover: "fill", tempo: "static" };
+  if (motion === "glow") return { hover: "glow", tempo: "static" };
+  if (motion === "drift" || motion === "sweep") return { hover: "none", tempo: "drift" };
+  return { hover: "none", tempo: "static" };
+}
 
 export function readButtonLook(value: unknown): ButtonLook {
-  const raw = value && typeof value === "object" ? (value as Partial<ButtonLook>) : {};
+  const raw = value && typeof value === "object" ? (value as Partial<ButtonLook> & { motion?: string }) : {};
+  const legacy = fromMotion(raw.motion);
   return {
     blend: BLENDS.has(raw.blend as ButtonBlend) ? (raw.blend as ButtonBlend) : "app",
     form: FORMS.has(raw.form as ButtonForm) ? (raw.form as ButtonForm) : "app",
-    motion: MOTIONS.has(raw.motion as ButtonMotion) ? (raw.motion as ButtonMotion) : "app",
+    hover: HOVERS.has(raw.hover as ButtonHover) ? (raw.hover as ButtonHover) : legacy.hover,
+    tempo: TEMPOS.has(raw.tempo as ButtonTempo) ? (raw.tempo as ButtonTempo) : legacy.tempo,
     speed: typeof raw.speed === "number" ? Math.min(100, Math.max(0, Math.round(raw.speed))) : 40,
   };
 }
@@ -73,7 +85,10 @@ export function applyButtonLook(look: ButtonLook) {
   else root.dataset.btnBlend = look.blend;
   if (look.form === "app") delete root.dataset.btnForm;
   else root.dataset.btnForm = look.form;
-  if (look.motion === "app") delete root.dataset.btnMotion;
-  else root.dataset.btnMotion = look.motion;
-  root.style.setProperty("--btn-speed", `${motionSeconds(look.motion, look.speed).toFixed(2)}s`);
+  delete root.dataset.btnMotion;
+  if (look.hover === "none") delete root.dataset.btnHover;
+  else root.dataset.btnHover = look.hover;
+  if (look.tempo === "static") delete root.dataset.btnTempo;
+  else root.dataset.btnTempo = look.tempo;
+  root.style.setProperty("--btn-speed", `${driftSeconds(look.speed).toFixed(2)}s`);
 }
