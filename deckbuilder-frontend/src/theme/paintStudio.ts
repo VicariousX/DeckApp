@@ -2,13 +2,47 @@ import { supabase } from "../lib/supabaseClient";
 import { readButtonLook, type ButtonLook } from "./buttons";
 import type { ColorPaint } from "./paint";
 
+export type PaintPreset = {
+  id: string;
+  name: string;
+  theme: string;
+  mode: "standard" | "sky";
+  stage: number;
+  recipe: ColorPaint[];
+  balanced: boolean;
+  rotation: number;
+  peek: boolean;
+  buttons: ButtonLook;
+};
+
 export type PaintStudio = {
   recipe: ColorPaint[];
   balanced: boolean;
   rotation: number;
   peek: boolean;
   buttons: ButtonLook | null;
+  presets: PaintPreset[];
 };
+
+export function readPresets(value: unknown): PaintPreset[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is PaintPreset => {
+      if (!item || typeof item !== "object") return false;
+      const preset = item as PaintPreset;
+      return typeof preset.id === "string" && typeof preset.name === "string" && Array.isArray(preset.recipe);
+    })
+    .slice(0, 24)
+    .map((preset) => ({
+      ...preset,
+      buttons: readButtonLook(preset.buttons),
+      balanced: preset.balanced === true,
+      rotation: typeof preset.rotation === "number" ? preset.rotation : 0,
+      peek: preset.peek !== false,
+      mode: preset.mode === "sky" ? "sky" : "standard",
+      stage: Number.isFinite(preset.stage) ? preset.stage : 0,
+    }));
+}
 
 export async function loadPaintStudio(userId: string | null): Promise<PaintStudio | null> {
   if (!userId) return null;
@@ -26,6 +60,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     rotation: typeof raw.rotation === "number" ? raw.rotation : 0,
     peek: raw.peek !== false,
     buttons: raw.buttons ? readButtonLook(raw.buttons) : null,
+    presets: readPresets(raw.presets),
   };
 }
 

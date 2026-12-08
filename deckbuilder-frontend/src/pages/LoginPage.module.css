@@ -256,10 +256,10 @@
 
 .accountLayout {
   display: grid;
-  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
-  gap: 1.5rem;
-  width: 100%;
-  max-width: 720px;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 1.25rem;
+  width: min(1180px, calc(100% - 2rem));
+  max-width: none;
   margin: 0 auto;
   padding: 0 var(--space-lg) var(--space-xxl);
   text-align: left;
@@ -402,9 +402,10 @@
   border: 1px solid var(--color-border-strong);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .accountLayout {
     grid-template-columns: 1fr;
+    width: min(100%, calc(100% - 1rem));
   }
 }
 

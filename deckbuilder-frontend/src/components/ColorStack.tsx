@@ -144,6 +144,7 @@ export function ColorStack() {
         <button
           type="button"
           className={peek ? styles.peekOn : styles.peek}
+          data-chrome
           aria-pressed={peek}
           onClick={() => setPeek(!peek)}
         >
@@ -190,6 +191,7 @@ export function ColorStack() {
         <button
           type="button"
           className={balanced ? styles.peekOn : styles.peek}
+          data-chrome
           aria-pressed={balanced}
           onClick={() => setBalanced(!balanced)}
         >

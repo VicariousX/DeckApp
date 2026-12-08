@@ -4,6 +4,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
 import { ButtonCatalog } from "./ButtonCatalog";
+import { PresetList } from "./PresetList";
 import { SkyPlotter } from "./SkyPlotter";
 import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
@@ -23,39 +24,47 @@ export function ThemesPanel() {
         </p>
       </header>
 
-      <div className={styles.modes} role="group" aria-label="Lighting">
-        <button
-          type="button"
-          className={mode === "standard" ? styles.modeOn : undefined}
-          aria-pressed={mode === "standard"}
-          onClick={() => setMode("standard")}
-        >
-          Standard
-        </button>
-        <button
-          type="button"
-          className={mode === "sky" ? styles.modeOn : undefined}
-          aria-pressed={mode === "sky"}
-          onClick={() => setMode("sky")}
-        >
-          Image-Map
-        </button>
+      <div className={styles.columns}>
+        <div className={styles.main}>
+          <div className={styles.modes} role="group" aria-label="Lighting">
+            <button
+              type="button"
+              data-chrome
+              className={mode === "standard" ? styles.modeOn : undefined}
+              aria-pressed={mode === "standard"}
+              onClick={() => setMode("standard")}
+            >
+              Standard
+            </button>
+            <button
+              type="button"
+              data-chrome
+              className={mode === "sky" ? styles.modeOn : undefined}
+              aria-pressed={mode === "sky"}
+              onClick={() => setMode("sky")}
+            >
+              Image-Map
+            </button>
+          </div>
+
+          <StageControl stage={stage} onChange={setStage} />
+
+          {mode === "sky" && (
+            <button type="button" className={styles.sky} onClick={map.openOverview}>
+              <img src="/map-sky-desktop.jpg?v=pair" alt="" />
+              <span>Open the map</span>
+            </button>
+          )}
+
+          <ColorStack />
+        </div>
+
+        <div className={styles.side}>
+          <ButtonCatalog look={buttons} onChange={setButtons} />
+          <PresetList />
+          <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
+        </div>
       </div>
-
-      <StageControl stage={stage} onChange={setStage} />
-
-      {mode === "sky" && (
-        <button type="button" className={styles.sky} onClick={map.openOverview}>
-          <img src="/map-sky-desktop.jpg?v=pair" alt="" />
-          <span>Open the map</span>
-        </button>
-      )}
-
-      <ColorStack />
-
-      <ButtonCatalog look={buttons} onChange={setButtons} />
-
-      <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
 
       {mode === "sky" && <SkyPlotter />}
     </div>

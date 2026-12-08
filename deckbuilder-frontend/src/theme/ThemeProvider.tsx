@@ -28,7 +28,7 @@ import {
 } from "./paint";
 import { applyButtonLook, DEFAULT_BUTTONS, readButtonLook, type ButtonLook } from "./buttons";
 import { STAGES, stageFromLift } from "./stages";
-import { loadPaintStudio, savePaintStudio } from "./paintStudio";
+import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
@@ -41,6 +41,7 @@ const BALANCE_KEY = "deckapp-paint-balance";
 const ROTATION_KEY = "deckapp-paint-rotation";
 const PEEK_KEY = "deckapp-paint-peek";
 const BUTTON_KEY = "deckapp-buttons";
+const PRESET_KEY = "deckapp-presets";
 
 export type AppMode = "standard" | "sky";
 
@@ -74,6 +75,10 @@ type ThemeContextValue = {
   setPeek: (on: boolean) => void;
   buttons: ButtonLook;
   setButtons: (look: ButtonLook) => void;
+  presets: PaintPreset[];
+  savePreset: (name: string) => void;
+  applyPreset: (id: string) => void;
+  removePreset: (id: string) => void;
   unlocked: AppThemeId[];
   unlockedStyles: PaintStyle[];
   skyNav: boolean;
@@ -195,6 +200,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return DEFAULT_BUTTONS;
     }
   });
+  const [presets, setPresets] = useState<PaintPreset[]>(() => {
+    try {
+      return readPresets(JSON.parse(localStorage.getItem(PRESET_KEY) || "[]"));
+    } catch {
+      return [];
+    }
+  });
   const [studioReady, setStudioReady] = useState(false);
   const [unlocked, setUnlocked] = useState<AppThemeId[]>([STARTER_THEME]);
   const owner = isProxyAdmin(user);
@@ -226,12 +238,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(ROTATION_KEY, String(rotation));
       localStorage.setItem(PEEK_KEY, peek ? "on" : "off");
       localStorage.setItem(BUTTON_KEY, JSON.stringify(buttons));
+      localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, presets]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -276,6 +289,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           setPeekState(remote.peek);
         }
         if (remote.buttons) setButtonsState(remote.buttons);
+        if (remote.presets.length) setPresets(remote.presets);
       }
       setStudioReady(true);
     });
@@ -287,10 +301,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -414,6 +428,44 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setButtonsState(readButtonLook(look));
   }, []);
 
+  const savePreset = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const preset: PaintPreset = {
+      id: crypto.randomUUID(),
+      name: trimmed,
+      theme,
+      mode,
+      stage,
+      recipe,
+      balanced,
+      rotation,
+      peek,
+      buttons,
+    };
+    setPresets((current) => [preset, ...current.filter((item) => item.name !== trimmed)].slice(0, 24));
+  }, [theme, mode, stage, recipe, balanced, rotation, peek, buttons]);
+
+  const applyPreset = useCallback((id: string) => {
+    const preset = presets.find((item) => item.id === id);
+    if (!preset) return;
+    setRecipe(preset.recipe);
+    setBalancedState(preset.balanced);
+    setRotationState(preset.rotation);
+    setPeekState(preset.peek);
+    setButtonsState(readButtonLook(preset.buttons));
+    setModeState(preset.mode);
+    setStageState(preset.stage);
+    if (isAppTheme(preset.theme) && unlocked.includes(preset.theme)) {
+      pending.current = preset.theme;
+      setThemeState(preset.theme);
+    }
+  }, [presets, unlocked]);
+
+  const removePreset = useCallback((id: string) => {
+    setPresets((current) => current.filter((item) => item.id !== id));
+  }, []);
+
   const unlockedRef = useRef(unlockedStyles);
   unlockedRef.current = unlockedStyles;
 
@@ -467,6 +519,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPeek,
       buttons,
       setButtons,
+      presets,
+      savePreset,
+      applyPreset,
+      removePreset,
       unlocked,
       unlockedStyles,
       skyNav: mode === "sky",
@@ -502,6 +558,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setPeek,
       buttons,
       setButtons,
+      presets,
+      savePreset,
+      applyPreset,
+      removePreset,
       unlocked,
       unlockedStyles,
       setSkyNav,

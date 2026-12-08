@@ -153,7 +153,7 @@ export function AccountPanel() {
           </div>
         </div>
         {skyNav && (
-          <button type="button" className={styles.mapBtn} onClick={map.openOverview}>
+          <button type="button" data-chrome className={styles.mapBtn} onClick={map.openOverview}>
             View map
           </button>
         )}
@@ -161,6 +161,7 @@ export function AccountPanel() {
         <nav className={styles.accountNav}>
           <button
             type="button"
+            data-chrome
             className={`${styles.accountNavBtn} ${
               section === "profile" ? styles.accountNavBtnActive : ""
             }`}
@@ -173,6 +174,7 @@ export function AccountPanel() {
           </Link>
           <button
             type="button"
+            data-chrome
             className={`${styles.accountNavBtn} ${
               section === "tags" ? styles.accountNavBtnActive : ""
             }`}
@@ -182,6 +184,7 @@ export function AccountPanel() {
           </button>
           <button
             type="button"
+            data-chrome
             className={`${styles.accountNavBtn} ${
               section === "themes" ? styles.accountNavBtnActive : ""
             }`}
@@ -191,6 +194,7 @@ export function AccountPanel() {
           </button>
           <button
             type="button"
+            data-chrome
             className={`${styles.accountNavBtn} ${
               section === "data" ? styles.accountNavBtnActive : ""
             }`}
@@ -200,6 +204,7 @@ export function AccountPanel() {
           </button>
           <button
             type="button"
+            data-chrome
             className={`${styles.accountNavBtn} ${
               section === "random" ? styles.accountNavBtnActive : ""
             }`}
@@ -209,6 +214,7 @@ export function AccountPanel() {
           </button>
           <button
             type="button"
+            data-chrome
             className={`${styles.accountNavBtn} ${
               section === "password" ? styles.accountNavBtnActive : ""
             }`}
@@ -236,6 +242,7 @@ export function AccountPanel() {
 
         <button
           type="button"
+          data-chrome
           className={styles.secondaryBtn}
           onClick={() => auth.signOut()}
         >

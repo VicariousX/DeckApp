@@ -35,8 +35,7 @@ function Choices<T extends string>({
             className={item.id === value ? styles.on : undefined}
             onClick={() => onChange(item.id)}
           >
-            <b>{item.label}</b>
-            <small>{item.hint}</small>
+            {item.label}
           </button>
         ))}
       </div>

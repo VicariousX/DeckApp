@@ -52,5 +52,11 @@ export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
   root.style.setProperty("--color-accent-contrast", ink);
   root.style.setProperty("--accent-gradient", chromeGradient(colors));
   root.style.setProperty("--focus-ring", `0 0 0 2px ${lead}`);
+  colors.slice(0, 5).forEach((color, index) => {
+    root.style.setProperty(`--theme-c${index + 1}`, color);
+  });
+  for (let index = colors.length; index < 5; index += 1) {
+    root.style.setProperty(`--theme-c${index + 1}`, colors[colors.length - 1] ?? lead);
+  }
   return lead;
 }
