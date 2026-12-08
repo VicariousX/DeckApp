@@ -124,41 +124,58 @@
   opacity: 0.4;
 }
 
-.feedLink {
-  align-self: flex-start;
-  color: var(--color-text);
-  font-size: 0.82rem;
-  font-weight: 750;
-  text-decoration: none;
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
 }
 
-.random {
+.tool {
   appearance: none;
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
   border: none;
-  background: transparent;
-  color: var(--color-accent);
+  background: none;
+  padding: 0.15rem 0;
+  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 700;
-  padding: 0.15rem 0;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.pip {
-  width: 0.72rem;
-  height: 1rem;
-  border-radius: 2px;
-  border: 1.5px solid currentColor;
-  box-shadow: 2px 2px 0 color-mix(in srgb, currentColor 35%, transparent);
+.tool:hover:not(:disabled) {
+  color: var(--color-text);
 }
 
-.random:disabled {
-  opacity: 0.7;
+.tool:disabled {
+  opacity: 0.6;
   cursor: progress;
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-weight: 750;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.lead::after {
+  content: "→";
+  color: var(--color-accent);
+  font-weight: 650;
+}
+
+.lead:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
 }
 
 .split {
@@ -177,23 +194,6 @@
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   text-align: left;
-}
-
-.lead {
-  display: flex;
-  align-items: center;
-  min-height: 2.4rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 10px;
-  background: var(--accent-gradient);
-  color: var(--color-on-accent);
-  font-weight: 750;
-  font-size: 0.9rem;
-  text-decoration: none;
-}
-
-.lead:hover {
-  filter: brightness(1.08);
 }
 
 .eyebrow {

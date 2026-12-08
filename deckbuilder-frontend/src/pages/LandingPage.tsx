@@ -125,16 +125,17 @@ export function LandingPage() {
             <em className={styles.go} aria-hidden>→</em>
           </Link>
         </div>
-        <Link to="/feed" className={styles.feedLink}>Card feed</Link>
-        <button
-          type="button"
-          className={`${styles.random}${randomBusy ? ` ${styles.randomBusy}` : ""}`}
-          onClick={() => void openRandom()}
-          disabled={randomBusy}
-        >
-          <i className={styles.pip} aria-hidden />
-          {randomBusy ? "Drawing…" : "Random card"}
-        </button>
+        <div className={styles.tools}>
+          <Link to="/feed" className={styles.tool}>Card feed</Link>
+          <button
+            type="button"
+            className={styles.tool}
+            onClick={() => void openRandom()}
+            disabled={randomBusy}
+          >
+            {randomBusy ? "Drawing…" : "Random card"}
+          </button>
+        </div>
       </section>
 
       <div className={styles.split}>
