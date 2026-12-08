@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
+import { getLastViewedDeck } from "../lib/deckPreferences";
 import { fetchRandomCard } from "../lib/scryfallApi";
 import { pushRandomHistory } from "../lib/randomCardHistory";
 import { CardInspectorModal } from "../components/CardInspectorModal";
@@ -25,6 +26,14 @@ const WELCOME_NOTES = [
 export function LandingPage() {
   const { user } = useAuth();
   const displayName = getDisplayName(user);
+  const lastDeck = useMemo(() => getLastViewedDeck(), []);
+  const lastResults = useMemo(() => {
+    try {
+      return localStorage.getItem("deckapp.lastResults") || "";
+    } catch {
+      return "";
+    }
+  }, []);
   const welcomeNote = useMemo(
     () => WELCOME_NOTES[Math.floor(Math.random() * WELCOME_NOTES.length)],
     []
@@ -75,6 +84,21 @@ export function LandingPage() {
           )}
         </p>
       </div>
+
+      {(lastDeck || lastResults) && (
+        <section className={styles.continue} aria-label="Continue">
+          {lastDeck && (
+            <Link to={`/deck/${lastDeck.id}`} className={styles.continueMain}>
+              Continue {lastDeck.name}
+            </Link>
+          )}
+          {lastResults && (
+            <Link to={lastResults} className={styles.continueSide}>
+              Last results
+            </Link>
+          )}
+        </section>
+      )}
 
       <section className={styles.searchPanel} aria-label="Search">
         <h2 className={styles.sectionTitle}>Search</h2>
@@ -134,7 +158,7 @@ export function LandingPage() {
           <div className={styles.links}>
             <Link to="/social" className={styles.link}>Social</Link>
             <Link to="/formats" className={styles.link}>Formats</Link>
-            <Link to="/decks" className={`${styles.link} ${styles.linkWide}`}>Public deck library</Link>
+            <Link to="/decks" className={styles.link}>Decks</Link>
           </div>
         </section>
       </div>

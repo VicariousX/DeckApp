@@ -365,6 +365,11 @@
     color var(--hover-transition);
 }
 
+a.accountNavBtn::after {
+  content: " →";
+  opacity: 0.65;
+}
+
 .accountNavBtn:hover {
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-text) 8%, transparent);

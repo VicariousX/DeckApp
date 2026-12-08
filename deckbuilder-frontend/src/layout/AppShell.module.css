@@ -491,8 +491,40 @@ button.decksTrigger.navLinkActive {
   cursor: pointer;
 }
 
-.tabItemOn {
+.tabSlot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.tabSlot .tabItem {
+  flex: 1;
+  width: 100%;
+  padding-right: 0.7rem;
+}
+
+.tabMore {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tabItemOn,
+.tabMoreOn {
   color: var(--color-accent);
+}
+
+.tabMoreOn {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .tabSheet {
