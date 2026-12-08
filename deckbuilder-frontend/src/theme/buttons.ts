@@ -1,6 +1,6 @@
 export type ButtonBlend = "app" | "solid" | "tint" | "glass" | "ghost" | "wash";
 export type ButtonForm = "app" | "soft" | "pill" | "sharp" | "outline" | "raised";
-export type ButtonMotion = "app" | "fade" | "fill" | "press" | "drift" | "pulse" | "glow";
+export type ButtonMotion = "app" | "fade" | "fill" | "press" | "drift" | "sweep" | "pulse" | "glow";
 
 export type ButtonLook = {
   blend: ButtonBlend;
@@ -32,6 +32,7 @@ export const BUTTON_MOTIONS: { id: ButtonMotion; label: string; hint: string; gr
   { id: "fade", label: "Fade", hint: "Lightens while the pointer is over it.", group: "pointer" },
   { id: "fill", label: "Fill", hint: "Fills with the accent on hover.", group: "pointer" },
   { id: "glow", label: "Glow", hint: "A halo on hover or keyboard focus.", group: "pointer" },
+  { id: "sweep", label: "Drift", hint: "Walks the theme colors while the pointer is over it.", group: "pointer" },
   { id: "press", label: "Press", hint: "Shrinks for the click, then lets go.", group: "click" },
   { id: "drift", label: "Drift", hint: "Walks through this theme’s colors.", group: "time" },
   { id: "pulse", label: "Pulse", hint: "A soft ring on a timer.", group: "time" },
@@ -48,6 +49,7 @@ export const DEFAULT_BUTTONS: ButtonLook = { blend: "app", form: "app", motion: 
 export function motionSeconds(motion: ButtonMotion, speed: number) {
   const t = Math.min(100, Math.max(0, speed)) / 100;
   if (motion === "pulse") return 5.5 - t * 4.2;
+  if (motion === "sweep") return 6.2 - t * 5;
   return 16 - t * 14;
 }
 

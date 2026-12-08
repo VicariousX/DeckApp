@@ -55,7 +55,7 @@ export function ButtonCatalog({
   look: ButtonLook;
   onChange: (look: ButtonLook) => void;
 }) {
-  const timed = look.motion === "drift" || look.motion === "pulse";
+  const timed = look.motion === "drift" || look.motion === "sweep" || look.motion === "pulse";
   const seconds = motionSeconds(look.motion, look.speed);
   return (
     <section className={styles.catalog}>
