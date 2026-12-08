@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { ColorPips } from "../components/ColorPips";
+import { Button } from "../components/Button";
 import { colorIdentitySortKey } from "../lib/cards/cardSort";
 import { scryfallCdnImage } from "../utils/scryfall";
 import {
@@ -488,7 +489,7 @@ export function MyDecksPage() {
               <option key={f.id} value={`house:${f.id}`}>{f.name}</option>
             ))}
           </select>
-          <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>{busy ? "Creating…" : "Create"}</button>
+          <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>{busy ? "Creating…" : "Create"}</Button>
         </form>
       )}
 
@@ -503,7 +504,7 @@ export function MyDecksPage() {
             required
             autoFocus
           />
-          <button type="submit" className={(styles.primaryBtn + " weight-primary")}>Add folder</button>
+          <Button type="submit" level="primary" className={styles.primaryBtn}>Add folder</Button>
         </form>
       )}
 

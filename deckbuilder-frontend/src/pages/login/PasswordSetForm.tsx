@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { Button } from "../../components/Button";
 import styles from "../LoginPage.module.css";
 
 type Props = {
@@ -53,9 +54,9 @@ export function PasswordSetForm({
         />
       </div>
       <div className={styles.actions}>
-        <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
+        <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
           {submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

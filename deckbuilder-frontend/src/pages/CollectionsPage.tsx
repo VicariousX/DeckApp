@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import {
   addCardToCollection,
@@ -166,7 +167,7 @@ export function CollectionsPage() {
       {creating && (
         <form className={styles.createForm} onSubmit={(e) => void onCreate(e)}>
           <input className={styles.input} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder="Collection name" />
-          <button type="submit" className={(styles.primaryBtn + " weight-primary")}>Create</button>
+          <Button type="submit" level="primary" className={styles.primaryBtn}>Create</Button>
         </form>
       )}
       {selected && (
@@ -211,7 +212,7 @@ export function CollectionsPage() {
                   }}
                   label="Search target"
                 />
-                <button type="button" className={(styles.primaryBtn + " weight-primary")} onClick={() => void saveSettings()}>Save</button>
+                <Button type="button" level="primary" className={styles.primaryBtn} onClick={() => void saveSettings()}>Save</Button>
                 <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={() => void remove()}>Delete</button>
               </div>
             </ToolsMenu>

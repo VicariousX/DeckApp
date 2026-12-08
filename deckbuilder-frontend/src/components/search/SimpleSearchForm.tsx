@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { renderManaSymbol } from "../../utils/symbols";
 import { buildSimpleQuery, type Color, type IdLogic, type Logic, type StatChip, type StatField, type StatOp } from "../../lib/search/simpleQuery";
 import { MechanicPicker } from "./MechanicPicker";
+import { Button } from "../Button";
 import styles from "../../pages/LoginPage.module.css";
 
 const COLORS = ["W", "U", "B", "R", "G", "C"] as const;
@@ -211,7 +212,7 @@ export function SimpleSearchForm({
         <span className={styles.label}>Mechanic</span>
         <MechanicPicker value={mechanics} onChange={setMechanics} />
       </div>
-      <button type="submit" className={(styles.primaryBtn + " weight-primary")}>Search</button>
+      <Button type="submit" level="primary" className={styles.primaryBtn}>Search</Button>
     </form>
   );
 }

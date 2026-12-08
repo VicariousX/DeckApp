@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type DragEvent as ReactDragEvent } from "react";
 import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import {
   addOracleToDrawer,
@@ -413,9 +414,9 @@ export function DrawersPage() {
               placeholder="New drawer name…"
               maxLength={60}
             />
-            <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={!newName.trim()}>
+            <Button type="submit" level="primary" className={styles.primaryBtn} disabled={!newName.trim()}>
               Create
-            </button>
+            </Button>
           </form>
           {loading && <p className={styles.muted}>Loading…</p>}
           <GroupSidebarList>
@@ -457,9 +458,9 @@ export function DrawersPage() {
                       onChange={(e) => setRenameValue(e.target.value)}
                       autoFocus
                     />
-                    <button type="submit" className={(styles.primaryBtn + " weight-primary")}>
+                    <Button type="submit" level="primary" className={styles.primaryBtn}>
                       Save
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       className={(styles.ghostBtn + " weight-quiet")}

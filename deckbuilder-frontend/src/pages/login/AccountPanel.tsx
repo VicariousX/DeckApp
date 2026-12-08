@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MapOverviewContext } from "../../layout/RouteStage";
+import { Button } from "../../components/Button";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import {
@@ -160,100 +161,57 @@ export function AccountPanel() {
 
         <nav className={styles.accountNav}>
           <div className={styles.accountNavGroup}>
-            <button
-              type="button"
-              data-chrome
-              className={`${styles.accountNavBtn} ${
-                section === "profile" ? styles.accountNavBtnActive : ""
-              }`}
-              onClick={() => goSection("profile")}
-            >
-              Profile
-            </button>
-            <button
-              type="button"
-              data-chrome
-              className={`${styles.accountNavBtn} ${
-                section === "tags" ? styles.accountNavBtnActive : ""
-              }`}
-              onClick={() => goSection("tags")}
-            >
-              Tags
-            </button>
-            <button
-              type="button"
-              data-chrome
-              className={`${styles.accountNavBtn} ${
-                section === "themes" ? styles.accountNavBtnActive : ""
-              }`}
-              onClick={() => goSection("themes")}
-            >
-              Themes
-            </button>
-            <button
-              type="button"
-              data-chrome
-              className={`${styles.accountNavBtn} ${
-                section === "data" ? styles.accountNavBtnActive : ""
-              }`}
-              onClick={() => goSection("data")}
-            >
-              Card data
-            </button>
-            <button
-              type="button"
-              data-chrome
-              className={`${styles.accountNavBtn} ${
-                section === "random" ? styles.accountNavBtnActive : ""
-              }`}
-              onClick={() => goSection("random")}
-            >
-              Random history
-            </button>
-            <button
-              type="button"
-              data-chrome
-              className={`${styles.accountNavBtn} ${
-                section === "password" ? styles.accountNavBtnActive : ""
-              }`}
-              onClick={() => goSection("password")}
-            >
-              Password
-            </button>
+            {(
+              [
+                ["profile", "Profile"],
+                ["tags", "Tags"],
+                ["themes", "Themes"],
+                ["data", "Card data"],
+                ["random", "Random history"],
+                ["password", "Password"],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                level="plain"
+                data-selected={section === id ? "" : undefined}
+                className={`${styles.accountNavBtn} ${section === id ? styles.accountNavBtnActive : ""}`}
+                onClick={() => goSection(id)}
+              >
+                {label}
+              </Button>
+            ))}
             {isProxyAdmin(user) && (
-              <button
-                type="button"
-                data-chrome
-                className={`${styles.accountNavBtn} ${
-                  section === "scryfall" ? styles.accountNavBtnActive : ""
-                }`}
+              <Button
+                level="plain"
+                data-selected={section === "scryfall" ? "" : undefined}
+                className={`${styles.accountNavBtn} ${section === "scryfall" ? styles.accountNavBtnActive : ""}`}
                 onClick={() => goSection("scryfall")}
               >
                 Scryfall{scryfallPaused ? " · paused" : ""}
-              </button>
+              </Button>
             )}
           </div>
           <div className={styles.accountNavGroup}>
             <p className={styles.accountNavLabel}>Pages</p>
-            <Link to="/social?tab=sleeves" className={styles.accountNavBtn}>
+            <Button to="/social?tab=sleeves" level="plain" className={styles.accountNavBtn}>
               Sleeves
-            </Link>
+            </Button>
             {isProxyAdmin(user) && (
-              <Link to="/proxy-set" className={styles.accountNavBtn}>
+              <Button to="/proxy-set" level="plain" className={styles.accountNavBtn}>
                 Proxy set
-              </Link>
+              </Button>
             )}
           </div>
         </nav>
 
-        <button
-          type="button"
-          data-chrome
-          className={(styles.secondaryBtn + " weight-support")}
+        <Button
+          level="support"
+          className={styles.secondaryBtn}
           onClick={() => auth.signOut()}
         >
           Sign out
-        </button>
+        </Button>
       </aside>
 
       <div className={styles.accountContent}>
@@ -306,13 +264,9 @@ export function AccountPanel() {
                   />
                 </div>
               )}
-              <button
-                type="submit"
-                className={(styles.primaryBtn + " weight-primary")}
-                disabled={busy}
-              >
+              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Saving…" : "Save profile"}
-              </button>
+              </Button>
             </form>
           </>
         )}
@@ -415,16 +369,17 @@ export function AccountPanel() {
               </strong>
             </p>
             {scryfallPaused && (
-              <button
+              <Button
                 type="button"
-                className={(styles.primaryBtn + " weight-primary")}
+                level="primary"
+                className={styles.primaryBtn}
                 onClick={() => {
                   resetScryfallPause();
                   setInfo("Scryfall kill switch reset.");
                 }}
               >
                 Reset kill switch
-              </button>
+              </Button>
             )}
           </>
         )}

@@ -387,13 +387,11 @@ a.accountNavBtn::after {
 }
 
 .accountNavBtn:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--nav-ink);
+  background: var(--nav-bg);
 }
 
 .accountNavBtnActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
   font-weight: 700;
 }
 

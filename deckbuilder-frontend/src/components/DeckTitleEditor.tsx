@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Button } from "./Button";
 import styles from "../pages/DeckBuilderPage.module.css";
 
 type Props = {
@@ -99,9 +100,9 @@ export function DeckTitleEditor({ name, description, isOwner, onSave }: Props) {
         }}
       />
       <div className={styles.identityActions}>
-        <button type="submit" className={(styles.secondaryBtn + " weight-support")} disabled={busy}>
+        <Button type="submit" level="primary" className={styles.secondaryBtn} disabled={busy}>
           {busy ? "Saving…" : "Save"}
-        </button>
+        </Button>
         <button
           type="button"
           className={(styles.ghostBtn + " weight-quiet")}

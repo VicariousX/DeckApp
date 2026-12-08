@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { renderManaSymbol } from "../utils/symbols";
 import { MechanicPicker } from "../components/search/MechanicPicker";
+import { Button } from "../components/Button";
 import { buildSimpleQuery, decodeSimpleState, encodeSimpleState, type Color, type IdLogic, type Logic, type SimpleState, type StatChip, type StatField, type StatOp } from "../lib/search/simpleQuery";
 import transitions from "../styles/pageTransitions.module.css";
 import pageStyles from "./SearchPage.module.css";
@@ -368,9 +369,9 @@ export function SimpleSearchPage({ embedded = false }: { embedded?: boolean }) {
           <MechanicPicker value={mechanics} onChange={setMechanics} />
         </section>
 
-        <button type="submit" className={(styles.primaryBtn + " weight-primary")}>
+        <Button type="submit" level="primary" className={styles.primaryBtn}>
           Search
-        </button>
+        </Button>
       </form>
     </>
   );

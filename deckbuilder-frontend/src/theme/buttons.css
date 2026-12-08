@@ -1,3 +1,19 @@
+:root {
+  --nav-bg: color-mix(in oklch, var(--color-accent) 18%, var(--color-surface));
+  --nav-ink: var(--color-text);
+}
+
+.weight-plain {
+  background: transparent;
+  border: none;
+  color: inherit;
+}
+
+.weight-plain[data-selected] {
+  background: var(--nav-bg) !important;
+  color: var(--nav-ink) !important;
+}
+
 @keyframes button-drift {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }

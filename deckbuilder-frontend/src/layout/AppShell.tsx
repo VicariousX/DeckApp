@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
+import { Button } from "../components/Button";
 import { SettingsButton, SettingsDrawer } from "../components/SettingsDrawer";
 import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
@@ -182,8 +183,8 @@ export function AppShell() {
         <nav className={styles.nav} aria-label="Main">
           {/* SEARCH dropdown */}
           <div className={styles.decksMenu} ref={searchRef}>
-            <button
-              type="button"
+            <Button
+              level="primary"
               className={`${styles.navLink} ${styles.decksTrigger} ${
                 searchMode || onFeed || searchOpen ? styles.navLinkActive : ""
               }`}
@@ -198,7 +199,7 @@ export function AppShell() {
             >
               {searchLabel}
               <span className={`${styles.chevron} ${searchOpen ? styles.chevronOpen : ""}`} aria-hidden>▾</span>
-            </button>
+            </Button>
             {searchOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
                 <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Feed</NavLink>
@@ -215,8 +216,8 @@ export function AppShell() {
           {/* MY dropdown */}
           {user && (
             <div className={styles.decksMenu} ref={myRef}>
-              <button
-                type="button"
+              <Button
+                level="primary"
                 className={`${styles.navLink} ${styles.decksTrigger} ${
                   myOpen || location.pathname.startsWith("/my-decks") || location.pathname.startsWith("/drawers") || location.pathname.startsWith("/collections") || location.pathname.startsWith("/combos")
                     ? styles.navLinkActive
@@ -233,7 +234,7 @@ export function AppShell() {
               >
                 My
                 <span className={`${styles.chevron} ${myOpen ? styles.chevronOpen : ""}`} aria-hidden>▾</span>
-              </button>
+              </Button>
               {myOpen && (
                 <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
                   <NavLink to="/my-decks" role="menuitem" className={styles.decksItem} onClick={() => setMyOpen(false)}>Decks</NavLink>
@@ -247,8 +248,8 @@ export function AppShell() {
 
           {/* Community dropdown */}
           <div className={styles.decksMenu} ref={communityRef}>
-            <button
-              type="button"
+            <Button
+              level="primary"
               className={`${styles.navLink} ${styles.decksTrigger} ${
                 communityOpen || location.pathname.startsWith("/social") || location.pathname.startsWith("/decks") || location.pathname.startsWith("/formats")
                   ? styles.navLinkActive
@@ -265,7 +266,7 @@ export function AppShell() {
             >
               Community
               <span className={`${styles.chevron} ${communityOpen ? styles.chevronOpen : ""}`} aria-hidden>▾</span>
-            </button>
+            </Button>
             {communityOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
                 <NavLink to="/social" role="menuitem" className={styles.decksItem} onClick={() => setCommunityOpen(false)}>Social</NavLink>
@@ -276,29 +277,18 @@ export function AppShell() {
           </div>
 
           {user ? (
-            <NavLink
+            <Button
               to="/login"
-              data-painted=""
-              className={({ isActive }) =>
-                isActive
-                  ? `${styles.userLink} ${styles.userLinkActive}`
-                  : styles.userLink
-              }
+              level="primary"
+              className={styles.userLink}
               title={user.email ?? name}
             >
               {name}
-            </NavLink>
+            </Button>
           ) : (
-            <NavLink
-              to="/login"
-              className={({ isActive }) =>
-                isActive
-                  ? `${styles.navLink} ${styles.navLinkActive}`
-                  : styles.navLink
-              }
-            >
+            <Button to="/login" level="primary" className={styles.navLink}>
               Log in
-            </NavLink>
+            </Button>
           )}
           <SettingsButton onClick={() => setSettingsOpen(true)} />
         </nav>

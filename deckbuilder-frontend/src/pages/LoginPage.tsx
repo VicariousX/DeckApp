@@ -5,6 +5,7 @@ import transitions from "../styles/pageTransitions.module.css";
 import styles from "./LoginPage.module.css";
 import { PasswordSetForm } from "./login/PasswordSetForm";
 import { AccountPanel } from "./login/AccountPanel";
+import { Button } from "../components/Button";
 
 type Mode = "password" | "magic" | "forgot";
 
@@ -221,9 +222,9 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
+              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Working…" : "Sign in"}
-              </button>
+              </Button>
               <button
                 type="button"
                 className={styles.linkBtn}
@@ -255,9 +256,9 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
+              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Sending…" : "Send magic link"}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -283,9 +284,9 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
+              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Sending…" : "Send reset link"}
-              </button>
+              </Button>
               <button
                 type="button"
                 className={styles.linkBtn}
