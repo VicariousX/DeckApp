@@ -6,6 +6,7 @@ import {
   BUTTON_PHASES,
   BUTTON_SHAPES,
   driftSeconds,
+  sampleStyle,
   type ButtonAlive,
   type ButtonEffect,
   type ButtonFill,
@@ -82,16 +83,8 @@ export function ButtonCatalog({
 
   return (
     <section className={styles.catalog}>
-      <div className={styles.head}>
-        <h2>Buttons</h2>
-        <div className={styles.preview}>
-          <button type="button">Save</button>
-          <button type="button">Cancel</button>
-          <button type="button">Open</button>
-        </div>
-      </div>
-
-      <div className={styles.phases} role="tablist" aria-label="Button state">
+      <h2>Buttons</h2>
+      <div className={styles.preview} role="tablist" aria-label="Button state">
         {BUTTON_PHASES.map((item) => (
           <button
             key={item.id}
@@ -99,7 +92,8 @@ export function ButtonCatalog({
             data-choice
             role="tab"
             aria-selected={phase === item.id}
-            className={phase === item.id ? styles.phaseOn : undefined}
+            className={phase === item.id ? styles.sampleOn : undefined}
+            style={sampleStyle(look[item.id], look.speed)}
             onClick={() => setPhase(item.id)}
           >
             {item.label}
@@ -107,6 +101,11 @@ export function ButtonCatalog({
         ))}
       </div>
       <p className={styles.hint}>{hint}</p>
+      {phase !== "rest" && (
+        <button type="button" data-choice className={styles.match} onClick={() => onChange({ ...look, [phase]: { ...look.rest } })}>
+          Match visible
+        </button>
+      )}
 
       <ChoiceRow
         label="Shape"

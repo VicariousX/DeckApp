@@ -12,6 +12,7 @@
   gap: 0.75rem;
 }
 
+.catalog > h2,
 .head h2,
 .groupHead span,
 .motion > span,
@@ -25,19 +26,39 @@
 }
 
 .preview {
-  display: flex;
-  gap: 0.4rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
 }
 
 .preview button {
-  min-height: 2.15rem;
-  padding: 0 0.9rem;
+  min-height: 2.45rem;
+  padding: 0 0.35rem;
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sampleOn {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+.match {
+  justify-self: start;
+  min-height: 1.9rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  cursor: pointer;
 }
 
 .group {

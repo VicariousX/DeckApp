@@ -21,7 +21,7 @@ export type ButtonLook = {
 
 export const BUTTON_PHASES: { id: ButtonPhase; label: string; hint: string }[] = [
   { id: "rest", label: "Visible", hint: "How the button sits on the page." },
-  { id: "hover", label: "Hover", hint: "What changes under the pointer." },
+  { id: "hover", label: "Hovered", hint: "What changes under the pointer." },
   { id: "press", label: "Clicked", hint: "What changes while it is pressed." },
 ];
 
@@ -209,6 +209,51 @@ function paintPhase(root: HTMLElement, state: ButtonStateStyle, suffix: "" | "H"
   root.style.setProperty(`--btn-c${variable}`, color);
   root.style.setProperty(`--btn-d${variable}`, `${state.depth}%`);
   root.style.setProperty(`--btn-ink${variable}`, inkFor(root, state.fill, state.depth));
+  (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
+    root.style.setProperty(`--btn-ink-${index + 1}${variable}`, inkFor(root, fill, state.depth));
+  });
+}
+
+export function sampleStyle(state: ButtonStateStyle, speed: number): Record<string, string> {
+  const root = document.documentElement;
+  const radius = state.shape === "pill" ? "999px" : state.shape === "sharp" ? "2px" : "12px";
+  const colorVar = state.fill === "none" || state.fill === "app" ? "var(--color-accent)" : `var(${fillVariable(state.fill)})`;
+  const style: Record<string, string> = {
+    borderRadius: radius,
+    textShadow: "none",
+  };
+  const stop = (slot: number, depth: string) =>
+    state.effect === "fade"
+      ? `oklch(from color-mix(in oklch, var(--theme-c${slot}) ${depth}, var(--color-surface)) calc(l + 0.16) c h)`
+      : `color-mix(in oklch, var(--theme-c${slot}) ${depth}, var(--color-surface))`;
+  if (state.alive === "drift") {
+    const depth = `${state.depth}%`;
+    style.backgroundImage = `linear-gradient(100deg in oklch shorter hue, ${[1, 2, 3, 4, 5, 1].map((slot) => stop(slot, depth)).join(", ")})`;
+    style.backgroundSize = "320% 100%";
+    style.backgroundRepeat = "no-repeat";
+    style.animation = `button-drift ${driftSeconds(speed)}s linear infinite, button-ink ${driftSeconds(speed)}s linear infinite`;
+    style.borderColor = "transparent";
+    style.color = inkFor(root, "c1", state.depth);
+    (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
+      style[`--btn-ink-${index + 1}`] = inkFor(root, fill, state.depth);
+    });
+  } else if (state.fill === "none") {
+    style.background = "transparent";
+    style.color = "var(--color-text)";
+    style.borderColor = "var(--color-border)";
+  } else if (state.fill === "app") {
+    style.background = "var(--color-surface)";
+    style.color = "var(--color-text)";
+  } else if (state.effect === "fade") {
+    style.background = `oklch(from color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface)) calc(l + 0.16) c h)`;
+    style.color = inkFor(root, state.fill, state.depth);
+  } else {
+    style.background = `color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface))`;
+    style.color = inkFor(root, state.fill, state.depth);
+  }
+  if (state.effect === "glow") style.boxShadow = `0 0 0 3px color-mix(in oklab, ${colorVar} 50%, transparent)`;
+  if (state.effect === "raised") style.boxShadow = "0 8px 16px color-mix(in oklab, #000 32%, transparent)";
+  return style;
 }
 
 export function applyButtonLook(look: ButtonLook) {
