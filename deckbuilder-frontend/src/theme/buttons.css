@@ -148,10 +148,12 @@ html[data-btn-motion="pulse"] [role="button"]:not([data-choice]):not([data-chrom
 
 @media (prefers-reduced-motion: reduce) {
   html[data-btn-motion="drift"] button:not([data-choice]):not([data-chrome]),
-  html[data-btn-motion="sweep"] button:not([data-choice]):not([data-chrome]),
+  html[data-btn-motion="sweep"] button:not([data-choice]):not([data-chrome]):hover,
+  html[data-btn-motion="sweep"] button:not([data-choice]):not([data-chrome]):focus-visible,
   html[data-btn-motion="pulse"] button:not([data-choice]):not([data-chrome]),
   html[data-btn-motion="drift"] [role="button"]:not([data-choice]):not([data-chrome]),
-  html[data-btn-motion="sweep"] [role="button"]:not([data-choice]):not([data-chrome]),
+  html[data-btn-motion="sweep"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
+  html[data-btn-motion="sweep"] [role="button"]:not([data-choice]):not([data-chrome]):focus-visible,
   html[data-btn-motion="pulse"] [role="button"]:not([data-choice]):not([data-chrome]) {
     animation: none;
   }
