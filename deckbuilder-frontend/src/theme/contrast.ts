@@ -51,15 +51,18 @@ function ink(background: string, preferred: string, minimum: number): string {
 
 /**
  * Nudge only the type and borders that sit on the stage.
- * The theme color itself is never replaced.
+ * Returns the values. The provider is the only writer.
  */
-export function ensureContrast(stage: Stage, accent: string) {
-  const root = document.documentElement;
+export function adjustStage(stage: Stage): { text: string; muted: string; border: string } {
   const text = ink(stage.bg, stage.text, 4.5);
-  root.style.setProperty("--color-text", text);
-  root.style.setProperty("--color-text-muted", liftUntil(stage.muted, text, stage.surface, 4.5, 0.4));
-  root.style.setProperty("--color-border", liftUntil(stage.border, text, stage.surface, 3, 0.55));
-  const onAccent = ink(accent, stage.text, 4.5);
-  root.style.setProperty("--color-on-accent", onAccent);
-  root.style.setProperty("--color-accent-contrast", onAccent);
+  return {
+    text,
+    muted: liftUntil(stage.muted, text, stage.surface, 4.5, 0.4),
+    border: liftUntil(stage.border, text, stage.surface, 3, 0.55),
+  };
+}
+
+/** Ink that stays readable on an accent fill. The theme color itself is never replaced. */
+export function inkOn(background: string, preferred: string): string {
+  return ink(background, preferred, 4.5);
 }

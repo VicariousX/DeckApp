@@ -11,7 +11,7 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { applyAccent, type AccentTone } from "./accent";
-import { ensureContrast } from "./contrast";
+import { adjustStage } from "./contrast";
 import {
   composeArtwork,
   isPaintStyle,
@@ -170,17 +170,17 @@ function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampT
   root.dataset.stage = stage.id;
   root.dataset.tone = tone;
   root.dataset.skynav = mode === "sky" ? "on" : "off";
+  const tuned = adjustStage(stage);
   root.style.setProperty("--color-bg", stage.bg);
   root.style.setProperty("--color-surface", stage.surface);
   root.style.setProperty("--color-surface-alt", stage.surfaceAlt);
   root.style.setProperty("--color-surface-highlight", stage.highlight);
-  root.style.setProperty("--color-border", stage.border);
+  root.style.setProperty("--color-border", tuned.border);
   root.style.setProperty("--color-border-strong", stage.borderStrong);
-  root.style.setProperty("--color-text", stage.text);
-  root.style.setProperty("--color-text-muted", stage.muted);
+  root.style.setProperty("--color-text", tuned.text);
+  root.style.setProperty("--color-text-muted", tuned.muted);
   root.style.setProperty("--mid-strength", String(mode === "sky" ? stage.mid * 0.45 : stage.mid));
-  const accent = applyAccent(themeById(theme), tone);
-  ensureContrast(stage, accent);
+  applyAccent(themeById(theme), tone, tuned.text);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

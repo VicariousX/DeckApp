@@ -1,5 +1,6 @@
 import { type ThemeMeta } from "./themes";
 import { applyDriftTrack } from "./buttons";
+import { inkOn } from "./contrast";
 
 export type AccentTone = "light" | "dark";
 
@@ -35,12 +36,12 @@ function chromeGradient(colors: string[]): string {
   return `linear-gradient(135deg in oklch shorter hue, color-mix(in oklch, ${first} 22%, var(--color-surface)), color-mix(in oklch, ${last} 16%, var(--color-surface)))`;
 }
 
-export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
+export function applyAccent(theme: ThemeMeta, tone: AccentTone, ink: string): string {
   const root = document.documentElement;
   const colors = theme.colors;
   const lead = readableAccent(colors, tone);
   const last = colors[colors.length - 1] ?? lead;
-  const ink = luminance(lead) > 0.45 ? "#1c1a16" : "#f6f4ef";
+  const onAccent = inkOn(lead, ink);
   root.style.setProperty("--color-accent", lead);
   root.style.setProperty("--color-accent-2", colors[1] ?? lead);
   root.style.setProperty("--color-accent-3", colors[2] ?? last);
@@ -49,8 +50,8 @@ export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
   root.style.setProperty("--color-accent-glow-2", `color-mix(in oklab, ${last} 22%, transparent)`);
   root.style.setProperty("--color-text-accent", lead);
   root.style.setProperty("--color-border-accent", lead);
-  root.style.setProperty("--color-on-accent", ink);
-  root.style.setProperty("--color-accent-contrast", ink);
+  root.style.setProperty("--color-on-accent", onAccent);
+  root.style.setProperty("--color-accent-contrast", onAccent);
   root.style.setProperty("--accent-gradient", chromeGradient(colors));
   root.style.setProperty("--focus-ring", `0 0 0 2px ${lead}`);
   colors.slice(0, 5).forEach((color, index) => {
