@@ -56,33 +56,33 @@ html[data-btn-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome])
 }
 
 @keyframes button-drift {
-  from { background-position: 0% 50%; }
-  to { background-position: 100% 50%; }
-}
-
-@keyframes button-ink {
   0%,
-  100% { color: var(--btn-ink-1); }
-  20% { color: var(--btn-ink-2); }
-  40% { color: var(--btn-ink-3); }
-  60% { color: var(--btn-ink-4); }
-  80% { color: var(--btn-ink-5); }
+  100% {
+    background-color: color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface)) !important;
+    color: var(--btn-ink-1) !important;
+  }
+  20% {
+    background-color: color-mix(in oklch, var(--theme-c2) var(--btn-d), var(--color-surface)) !important;
+    color: var(--btn-ink-2) !important;
+  }
+  40% {
+    background-color: color-mix(in oklch, var(--theme-c3) var(--btn-d), var(--color-surface)) !important;
+    color: var(--btn-ink-3) !important;
+  }
+  60% {
+    background-color: color-mix(in oklch, var(--theme-c4) var(--btn-d), var(--color-surface)) !important;
+    color: var(--btn-ink-4) !important;
+  }
+  80% {
+    background-color: color-mix(in oklch, var(--theme-c5) var(--btn-d), var(--color-surface)) !important;
+    color: var(--btn-ink-5) !important;
+  }
 }
 
 html[data-btn-alive="drift"] button:not([data-choice]):not([data-chrome]),
 html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background-image: linear-gradient(
-    100deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface))
-  ) !important;
-  background-size: 320% 100% !important;
-  background-repeat: no-repeat !important;
-  animation: button-drift var(--btn-speed, 10s) linear infinite, button-ink var(--btn-speed, 10s) linear infinite;
+  background-image: none !important;
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
   border-color: transparent !important;
 }
 
@@ -141,22 +141,14 @@ html[data-btn-alive="drift"][data-btn-alive-h="static"] [role="button"]:not([dat
 
 html[data-btn-alive-h="drift"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
 html[data-btn-alive-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
-  background-image: linear-gradient(
-    100deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1) var(--btn-d-h), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2) var(--btn-d-h), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3) var(--btn-d-h), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4) var(--btn-d-h), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5) var(--btn-d-h), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1) var(--btn-d-h), var(--color-surface))
-  ) !important;
-  background-size: 320% 100% !important;
-  animation: button-drift var(--btn-speed, 10s) linear infinite, button-ink var(--btn-speed, 10s) linear infinite;
+  --btn-d: var(--btn-d-h);
   --btn-ink-1: var(--btn-ink-1-h);
   --btn-ink-2: var(--btn-ink-2-h);
   --btn-ink-3: var(--btn-ink-3-h);
   --btn-ink-4: var(--btn-ink-4-h);
   --btn-ink-5: var(--btn-ink-5-h);
+  background-image: none !important;
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
 }
 
 html[data-btn-shape-p="soft"] button:not([data-choice]):not([data-chrome]):active,
@@ -214,22 +206,14 @@ html[data-btn-alive-p="static"] [role="button"]:not([data-choice]):not([data-chr
 
 html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active,
 html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):active {
-  background-image: linear-gradient(
-    100deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1) var(--btn-d-p), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2) var(--btn-d-p), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3) var(--btn-d-p), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4) var(--btn-d-p), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5) var(--btn-d-p), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1) var(--btn-d-p), var(--color-surface))
-  ) !important;
-  background-size: 320% 100% !important;
-  animation: button-drift var(--btn-speed, 10s) linear infinite, button-ink var(--btn-speed, 10s) linear infinite;
+  --btn-d: var(--btn-d-p);
   --btn-ink-1: var(--btn-ink-1-p);
   --btn-ink-2: var(--btn-ink-2-p);
   --btn-ink-3: var(--btn-ink-3-p);
   --btn-ink-4: var(--btn-ink-4-p);
   --btn-ink-5: var(--btn-ink-5-p);
+  background-image: none !important;
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

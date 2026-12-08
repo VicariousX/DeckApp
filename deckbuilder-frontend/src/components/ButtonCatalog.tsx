@@ -73,7 +73,7 @@ export function ButtonCatalog({
   const state = look[phase];
   const hint = BUTTON_PHASES.find((item) => item.id === phase)?.hint;
   const alive = BUTTON_ALIVES.find((item) => item.id === state.alive);
-  const moving = look.rest.alive === "drift" || look.hover.alive === "drift" || look.press.alive === "drift";
+  const moving = state.alive === "drift";
   const seconds = driftSeconds(look.speed);
   const showDepth = state.fill !== "app" && state.fill !== "none" || state.alive === "drift";
 

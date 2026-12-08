@@ -164,12 +164,13 @@ function fillVariable(fill: ButtonFill) {
   return "--color-accent";
 }
 
-function inkFor(root: HTMLElement, fill: ButtonFill, depth: number) {
+function inkFor(root: HTMLElement, fill: ButtonFill, depth: number, lift = false) {
   if (fill === "none" || fill === "app") return "var(--color-text)";
   const color = readVar(root, fillVariable(fill), "#6d5efc");
   const surface = readVar(root, "--color-surface", "#1c1c20");
   const mixed = mixHex(color, surface, depth);
-  return luminance(mixed) > 0.42 ? "#1c1a16" : "#f6f4ef";
+  const seen = lift ? mixHex("#ffffff", mixed, 42) : mixed;
+  return luminance(seen) > 0.4 ? "#1c1a16" : "#f6f4ef";
 }
 
 const DATA_KEYS = [
@@ -208,9 +209,10 @@ function paintPhase(root: HTMLElement, state: ButtonStateStyle, suffix: "" | "H"
   const color = state.fill === "none" || state.fill === "app" ? "var(--color-accent)" : `var(${fillVariable(state.fill)})`;
   root.style.setProperty(`--btn-c${variable}`, color);
   root.style.setProperty(`--btn-d${variable}`, `${state.depth}%`);
-  root.style.setProperty(`--btn-ink${variable}`, inkFor(root, state.fill, state.depth));
+  const lift = state.effect === "fade";
+  root.style.setProperty(`--btn-ink${variable}`, inkFor(root, state.fill, state.depth, lift));
   (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
-    root.style.setProperty(`--btn-ink-${index + 1}${variable}`, inkFor(root, fill, state.depth));
+    root.style.setProperty(`--btn-ink-${index + 1}${variable}`, inkFor(root, fill, state.depth, lift));
   });
 }
 
@@ -222,20 +224,17 @@ export function sampleStyle(state: ButtonStateStyle, speed: number): Record<stri
     borderRadius: radius,
     textShadow: "none",
   };
-  const stop = (slot: number, depth: string) =>
-    state.effect === "fade"
-      ? `oklch(from color-mix(in oklch, var(--theme-c${slot}) ${depth}, var(--color-surface)) calc(l + 0.16) c h)`
-      : `color-mix(in oklch, var(--theme-c${slot}) ${depth}, var(--color-surface))`;
+  const lift = state.effect === "fade";
   if (state.alive === "drift") {
     const depth = `${state.depth}%`;
-    style.backgroundImage = `linear-gradient(100deg in oklch shorter hue, ${[1, 2, 3, 4, 5, 1].map((slot) => stop(slot, depth)).join(", ")})`;
-    style.backgroundSize = "320% 100%";
-    style.backgroundRepeat = "no-repeat";
-    style.animation = `button-drift ${driftSeconds(speed)}s linear infinite, button-ink ${driftSeconds(speed)}s linear infinite`;
+    style["--btn-d"] = depth;
+    style.backgroundImage = "none";
+    style.backgroundColor = `color-mix(in oklch, var(--theme-c1) ${depth}, var(--color-surface))`;
+    style.animation = `button-drift ${driftSeconds(speed)}s linear infinite`;
     style.borderColor = "transparent";
-    style.color = inkFor(root, "c1", state.depth);
+    style.color = inkFor(root, "c1", state.depth, lift);
     (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
-      style[`--btn-ink-${index + 1}`] = inkFor(root, fill, state.depth);
+      style[`--btn-ink-${index + 1}`] = inkFor(root, fill, state.depth, lift);
     });
   } else if (state.fill === "none") {
     style.background = "transparent";
@@ -246,7 +245,7 @@ export function sampleStyle(state: ButtonStateStyle, speed: number): Record<stri
     style.color = "var(--color-text)";
   } else if (state.effect === "fade") {
     style.background = `oklch(from color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface)) calc(l + 0.16) c h)`;
-    style.color = inkFor(root, state.fill, state.depth);
+    style.color = inkFor(root, state.fill, state.depth, true);
   } else {
     style.background = `color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface))`;
     style.color = inkFor(root, state.fill, state.depth);
