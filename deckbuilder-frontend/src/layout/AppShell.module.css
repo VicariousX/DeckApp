@@ -117,30 +117,13 @@
   min-height: var(--control-h);
   padding: 0 0.75rem;
   border-radius: var(--radius-control);
-  color: var(--color-text-muted);
   text-decoration: none;
   font-size: 0.84rem;
   font-weight: 550;
-  transition:
-    background var(--hover-transition),
-    color var(--hover-transition);
-}
-
-.navLink:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .navLinkActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  box-shadow: none;
   font-weight: 650;
-}
-
-.navLinkActive:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
 }
 
 .searchFly {
@@ -285,19 +268,11 @@
 .decksTrigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
   border: none;
-  background: transparent;
   font: inherit;
   cursor: pointer;
   appearance: none;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
 }
 
 .chevron {
@@ -399,9 +374,6 @@
 /* Keep Decks control stable when route is active (not a NavLink) */
 .decksTrigger.navLinkActive,
 button.decksTrigger.navLinkActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  box-shadow: none;
   font-weight: 650;
 }
 
@@ -416,7 +388,6 @@ button.decksTrigger.navLinkActive {
   min-height: var(--control-h);
   padding: 0 0.7rem;
   border-radius: var(--radius-control);
-  color: var(--color-text-muted);
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 600;
@@ -424,16 +395,6 @@ button.decksTrigger.navLinkActive {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color var(--hover-transition), background var(--hover-transition);
-}
-
-.userLink:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-}
-
-.userLinkActive {
-  color: var(--color-accent);
 }
 
 .mobileNav {

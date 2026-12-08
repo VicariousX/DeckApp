@@ -24,6 +24,19 @@ button[data-drift]::before {
   pointer-events: none;
 }
 
+button,
+[role="button"],
+[data-painted] {
+  --btn-d: initial;
+  --btn-speed: initial;
+  --btn-drift: initial;
+  --btn-ink-1: initial;
+  --btn-ink-2: initial;
+  --btn-ink-3: initial;
+  --btn-ink-4: initial;
+  --btn-ink-5: initial;
+}
+
 .weight-primary,
 .weight-support,
 .weight-quiet {
@@ -41,7 +54,7 @@ button[data-drift]::before {
   color: var(--btn-primary-ink, var(--color-text)) !important;
   border: 1px solid var(--btn-primary-border, transparent) !important;
   box-shadow: var(--btn-primary-shadow, none) !important;
-  --btn-d: var(--btn-primary-d, 70%);
+  --btn-d: var(--btn-primary-d, 100%);
   --btn-speed: var(--btn-primary-speed, 10s);
   --btn-ink-1: var(--btn-primary-slot-1);
   --btn-ink-2: var(--btn-primary-slot-2);
@@ -56,7 +69,7 @@ button[data-drift]::before {
   color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text))) !important;
   border-color: var(--btn-primary-border-h, var(--btn-primary-border, transparent)) !important;
   box-shadow: var(--btn-primary-shadow-h, none) !important;
-  --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 70%));
+  --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
   --btn-speed: var(--btn-primary-speed-h, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-h);
   --btn-ink-2: var(--btn-primary-slot-2-h);
@@ -71,7 +84,7 @@ button[data-drift]::before {
   color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text))) !important;
   border-color: var(--btn-primary-border-p, var(--btn-primary-border, transparent)) !important;
   box-shadow: var(--btn-primary-shadow-p, none) !important;
-  --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 70%));
+  --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
   --btn-speed: var(--btn-primary-speed-p, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-p);
   --btn-ink-2: var(--btn-primary-slot-2-p);
@@ -123,7 +136,7 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   color: var(--btn-support-ink, var(--color-text)) !important;
   border: 1px solid var(--btn-support-border, var(--color-border)) !important;
   box-shadow: var(--btn-support-shadow, none) !important;
-  --btn-d: var(--btn-support-d, 70%);
+  --btn-d: var(--btn-support-d, 100%);
   --btn-speed: var(--btn-support-speed, 10s);
   --btn-ink-1: var(--btn-support-slot-1);
   --btn-ink-2: var(--btn-support-slot-2);
@@ -138,7 +151,7 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   color: var(--btn-support-ink-h, var(--btn-support-ink, var(--color-text))) !important;
   border-color: var(--btn-support-border-h, var(--btn-support-border, var(--color-border))) !important;
   box-shadow: var(--btn-support-shadow-h, none) !important;
-  --btn-d: var(--btn-support-d-h, var(--btn-support-d, 70%));
+  --btn-d: var(--btn-support-d-h, var(--btn-support-d, 100%));
   --btn-speed: var(--btn-support-speed-h, var(--btn-support-speed, 10s));
   --btn-ink-1: var(--btn-support-slot-1-h);
   --btn-ink-2: var(--btn-support-slot-2-h);
@@ -153,7 +166,7 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
   color: var(--btn-support-ink-p, var(--btn-support-ink, var(--color-text))) !important;
   border-color: var(--btn-support-border-p, var(--btn-support-border, var(--color-border))) !important;
   box-shadow: var(--btn-support-shadow-p, none) !important;
-  --btn-d: var(--btn-support-d-p, var(--btn-support-d, 70%));
+  --btn-d: var(--btn-support-d-p, var(--btn-support-d, 100%));
   --btn-speed: var(--btn-support-speed-p, var(--btn-support-speed, 10s));
   --btn-ink-1: var(--btn-support-slot-1-p);
   --btn-ink-2: var(--btn-support-slot-2-p);
@@ -205,7 +218,7 @@ html[data-w-support-p="static"] .weight-support:active::before {
   color: var(--btn-quiet-ink, var(--color-text-muted)) !important;
   border: 1px solid var(--btn-quiet-border, transparent) !important;
   box-shadow: var(--btn-quiet-shadow, none) !important;
-  --btn-d: var(--btn-quiet-d, 70%);
+  --btn-d: var(--btn-quiet-d, 100%);
   --btn-speed: var(--btn-quiet-speed, 10s);
   --btn-ink-1: var(--btn-quiet-slot-1);
   --btn-ink-2: var(--btn-quiet-slot-2);
@@ -220,7 +233,7 @@ html[data-w-support-p="static"] .weight-support:active::before {
   color: var(--btn-quiet-ink-h, var(--btn-quiet-ink, var(--color-text))) !important;
   border-color: var(--btn-quiet-border-h, var(--btn-quiet-border, transparent)) !important;
   box-shadow: var(--btn-quiet-shadow-h, none) !important;
-  --btn-d: var(--btn-quiet-d-h, var(--btn-quiet-d, 70%));
+  --btn-d: var(--btn-quiet-d-h, var(--btn-quiet-d, 100%));
   --btn-speed: var(--btn-quiet-speed-h, var(--btn-quiet-speed, 10s));
   --btn-ink-1: var(--btn-quiet-slot-1-h);
   --btn-ink-2: var(--btn-quiet-slot-2-h);
@@ -235,7 +248,7 @@ html[data-w-support-p="static"] .weight-support:active::before {
   color: var(--btn-quiet-ink-p, var(--btn-quiet-ink, var(--color-text))) !important;
   border-color: var(--btn-quiet-border-p, var(--btn-quiet-border, transparent)) !important;
   box-shadow: var(--btn-quiet-shadow-p, none) !important;
-  --btn-d: var(--btn-quiet-d-p, var(--btn-quiet-d, 70%));
+  --btn-d: var(--btn-quiet-d-p, var(--btn-quiet-d, 100%));
   --btn-speed: var(--btn-quiet-speed-p, var(--btn-quiet-speed, 10s));
   --btn-ink-1: var(--btn-quiet-slot-1-p);
   --btn-ink-2: var(--btn-quiet-slot-2-p);
@@ -303,7 +316,7 @@ html[data-w-quiet-p="static"] .weight-quiet:active::before {
 [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
   color: var(--btn-primary-ink, var(--color-text)) !important;
   background-color: var(--btn-primary-bg, transparent) !important;
-  --btn-d: var(--btn-primary-d, 70%);
+  --btn-d: var(--btn-primary-d, 100%);
   --btn-speed: var(--btn-primary-speed, 10s);
   --btn-ink-1: var(--btn-primary-slot-1);
   --btn-ink-2: var(--btn-primary-slot-2);
@@ -316,7 +329,7 @@ html[data-w-quiet-p="static"] .weight-quiet:active::before {
 [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
   color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text))) !important;
   background-color: var(--btn-primary-bg-h, var(--btn-primary-bg, transparent)) !important;
-  --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 70%));
+  --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
   --btn-speed: var(--btn-primary-speed-h, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-h);
   --btn-ink-2: var(--btn-primary-slot-2-h);
@@ -329,7 +342,7 @@ html[data-w-quiet-p="static"] .weight-quiet:active::before {
 [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
   color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text))) !important;
   background-color: var(--btn-primary-bg-p, var(--btn-primary-bg, transparent)) !important;
-  --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 70%));
+  --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
   --btn-speed: var(--btn-primary-speed-p, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-p);
   --btn-ink-2: var(--btn-primary-slot-2-p);

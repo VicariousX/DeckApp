@@ -191,8 +191,8 @@
 }
 
 .phaseOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)) !important;
-  color: var(--color-text) !important;
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 .hint {
