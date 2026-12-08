@@ -125,6 +125,7 @@ export function LandingPage() {
             <em className={styles.go} aria-hidden>→</em>
           </Link>
         </div>
+        <Link to="/feed" className={styles.feedLink}>Card feed</Link>
         <button
           type="button"
           className={`${styles.random}${randomBusy ? ` ${styles.randomBusy}` : ""}`}

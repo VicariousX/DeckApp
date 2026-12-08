@@ -47,7 +47,7 @@ export function AppShell() {
     setLastDeck(getLastViewedDeck());
     const path = `${location.pathname}${location.search}`;
     try {
-      if (location.pathname === "/search" || location.pathname.startsWith("/search/simple")) {
+      if (location.pathname === "/search" || location.pathname.startsWith("/search/simple") || location.pathname.startsWith("/feed")) {
         localStorage.setItem(LAST_SEARCH, path);
       }
       if (location.pathname.startsWith("/search/results")) {
@@ -93,8 +93,10 @@ export function AppShell() {
       : modeParam === "simple" || location.pathname.startsWith("/search/simple")
         ? "simple"
         : "standard";
-  const searchLabel =
-    searchMode === "advanced"
+  const onFeed = location.pathname.startsWith("/feed");
+  const searchLabel = onFeed
+    ? "Feed"
+    : searchMode === "advanced"
       ? "Advanced"
       : searchMode === "simple"
         ? "Simple"
@@ -181,7 +183,7 @@ export function AppShell() {
             <button
               type="button"
               className={`${styles.navLink} ${styles.decksTrigger} ${
-                searchMode || searchOpen ? styles.navLinkActive : ""
+                searchMode || onFeed || searchOpen ? styles.navLinkActive : ""
               }`}
               aria-haspopup="menu"
               aria-expanded={searchOpen}
@@ -197,6 +199,7 @@ export function AppShell() {
             </button>
             {searchOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
+                <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Feed</NavLink>
                 <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Simple</NavLink>
                 <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Standard</NavLink>
                 <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Advanced</NavLink>
@@ -321,6 +324,7 @@ export function AppShell() {
             <div className={styles.tabSheet} role="menu">
               {searchOpen && (
                 <>
+                  <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Feed</NavLink>
                   <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Simple</NavLink>
                   <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Standard</NavLink>
                   <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Advanced</NavLink>
@@ -361,7 +365,7 @@ export function AppShell() {
             <div className={styles.tabSlot}>
               <button
                 type="button"
-                className={`${styles.tabItem} ${searchMode || location.pathname.startsWith("/search") ? styles.tabItemOn : ""}`}
+                className={`${styles.tabItem} ${searchMode || onFeed || location.pathname.startsWith("/search") ? styles.tabItemOn : ""}`}
                 onClick={() => {
                   closeSheets();
                   navigate(readStored(LAST_SEARCH, "/search?mode=simple"));

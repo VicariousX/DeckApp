@@ -16,6 +16,7 @@ import { BranchToolPage } from "../pages/BranchToolPage";
 import { ProxySetPage } from "../pages/ProxySetPage";
 import { PlaytestPage } from "../pages/PlaytestPage";
 import { SocialPage } from "../pages/SocialPage";
+import { FeedPage } from "../pages/FeedPage";
 
 function SimpleSearchRedirect() {
   const [params] = useSearchParams();
@@ -31,6 +32,7 @@ export function AppRoutes({ location }: { location: Location }) {
       <Route path="/" element={<LandingPage />} />
       <Route element={<AppShell />}>
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/feed" element={<FeedPage />} />
         <Route path="/search/simple" element={<SimpleSearchRedirect />} />
         <Route path="/search/results" element={<SearchResultsPage />} />
         <Route path="/card/:id" element={<CardPage />} />

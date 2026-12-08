@@ -19,6 +19,7 @@ export const ZONES = {
   standard: { id: "standard", label: "Standard", col: 1, row: 0, cluster: "search", heavy: false },
   advanced: { id: "advanced", label: "Advanced", col: 2, row: 0, cluster: "search", heavy: false },
   results: { id: "results", label: "Results", col: 3, row: 0, cluster: "search", heavy: true },
+  feed: { id: "feed", label: "Feed", col: 0, row: 3, cluster: "search", heavy: true },
   card: { id: "card", label: "Card", col: 4, row: 0, cluster: "search", heavy: true },
   login: { id: "login", label: "You", col: 1, row: 1, cluster: "home", heavy: false },
   home: { id: "home", label: "Home", col: 2, row: 1, cluster: "home", heavy: false },
@@ -45,6 +46,8 @@ export function zoneHref(id: string, deckId?: string | null): string | null {
       return "/search?mode=advanced";
     case "results":
       return "/search/results";
+    case "feed":
+      return "/feed";
     case "login":
       return "/login";
     case "home":
@@ -96,6 +99,7 @@ export function zoneFor(key: string): Zone {
   if (key.includes("mode=simple") || path.startsWith("/search/simple")) return ZONES.simple;
   if (path === "/search") return ZONES.standard;
   if (path.startsWith("/search/results")) return ZONES.results;
+  if (path.startsWith("/feed")) return ZONES.feed;
   if (path.startsWith("/card/")) return ZONES.card;
   if (path.startsWith("/play/")) return ZONES.play;
   if (/^\/deck\/[^/]+\/branches/.test(path)) return ZONES.branches;
