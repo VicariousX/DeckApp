@@ -7,6 +7,7 @@ import {
   BUTTON_SHAPES,
   BUTTON_WEIGHTS,
   driftSeconds,
+  describePhase,
   sampleStyle,
   type ButtonAlive,
   type ButtonEffect,
@@ -97,6 +98,9 @@ export function ButtonCatalog({
             data-choice
             role="tab"
             aria-selected={weight === item.id}
+            data-sample=""
+            data-fx={describePhase(weights[item.id].rest, item.id).fx}
+            data-line={describePhase(weights[item.id].rest, item.id).line}
             data-drift={weights[item.id].rest.alive === "drift" ? "" : undefined}
             className={weight === item.id ? styles.sampleOn : undefined}
             style={sampleStyle(weights[item.id].rest, weights[item.id].speed, item.id)}
@@ -118,6 +122,9 @@ export function ButtonCatalog({
             data-choice
             role="tab"
             aria-selected={phase === item.id}
+            data-sample=""
+            data-fx={describePhase(look[item.id], weight).fx}
+            data-line={describePhase(look[item.id], weight).line}
             data-drift={look[item.id].alive === "drift" ? "" : undefined}
             className={phase === item.id ? styles.phaseOn : undefined}
             style={sampleStyle(look[item.id], look.speed, weight)}
