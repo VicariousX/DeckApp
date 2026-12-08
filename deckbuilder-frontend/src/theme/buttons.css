@@ -73,9 +73,11 @@ button,
 .weight-primary:is(:hover, :focus-visible) {
   --btn-fill: var(--btn-primary-fill-h, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-h, var(--btn-primary-toward));
-  border-radius: var(--btn-primary-radius-h, var(--btn-primary-radius, 10px)) !important;
-  color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text))) !important;
   --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  border-radius: var(--btn-primary-radius-h, var(--btn-primary-radius, 10px)) !important;
+  background: var(--btn-paint) !important;
+  color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text))) !important;
   --btn-speed: var(--btn-primary-speed-h, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-h);
   --btn-ink-2: var(--btn-primary-slot-2-h);
@@ -87,9 +89,11 @@ button,
 .weight-primary:active {
   --btn-fill: var(--btn-primary-fill-p, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-p, var(--btn-primary-toward));
-  border-radius: var(--btn-primary-radius-p, var(--btn-primary-radius, 10px)) !important;
-  color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text))) !important;
   --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  border-radius: var(--btn-primary-radius-p, var(--btn-primary-radius, 10px)) !important;
+  background: var(--btn-paint) !important;
+  color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text))) !important;
   --btn-speed: var(--btn-primary-speed-p, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-p);
   --btn-ink-2: var(--btn-primary-slot-2-p);
@@ -155,9 +159,11 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
 .weight-support:is(:hover, :focus-visible) {
   --btn-fill: var(--btn-support-fill-h, var(--btn-support-fill));
   --btn-toward: var(--btn-support-toward-h, var(--btn-support-toward));
-  border-radius: var(--btn-support-radius-h, var(--btn-support-radius, 10px)) !important;
-  color: var(--btn-support-ink-h, var(--btn-support-ink, var(--color-text))) !important;
   --btn-d: var(--btn-support-d-h, var(--btn-support-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  border-radius: var(--btn-support-radius-h, var(--btn-support-radius, 10px)) !important;
+  background: var(--btn-paint) !important;
+  color: var(--btn-support-ink-h, var(--btn-support-ink, var(--color-text))) !important;
   --btn-speed: var(--btn-support-speed-h, var(--btn-support-speed, 10s));
   --btn-ink-1: var(--btn-support-slot-1-h);
   --btn-ink-2: var(--btn-support-slot-2-h);
@@ -169,9 +175,11 @@ html[data-w-primary-p="static"] .weight-primary:active::before {
 .weight-support:active {
   --btn-fill: var(--btn-support-fill-p, var(--btn-support-fill));
   --btn-toward: var(--btn-support-toward-p, var(--btn-support-toward));
-  border-radius: var(--btn-support-radius-p, var(--btn-support-radius, 10px)) !important;
-  color: var(--btn-support-ink-p, var(--btn-support-ink, var(--color-text))) !important;
   --btn-d: var(--btn-support-d-p, var(--btn-support-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  border-radius: var(--btn-support-radius-p, var(--btn-support-radius, 10px)) !important;
+  background: var(--btn-paint) !important;
+  color: var(--btn-support-ink-p, var(--btn-support-ink, var(--color-text))) !important;
   --btn-speed: var(--btn-support-speed-p, var(--btn-support-speed, 10s));
   --btn-ink-1: var(--btn-support-slot-1-p);
   --btn-ink-2: var(--btn-support-slot-2-p);
@@ -237,9 +245,11 @@ html[data-w-support-p="static"] .weight-support:active::before {
 .weight-quiet:is(:hover, :focus-visible) {
   --btn-fill: var(--btn-quiet-fill-h, var(--btn-quiet-fill));
   --btn-toward: var(--btn-quiet-toward-h, var(--btn-quiet-toward));
-  border-radius: var(--btn-quiet-radius-h, var(--btn-quiet-radius, 10px)) !important;
-  color: var(--btn-quiet-ink-h, var(--btn-quiet-ink, var(--color-text))) !important;
   --btn-d: var(--btn-quiet-d-h, var(--btn-quiet-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  border-radius: var(--btn-quiet-radius-h, var(--btn-quiet-radius, 10px)) !important;
+  background: var(--btn-paint) !important;
+  color: var(--btn-quiet-ink-h, var(--btn-quiet-ink, var(--color-text))) !important;
   --btn-speed: var(--btn-quiet-speed-h, var(--btn-quiet-speed, 10s));
   --btn-ink-1: var(--btn-quiet-slot-1-h);
   --btn-ink-2: var(--btn-quiet-slot-2-h);
@@ -251,9 +261,11 @@ html[data-w-support-p="static"] .weight-support:active::before {
 .weight-quiet:active {
   --btn-fill: var(--btn-quiet-fill-p, var(--btn-quiet-fill));
   --btn-toward: var(--btn-quiet-toward-p, var(--btn-quiet-toward));
-  border-radius: var(--btn-quiet-radius-p, var(--btn-quiet-radius, 10px)) !important;
-  color: var(--btn-quiet-ink-p, var(--btn-quiet-ink, var(--color-text))) !important;
   --btn-d: var(--btn-quiet-d-p, var(--btn-quiet-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  border-radius: var(--btn-quiet-radius-p, var(--btn-quiet-radius, 10px)) !important;
+  background: var(--btn-paint) !important;
+  color: var(--btn-quiet-ink-p, var(--btn-quiet-ink, var(--color-text))) !important;
   --btn-speed: var(--btn-quiet-speed-p, var(--btn-quiet-speed, 10s));
   --btn-ink-1: var(--btn-quiet-slot-1-p);
   --btn-ink-2: var(--btn-quiet-slot-2-p);
@@ -450,8 +462,10 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
 [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
   --btn-fill: var(--btn-primary-fill-h, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-h, var(--btn-primary-toward));
-  color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text))) !important;
   --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text))) !important;
+  background-color: var(--btn-paint) !important;
   --btn-speed: var(--btn-primary-speed-h, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-h);
   --btn-ink-2: var(--btn-primary-slot-2-h);
@@ -464,8 +478,10 @@ html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-ch
 [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
   --btn-fill: var(--btn-primary-fill-p, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-p, var(--btn-primary-toward));
-  color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text))) !important;
   --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
+  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text))) !important;
+  background-color: var(--btn-paint) !important;
   --btn-speed: var(--btn-primary-speed-p, var(--btn-primary-speed, 10s));
   --btn-ink-1: var(--btn-primary-slot-1-p);
   --btn-ink-2: var(--btn-primary-slot-2-p);
