@@ -1,4 +1,5 @@
 import { type ThemeMeta } from "./themes";
+import { applyDriftTrack } from "./buttons";
 
 export type AccentTone = "light" | "dark";
 
@@ -58,5 +59,6 @@ export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
   for (let index = colors.length; index < 5; index += 1) {
     root.style.setProperty(`--theme-c${index + 1}`, colors[colors.length - 1] ?? lead);
   }
+  applyDriftTrack(colors.length || 1);
   return lead;
 }

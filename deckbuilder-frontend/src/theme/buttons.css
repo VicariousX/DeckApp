@@ -56,34 +56,33 @@ html[data-btn-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome])
 }
 
 @keyframes button-drift {
-  from { background-position: 0% 50%; }
-  to { background-position: 100% 50%; }
-}
-
-@keyframes button-ink {
-  0%,
-  100% { color: var(--btn-ink-1) !important; }
-  14% { color: var(--btn-ink-2) !important; }
-  38% { color: var(--btn-ink-3) !important; }
-  62% { color: var(--btn-ink-4) !important; }
-  86% { color: var(--btn-ink-5) !important; }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 html[data-btn-alive="drift"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background-image: linear-gradient(
-    90deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface))
-  ) !important;
-  background-size: 600% 100% !important;
-  background-repeat: no-repeat !important;
-  animation: button-drift var(--btn-speed, 10s) linear infinite, button-ink var(--btn-speed, 10s) linear infinite;
+html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome]),
+button[data-drift] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: none !important;
   border-color: transparent !important;
+  animation: button-ink var(--btn-speed, 10s) linear infinite;
+}
+
+html[data-btn-alive="drift"] button:not([data-choice]):not([data-chrome])::before,
+html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome])::before,
+button[data-drift]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
+  background-image: var(--btn-drift);
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
+  pointer-events: none;
 }
 
 html[data-btn-shape-h="soft"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
@@ -136,7 +135,13 @@ html[data-btn-fx-h="raised"] [role="button"]:not([data-choice]):not([data-chrome
 html[data-btn-alive="drift"][data-btn-alive-h="static"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
 html[data-btn-alive="drift"][data-btn-alive-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
   animation: none !important;
-  background-image: none !important;
+  overflow: visible;
+}
+
+html[data-btn-alive-h="static"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible)::before,
+html[data-btn-alive-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible)::before {
+  content: none !important;
+  animation: none !important;
 }
 
 html[data-btn-alive-h="drift"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
@@ -147,18 +152,24 @@ html[data-btn-alive-h="drift"] [role="button"]:not([data-choice]):not([data-chro
   --btn-ink-3: var(--btn-ink-3-h);
   --btn-ink-4: var(--btn-ink-4-h);
   --btn-ink-5: var(--btn-ink-5-h);
-  background-image: linear-gradient(
-    90deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface))
-  ) !important;
-  background-size: 600% 100% !important;
-  background-repeat: no-repeat !important;
-  animation: button-drift var(--btn-speed, 10s) linear infinite, button-ink var(--btn-speed, 10s) linear infinite;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: none !important;
+  animation: button-ink var(--btn-speed, 10s) linear infinite;
+}
+
+html[data-btn-alive-h="drift"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible)::before,
+html[data-btn-alive-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible)::before {
+  content: "" !important;
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
+  background-image: var(--btn-drift);
+  animation: button-drift var(--btn-speed, 10s) linear infinite !important;
+  pointer-events: none;
 }
 
 html[data-btn-shape-p="soft"] button:not([data-choice]):not([data-chrome]):active,
@@ -211,7 +222,13 @@ html[data-btn-fx-p="raised"] [role="button"]:not([data-choice]):not([data-chrome
 html[data-btn-alive-p="static"] button:not([data-choice]):not([data-chrome]):active,
 html[data-btn-alive-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):active {
   animation: none !important;
-  background-image: none !important;
+  overflow: visible;
+}
+
+html[data-btn-alive-p="static"] button:not([data-choice]):not([data-chrome]):active::before,
+html[data-btn-alive-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):active::before {
+  content: none !important;
+  animation: none !important;
 }
 
 html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active,
@@ -222,18 +239,24 @@ html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   --btn-ink-3: var(--btn-ink-3-p);
   --btn-ink-4: var(--btn-ink-4-p);
   --btn-ink-5: var(--btn-ink-5-p);
-  background-image: linear-gradient(
-    90deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5) var(--btn-d), var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface))
-  ) !important;
-  background-size: 600% 100% !important;
-  background-repeat: no-repeat !important;
-  animation: button-drift var(--btn-speed, 10s) linear infinite, button-ink var(--btn-speed, 10s) linear infinite;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: none !important;
+  animation: button-ink var(--btn-speed, 10s) linear infinite;
+}
+
+html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active::before,
+html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):active::before {
+  content: "" !important;
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
+  background-image: var(--btn-drift);
+  animation: button-drift var(--btn-speed, 10s) linear infinite !important;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -242,7 +265,12 @@ html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active,
   html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome]),
   html[data-btn-alive-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
-  html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):active,
+  button[data-drift],
+  html[data-btn-alive="drift"] button:not([data-choice]):not([data-chrome])::before,
+  html[data-btn-alive-h="drift"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible)::before,
+  html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active::before,
+  button[data-drift]::before {
     animation: none !important;
   }
 }

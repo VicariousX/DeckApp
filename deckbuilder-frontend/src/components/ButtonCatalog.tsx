@@ -92,6 +92,7 @@ export function ButtonCatalog({
             data-choice
             role="tab"
             aria-selected={phase === item.id}
+            data-drift={look[item.id].alive === "drift" ? "" : undefined}
             className={phase === item.id ? styles.sampleOn : undefined}
             style={sampleStyle(look[item.id], look.speed)}
             onClick={() => setPhase(item.id)}

@@ -226,14 +226,9 @@ export function sampleStyle(state: ButtonStateStyle, speed: number): Record<stri
   };
   const lift = state.effect === "fade";
   if (state.alive === "drift") {
-    const depth = `${state.depth}%`;
-    const stop = (slot: number) => `color-mix(in oklch, var(--theme-c${slot}) ${depth}, var(--color-surface))`;
-    style["--btn-d"] = depth;
-    style.backgroundImage = `linear-gradient(90deg in oklch shorter hue, ${[1, 2, 3, 4, 5, 1].map((slot) => stop(slot)).join(", ")})`;
-    style.backgroundSize = "600% 100%";
-    style.backgroundRepeat = "no-repeat";
-    style.backgroundPosition = "0% 50%";
-    style.animation = `button-drift ${driftSeconds(speed)}s linear infinite, button-ink ${driftSeconds(speed)}s linear infinite`;
+    style["--btn-d"] = `${state.depth}%`;
+    style["--btn-speed"] = `${driftSeconds(speed)}s`;
+    style.background = "transparent";
     style.borderColor = "transparent";
     style.color = inkFor(root, "c1", state.depth, lift);
     (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
@@ -256,6 +251,31 @@ export function sampleStyle(state: ButtonStateStyle, speed: number): Record<stri
   if (state.effect === "glow") style.boxShadow = `0 0 0 3px color-mix(in oklab, ${colorVar} 50%, transparent)`;
   if (state.effect === "raised") style.boxShadow = "0 8px 16px color-mix(in oklab, #000 32%, transparent)";
   return style;
+}
+
+export function applyDriftTrack(count: number) {
+  const n = Math.max(1, Math.min(5, Math.round(count) || 1));
+  const root = document.documentElement;
+  root.style.setProperty("--btn-n", String(n));
+  const tone = (slot: number) =>
+    `color-mix(in oklch, var(--theme-c${slot}) var(--btn-d, 70%), var(--color-surface))`;
+  const stops: string[] = [];
+  for (let step = 0; step <= n * 2; step += 1) {
+    const at = (step / (n * 2)) * 100;
+    stops.push(`${tone((step % n) + 1)} ${at}%`);
+  }
+  root.style.setProperty("--btn-drift", `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`);
+  const frames = Array.from({ length: n + 1 }, (_, step) => {
+    const at = (step / n) * 100;
+    return `${at}%{color:var(--btn-ink-${(step % n) + 1}) !important}`;
+  });
+  let tag = document.getElementById("btn-drift-ink");
+  if (!(tag instanceof HTMLStyleElement)) {
+    tag = document.createElement("style");
+    tag.id = "btn-drift-ink";
+    document.head.appendChild(tag);
+  }
+  tag.textContent = `@keyframes button-ink{${frames.join("")}}`;
 }
 
 export function applyButtonLook(look: ButtonLook) {
