@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useDraggablePanel } from "../../hooks/useDraggablePanel";
 import { useNavigate } from "react-router-dom";
+import { Button } from "../Button";
 import { CATEGORIES, FIELD_TO_CATEGORY } from "../../lib/search/categories";
 import { fieldAllowsSymbols, suggestionsFor } from "../../lib/search/autocomplete";
 import {
@@ -669,11 +670,12 @@ export function AdvancedSearch({
         >
           ✓
         </button>
-        <button type="button" className={`${styles.primary} ${styles.submit}`} onClick={() => submit(barDirty ? validateBar() : bar)}>
+        <Button type="button" level="primary" className={`${styles.primary} ${styles.submit}`} onClick={() => submit(barDirty ? validateBar() : bar)}>
           Search
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          level="quiet"
           className={styles.ghost}
           onClick={() => {
             setRoot(emptyGroup());
@@ -685,7 +687,7 @@ export function AdvancedSearch({
           }}
         >
           Clear
-        </button>
+        </Button>
       </div>
 
       <div className={styles.saveRow}>

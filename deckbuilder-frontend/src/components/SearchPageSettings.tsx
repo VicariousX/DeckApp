@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { CardSizeSlider } from "./CardSizeSlider";
 import { PillSwitch } from "./PillSwitch";
+import { Button } from "./Button";
 import { getSearchPageControls, subscribeSearchPageControls } from "../lib/searchPageControls";
 import styles from "./SettingsDrawer.module.css";
 
@@ -100,9 +101,9 @@ export function SearchPageSettings() {
               })}
             </select>
             {controls.targetKey && (
-              <button type="button" className={styles.action} onClick={() => controls.togglePin(controls.targetKey)}>
+              <Button type="button" level="plain" className={styles.action} onClick={() => controls.togglePin(controls.targetKey)}>
                 {controls.pinned.includes(controls.targetKey) ? "Unpin this target" : "Pin this target"}
-              </button>
+              </Button>
             )}
           </>
         )}

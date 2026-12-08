@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CardResult } from "../CardResult";
 import { CardTile } from "../CardTile";
+import { Button } from "../Button";
 import { useSearchStream } from "../../hooks/useSearchStream";
 import { getFaceImage } from "../../utils/scryfall";
 import { useCardSize } from "../CardSizeSlider";
@@ -146,34 +147,42 @@ export function SearchResultsPanel({
               : `${start}–${end} of ${mechParsed.terms.length ? sorted.length : total || sorted.length}`}
         </p>
         <div className={resultStyles.toggles}>
-          <button
+          <Button
             type="button"
+            level="plain"
+            data-selected={viewMode === "text" ? "" : undefined}
             className={`${resultStyles.viewBtn}${viewMode === "text" ? ` ${resultStyles.viewOn}` : ""}`}
             onClick={() => setViewMode("text")}
           >
             Text
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            level="plain"
+            data-selected={viewMode === "image" ? "" : undefined}
             className={`${resultStyles.viewBtn}${viewMode === "image" ? ` ${resultStyles.viewOn}` : ""}`}
             onClick={() => setViewMode("image")}
           >
             Images
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            level="plain"
+            data-selected={browseMode === "catalog" ? "" : undefined}
             className={`${resultStyles.viewBtn}${browseMode === "catalog" ? ` ${resultStyles.viewOn}` : ""}`}
             onClick={() => setBrowseMode("catalog")}
           >
             Catalog
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            level="plain"
+            data-selected={browseMode === "scroll" ? "" : undefined}
             className={`${resultStyles.viewBtn}${browseMode === "scroll" ? ` ${resultStyles.viewOn}` : ""}`}
             onClick={() => setBrowseMode("scroll")}
           >
             Scroll
-          </button>
+          </Button>
         </div>
         <label className={resultStyles.size}>
           Sort
@@ -185,13 +194,14 @@ export function SearchResultsPanel({
             ))}
           </select>
         </label>
-        <button
+        <Button
           type="button"
+          level="quiet"
           className={resultStyles.dirBtn}
           onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
         >
           {sortDir === "asc" ? "A → Z" : "Z → A"}
-        </button>
+        </Button>
         <label className={resultStyles.size}>
           Per page
           <select
@@ -289,8 +299,9 @@ export function SearchResultsPanel({
         }
       />
       <div className={resultStyles.moreRow}>
-        <button
+        <Button
           type="button"
+          level="support"
           className={resultStyles.moreBtn}
           disabled={!canPrev || searching}
           onClick={() => {
@@ -299,10 +310,11 @@ export function SearchResultsPanel({
           }}
         >
           Previous
-        </button>
+        </Button>
         <span className={resultStyles.pageLabel}>Page {safePage}</span>
-        <button
+        <Button
           type="button"
+          level="support"
           className={resultStyles.moreBtn}
           disabled={!canNext || searching}
           onClick={() => {
@@ -311,7 +323,7 @@ export function SearchResultsPanel({
           }}
         >
           {searching ? "Loading…" : "Next"}
-        </button>
+        </Button>
       </div>
     </div>
   );

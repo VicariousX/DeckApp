@@ -94,8 +94,8 @@
 
 .viewOn {
   border: none;
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--nav-ink);
+  background: var(--nav-bg);
 }
 
 .targetChip {

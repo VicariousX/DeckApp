@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import {
   addCardToCollection,
@@ -371,9 +372,9 @@ export function SearchResultsPage() {
             ? `Catalog: ${catalogMeta.card_count.toLocaleString()} cards · updated ${new Date(catalogMeta.downloaded_at).toLocaleDateString()}`
             : catalogProgress.message || "Catalog checking…"}
           {" · "}
-          <button type="button" onClick={refreshCatalog}>
+          <Button type="button" level="quiet" onClick={refreshCatalog}>
             Refresh
-          </button>
+          </Button>
         </p>
       )}
       {(isError || mechError) && (
@@ -535,23 +536,25 @@ export function SearchResultsPage() {
         } : undefined}
       />
       <div className={resultStyles.moreRow}>
-        <button
+        <Button
           type="button"
+          level="support"
           className={resultStyles.moreBtn}
           disabled={!canPrev || searching}
           onClick={() => void prevPage()}
         >
           Previous
-        </button>
+        </Button>
         <span className={resultStyles.pageLabel}>Page {safePage}</span>
-        <button
+        <Button
           type="button"
+          level="support"
           className={resultStyles.moreBtn}
           disabled={!canNext || searching}
           onClick={() => void nextPage()}
         >
           {searching ? "Loading…" : "Next"}
-        </button>
+        </Button>
       </div>
     </div>
   );
