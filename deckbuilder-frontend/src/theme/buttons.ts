@@ -367,12 +367,6 @@ export function applyDriftTrack(count: number) {
     'html[data-w-quiet="drift"] .weight-quiet',
     'html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"])',
     'html[data-w-quiet-p="drift"] .weight-quiet:is(:active, [data-phase="press"])',
-    'html[data-w-primary="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain)',
-    'html[data-w-primary-h="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"])',
-    'html[data-w-primary-p="drift"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"])',
-    'html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain)',
-    'html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:hover, :focus-visible, [data-phase="hover"])',
-    'html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):not(.weight-plain):is(:active, [data-phase="press"])',
   ];
   let tag = document.getElementById("btn-drift-ink");
   if (!(tag instanceof HTMLStyleElement)) {
