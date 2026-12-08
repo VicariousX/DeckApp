@@ -1,13 +1,12 @@
 @keyframes button-drift {
-  from { background-position: 0 0; }
-  to { background-position: calc(var(--btn-n, 5) * -100cqw) 0; }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 button[data-drift] {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  overflow: visible;
+  overflow: hidden;
   background-image: none !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -17,10 +16,10 @@ button[data-drift]::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
   background-image: var(--btn-drift);
-  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -104,8 +103,7 @@ html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible),
 html[data-w-primary-p="drift"] .weight-primary:active {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  overflow: visible;
+  overflow: hidden;
   background: transparent !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -117,10 +115,10 @@ html[data-w-primary-p="drift"] .weight-primary:active::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
   background-image: var(--btn-drift);
-  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -187,8 +185,7 @@ html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible),
 html[data-w-support-p="drift"] .weight-support:active {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  overflow: visible;
+  overflow: hidden;
   background: transparent !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -200,10 +197,10 @@ html[data-w-support-p="drift"] .weight-support:active::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
   background-image: var(--btn-drift);
-  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -270,8 +267,7 @@ html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible),
 html[data-w-quiet-p="drift"] .weight-quiet:active {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  overflow: visible;
+  overflow: hidden;
   background: transparent !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -283,10 +279,10 @@ html[data-w-quiet-p="drift"] .weight-quiet:active::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
   background-image: var(--btn-drift);
-  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -351,57 +347,57 @@ html[data-w-quiet-fx-p="fade"] .weight-quiet:active {
 html[data-w-primary-fx="glow"] .weight-primary,
 html[data-w-support-fx="glow"] .weight-support,
 html[data-w-quiet-fx="glow"] .weight-quiet {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx-h="glow"] .weight-primary:is(:hover, :focus-visible),
 html[data-w-support-fx-h="glow"] .weight-support:is(:hover, :focus-visible),
 html[data-w-quiet-fx-h="glow"] .weight-quiet:is(:hover, :focus-visible) {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx-p="glow"] .weight-primary:active,
 html[data-w-support-fx-p="glow"] .weight-support:active,
 html[data-w-quiet-fx-p="glow"] .weight-quiet:active {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx="raised"] .weight-primary,
 html[data-w-support-fx="raised"] .weight-support,
 html[data-w-quiet-fx="raised"] .weight-quiet {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 html[data-w-primary-fx-h="raised"] .weight-primary:is(:hover, :focus-visible),
 html[data-w-support-fx-h="raised"] .weight-support:is(:hover, :focus-visible),
 html[data-w-quiet-fx-h="raised"] .weight-quiet:is(:hover, :focus-visible) {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 html[data-w-primary-fx-p="raised"] .weight-primary:active,
 html[data-w-support-fx-p="raised"] .weight-support:active,
 html[data-w-quiet-fx-p="raised"] .weight-quiet:active {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 
 html[data-w-primary-fx="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
 html[data-w-primary-fx="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx-h="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
 html[data-w-primary-fx-h="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx-p="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
 html[data-w-primary-fx-p="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 html[data-w-primary-fx="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
 html[data-w-primary-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 html[data-w-primary-fx-h="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
 html[data-w-primary-fx-h="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 html[data-w-primary-fx-p="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
 html[data-w-primary-fx-p="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 html[data-w-primary-fx="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
 html[data-w-primary-fx="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
@@ -486,8 +482,7 @@ html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chro
 html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  overflow: visible;
+  overflow: hidden;
   background-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
@@ -501,10 +496,10 @@ html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 auto 0 0;
+  width: calc(var(--btn-n, 5) * 200%);
+  height: 100%;
   background-image: var(--btn-drift);
-  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -542,10 +537,10 @@ button[data-sample][data-fx="fade"] {
   --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 button[data-sample][data-fx="glow"] {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+  outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
 }
 button[data-sample][data-fx="raised"] {
-  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+  filter: drop-shadow(0 8px 10px color-mix(in oklab, #000 32%, transparent)) !important;
 }
 button[data-sample][data-drift] {
   background: transparent !important;
