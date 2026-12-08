@@ -66,6 +66,16 @@ export async function fetchPublicProxyArt(): Promise<{ map: Map<string, ProxySet
   return { map, error: null };
 }
 
+export async function fetchProxiesForOracle(oracleId: string): Promise<ProxySetCard[]> {
+  const { data, error } = await supabase
+    .from("proxy_set_cards")
+    .select("*, proxy_sets!inner(is_public)")
+    .eq("oracle_id", oracleId.toLowerCase())
+    .eq("proxy_sets.is_public", true);
+  if (error || !data) return [];
+  return data as ProxySetCard[];
+}
+
 /** Public proxy art for one oracle (if any). */
 export async function fetchProxyForOracle(oracleId: string): Promise<{ card: ProxySetCard | null; error: string | null }> {
   const { data, error } = await supabase

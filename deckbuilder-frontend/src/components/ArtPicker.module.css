@@ -1,0 +1,45 @@
+.toggle,
+.use {
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(16, 12, 24, 0.38);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
+.toggle {
+  position: absolute;
+  z-index: 6;
+  top: 0.55rem;
+  left: 0.55rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.toggle[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.use {
+  position: absolute;
+  z-index: 5;
+  left: 0.45rem;
+  bottom: 0.45rem;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.use:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

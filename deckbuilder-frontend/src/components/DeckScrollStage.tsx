@@ -12,7 +12,9 @@ import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckBoard, DeckCard, DeckTag } from "../types/deck";
 import { initialTabFromJump, type ModalJump } from "./CardContextMenu";
 import { haptic } from "../lib/haptics";
+import { useArtPicker } from "../hooks/useArtPicker";
 import styles from "./DeckScrollStage.module.css";
+import artStyles from "./ArtPicker.module.css";
 
 type ReaderMode = "card" | "read" | "name";
 
@@ -109,6 +111,7 @@ export function DeckScrollStage({
 
   const length = cards.length;
   const current = cards[wrap(index, length)];
+  const art = useArtPicker(current?.oracle_id);
   const prev = length > 1 ? cards[wrap(index - 1, length)] : undefined;
   const next = length > 1 ? cards[wrap(index + 1, length)] : undefined;
 
@@ -463,9 +466,21 @@ export function DeckScrollStage({
           window.setTimeout(() => {
             suppressClick.current = false;
           }, 300);
-          step(dx < 0 ? 1 : -1);
+          if (art.on) art.step(dx < 0 ? 1 : -1);
+          else step(dx < 0 ? 1 : -1);
         }}
       >
+      <button
+        type="button"
+        className={artStyles.toggle}
+        aria-pressed={art.on}
+        onClick={(e) => {
+          e.stopPropagation();
+          art.setOn((value) => !value);
+        }}
+      >
+        Art
+      </button>
       {nameOpacity > 0.04 && (
         <div
           className={styles.nameHead}
@@ -518,14 +533,16 @@ export function DeckScrollStage({
       <CardEnlargeOverlay
         embedded
         mode="swipe"
-        frontSrc={shownImage || ""}
+        frontSrc={(art.on && art.frame ? art.frame.front : shownImage) || ""}
         frontName={displayName}
         nextSrc={next ? imageFor(next) : undefined}
         prevSrc={prev ? imageFor(prev) : undefined}
         faces={
-          textMode
-            ? { current: face(current)!, prev: face(prev), next: face(next) }
-            : undefined
+          art.on
+            ? undefined
+            : textMode
+              ? { current: face(current)!, prev: face(prev), next: face(next) }
+              : undefined
         }
         compact={isMobile}
         onClose={onClose}
@@ -533,12 +550,27 @@ export function DeckScrollStage({
         onSwipeDown={() => step(-1)}
         onSwipeRight={isMobile ? showPanel : undefined}
         onSwipeLeft={isMobile ? hidePanel : undefined}
+        onArtStep={art.on ? art.step : undefined}
         keepOpenOnRight
         rightLabel="Open"
         leftLabel="Hide"
-        hint=""
+        hint={art.on && art.frame ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label}` : ""}
         corner={
-          canFlip ? (
+          <>
+            {art.on && art.frame && (
+              <button
+                type="button"
+                className={artStyles.use}
+                disabled={!art.signedIn || art.saving}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void art.useCurrent();
+                }}
+              >
+                {art.saved ? "Saved" : art.saving ? "Saving…" : "Use this art"}
+              </button>
+            )}
+            {canFlip && !art.on ? (
             <button
               type="button"
               className={styles.flip}
@@ -559,7 +591,8 @@ export function DeckScrollStage({
                 />
               </svg>
             </button>
-          ) : undefined
+            ) : null}
+          </>
         }
       />
         </div>

@@ -165,6 +165,7 @@ export function CardEnlargeOverlay({
   compact = false,
   faces,
   corner,
+  onArtStep,
 }: {
   frontSrc: string;
   backSrc?: string;
@@ -202,6 +203,8 @@ export function CardEnlargeOverlay({
   faces?: { prev?: ReactNode; current: ReactNode; next?: ReactNode };
   /** Sits on the current card, for example a face-flip control. */
   corner?: ReactNode;
+  /** When set, a sideways swipe changes art instead of the left/right action. */
+  onArtStep?: (dir: 1 | -1) => void;
 }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -364,7 +367,18 @@ export function CardEnlargeOverlay({
             return;
           }
           const horizontal = Math.abs(dx) >= Math.abs(dy);
-          if (horizontal && dx > 110) {
+          if (horizontal && onArtStep && Math.abs(dx) > 70) {
+            const dir: 1 | -1 = dx < 0 ? 1 : -1;
+            setOffset(dir === 1 ? -window.innerWidth : window.innerWidth);
+            window.setTimeout(() => {
+              onArtStep(dir);
+              setSettling(true);
+              setAxis(null);
+              setOffset(0);
+              setVOffset(0);
+              requestAnimationFrame(() => setSettling(false));
+            }, 160);
+          } else if (horizontal && dx > 110) {
             if (keepOpenOnRight) {
               onSwipeRight?.();
               setAxis(null);

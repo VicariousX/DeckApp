@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 
 import type { ScryfallCard } from "../types/scryfallCard";
-import { getFaces, isMultiCard } from "../utils/scryfall";
+import { getFaceImage, getFaces, isMultiCard } from "../utils/scryfall";
 import { useDisplayCards } from "../hooks/useUserCardArt";
 import type { CardFaceView } from "./CardImage";
 
@@ -19,7 +19,8 @@ import {
   initialTabFromJump,
   type ModalJump,
 } from "./CardContextMenu";
-import { getFaceImage } from "../utils/scryfall";
+import { useArtPicker } from "../hooks/useArtPicker";
+import artStyles from "./ArtPicker.module.css";
 
 type CardResultProps = {
   cards: ScryfallCard[];
@@ -132,6 +133,9 @@ export function CardResult({
   const isMobile = useIsMobile();
   const { pairs } = useDisplayCards(cards);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const art = useArtPicker(
+    previewIndex != null ? pairs[previewIndex]?.display.oracle_id || pairs[previewIndex]?.display.id : null
+  );
   const [previewMode, setPreviewMode] = useState<"swipe" | "tilt">("swipe");
   const [rightAction, setRightAction] = useState<"open" | "add">("open");
   const pendingPage = useRef<"next" | "prev" | null>(null);
@@ -402,14 +406,40 @@ export function CardResult({
           >
             ×
           </button>
+          <button
+            type="button"
+            className={artStyles.toggle}
+            aria-pressed={art.on}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              art.setOn((value) => !value);
+            }}
+          >
+            Art
+          </button>
         <CardEnlargeOverlay
           embedded
-          frontSrc={getFaceImage(preview.display, 0)}
+          frontSrc={(art.on && art.frame ? art.frame.front : getFaceImage(preview.display, 0)) || ""}
           backSrc={getFaceImage(preview.display, 1) || ""}
           frontName={preview.display.name}
           backName={preview.display.card_faces?.[1]?.name ?? "Back"}
           multi={isMultiCard(preview.display)}
           mode={previewMode}
+          onArtStep={art.on ? art.step : undefined}
+          corner={art.on && art.frame ? (
+            <button
+              type="button"
+              className={artStyles.use}
+              disabled={!art.signedIn || art.saving}
+              onClick={(e) => {
+                e.stopPropagation();
+                void art.useCurrent();
+              }}
+            >
+              {art.saved ? "Saved" : art.saving ? "Saving…" : "Use this art"}
+            </button>
+          ) : undefined}
           onClose={() => {
             setPreviewIndex(null);
             stableId.current = null;
@@ -486,7 +516,7 @@ export function CardResult({
               kind: "removed",
             });
           }}
-          hint="Swipe right to add · left to remove · up/down next card · tap for details"
+          hint={art.on && art.frame ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label} · swipe up or down for the next card` : "Swipe right to add · left to remove · up/down next card · tap for details"}
         />
         </div>,
         document.body
