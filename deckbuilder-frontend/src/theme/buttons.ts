@@ -227,10 +227,13 @@ export function sampleStyle(state: ButtonStateStyle, speed: number): Record<stri
   const lift = state.effect === "fade";
   if (state.alive === "drift") {
     const depth = `${state.depth}%`;
+    const stop = (slot: number) => `color-mix(in oklch, var(--theme-c${slot}) ${depth}, var(--color-surface))`;
     style["--btn-d"] = depth;
-    style.backgroundImage = "none";
-    style.backgroundColor = `color-mix(in oklch, var(--theme-c1) ${depth}, var(--color-surface))`;
-    style.animation = `button-drift ${driftSeconds(speed)}s linear infinite`;
+    style.backgroundImage = `linear-gradient(90deg in oklch shorter hue, ${[1, 2, 3, 4, 5, 1].map((slot) => stop(slot)).join(", ")})`;
+    style.backgroundSize = "600% 100%";
+    style.backgroundRepeat = "no-repeat";
+    style.backgroundPosition = "0% 50%";
+    style.animation = `button-drift ${driftSeconds(speed)}s linear infinite, button-ink ${driftSeconds(speed)}s linear infinite`;
     style.borderColor = "transparent";
     style.color = inkFor(root, "c1", state.depth, lift);
     (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
