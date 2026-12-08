@@ -273,6 +273,11 @@ export function applyButtonLook(look: ButtonLook) {
   applyButtonWeights(readButtonWeights(look));
 }
 
+function mix(color: string, other: string, percent: number, space: "oklch" | "oklab" = "oklch") {
+  const amount = Math.min(100, Math.max(0, Math.round(percent)));
+  return `color-mix(in ${space}, ${color} ${amount}%, ${other} ${100 - amount}%)`;
+}
+
 function radiusFor(shape: ButtonShape) {
   if (shape === "pill") return "999px";
   if (shape === "sharp") return "2px";
@@ -291,22 +296,23 @@ export function describePhase(state: ButtonStateStyle, weight: ButtonWeight = "p
     color = inkFor(root, "c1", state.depth, lift);
   } else if (state.fill === "none") {
     const quiet = weight === "quiet";
-    background = !quiet && state.depth > 0 ? `color-mix(in oklch, var(--color-accent) ${state.depth}%, transparent)` : "transparent";
+    background = !quiet && state.depth > 0 ? mix("var(--color-accent)", "transparent", state.depth) : "transparent";
     color = quiet && state.depth === 0 ? "var(--color-text-muted)" : "var(--color-text)";
-    borderColor = quiet ? "transparent" : "color-mix(in oklch, var(--color-accent) 35%, var(--color-border))";
+    borderColor = quiet ? "transparent" : mix("var(--color-accent)", "var(--color-border)", 35);
   } else if (state.fill === "app") {
     background = "var(--color-surface)";
     borderColor = "var(--color-border)";
   } else if (state.effect === "fade") {
-    background = `oklch(from color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface)) calc(l + 0.16) c h)`;
+    const solid = state.depth >= 100 ? colorVar : mix(colorVar, "var(--color-surface)", state.depth);
+    background = state.depth >= 100 ? solid : `oklch(from ${solid} calc(l + 0.1) c h)`;
     color = inkFor(root, state.fill, state.depth, true);
   } else {
-    background = `color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface))`;
+    background = state.depth >= 100 ? colorVar : mix(colorVar, "var(--color-surface)", state.depth);
     color = inkFor(root, state.fill, state.depth);
   }
   let boxShadow = "none";
-  if (state.effect === "glow") boxShadow = `0 0 0 3px color-mix(in oklab, ${colorVar} 50%, transparent)`;
-  if (state.effect === "raised") boxShadow = "0 8px 16px color-mix(in oklab, #000 32%, transparent)";
+  if (state.effect === "glow") boxShadow = `0 0 0 3px ${mix(colorVar, "transparent", 50, "oklab")}`;
+  if (state.effect === "raised") boxShadow = "0 8px 16px color-mix(in oklab, #000 32%, transparent 68%)";
   const inks: Record<string, string> = {};
   (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
     inks[String(index + 1)] = inkFor(root, fill, state.depth, lift);
@@ -346,7 +352,7 @@ export function applyDriftTrack(count: number) {
   const root = document.documentElement;
   root.style.setProperty("--btn-n", String(n));
   const tone = (slot: number) =>
-    `color-mix(in oklch, var(--theme-c${slot}) var(--btn-d, 70%), var(--color-surface))`;
+    `color-mix(in oklch, var(--theme-c${slot}) var(--btn-d, 70%), var(--color-surface) calc(100% - var(--btn-d, 70%)))`;
   const stops: string[] = [];
   for (let step = 0; step <= n * 2; step += 1) {
     const at = (step / (n * 2)) * 100;
