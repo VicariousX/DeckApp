@@ -47,6 +47,29 @@
   outline-offset: 3px;
 }
 
+.phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.phases button {
+  min-height: 1.85rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.phaseOn {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
 .match {
   justify-self: start;
   min-height: 1.9rem;

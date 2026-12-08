@@ -69,6 +69,68 @@ export const DEFAULT_BUTTONS: ButtonLook = {
   press: { ...PHASE, depth: 100 },
 };
 
+export type ButtonWeight = "primary" | "support" | "quiet";
+
+export type ButtonWeights = Record<ButtonWeight, ButtonLook>;
+
+export const BUTTON_WEIGHTS: { id: ButtonWeight; label: string; hint: string }[] = [
+  { id: "primary", label: "Primary", hint: "The commit action. One of these should lead the page." },
+  { id: "support", label: "Support", hint: "The next action. Usually an outline." },
+  { id: "quiet", label: "Quiet", hint: "Text actions such as cancel, close, and back." },
+];
+
+const QUIET_PHASE: ButtonStateStyle = {
+  shape: "app",
+  fill: "none",
+  depth: 0,
+  effect: "none",
+  alive: "static",
+};
+
+const SUPPORT_PHASE: ButtonStateStyle = {
+  shape: "app",
+  fill: "none",
+  depth: 0,
+  effect: "none",
+  alive: "static",
+};
+
+export const DEFAULT_SUPPORT: ButtonLook = {
+  speed: 40,
+  rest: { ...SUPPORT_PHASE },
+  hover: { ...SUPPORT_PHASE, depth: 16 },
+  press: { ...SUPPORT_PHASE, depth: 28 },
+};
+
+export const DEFAULT_QUIET: ButtonLook = {
+  speed: 40,
+  rest: { ...QUIET_PHASE },
+  hover: { ...QUIET_PHASE, depth: 1 },
+  press: { ...QUIET_PHASE, depth: 1 },
+};
+
+export const DEFAULT_WEIGHTS: ButtonWeights = {
+  primary: DEFAULT_BUTTONS,
+  support: DEFAULT_SUPPORT,
+  quiet: DEFAULT_QUIET,
+};
+
+export function readButtonWeights(value: unknown): ButtonWeights {
+  const raw = value && typeof value === "object" ? (value as { primary?: unknown; support?: unknown; quiet?: unknown }) : null;
+  if (raw?.primary && typeof raw.primary === "object") {
+    return {
+      primary: readButtonLook(raw.primary),
+      support: readButtonLook(raw.support ?? DEFAULT_SUPPORT),
+      quiet: readButtonLook(raw.quiet ?? DEFAULT_QUIET),
+    };
+  }
+  return {
+    primary: readButtonLook(value),
+    support: readButtonLook(DEFAULT_SUPPORT),
+    quiet: readButtonLook(DEFAULT_QUIET),
+  };
+}
+
 export function driftSeconds(speed: number) {
   const t = Math.min(100, Math.max(0, speed)) / 100;
   return 16 - t * 14;
@@ -173,83 +235,109 @@ function inkFor(root: HTMLElement, fill: ButtonFill, depth: number, lift = false
   return luminance(seen) > 0.4 ? "#1c1a16" : "#f6f4ef";
 }
 
-const DATA_KEYS = [
-  "btnBlend",
-  "btnForm",
-  "btnMotion",
-  "btnHover",
-  "btnTempo",
-  "btnShape",
-  "btnShapeH",
-  "btnShapeP",
-  "btnFill",
-  "btnFillH",
-  "btnFillP",
-  "btnAlive",
-  "btnAliveH",
-  "btnAliveP",
-  "btnFx",
-  "btnFxH",
-  "btnFxP",
-] as const;
+const WEIGHT_KEY: Record<ButtonWeight, string> = {
+  primary: "primary",
+  support: "support",
+  quiet: "quiet",
+};
 
-function paintPhase(root: HTMLElement, state: ButtonStateStyle, suffix: "" | "H" | "P", variable: "" | "-h" | "-p") {
-  const shapeKey = suffix ? `btnShape${suffix}` : "btnShape";
-  const fillKey = suffix ? `btnFill${suffix}` : "btnFill";
-  const aliveKey = suffix ? `btnAlive${suffix}` : "btnAlive";
-  const effectKey = suffix ? `btnFx${suffix}` : "btnFx";
-  if (state.shape === "app") delete root.dataset[shapeKey];
-  else root.dataset[shapeKey] = state.shape;
-  if (state.fill === "app" && state.alive !== "drift") delete root.dataset[fillKey];
-  else root.dataset[fillKey] = state.fill === "none" && state.alive !== "drift" ? "none" : "theme";
-  if (state.alive === "drift") root.dataset[aliveKey] = "drift";
-  else root.dataset[aliveKey] = "static";
-  if (state.effect === "none") delete root.dataset[effectKey];
-  else root.dataset[effectKey] = state.effect;
-  const color = state.fill === "none" || state.fill === "app" ? "var(--color-accent)" : `var(${fillVariable(state.fill)})`;
-  root.style.setProperty(`--btn-c${variable}`, color);
-  root.style.setProperty(`--btn-d${variable}`, `${state.depth}%`);
-  const lift = state.effect === "fade";
-  root.style.setProperty(`--btn-ink${variable}`, inkFor(root, state.fill, state.depth, lift));
-  (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
-    root.style.setProperty(`--btn-ink-${index + 1}${variable}`, inkFor(root, fill, state.depth, lift));
+function writePhase(root: HTMLElement, weight: ButtonWeight, phase: ButtonPhase, look: ButtonLook) {
+  const state = look[phase];
+  const painted = describePhase(state, weight);
+  const suffix = phase === "rest" ? "" : phase === "hover" ? "-h" : "-p";
+  const prefix = `--btn-${WEIGHT_KEY[weight]}`;
+  root.style.setProperty(`${prefix}-radius${suffix}`, painted.borderRadius);
+  root.style.setProperty(`${prefix}-bg${suffix}`, painted.background);
+  root.style.setProperty(`${prefix}-ink${suffix}`, painted.color);
+  root.style.setProperty(`${prefix}-border${suffix}`, painted.borderColor);
+  root.style.setProperty(`${prefix}-shadow${suffix}`, painted.boxShadow);
+  root.style.setProperty(`${prefix}-d${suffix}`, painted.depth);
+  root.style.setProperty(`${prefix}-speed${suffix}`, `${driftSeconds(look.speed).toFixed(2)}s`);
+  for (const [slot, value] of Object.entries(painted.inks)) {
+    root.style.setProperty(`${prefix}-slot-${slot}${suffix}`, value);
+  }
+  const flag = phase === "rest" ? "" : phase === "hover" ? "H" : "P";
+  root.dataset[`w${weight[0].toUpperCase()}${weight.slice(1)}${flag}`] = painted.alive;
+}
+
+export function applyButtonWeights(weights: ButtonWeights) {
+  const root = document.documentElement;
+  (["primary", "support", "quiet"] as const).forEach((weight) => {
+    writePhase(root, weight, "rest", weights[weight]);
+    writePhase(root, weight, "hover", weights[weight]);
+    writePhase(root, weight, "press", weights[weight]);
   });
 }
 
-export function sampleStyle(state: ButtonStateStyle, speed: number): Record<string, string> {
+export function applyButtonLook(look: ButtonLook) {
+  applyButtonWeights(readButtonWeights(look));
+}
+
+function radiusFor(shape: ButtonShape) {
+  if (shape === "pill") return "999px";
+  if (shape === "sharp") return "2px";
+  if (shape === "soft") return "12px";
+  return "var(--radius-control, 10px)";
+}
+
+export function describePhase(state: ButtonStateStyle, weight: ButtonWeight = "primary") {
   const root = document.documentElement;
-  const radius = state.shape === "pill" ? "999px" : state.shape === "sharp" ? "2px" : "12px";
   const colorVar = state.fill === "none" || state.fill === "app" ? "var(--color-accent)" : `var(${fillVariable(state.fill)})`;
+  const lift = state.effect === "fade";
+  let background = "transparent";
+  let color = "var(--color-text)";
+  let borderColor = "transparent";
+  if (state.alive === "drift") {
+    color = inkFor(root, "c1", state.depth, lift);
+  } else if (state.fill === "none") {
+    const quiet = weight === "quiet";
+    background = !quiet && state.depth > 0 ? `color-mix(in oklch, var(--color-accent) ${state.depth}%, transparent)` : "transparent";
+    color = quiet && state.depth === 0 ? "var(--color-text-muted)" : "var(--color-text)";
+    borderColor = quiet ? "transparent" : "color-mix(in oklch, var(--color-accent) 35%, var(--color-border))";
+  } else if (state.fill === "app") {
+    background = "var(--color-surface)";
+    borderColor = "var(--color-border)";
+  } else if (state.effect === "fade") {
+    background = `oklch(from color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface)) calc(l + 0.16) c h)`;
+    color = inkFor(root, state.fill, state.depth, true);
+  } else {
+    background = `color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface))`;
+    color = inkFor(root, state.fill, state.depth);
+  }
+  let boxShadow = "none";
+  if (state.effect === "glow") boxShadow = `0 0 0 3px color-mix(in oklab, ${colorVar} 50%, transparent)`;
+  if (state.effect === "raised") boxShadow = "0 8px 16px color-mix(in oklab, #000 32%, transparent)";
+  const inks: Record<string, string> = {};
+  (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
+    inks[String(index + 1)] = inkFor(root, fill, state.depth, lift);
+  });
+  return {
+    borderRadius: radiusFor(state.shape),
+    background,
+    color,
+    borderColor,
+    boxShadow,
+    depth: `${state.depth}%`,
+    alive: state.alive,
+    inks,
+  };
+}
+
+export function sampleStyle(state: ButtonStateStyle, speed: number, weight: ButtonWeight = "primary"): Record<string, string> {
+  const painted = describePhase(state, weight);
   const style: Record<string, string> = {
-    borderRadius: radius,
+    borderRadius: painted.borderRadius,
+    background: painted.alive === "drift" ? "transparent" : painted.background,
+    color: painted.color,
+    borderColor: painted.alive === "drift" ? "transparent" : painted.borderColor,
+    boxShadow: painted.boxShadow,
     textShadow: "none",
   };
-  const lift = state.effect === "fade";
   if (state.alive === "drift") {
-    style["--btn-d"] = `${state.depth}%`;
+    style["--btn-d"] = painted.depth;
     style["--btn-speed"] = `${driftSeconds(speed)}s`;
-    style.background = "transparent";
-    style.borderColor = "transparent";
-    style.color = inkFor(root, "c1", state.depth, lift);
-    (["c1", "c2", "c3", "c4", "c5"] as const).forEach((fill, index) => {
-      style[`--btn-ink-${index + 1}`] = inkFor(root, fill, state.depth, lift);
-    });
-  } else if (state.fill === "none") {
-    style.background = "transparent";
-    style.color = "var(--color-text)";
-    style.borderColor = "var(--color-border)";
-  } else if (state.fill === "app") {
-    style.background = "var(--color-surface)";
-    style.color = "var(--color-text)";
-  } else if (state.effect === "fade") {
-    style.background = `oklch(from color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface)) calc(l + 0.16) c h)`;
-    style.color = inkFor(root, state.fill, state.depth, true);
-  } else {
-    style.background = `color-mix(in oklch, ${colorVar} ${state.depth}%, var(--color-surface))`;
-    style.color = inkFor(root, state.fill, state.depth);
+    for (const [slot, value] of Object.entries(painted.inks)) style[`--btn-ink-${slot}`] = value;
   }
-  if (state.effect === "glow") style.boxShadow = `0 0 0 3px color-mix(in oklab, ${colorVar} 50%, transparent)`;
-  if (state.effect === "raised") style.boxShadow = "0 8px 16px color-mix(in oklab, #000 32%, transparent)";
   return style;
 }
 
@@ -276,13 +364,4 @@ export function applyDriftTrack(count: number) {
     document.head.appendChild(tag);
   }
   tag.textContent = `@keyframes button-ink{${frames.join("")}}`;
-}
-
-export function applyButtonLook(look: ButtonLook) {
-  const root = document.documentElement;
-  for (const key of DATA_KEYS) delete root.dataset[key];
-  paintPhase(root, look.rest, "", "");
-  paintPhase(root, look.hover, "H", "-h");
-  paintPhase(root, look.press, "P", "-p");
-  root.style.setProperty("--btn-speed", `${driftSeconds(look.speed).toFixed(2)}s`);
 }

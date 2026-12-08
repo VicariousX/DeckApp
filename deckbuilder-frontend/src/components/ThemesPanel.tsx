@@ -60,7 +60,7 @@ export function ThemesPanel() {
         </div>
 
         <div className={styles.side}>
-          <ButtonCatalog look={buttons} onChange={setButtons} />
+          <ButtonCatalog weights={buttons} onChange={setButtons} />
           <PresetList />
           <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
         </div>

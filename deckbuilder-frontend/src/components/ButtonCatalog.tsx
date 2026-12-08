@@ -5,15 +5,17 @@ import {
   BUTTON_FILLS,
   BUTTON_PHASES,
   BUTTON_SHAPES,
+  BUTTON_WEIGHTS,
   driftSeconds,
   sampleStyle,
   type ButtonAlive,
   type ButtonEffect,
   type ButtonFill,
-  type ButtonLook,
   type ButtonPhase,
   type ButtonShape,
   type ButtonStateStyle,
+  type ButtonWeight,
+  type ButtonWeights,
 } from "../theme/buttons";
 import styles from "./ButtonCatalog.module.css";
 
@@ -63,28 +65,52 @@ const SWATCH: Record<ButtonFill, string> = {
 };
 
 export function ButtonCatalog({
-  look,
+  weights,
   onChange,
 }: {
-  look: ButtonLook;
-  onChange: (look: ButtonLook) => void;
+  weights: ButtonWeights;
+  onChange: (weights: ButtonWeights) => void;
 }) {
+  const [weight, setWeight] = useState<ButtonWeight>("primary");
   const [phase, setPhase] = useState<ButtonPhase>("rest");
+  const look = weights[weight];
   const state = look[phase];
   const hint = BUTTON_PHASES.find((item) => item.id === phase)?.hint;
+  const weightHint = BUTTON_WEIGHTS.find((item) => item.id === weight)?.hint;
   const alive = BUTTON_ALIVES.find((item) => item.id === state.alive);
   const moving = state.alive === "drift";
   const seconds = driftSeconds(look.speed);
-  const showDepth = state.fill !== "app" && state.fill !== "none" || state.alive === "drift";
+  const showDepth = state.fill !== "app" || state.alive === "drift";
 
   function patch(next: Partial<ButtonStateStyle>) {
-    onChange({ ...look, [phase]: { ...state, ...next } });
+    onChange({ ...weights, [weight]: { ...look, [phase]: { ...state, ...next } } });
   }
 
   return (
     <section className={styles.catalog}>
       <h2>Buttons</h2>
-      <div className={styles.preview} role="tablist" aria-label="Button state">
+      <div className={styles.preview} role="tablist" aria-label="Button weight">
+        {BUTTON_WEIGHTS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-choice
+            role="tab"
+            aria-selected={weight === item.id}
+            data-drift={weights[item.id].rest.alive === "drift" ? "" : undefined}
+            className={weight === item.id ? styles.sampleOn : undefined}
+            style={sampleStyle(weights[item.id].rest, weights[item.id].speed, item.id)}
+            onClick={() => {
+              setWeight(item.id);
+              setPhase("rest");
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>{weightHint}</p>
+      <div className={styles.phases} role="tablist" aria-label="Button state">
         {BUTTON_PHASES.map((item) => (
           <button
             key={item.id}
@@ -93,8 +119,8 @@ export function ButtonCatalog({
             role="tab"
             aria-selected={phase === item.id}
             data-drift={look[item.id].alive === "drift" ? "" : undefined}
-            className={phase === item.id ? styles.sampleOn : undefined}
-            style={sampleStyle(look[item.id], look.speed)}
+            className={phase === item.id ? styles.phaseOn : undefined}
+            style={sampleStyle(look[item.id], look.speed, weight)}
             onClick={() => setPhase(item.id)}
           >
             {item.label}
@@ -103,7 +129,7 @@ export function ButtonCatalog({
       </div>
       <p className={styles.hint}>{hint}</p>
       {phase !== "rest" && (
-        <button type="button" data-choice className={styles.match} onClick={() => onChange({ ...look, [phase]: { ...look.rest } })}>
+        <button type="button" data-choice className={styles.match} onClick={() => onChange({ ...weights, [weight]: { ...look, [phase]: { ...look.rest } } })}>
           Match visible
         </button>
       )}
@@ -186,7 +212,7 @@ export function ButtonCatalog({
             value={look.speed}
             aria-label="Alive speed"
             aria-valuetext={`${seconds.toFixed(1)} seconds`}
-            onChange={(event) => onChange({ ...look, speed: Number(event.target.value) })}
+            onChange={(event) => onChange({ ...weights, [weight]: { ...look, speed: Number(event.target.value) } })}
           />
         </label>
       )}

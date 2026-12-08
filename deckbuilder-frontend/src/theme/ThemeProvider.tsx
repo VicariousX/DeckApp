@@ -26,7 +26,7 @@ import {
   type ColorPaint,
   type PaintStyle,
 } from "./paint";
-import { applyButtonLook, DEFAULT_BUTTONS, readButtonLook, type ButtonLook } from "./buttons";
+import { applyButtonWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
@@ -76,8 +76,8 @@ type ThemeContextValue = {
   setRotation: (rotation: number) => void;
   peek: boolean;
   setPeek: (on: boolean) => void;
-  buttons: ButtonLook;
-  setButtons: (look: ButtonLook) => void;
+  buttons: ButtonWeights;
+  setButtons: (weights: ButtonWeights) => void;
   presets: PaintPreset[];
   savePreset: (name: string, kind: PresetKind) => void;
   applyPreset: (id: string) => void;
@@ -203,11 +203,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return Number.isFinite(stored) ? ((stored % 360) + 360) % 360 : 0;
   });
   const [peek, setPeekState] = useState(() => readFlag(PEEK_KEY, true));
-  const [buttons, setButtonsState] = useState<ButtonLook>(() => {
+  const [buttons, setButtonsState] = useState<ButtonWeights>(() => {
     try {
-      return readButtonLook(JSON.parse(localStorage.getItem(BUTTON_KEY) || "null"));
+      return readButtonWeights(JSON.parse(localStorage.getItem(BUTTON_KEY) || "null"));
     } catch {
-      return DEFAULT_BUTTONS;
+      return DEFAULT_WEIGHTS;
     }
   });
   const [presets, setPresets] = useState<PaintPreset[]>(() => {
@@ -264,7 +264,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.add(`theme-${theme}`);
     const edge = paints.find((paint) => paint.style === "stripes" || paint.style === "bands");
     root.style.setProperty("--control-edge", edge ? edge.color : "transparent");
-    applyButtonLook(buttons);
+    applyButtonWeights(buttons);
   }, [theme, paints, buttons]);
 
   useEffect(() => {
@@ -299,7 +299,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           setRotationState(((remote.rotation % 360) + 360) % 360);
           setPeekState(remote.peek);
         }
-        if (remote.buttons) setButtonsState(remote.buttons);
+        if (remote.buttons) setButtonsState(readButtonWeights(remote.buttons));
         if (remote.presets) setPresets(remote.presets);
         if (remote.lampTint) setLampTintState(remote.lampTint);
       }
@@ -440,8 +440,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPeekState(on);
   }, []);
 
-  const setButtons = useCallback((look: ButtonLook) => {
-    setButtonsState(readButtonLook(look));
+  const setButtons = useCallback((weights: ButtonWeights) => {
+    setButtonsState(readButtonWeights(weights));
   }, []);
 
   const savePreset = useCallback((name: string, kind: PresetKind) => {
@@ -481,7 +481,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setThemeState(preset.theme);
       }
     }
-    if (kind !== "background") setButtonsState(readButtonLook(preset.buttons));
+    if (kind !== "background") setButtonsState(readButtonWeights(preset.buttons));
   }, [presets, unlocked]);
 
   const removePreset = useCallback((id: string) => {

@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
-import { readButtonLook, type ButtonLook } from "./buttons";
+import { readButtonWeights, type ButtonWeights } from "./buttons";
 import type { ColorPaint } from "./paint";
 import { readLampTint, type LampTintId } from "./stages";
 
@@ -17,7 +17,7 @@ export type PaintPreset = {
   balanced: boolean;
   rotation: number;
   peek: boolean;
-  buttons: ButtonLook;
+  buttons: ButtonWeights;
 };
 
 export type PaintStudio = {
@@ -25,7 +25,7 @@ export type PaintStudio = {
   balanced: boolean;
   rotation: number;
   peek: boolean;
-  buttons: ButtonLook | null;
+  buttons: ButtonWeights | null;
   presets: PaintPreset[] | null;
   lampTint: LampTintId | null;
 };
@@ -47,7 +47,7 @@ export function readPresets(value: unknown): PaintPreset[] {
     .map((preset) => ({
       ...preset,
       kind: readKind(preset.kind),
-      buttons: readButtonLook(preset.buttons),
+      buttons: readButtonWeights(preset.buttons),
       balanced: preset.balanced === true,
       rotation: typeof preset.rotation === "number" ? preset.rotation : 0,
       peek: preset.peek !== false,
@@ -72,7 +72,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     balanced: raw.balanced === true,
     rotation: typeof raw.rotation === "number" ? raw.rotation : 0,
     peek: raw.peek !== false,
-    buttons: raw.buttons ? readButtonLook(raw.buttons) : null,
+    buttons: raw.buttons ? readButtonWeights(raw.buttons) : null,
     presets: Array.isArray(raw.presets) ? readPresets(raw.presets) : null,
     lampTint: raw.lampTint ? readLampTint(raw.lampTint) : null,
   };
