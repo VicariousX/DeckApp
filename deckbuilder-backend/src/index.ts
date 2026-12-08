@@ -173,33 +173,23 @@ app.get("/api/tts/image/:file", async (req: Request, res: Response) => {
   const id = String(file || "").replace(/\.jpg$/i, "").toLowerCase();
   if (!DECK_ID.test(id)) return res.status(400).end();
   const back = String(req.query.face || "") === "back";
-  const sources = back
-    ? [
-        `https://api.scryfall.com/cards/${id}?format=image&version=normal&face=back`,
-        `https://cards.scryfall.io/normal/back/${id[0]}/${id[1]}/${id}.jpg`,
-      ]
-    : [
-        `https://api.scryfall.com/cards/${id}?format=image&version=normal`,
-        `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`,
-      ];
-  for (const source of sources) {
-    try {
-      const image = await fetch(source, {
-        headers: { Accept: "image/jpeg", "User-Agent": "DeckApp/1.0" },
-        redirect: "follow",
-      });
-      if (!image.ok) continue;
-      const bytes = Buffer.from(await image.arrayBuffer());
-      if (bytes.length < 1000) continue;
-      res.setHeader("Content-Type", "image/jpeg");
-      res.setHeader("Content-Disposition", "inline; filename=card.jpg");
-      res.setHeader("Cache-Control", "public, max-age=86400");
-      return res.send(bytes);
-    } catch (e) {
-      console.error(e);
-    }
+  const face = back ? "back" : "front";
+  const source = `https://cards.scryfall.io/normal/${face}/${id[0]}/${id[1]}/${id}.jpg`;
+  try {
+    const image = await fetch(source, {
+      headers: { Accept: "image/jpeg", "User-Agent": "DeckApp/1.0" },
+    });
+    if (!image.ok) return res.status(404).end();
+    const bytes = Buffer.from(await image.arrayBuffer());
+    if (bytes.length < 1000) return res.status(404).end();
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Content-Disposition", "inline; filename=card.jpg");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(bytes);
+  } catch (e) {
+    console.error(e);
+    return res.status(404).end();
   }
-  res.status(502).json({ error: "Card image could not be fetched" });
 });
 
 const TTS_NONE = { id: "none", name: "None" };

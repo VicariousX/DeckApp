@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchCardsByNames } from "../lib/scryfallApi";
+import { scryfallCdnImage } from "../utils/scryfall";
 import {
   CARD_TYPES,
   SUPERTYPES,
@@ -75,9 +76,7 @@ export function DeckStatsPanel({
         name: c.name,
         oracle: oracleByName[c.name.toLowerCase()] ?? "",
         keywords: kwByName[c.name.toLowerCase()],
-        image: c.scryfall_id
-          ? `https://api.scryfall.com/cards/${c.scryfall_id}?format=image&version=normal`
-          : undefined,
+        image: c.scryfall_id ? scryfallCdnImage(c.scryfall_id) : undefined,
       })),
     [cards, oracleByName, kwByName]
   );

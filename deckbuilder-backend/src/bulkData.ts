@@ -16,6 +16,7 @@ import { createGunzip } from "node:zlib";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { BULK_ENABLED } from "./config.js";
+import { scryfallGet } from "./scryfallClient.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, "../data");
@@ -74,20 +75,18 @@ async function fetchBulkMeta(): Promise<{
   jsonl_download_uri: string;
 }> {
   // bulk-data type endpoint — one request, then file comes from data.scryfall.io
-  const res = await fetch("https://api.scryfall.com/bulk-data/default-cards", {
-    headers: SCRYFALL_HEADERS,
-  });
-  if (!res.ok) {
-    throw new Error(`bulk-data metadata failed: ${res.status}`);
+  const { status, data } = await scryfallGet("/bulk-data/default-cards");
+  if (status >= 400) {
+    throw new Error(`bulk-data metadata failed: ${status}`);
   }
-  const data = (await res.json()) as {
+  const body = data as {
     updated_at: string;
     jsonl_download_uri?: string;
     download_uri?: string;
   };
-  const uri = data.jsonl_download_uri || data.download_uri;
+  const uri = body.jsonl_download_uri || body.download_uri;
   if (!uri) throw new Error("No download URI in bulk-data response");
-  return { updated_at: data.updated_at, jsonl_download_uri: uri };
+  return { updated_at: body.updated_at, jsonl_download_uri: uri };
 }
 
 async function downloadJsonl(uri: string): Promise<void> {
@@ -327,18 +326,16 @@ async function fetchRulingsMeta(): Promise<{
   updated_at: string;
   jsonl_download_uri: string;
 }> {
-  const res = await fetch("https://api.scryfall.com/bulk-data/rulings", {
-    headers: SCRYFALL_HEADERS,
-  });
-  if (!res.ok) throw new Error(`rulings bulk-data metadata failed: ${res.status}`);
-  const data = (await res.json()) as {
+  const { status, data } = await scryfallGet("/bulk-data/rulings");
+  if (status >= 400) throw new Error(`rulings bulk-data metadata failed: ${status}`);
+  const body = data as {
     updated_at: string;
     jsonl_download_uri?: string;
     download_uri?: string;
   };
-  const uri = data.jsonl_download_uri || data.download_uri;
+  const uri = body.jsonl_download_uri || body.download_uri;
   if (!uri) throw new Error("No download URI in rulings bulk-data response");
-  return { updated_at: data.updated_at, jsonl_download_uri: uri };
+  return { updated_at: body.updated_at, jsonl_download_uri: uri };
 }
 
 async function downloadRulingsJsonl(uri: string): Promise<void> {

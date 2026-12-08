@@ -1,4 +1,4 @@
-/** Tabletop Simulator saved-object deck. Faces are Scryfall image URLs. */
+import { scryfallCdnImage } from "../../utils/scryfall";
 
 export type TtsCard = {
   name: string;
@@ -17,7 +17,7 @@ const BACK =
 
 function faceOf(card: TtsCard): string {
   if (card.faceUrl) return card.faceUrl;
-  return `https://api.scryfall.com/cards/${card.scryfallId}?format=image&version=normal`;
+  return scryfallCdnImage(card.scryfallId);
 }
 
 function transform(x: number) {

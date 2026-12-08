@@ -18,6 +18,16 @@ export function getFaces(card: ScryfallCard): ScryfallCardFace[] {
   ];
 }
 
+/** Image CDN. Not the rate-limited JSON API. */
+export function scryfallCdnImage(
+  scryfallId: string,
+  version: "normal" | "art_crop" | "large" = "normal",
+  face: "front" | "back" = "front"
+): string {
+  const id = scryfallId.toLowerCase();
+  return `https://cards.scryfall.io/${version}/${face}/${id[0]}/${id[1]}/${id}.jpg`;
+}
+
 export function isMultiCard(
   card: ScryfallCard
 ): card is ScryfallCard & { card_faces: ScryfallCardFace[] } {

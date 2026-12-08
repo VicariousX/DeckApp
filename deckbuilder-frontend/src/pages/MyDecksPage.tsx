@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { ColorPips } from "../components/ColorPips";
 import { colorIdentitySortKey } from "../lib/cards/cardSort";
+import { scryfallCdnImage } from "../utils/scryfall";
 import {
   createDeck,
   deleteDeck,
@@ -46,7 +47,7 @@ function stored(key: string, fallback: string) {
 }
 
 function artCrop(scryfallId: string) {
-  return `https://api.scryfall.com/cards/${scryfallId}?format=image&version=art_crop`;
+  return scryfallCdnImage(scryfallId, "art_crop");
 }
 
 function formatLabel(format: string, houses: HouseFormat[]) {
