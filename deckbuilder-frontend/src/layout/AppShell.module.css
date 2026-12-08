@@ -57,6 +57,13 @@
   border-bottom-color: transparent;
 }
 
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
 .brand {
   font-size: 1.12rem;
   font-weight: 750;

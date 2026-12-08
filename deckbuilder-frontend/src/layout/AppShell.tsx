@@ -169,14 +169,16 @@ export function AppShell() {
       <AmbientBackdrop />
       <div className={styles.headerWrap}>
       <header className={styles.header}>
-        <NavLink to="/" className={styles.brand} end>
-          Deck<span className={styles.brandAccent}>App</span>
-        </NavLink>
-        {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
-          <NavLink to={`/deck/${lastDeck.id}`} className={styles.returnChip} title={lastDeck.name}>
-            {lastDeck.name}
+        <div className={styles.brandGroup}>
+          <NavLink to="/" className={styles.brand} end>
+            Deck<span className={styles.brandAccent}>App</span>
           </NavLink>
-        )}
+          {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
+            <NavLink to={`/deck/${lastDeck.id}`} className={styles.returnChip} title={lastDeck.name}>
+              {lastDeck.name}
+            </NavLink>
+          )}
+        </div>
         <nav className={styles.nav} aria-label="Main">
           {/* SEARCH dropdown */}
           <div className={styles.decksMenu} ref={searchRef}>
@@ -276,6 +278,7 @@ export function AppShell() {
           {user ? (
             <NavLink
               to="/login"
+              data-painted=""
               className={({ isActive }) =>
                 isActive
                   ? `${styles.userLink} ${styles.userLinkActive}`
