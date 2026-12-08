@@ -351,23 +351,42 @@ export function applyDriftTrack(count: number) {
   const n = Math.max(1, Math.min(5, Math.round(count) || 1));
   const root = document.documentElement;
   root.style.setProperty("--btn-n", String(n));
+  root.style.removeProperty("--btn-drift");
   const tone = (slot: number) =>
-    `color-mix(in oklch, var(--theme-c${slot}) var(--btn-d, 70%), var(--color-surface) calc(100% - var(--btn-d, 70%)))`;
+    `color-mix(in oklch, var(--theme-c${slot}) var(--btn-d, 100%), var(--color-surface) calc(100% - var(--btn-d, 100%)))`;
   const stops: string[] = [];
   for (let step = 0; step <= n * 2; step += 1) {
     const at = (step / (n * 2)) * 100;
     stops.push(`${tone((step % n) + 1)} ${at}%`);
   }
-  root.style.setProperty("--btn-drift", `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`);
+  const gradient = `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`;
   const frames = Array.from({ length: n + 1 }, (_, step) => {
     const at = (step / n) * 100;
     return `${at}%{color:var(--btn-ink-${(step % n) + 1}) !important}`;
   });
+  const hosts = [
+    "button[data-drift]",
+    'html[data-w-primary="drift"] .weight-primary',
+    'html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible)',
+    'html[data-w-primary-p="drift"] .weight-primary:active',
+    'html[data-w-support="drift"] .weight-support',
+    'html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible)',
+    'html[data-w-support-p="drift"] .weight-support:active',
+    'html[data-w-quiet="drift"] .weight-quiet',
+    'html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible)',
+    'html[data-w-quiet-p="drift"] .weight-quiet:active',
+    'html[data-w-primary="drift"] button:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet)',
+    'html[data-w-primary-h="drift"] button:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)',
+    'html[data-w-primary-p="drift"] button:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active',
+    'html[data-w-primary="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet)',
+    'html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible)',
+    'html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active',
+  ];
   let tag = document.getElementById("btn-drift-ink");
   if (!(tag instanceof HTMLStyleElement)) {
     tag = document.createElement("style");
     tag.id = "btn-drift-ink";
     document.head.appendChild(tag);
   }
-  tag.textContent = `@keyframes button-ink{${frames.join("")}}`;
+  tag.textContent = `${hosts.join(",")}{--btn-drift:${gradient}}@keyframes button-ink{${frames.join("")}}`;
 }
