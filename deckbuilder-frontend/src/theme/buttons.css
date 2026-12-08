@@ -1,12 +1,13 @@
 @keyframes button-drift {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { background-position: 0 0; }
+  to { background-position: calc(var(--btn-n, 5) * -100cqw) 0; }
 }
 
 button[data-drift] {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  container-type: inline-size;
+  overflow: visible;
   background-image: none !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -16,10 +17,10 @@ button[data-drift]::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 auto 0 0;
-  width: calc(var(--btn-n, 5) * 200%);
-  height: 100%;
+  inset: 0;
+  border-radius: inherit;
   background-image: var(--btn-drift);
+  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -103,7 +104,8 @@ html[data-w-primary-h="drift"] .weight-primary:is(:hover, :focus-visible),
 html[data-w-primary-p="drift"] .weight-primary:active {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  container-type: inline-size;
+  overflow: visible;
   background: transparent !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -115,10 +117,10 @@ html[data-w-primary-p="drift"] .weight-primary:active::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 auto 0 0;
-  width: calc(var(--btn-n, 5) * 200%);
-  height: 100%;
+  inset: 0;
+  border-radius: inherit;
   background-image: var(--btn-drift);
+  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -185,7 +187,8 @@ html[data-w-support-h="drift"] .weight-support:is(:hover, :focus-visible),
 html[data-w-support-p="drift"] .weight-support:active {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  container-type: inline-size;
+  overflow: visible;
   background: transparent !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -197,10 +200,10 @@ html[data-w-support-p="drift"] .weight-support:active::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 auto 0 0;
-  width: calc(var(--btn-n, 5) * 200%);
-  height: 100%;
+  inset: 0;
+  border-radius: inherit;
   background-image: var(--btn-drift);
+  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -267,7 +270,8 @@ html[data-w-quiet-h="drift"] .weight-quiet:is(:hover, :focus-visible),
 html[data-w-quiet-p="drift"] .weight-quiet:active {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  container-type: inline-size;
+  overflow: visible;
   background: transparent !important;
   border-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
@@ -279,10 +283,10 @@ html[data-w-quiet-p="drift"] .weight-quiet:active::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 auto 0 0;
-  width: calc(var(--btn-n, 5) * 200%);
-  height: 100%;
+  inset: 0;
+  border-radius: inherit;
   background-image: var(--btn-drift);
+  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
@@ -375,6 +379,43 @@ html[data-w-quiet-fx-p="raised"] .weight-quiet:active {
   box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
 }
 
+html[data-w-primary-fx="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
+html[data-w-primary-fx="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+}
+html[data-w-primary-fx-h="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
+html[data-w-primary-fx-h="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+}
+html[data-w-primary-fx-p="glow"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
+html[data-w-primary-fx-p="glow"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
+}
+html[data-w-primary-fx="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
+html[data-w-primary-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+}
+html[data-w-primary-fx-h="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
+html[data-w-primary-fx-h="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+}
+html[data-w-primary-fx-p="raised"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
+html[data-w-primary-fx-p="raised"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent) !important;
+}
+html[data-w-primary-fx="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet),
+html[data-w-primary-fx="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet) {
+  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+}
+html[data-w-primary-fx-h="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible),
+html[data-w-primary-fx-h="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):is(:hover, :focus-visible) {
+  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+}
+html[data-w-primary-fx-p="fade"] :is(button, [data-painted]):not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active,
+html[data-w-primary-fx-p="fade"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
+  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .weight-primary,
   .weight-support,
@@ -445,7 +486,8 @@ html[data-w-primary-h="drift"] [role="button"]:not([data-choice]):not([data-chro
 html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):not(.weight-primary):not(.weight-support):not(.weight-quiet):active {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  container-type: inline-size;
+  overflow: visible;
   background-color: transparent !important;
   animation: button-ink var(--btn-speed, 10s) linear infinite;
 }
@@ -459,10 +501,10 @@ html[data-w-primary-p="drift"] [role="button"]:not([data-choice]):not([data-chro
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 auto 0 0;
-  width: calc(var(--btn-n, 5) * 200%);
-  height: 100%;
+  inset: 0;
+  border-radius: inherit;
   background-image: var(--btn-drift);
+  background-size: calc(var(--btn-n, 5) * 200%) 100%;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   pointer-events: none;
 }
