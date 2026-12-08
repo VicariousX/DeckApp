@@ -1,74 +1,7 @@
-html[data-btn-blend="solid"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-blend="solid"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background: color-mix(in oklch, var(--color-accent) 24%, var(--color-surface)) !important;
-  color: var(--color-text) !important;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 45%, var(--color-border)) !important;
-}
-
-html[data-btn-blend="tint"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-blend="tint"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  box-shadow: inset 0 0 0 999px color-mix(in oklab, var(--color-accent) 14%, transparent);
-}
-
-html[data-btn-blend="glass"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-blend="glass"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background: color-mix(in oklab, var(--color-surface) 46%, transparent) !important;
-  color: var(--color-text) !important;
-  border: 1px solid color-mix(in oklab, var(--color-text) 16%, transparent) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-html[data-btn-blend="ghost"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-blend="ghost"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background: transparent !important;
-  color: var(--color-text) !important;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 55%, var(--color-border)) !important;
-}
-
-html[data-btn-blend="wash"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-blend="wash"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background: linear-gradient(
-    115deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1, var(--color-accent)) 32%, var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2, var(--color-accent)) 26%, var(--color-surface))
-  ) !important;
-  color: var(--color-text) !important;
-  border-color: transparent !important;
-}
-
-html[data-btn-form="soft"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-form="soft"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  border-radius: 12px !important;
-}
-
-html[data-btn-form="pill"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-form="pill"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  border-radius: 999px !important;
-}
-
-html[data-btn-form="sharp"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-form="sharp"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  border-radius: 2px !important;
-}
-
-html[data-btn-form="outline"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-form="outline"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  background: transparent !important;
-  border: 1px solid var(--color-accent) !important;
-  border-radius: 10px !important;
-}
-
-html[data-btn-form="raised"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-form="raised"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  border-radius: 12px !important;
-  box-shadow: 0 8px 18px color-mix(in oklab, var(--color-text) 18%, transparent);
-}
-
 button:not([data-choice]):not([data-chrome]),
 [role="button"]:not([data-choice]):not([data-chrome]) {
   transition:
-    background 0.2s ease,
+    background-color 0.2s ease,
     color 0.2s ease,
     border-color 0.2s ease,
     box-shadow 0.2s ease,
@@ -76,60 +9,220 @@ button:not([data-choice]):not([data-chrome]),
     transform 0.16s ease;
 }
 
-html[data-btn-hover="fade"] button:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="fade"] button:not([data-choice]):not([data-chrome]):active,
-html[data-btn-hover="fade"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="fade"] [role="button"]:not([data-choice]):not([data-chrome]):active {
-  box-shadow: inset 0 0 0 999px color-mix(in oklab, white 12%, transparent);
+html[data-btn-shape="soft"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-shape="soft"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  border-radius: 12px !important;
 }
 
-html[data-btn-hover="fill"] button:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="fill"] button:not([data-choice]):not([data-chrome]):active,
-html[data-btn-hover="fill"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="fill"] [role="button"]:not([data-choice]):not([data-chrome]):active {
-  box-shadow: inset 0 0 0 999px var(--color-accent);
-  color: var(--color-on-accent) !important;
+html[data-btn-shape="pill"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-shape="pill"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  border-radius: 999px !important;
 }
 
-html[data-btn-hover="glow"] button:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="glow"] button:not([data-choice]):not([data-chrome]):focus-visible,
-html[data-btn-hover="glow"] button:not([data-choice]):not([data-chrome]):active,
-html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):focus-visible,
-html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):active {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 48%, transparent);
+html[data-btn-shape="sharp"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-shape="sharp"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  border-radius: 2px !important;
+}
+
+html[data-btn-fill="theme"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-fill="theme"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  background-color: color-mix(in oklch, var(--btn-c) var(--btn-d), var(--color-surface)) !important;
+  color: var(--btn-ink) !important;
+  border-color: color-mix(in oklch, var(--btn-c) var(--btn-d), var(--color-border)) !important;
+}
+
+html[data-btn-fill="none"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-fill="none"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--color-text) !important;
+  border: 1px solid color-mix(in oklch, var(--btn-c) 46%, var(--color-border)) !important;
+}
+
+html[data-btn-fx="fade"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-fx="fade"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  box-shadow: inset 0 0 0 999px color-mix(in oklab, white 16%, transparent);
+}
+
+html[data-btn-fx="glow"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-fx="glow"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-c) 50%, transparent);
+}
+
+html[data-btn-fx="raised"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-fx="raised"] [role="button"]:not([data-choice]):not([data-chrome]) {
+  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent);
 }
 
 @keyframes button-drift {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 100% 50%;
-  }
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
 }
 
-html[data-btn-tempo="drift"] button:not([data-choice]):not([data-chrome]),
-html[data-btn-tempo="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
+html[data-btn-alive="drift"] button:not([data-choice]):not([data-chrome]),
+html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
   background-image: linear-gradient(
     100deg in oklch shorter hue,
-    color-mix(in oklch, var(--theme-c1, var(--color-accent)) 26%, var(--color-surface)),
-    color-mix(in oklch, var(--theme-c2, var(--color-accent)) 26%, var(--color-surface)),
-    color-mix(in oklch, var(--theme-c3, var(--color-accent)) 26%, var(--color-surface)),
-    color-mix(in oklch, var(--theme-c4, var(--color-accent)) 26%, var(--color-surface)),
-    color-mix(in oklch, var(--theme-c5, var(--color-accent)) 26%, var(--color-surface)),
-    color-mix(in oklch, var(--theme-c1, var(--color-accent)) 26%, var(--color-surface))
+    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c2) var(--btn-d), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c3) var(--btn-d), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c4) var(--btn-d), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c5) var(--btn-d), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c1) var(--btn-d), var(--color-surface))
   ) !important;
   background-size: 320% 100% !important;
   background-repeat: no-repeat !important;
   animation: button-drift var(--btn-speed, 10s) linear infinite;
   color: var(--color-text) !important;
+  text-shadow: 0 0 2px var(--color-bg), 0 1px 1px var(--color-bg);
   border-color: transparent !important;
 }
 
+html[data-btn-shape-h="soft"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-shape-h="soft"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  border-radius: 12px !important;
+}
+
+html[data-btn-shape-h="pill"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-shape-h="pill"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  border-radius: 999px !important;
+}
+
+html[data-btn-shape-h="sharp"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-shape-h="sharp"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  border-radius: 2px !important;
+}
+
+html[data-btn-fill-h="theme"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-fill-h="theme"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  background-color: color-mix(in oklch, var(--btn-c-h) var(--btn-d-h), var(--color-surface)) !important;
+  color: var(--btn-ink-h) !important;
+  text-shadow: none;
+  border-color: color-mix(in oklch, var(--btn-c-h) var(--btn-d-h), var(--color-border)) !important;
+}
+
+html[data-btn-fill-h="none"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-fill-h="none"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--color-text) !important;
+  text-shadow: none;
+}
+
+html[data-btn-fx-h="fade"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-fx-h="fade"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 999px color-mix(in oklab, white 16%, transparent);
+}
+
+html[data-btn-fx-h="glow"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-fx-h="glow"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-c-h) 50%, transparent);
+}
+
+html[data-btn-fx-h="raised"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-fx-h="raised"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  box-shadow: 0 8px 16px color-mix(in oklab, #000 32%, transparent);
+}
+
+html[data-btn-alive="drift"][data-btn-alive-h="static"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-alive="drift"][data-btn-alive-h="static"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  animation: none !important;
+  background-image: none !important;
+}
+
+html[data-btn-alive-h="drift"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+html[data-btn-alive-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible) {
+  background-image: linear-gradient(
+    100deg in oklch shorter hue,
+    color-mix(in oklch, var(--theme-c1) var(--btn-d-h), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c2) var(--btn-d-h), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c3) var(--btn-d-h), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c4) var(--btn-d-h), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c5) var(--btn-d-h), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c1) var(--btn-d-h), var(--color-surface))
+  ) !important;
+  background-size: 320% 100% !important;
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
+  color: var(--color-text) !important;
+  text-shadow: 0 0 2px var(--color-bg), 0 1px 1px var(--color-bg);
+}
+
+html[data-btn-shape-p="soft"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-shape-p="soft"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  border-radius: 12px !important;
+}
+
+html[data-btn-shape-p="pill"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-shape-p="pill"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  border-radius: 999px !important;
+}
+
+html[data-btn-shape-p="sharp"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-shape-p="sharp"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  border-radius: 2px !important;
+}
+
+html[data-btn-fill-p="theme"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-fill-p="theme"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  background-color: color-mix(in oklch, var(--btn-c-p) var(--btn-d-p), var(--color-surface)) !important;
+  color: var(--btn-ink-p) !important;
+  text-shadow: none;
+  border-color: color-mix(in oklch, var(--btn-c-p) var(--btn-d-p), var(--color-border)) !important;
+}
+
+html[data-btn-fill-p="none"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-fill-p="none"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--color-text) !important;
+  text-shadow: none;
+}
+
+html[data-btn-fx-p="fade"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-fx-p="fade"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  box-shadow: inset 0 0 0 999px color-mix(in oklab, white 16%, transparent);
+}
+
+html[data-btn-fx-p="glow"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-fx-p="glow"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--btn-c-p) 50%, transparent);
+}
+
+html[data-btn-fx-p="raised"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-fx-p="raised"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  box-shadow: 0 4px 8px color-mix(in oklab, #000 36%, transparent);
+}
+
+html[data-btn-alive-p="static"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-alive-p="static"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  animation: none !important;
+  background-image: none !important;
+}
+
+html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  background-image: linear-gradient(
+    100deg in oklch shorter hue,
+    color-mix(in oklch, var(--theme-c1) var(--btn-d-p), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c2) var(--btn-d-p), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c3) var(--btn-d-p), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c4) var(--btn-d-p), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c5) var(--btn-d-p), var(--color-surface)),
+    color-mix(in oklch, var(--theme-c1) var(--btn-d-p), var(--color-surface))
+  ) !important;
+  background-size: 320% 100% !important;
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
+  color: var(--color-text) !important;
+  text-shadow: 0 0 2px var(--color-bg), 0 1px 1px var(--color-bg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html[data-btn-tempo="drift"] button:not([data-choice]):not([data-chrome]),
-  html[data-btn-tempo="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
-    animation: none;
+  html[data-btn-alive="drift"] button:not([data-choice]):not([data-chrome]),
+  html[data-btn-alive-h="drift"] button:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+  html[data-btn-alive-p="drift"] button:not([data-choice]):not([data-chrome]):active,
+  html[data-btn-alive="drift"] [role="button"]:not([data-choice]):not([data-chrome]),
+  html[data-btn-alive-h="drift"] [role="button"]:not([data-choice]):not([data-chrome]):is(:hover, :focus-visible),
+  html[data-btn-alive-p="drift"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+    animation: none !important;
   }
 }

@@ -1,36 +1,38 @@
+import { useState } from "react";
 import {
-  BUTTON_BLENDS,
-  BUTTON_FORMS,
-  BUTTON_HOVERS,
-  BUTTON_TEMPOS,
+  BUTTON_ALIVES,
+  BUTTON_EFFECTS,
+  BUTTON_FILLS,
+  BUTTON_PHASES,
+  BUTTON_SHAPES,
   driftSeconds,
-  type ButtonBlend,
-  type ButtonForm,
-  type ButtonHover,
+  type ButtonAlive,
+  type ButtonEffect,
+  type ButtonFill,
   type ButtonLook,
-  type ButtonTempo,
+  type ButtonPhase,
+  type ButtonShape,
+  type ButtonStateStyle,
 } from "../theme/buttons";
 import styles from "./ButtonCatalog.module.css";
 
-function OptionRow<T extends string>({
+function ChoiceRow<T extends string>({
   label,
   items,
   value,
   onChange,
 }: {
   label: string;
-  items: { id: T; label: string; hint: string }[];
+  items: { id: T; label: string }[];
   value: T;
   onChange: (id: T) => void;
 }) {
-  const current = items.find((item) => item.id === value);
   return (
     <div className={styles.group}>
       <div className={styles.groupHead}>
         <span>{label}</span>
-        <p>{current?.hint}</p>
       </div>
-      <div className={styles.list} role="listbox" aria-label={label}>
+      <div className={items.length < 4 ? styles.pair : styles.list} role="listbox" aria-label={label}>
         {items.map((item) => (
           <button
             key={item.id}
@@ -49,6 +51,16 @@ function OptionRow<T extends string>({
   );
 }
 
+const SWATCH: Record<ButtonFill, string> = {
+  app: "var(--color-surface)",
+  none: "transparent",
+  c1: "var(--theme-c1, var(--color-accent))",
+  c2: "var(--theme-c2, var(--color-accent))",
+  c3: "var(--theme-c3, var(--color-accent))",
+  c4: "var(--theme-c4, var(--color-accent))",
+  c5: "var(--theme-c5, var(--color-accent))",
+};
+
 export function ButtonCatalog({
   look,
   onChange,
@@ -56,7 +68,18 @@ export function ButtonCatalog({
   look: ButtonLook;
   onChange: (look: ButtonLook) => void;
 }) {
+  const [phase, setPhase] = useState<ButtonPhase>("rest");
+  const state = look[phase];
+  const hint = BUTTON_PHASES.find((item) => item.id === phase)?.hint;
+  const alive = BUTTON_ALIVES.find((item) => item.id === state.alive);
+  const moving = look.rest.alive === "drift" || look.hover.alive === "drift" || look.press.alive === "drift";
   const seconds = driftSeconds(look.speed);
+  const showDepth = state.fill !== "app" && state.fill !== "none" || state.alive === "drift";
+
+  function patch(next: Partial<ButtonStateStyle>) {
+    onChange({ ...look, [phase]: { ...state, ...next } });
+  }
+
   return (
     <section className={styles.catalog}>
       <div className={styles.head}>
@@ -67,31 +90,89 @@ export function ButtonCatalog({
           <button type="button">Open</button>
         </div>
       </div>
-      <OptionRow
-        label="Fill"
-        items={BUTTON_BLENDS}
-        value={look.blend}
-        onChange={(blend: ButtonBlend) => onChange({ ...look, blend })}
-      />
-      <OptionRow
+
+      <div className={styles.phases} role="tablist" aria-label="Button state">
+        {BUTTON_PHASES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-choice
+            role="tab"
+            aria-selected={phase === item.id}
+            className={phase === item.id ? styles.phaseOn : undefined}
+            onClick={() => setPhase(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>{hint}</p>
+
+      <ChoiceRow
         label="Shape"
-        items={BUTTON_FORMS}
-        value={look.form}
-        onChange={(form: ButtonForm) => onChange({ ...look, form })}
+        items={BUTTON_SHAPES}
+        value={state.shape}
+        onChange={(shape: ButtonShape) => patch({ shape })}
       />
-      <OptionRow
-        label="Look"
-        items={BUTTON_HOVERS}
-        value={look.hover}
-        onChange={(hover: ButtonHover) => onChange({ ...look, hover })}
+
+      <div className={styles.group}>
+        <div className={styles.groupHead}>
+          <span>Fill</span>
+        </div>
+        <div className={styles.swatches} role="listbox" aria-label="Fill">
+          {BUTTON_FILLS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-choice
+              role="option"
+              aria-label={item.label}
+              aria-selected={state.fill === item.id}
+              className={state.fill === item.id ? `${styles.swatch} ${styles.on}` : styles.swatch}
+              onClick={() => patch({ fill: item.id as ButtonFill })}
+            >
+              <i style={{ background: SWATCH[item.id] }} />
+              <span>{item.id === "app" ? "Page" : item.id === "none" ? "None" : ""}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {showDepth && (
+        <label className={styles.speed}>
+          <span>
+            Depth
+            <b>{state.depth}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={state.depth}
+            aria-label="Color depth"
+            aria-valuetext={`${state.depth} percent of the theme color`}
+            onChange={(event) => patch({ depth: Number(event.target.value) })}
+          />
+        </label>
+      )}
+
+      <ChoiceRow
+        label="Effect"
+        items={BUTTON_EFFECTS}
+        value={state.effect}
+        onChange={(effect: ButtonEffect) => patch({ effect })}
       />
-      <OptionRow
-        label="Over time"
-        items={BUTTON_TEMPOS}
-        value={look.tempo}
-        onChange={(tempo: ButtonTempo) => onChange({ ...look, tempo })}
+
+      <ChoiceRow
+        label="Motion"
+        items={BUTTON_ALIVES}
+        value={state.alive}
+        onChange={(aliveId: ButtonAlive) => patch({ alive: aliveId })}
       />
-      {look.tempo === "drift" && (
+      <p className={styles.hint}>{alive?.hint}</p>
+
+      {moving && (
         <label className={styles.speed}>
           <span>
             Speed
@@ -103,7 +184,7 @@ export function ButtonCatalog({
             max={100}
             step={1}
             value={look.speed}
-            aria-label="Drift speed"
+            aria-label="Alive speed"
             aria-valuetext={`${seconds.toFixed(1)} seconds`}
             onChange={(event) => onChange({ ...look, speed: Number(event.target.value) })}
           />

@@ -1,52 +1,72 @@
-export type ButtonBlend = "app" | "solid" | "tint" | "glass" | "ghost" | "wash";
-export type ButtonForm = "app" | "soft" | "pill" | "sharp" | "outline" | "raised";
-export type ButtonHover = "none" | "fade" | "fill" | "glow";
-export type ButtonTempo = "static" | "drift";
+export type ButtonShape = "app" | "soft" | "pill" | "sharp";
+export type ButtonFill = "app" | "none" | "c1" | "c2" | "c3" | "c4" | "c5";
+export type ButtonEffect = "none" | "fade" | "glow" | "raised";
+export type ButtonAlive = "static" | "drift";
+export type ButtonPhase = "rest" | "hover" | "press";
 
-export type ButtonLook = {
-  blend: ButtonBlend;
-  form: ButtonForm;
-  hover: ButtonHover;
-  tempo: ButtonTempo;
-  speed: number;
+export type ButtonStateStyle = {
+  shape: ButtonShape;
+  fill: ButtonFill;
+  depth: number;
+  effect: ButtonEffect;
+  alive: ButtonAlive;
 };
 
-export const BUTTON_BLENDS: { id: ButtonBlend; label: string; hint: string }[] = [
-  { id: "app", label: "As built", hint: "Leave each button’s fill alone." },
-  { id: "solid", label: "Solid", hint: "Flat accent fill." },
-  { id: "tint", label: "Tint", hint: "A thin wash of the accent." },
-  { id: "glass", label: "Glass", hint: "See-through, with blur." },
-  { id: "ghost", label: "Ghost", hint: "No fill, only an edge." },
-  { id: "wash", label: "Wash", hint: "A soft pass of the theme color." },
+export type ButtonLook = {
+  speed: number;
+  rest: ButtonStateStyle;
+  hover: ButtonStateStyle;
+  press: ButtonStateStyle;
+};
+
+export const BUTTON_PHASES: { id: ButtonPhase; label: string; hint: string }[] = [
+  { id: "rest", label: "Visible", hint: "How the button sits on the page." },
+  { id: "hover", label: "Hover", hint: "What changes under the pointer." },
+  { id: "press", label: "Clicked", hint: "What changes while it is pressed." },
 ];
 
-export const BUTTON_FORMS: { id: ButtonForm; label: string; hint: string }[] = [
-  { id: "app", label: "As built", hint: "Keep the shape the page already uses." },
-  { id: "soft", label: "Soft", hint: "A quiet rounded corner." },
-  { id: "pill", label: "Pill", hint: "Fully rounded." },
-  { id: "sharp", label: "Sharp", hint: "Almost square." },
-  { id: "outline", label: "Outline", hint: "Edge only, no fill." },
-  { id: "raised", label: "Raised", hint: "Sits up off the page." },
+export const BUTTON_SHAPES: { id: ButtonShape; label: string }[] = [
+  { id: "app", label: "Page" },
+  { id: "soft", label: "Soft" },
+  { id: "pill", label: "Pill" },
+  { id: "sharp", label: "Sharp" },
 ];
 
-export const BUTTON_HOVERS: { id: ButtonHover; label: string; hint: string }[] = [
-  { id: "none", label: "None", hint: "No change when the pointer arrives." },
-  { id: "fade", label: "Fade", hint: "Lightens while the pointer is over it." },
-  { id: "fill", label: "Fill", hint: "Fills with the accent on hover." },
-  { id: "glow", label: "Glow", hint: "A halo on hover or keyboard focus." },
+export const BUTTON_FILLS: { id: ButtonFill; label: string }[] = [
+  { id: "app", label: "Page" },
+  { id: "none", label: "None" },
+  { id: "c1", label: "Color 1" },
+  { id: "c2", label: "Color 2" },
+  { id: "c3", label: "Color 3" },
+  { id: "c4", label: "Color 4" },
+  { id: "c5", label: "Color 5" },
 ];
 
-export const BUTTON_TEMPOS: { id: ButtonTempo; label: string; hint: string }[] = [
-  { id: "static", label: "Static", hint: "Holds one color." },
-  { id: "drift", label: "Drift", hint: "Walks through this theme’s colors." },
+export const BUTTON_EFFECTS: { id: ButtonEffect; label: string }[] = [
+  { id: "none", label: "None" },
+  { id: "fade", label: "Fade" },
+  { id: "glow", label: "Glow" },
+  { id: "raised", label: "Raised" },
 ];
+
+export const BUTTON_ALIVES: { id: ButtonAlive; label: string; hint: string }[] = [
+  { id: "static", label: "Static", hint: "Holds the color you picked." },
+  { id: "drift", label: "Alive", hint: "Moves through the theme colors." },
+];
+
+const PHASE: ButtonStateStyle = {
+  shape: "app",
+  fill: "app",
+  depth: 78,
+  effect: "none",
+  alive: "static",
+};
 
 export const DEFAULT_BUTTONS: ButtonLook = {
-  blend: "app",
-  form: "app",
-  hover: "none",
-  tempo: "static",
   speed: 40,
+  rest: { ...PHASE },
+  hover: { ...PHASE, depth: 100, effect: "glow" },
+  press: { ...PHASE, depth: 100 },
 };
 
 export function driftSeconds(speed: number) {
@@ -54,41 +74,148 @@ export function driftSeconds(speed: number) {
   return 16 - t * 14;
 }
 
-const BLENDS = new Set(BUTTON_BLENDS.map((item) => item.id));
-const FORMS = new Set(BUTTON_FORMS.map((item) => item.id));
-const HOVERS = new Set(BUTTON_HOVERS.map((item) => item.id));
-const TEMPOS = new Set(BUTTON_TEMPOS.map((item) => item.id));
+const SHAPES = new Set(BUTTON_SHAPES.map((item) => item.id));
+const FILLS = new Set(BUTTON_FILLS.map((item) => item.id));
+const EFFECTS = new Set(BUTTON_EFFECTS.map((item) => item.id));
+const ALIVES = new Set(BUTTON_ALIVES.map((item) => item.id));
 
-function fromMotion(motion: unknown): Pick<ButtonLook, "hover" | "tempo"> {
-  if (motion === "fade") return { hover: "fade", tempo: "static" };
-  if (motion === "fill") return { hover: "fill", tempo: "static" };
-  if (motion === "glow") return { hover: "glow", tempo: "static" };
-  if (motion === "drift" || motion === "sweep") return { hover: "none", tempo: "drift" };
-  return { hover: "none", tempo: "static" };
+function clampDepth(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : 78;
+}
+
+function readState(value: unknown, fallback: ButtonStateStyle): ButtonStateStyle {
+  const raw = value && typeof value === "object" ? (value as Partial<ButtonStateStyle>) : {};
+  return {
+    shape: SHAPES.has(raw.shape as ButtonShape) ? (raw.shape as ButtonShape) : fallback.shape,
+    fill: FILLS.has(raw.fill as ButtonFill) ? (raw.fill as ButtonFill) : fallback.fill,
+    depth: clampDepth(raw.depth),
+    effect: EFFECTS.has(raw.effect as ButtonEffect) ? (raw.effect as ButtonEffect) : fallback.effect,
+    alive: ALIVES.has(raw.alive as ButtonAlive) ? (raw.alive as ButtonAlive) : fallback.alive,
+  };
+}
+
+function fromLegacy(raw: Partial<ButtonLook> & { blend?: string; form?: string; hover?: string; tempo?: string; motion?: string }): ButtonLook {
+  const blend = raw.blend ?? "app";
+  const form = raw.form ?? "app";
+  const hover = raw.hover ?? (raw.motion === "fade" || raw.motion === "glow" || raw.motion === "fill" ? raw.motion : "none");
+  const alive: ButtonAlive = raw.tempo === "drift" || raw.motion === "drift" || raw.motion === "sweep" ? "drift" : "static";
+  const shape: ButtonShape = form === "soft" || form === "pill" || form === "sharp" ? form : "app";
+  const themed = blend === "solid" || blend === "tint" || blend === "wash" || blend === "glass" || alive === "drift";
+  const fill: ButtonFill = blend === "ghost" ? "none" : themed ? "c1" : "app";
+  const effect: ButtonEffect = form === "raised" ? "raised" : "none";
+  const hoverEffect: ButtonEffect = hover === "glow" ? "glow" : hover === "fade" ? "fade" : effect;
+  const hoverFill: ButtonFill = hover === "fill" ? "c1" : fill;
+  return {
+    speed: clampDepth(raw.speed) === 78 && typeof raw.speed !== "number" ? 40 : typeof raw.speed === "number" ? clampDepth(raw.speed) : 40,
+    rest: { shape, fill, depth: themed ? 78 : 78, effect, alive },
+    hover: { shape, fill: hoverFill, depth: 100, effect: hoverEffect, alive: "static" },
+    press: { shape, fill: hoverFill, depth: 100, effect: "none", alive: "static" },
+  };
 }
 
 export function readButtonLook(value: unknown): ButtonLook {
-  const raw = value && typeof value === "object" ? (value as Partial<ButtonLook> & { motion?: string }) : {};
-  const legacy = fromMotion(raw.motion);
-  return {
-    blend: BLENDS.has(raw.blend as ButtonBlend) ? (raw.blend as ButtonBlend) : "app",
-    form: FORMS.has(raw.form as ButtonForm) ? (raw.form as ButtonForm) : "app",
-    hover: HOVERS.has(raw.hover as ButtonHover) ? (raw.hover as ButtonHover) : legacy.hover,
-    tempo: TEMPOS.has(raw.tempo as ButtonTempo) ? (raw.tempo as ButtonTempo) : legacy.tempo,
-    speed: typeof raw.speed === "number" ? Math.min(100, Math.max(0, Math.round(raw.speed))) : 40,
-  };
+  const raw = value && typeof value === "object" ? (value as Partial<ButtonLook> & { blend?: string; rest?: unknown }) : {};
+  if (raw.rest && typeof raw.rest === "object") {
+    return {
+      speed: typeof raw.speed === "number" ? clampDepth(raw.speed) : 40,
+      rest: readState(raw.rest, DEFAULT_BUTTONS.rest),
+      hover: readState(raw.hover, DEFAULT_BUTTONS.hover),
+      press: readState(raw.press, DEFAULT_BUTTONS.press),
+    };
+  }
+  return fromLegacy(raw as Parameters<typeof fromLegacy>[0]);
+}
+
+function channels(hex: string): [number, number, number] {
+  const raw = hex.replace("#", "").trim();
+  const full = raw.length === 3 ? raw.split("").map((char) => char + char).join("") : raw.slice(0, 6);
+  const value = Number.parseInt(full, 16);
+  if (!Number.isFinite(value) || full.length < 6) return [109, 94, 252];
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function luminance(hex: string) {
+  const [r, g, b] = channels(hex).map((part) => {
+    const scaled = part / 255;
+    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function mixHex(color: string, surface: string, depth: number) {
+  const amount = depth / 100;
+  const from = channels(color);
+  const to = channels(surface);
+  const mixed = from.map((channel, index) => Math.round(channel * amount + to[index] * (1 - amount)));
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function readVar(root: HTMLElement, name: string, fallback: string) {
+  const value = getComputedStyle(root).getPropertyValue(name).trim();
+  return value.startsWith("#") ? value : fallback;
+}
+
+function fillVariable(fill: ButtonFill) {
+  if (fill === "c1") return "--theme-c1";
+  if (fill === "c2") return "--theme-c2";
+  if (fill === "c3") return "--theme-c3";
+  if (fill === "c4") return "--theme-c4";
+  if (fill === "c5") return "--theme-c5";
+  return "--color-accent";
+}
+
+function inkFor(root: HTMLElement, fill: ButtonFill, depth: number) {
+  if (fill === "none" || fill === "app") return "var(--color-text)";
+  const color = readVar(root, fillVariable(fill), "#6d5efc");
+  const surface = readVar(root, "--color-surface", "#1c1c20");
+  const mixed = mixHex(color, surface, depth);
+  return luminance(mixed) > 0.42 ? "#1c1a16" : "#f6f4ef";
+}
+
+const DATA_KEYS = [
+  "btnBlend",
+  "btnForm",
+  "btnMotion",
+  "btnHover",
+  "btnTempo",
+  "btnShape",
+  "btnShapeH",
+  "btnShapeP",
+  "btnFill",
+  "btnFillH",
+  "btnFillP",
+  "btnAlive",
+  "btnAliveH",
+  "btnAliveP",
+  "btnFx",
+  "btnFxH",
+  "btnFxP",
+] as const;
+
+function paintPhase(root: HTMLElement, state: ButtonStateStyle, suffix: "" | "H" | "P", variable: "" | "-h" | "-p") {
+  const shapeKey = suffix ? `btnShape${suffix}` : "btnShape";
+  const fillKey = suffix ? `btnFill${suffix}` : "btnFill";
+  const aliveKey = suffix ? `btnAlive${suffix}` : "btnAlive";
+  const effectKey = suffix ? `btnFx${suffix}` : "btnFx";
+  if (state.shape === "app") delete root.dataset[shapeKey];
+  else root.dataset[shapeKey] = state.shape;
+  if (state.fill === "app" && state.alive !== "drift") delete root.dataset[fillKey];
+  else root.dataset[fillKey] = state.fill === "none" && state.alive !== "drift" ? "none" : "theme";
+  if (state.alive === "drift") root.dataset[aliveKey] = "drift";
+  else root.dataset[aliveKey] = "static";
+  if (state.effect === "none") delete root.dataset[effectKey];
+  else root.dataset[effectKey] = state.effect;
+  const color = state.fill === "none" || state.fill === "app" ? "var(--color-accent)" : `var(${fillVariable(state.fill)})`;
+  root.style.setProperty(`--btn-c${variable}`, color);
+  root.style.setProperty(`--btn-d${variable}`, `${state.depth}%`);
+  root.style.setProperty(`--btn-ink${variable}`, inkFor(root, state.fill, state.depth));
 }
 
 export function applyButtonLook(look: ButtonLook) {
   const root = document.documentElement;
-  if (look.blend === "app") delete root.dataset.btnBlend;
-  else root.dataset.btnBlend = look.blend;
-  if (look.form === "app") delete root.dataset.btnForm;
-  else root.dataset.btnForm = look.form;
-  delete root.dataset.btnMotion;
-  if (look.hover === "none") delete root.dataset.btnHover;
-  else root.dataset.btnHover = look.hover;
-  if (look.tempo === "static") delete root.dataset.btnTempo;
-  else root.dataset.btnTempo = look.tempo;
+  for (const key of DATA_KEYS) delete root.dataset[key];
+  paintPhase(root, look.rest, "", "");
+  paintPhase(root, look.hover, "H", "-h");
+  paintPhase(root, look.press, "P", "-p");
   root.style.setProperty("--btn-speed", `${driftSeconds(look.speed).toFixed(2)}s`);
 }
