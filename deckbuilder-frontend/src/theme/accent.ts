@@ -39,7 +39,7 @@ export function applyAccent(theme: ThemeMeta, tone: AccentTone): string {
   const colors = theme.colors;
   const lead = readableAccent(colors, tone);
   const last = colors[colors.length - 1] ?? lead;
-  const ink = tone === "dark" ? "#ececf0" : "#1c1a16";
+  const ink = luminance(lead) > 0.45 ? "#1c1a16" : "#f6f4ef";
   root.style.setProperty("--color-accent", lead);
   root.style.setProperty("--color-accent-2", colors[1] ?? lead);
   root.style.setProperty("--color-accent-3", colors[2] ?? last);

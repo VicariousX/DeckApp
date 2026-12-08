@@ -77,45 +77,52 @@ button:not([data-choice]):not([data-chrome]),
 }
 
 html[data-btn-hover="fade"] button:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="fade"] [role="button"]:not([data-choice]):not([data-chrome]):hover {
+html[data-btn-hover="fade"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-hover="fade"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
+html[data-btn-hover="fade"] [role="button"]:not([data-choice]):not([data-chrome]):active {
   box-shadow: inset 0 0 0 999px color-mix(in oklab, white 12%, transparent);
 }
 
 html[data-btn-hover="fill"] button:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="fill"] [role="button"]:not([data-choice]):not([data-chrome]):hover {
-  box-shadow: inset 0 0 0 999px color-mix(in oklch, var(--theme-c1, var(--color-accent)) 88%, white);
+html[data-btn-hover="fill"] button:not([data-choice]):not([data-chrome]):active,
+html[data-btn-hover="fill"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
+html[data-btn-hover="fill"] [role="button"]:not([data-choice]):not([data-chrome]):active {
+  box-shadow: inset 0 0 0 999px var(--color-accent);
   color: var(--color-on-accent) !important;
 }
 
 html[data-btn-hover="glow"] button:not([data-choice]):not([data-chrome]):hover,
 html[data-btn-hover="glow"] button:not([data-choice]):not([data-chrome]):focus-visible,
+html[data-btn-hover="glow"] button:not([data-choice]):not([data-chrome]):active,
 html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):hover,
-html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):focus-visible {
+html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):focus-visible,
+html[data-btn-hover="glow"] [role="button"]:not([data-choice]):not([data-chrome]):active {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 48%, transparent);
 }
 
 @keyframes button-drift {
-  0%,
-  100% {
-    background: color-mix(in oklch, var(--theme-c1, var(--color-accent)) 42%, var(--color-surface)) !important;
+  from {
+    background-position: 0% 50%;
   }
-  20% {
-    background: color-mix(in oklch, var(--theme-c2, var(--color-accent)) 42%, var(--color-surface)) !important;
-  }
-  40% {
-    background: color-mix(in oklch, var(--theme-c3, var(--color-accent)) 42%, var(--color-surface)) !important;
-  }
-  60% {
-    background: color-mix(in oklch, var(--theme-c4, var(--color-accent)) 42%, var(--color-surface)) !important;
-  }
-  80% {
-    background: color-mix(in oklch, var(--theme-c5, var(--color-accent)) 42%, var(--color-surface)) !important;
+  to {
+    background-position: 100% 50%;
   }
 }
 
 html[data-btn-tempo="drift"] button:not([data-choice]):not([data-chrome]),
 html[data-btn-tempo="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  animation: button-drift var(--btn-speed, 12s) ease-in-out infinite;
+  background-image: linear-gradient(
+    100deg in oklch shorter hue,
+    color-mix(in oklch, var(--theme-c1, var(--color-accent)) 26%, var(--color-surface)),
+    color-mix(in oklch, var(--theme-c2, var(--color-accent)) 26%, var(--color-surface)),
+    color-mix(in oklch, var(--theme-c3, var(--color-accent)) 26%, var(--color-surface)),
+    color-mix(in oklch, var(--theme-c4, var(--color-accent)) 26%, var(--color-surface)),
+    color-mix(in oklch, var(--theme-c5, var(--color-accent)) 26%, var(--color-surface)),
+    color-mix(in oklch, var(--theme-c1, var(--color-accent)) 26%, var(--color-surface))
+  ) !important;
+  background-size: 320% 100% !important;
+  background-repeat: no-repeat !important;
+  animation: button-drift var(--btn-speed, 10s) linear infinite;
   color: var(--color-text) !important;
   border-color: transparent !important;
 }
