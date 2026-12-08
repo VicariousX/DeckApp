@@ -6,6 +6,7 @@ export type ButtonLook = {
   blend: ButtonBlend;
   form: ButtonForm;
   motion: ButtonMotion;
+  speed: number;
 };
 
 export const BUTTON_BLENDS: { id: ButtonBlend; label: string; hint: string }[] = [
@@ -26,17 +27,29 @@ export const BUTTON_FORMS: { id: ButtonForm; label: string; hint: string }[] = [
   { id: "raised", label: "Raised", hint: "Sits up off the page." },
 ];
 
-export const BUTTON_MOTIONS: { id: ButtonMotion; label: string; hint: string }[] = [
-  { id: "app", label: "As built", hint: "Keep the current hover." },
-  { id: "fade", label: "Hover fade", hint: "Lightens when the pointer is over it." },
-  { id: "fill", label: "Hover fill", hint: "Fills with the accent on hover." },
-  { id: "press", label: "Press", hint: "Shrinks for a click." },
-  { id: "drift", label: "Drift", hint: "A slow color shift over time." },
-  { id: "pulse", label: "Pulse", hint: "A soft ring, on a timer." },
-  { id: "glow", label: "Glow", hint: "A halo on hover or focus." },
+export const BUTTON_MOTIONS: { id: ButtonMotion; label: string; hint: string; group: "rest" | "pointer" | "click" | "time" }[] = [
+  { id: "app", label: "As built", hint: "Keep the motion the page already uses.", group: "rest" },
+  { id: "fade", label: "Fade", hint: "Lightens while the pointer is over it.", group: "pointer" },
+  { id: "fill", label: "Fill", hint: "Fills with the accent on hover.", group: "pointer" },
+  { id: "glow", label: "Glow", hint: "A halo on hover or keyboard focus.", group: "pointer" },
+  { id: "press", label: "Press", hint: "Shrinks for the click, then lets go.", group: "click" },
+  { id: "drift", label: "Drift", hint: "Walks through this theme’s colors.", group: "time" },
+  { id: "pulse", label: "Pulse", hint: "A soft ring on a timer.", group: "time" },
 ];
 
-export const DEFAULT_BUTTONS: ButtonLook = { blend: "app", form: "app", motion: "app" };
+export const MOTION_GROUPS: { id: "pointer" | "click" | "time"; label: string }[] = [
+  { id: "pointer", label: "Pointer" },
+  { id: "click", label: "Click" },
+  { id: "time", label: "Time" },
+];
+
+export const DEFAULT_BUTTONS: ButtonLook = { blend: "app", form: "app", motion: "app", speed: 40 };
+
+export function motionSeconds(motion: ButtonMotion, speed: number) {
+  const t = Math.min(100, Math.max(0, speed)) / 100;
+  if (motion === "pulse") return 5.5 - t * 4.2;
+  return 16 - t * 14;
+}
 
 const BLENDS = new Set(BUTTON_BLENDS.map((item) => item.id));
 const FORMS = new Set(BUTTON_FORMS.map((item) => item.id));
@@ -48,6 +61,7 @@ export function readButtonLook(value: unknown): ButtonLook {
     blend: BLENDS.has(raw.blend as ButtonBlend) ? (raw.blend as ButtonBlend) : "app",
     form: FORMS.has(raw.form as ButtonForm) ? (raw.form as ButtonForm) : "app",
     motion: MOTIONS.has(raw.motion as ButtonMotion) ? (raw.motion as ButtonMotion) : "app",
+    speed: typeof raw.speed === "number" ? Math.min(100, Math.max(0, Math.round(raw.speed))) : 40,
   };
 }
 
@@ -59,4 +73,5 @@ export function applyButtonLook(look: ButtonLook) {
   else root.dataset.btnForm = look.form;
   if (look.motion === "app") delete root.dataset.btnMotion;
   else root.dataset.btnMotion = look.motion;
+  root.style.setProperty("--btn-speed", `${motionSeconds(look.motion, look.speed).toFixed(2)}s`);
 }

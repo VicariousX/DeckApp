@@ -120,7 +120,7 @@ html[data-btn-motion="glow"] [role="button"]:not([data-choice]):not([data-chrome
 
 html[data-btn-motion="drift"] button:not([data-choice]):not([data-chrome]),
 html[data-btn-motion="drift"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  animation: button-drift 12s ease-in-out infinite;
+  animation: button-drift var(--btn-speed, 12s) ease-in-out infinite;
   color: var(--color-text) !important;
   border-color: transparent !important;
 }
@@ -133,7 +133,7 @@ html[data-btn-motion="drift"] [role="button"]:not([data-choice]):not([data-chrom
 
 html[data-btn-motion="pulse"] button:not([data-choice]):not([data-chrome]),
 html[data-btn-motion="pulse"] [role="button"]:not([data-choice]):not([data-chrome]) {
-  animation: button-pulse 3.4s ease-in-out infinite;
+  animation: button-pulse var(--btn-speed, 3.4s) ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

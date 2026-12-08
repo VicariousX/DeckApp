@@ -1,7 +1,7 @@
 .catalog {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.9rem;
   width: 100%;
 }
 
@@ -12,11 +12,14 @@
   gap: 0.75rem;
 }
 
-.head h2 {
+.head h2,
+.groupHead span,
+.motion > span,
+.speed span {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 750;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -27,8 +30,8 @@
 }
 
 .preview button {
-  min-height: 2rem;
-  padding: 0 0.85rem;
+  min-height: 2.15rem;
+  padding: 0 0.9rem;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
@@ -40,29 +43,37 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
-.group > span {
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.groupHead p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.8rem;
+  line-height: 1.35;
 }
 
 .list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
 }
 
-.list button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.85rem;
-  padding: 0 0.7rem;
-  border-radius: 999px;
+.motion .list {
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+}
+
+.list button,
+.rest {
+  min-height: 1.9rem;
+  padding: 0 0.4rem;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   color: var(--color-text-muted);
@@ -72,8 +83,33 @@
   cursor: pointer;
 }
 
-.list button.on {
+.list button.on,
+.rest.on {
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
   color: var(--color-text);
+}
+
+.motion {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.speed span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.speed b {
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text);
+}
+
+.speed input {
+  width: 100%;
+  accent-color: var(--color-accent);
 }
