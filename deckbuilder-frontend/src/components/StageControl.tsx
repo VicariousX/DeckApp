@@ -1,13 +1,18 @@
-import { STAGES } from "../theme/stages";
+import { LAMP_TINTS, STAGES, type LampTintId } from "../theme/stages";
 import styles from "./StageControl.module.css";
 
 export function StageControl({
   stage,
   onChange,
+  lamp,
+  onLamp,
 }: {
   stage: number;
   onChange: (stage: number) => void;
+  lamp: LampTintId;
+  onLamp: (tint: LampTintId) => void;
 }) {
+  const current = STAGES[stage];
   return (
     <div className={styles.wrap}>
       <input
@@ -17,7 +22,7 @@ export function StageControl({
         step={1}
         value={stage}
         aria-label="Light stage"
-        aria-valuetext={STAGES[stage]?.label}
+        aria-valuetext={current?.label}
         onChange={(event) => onChange(Number(event.target.value))}
       />
       <div className={styles.stops}>
@@ -25,6 +30,7 @@ export function StageControl({
           <button
             key={item.id}
             type="button"
+            data-chrome
             className={index === stage ? styles.on : undefined}
             onClick={() => onChange(index)}
           >
@@ -32,6 +38,24 @@ export function StageControl({
           </button>
         ))}
       </div>
+      {current?.id === "lamp" && (
+        <div className={styles.tints} role="listbox" aria-label="Lamp color">
+          {LAMP_TINTS.map((tint) => (
+            <button
+              key={tint.id}
+              type="button"
+              data-chrome
+              role="option"
+              aria-selected={lamp === tint.id}
+              className={lamp === tint.id ? styles.tintOn : undefined}
+              onClick={() => onLamp(tint.id)}
+            >
+              <i style={{ background: tint.colors.bg }} />
+              {tint.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

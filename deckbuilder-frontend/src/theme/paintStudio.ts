@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabaseClient";
 import { readButtonLook, type ButtonLook } from "./buttons";
 import type { ColorPaint } from "./paint";
+import { readLampTint, type LampTintId } from "./stages";
 
 export type PaintPreset = {
   id: string;
@@ -8,6 +9,7 @@ export type PaintPreset = {
   theme: string;
   mode: "standard" | "sky";
   stage: number;
+  lampTint?: LampTintId;
   recipe: ColorPaint[];
   balanced: boolean;
   rotation: number;
@@ -22,6 +24,7 @@ export type PaintStudio = {
   peek: boolean;
   buttons: ButtonLook | null;
   presets: PaintPreset[];
+  lampTint: LampTintId | null;
 };
 
 export function readPresets(value: unknown): PaintPreset[] {
@@ -41,6 +44,7 @@ export function readPresets(value: unknown): PaintPreset[] {
       peek: preset.peek !== false,
       mode: preset.mode === "sky" ? "sky" : "standard",
       stage: Number.isFinite(preset.stage) ? preset.stage : 0,
+      lampTint: preset.lampTint ? readLampTint(preset.lampTint) : undefined,
     }));
 }
 
@@ -61,6 +65,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     peek: raw.peek !== false,
     buttons: raw.buttons ? readButtonLook(raw.buttons) : null,
     presets: readPresets(raw.presets),
+    lampTint: raw.lampTint ? readLampTint(raw.lampTint) : null,
   };
 }
 

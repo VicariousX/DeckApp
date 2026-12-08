@@ -50,7 +50,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
-  const { theme, setTheme, mode, setMode, stage, setStage, unlocked } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
   const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
@@ -107,7 +107,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           Image-Map
         </button>
       </div>
-      <StageControl stage={stage} onChange={setStage} />
+      <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
       <div className={styles.sectionTitle}>Accent</div>
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={(id: AppThemeId) => setTheme(id)} />
       <div className={styles.sectionTitle}>Catalog</div>

@@ -27,7 +27,7 @@ import {
   type PaintStyle,
 } from "./paint";
 import { applyButtonLook, DEFAULT_BUTTONS, readButtonLook, type ButtonLook } from "./buttons";
-import { STAGES, stageFromLift } from "./stages";
+import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
@@ -35,6 +35,7 @@ import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from
 const STORAGE_KEY = "deckapp-theme";
 const MODE_KEY = "deckapp-mode";
 const STAGE_KEY = "deckapp-stage";
+const LAMP_KEY = "deckapp-lamp-tint";
 const PAINT_KEY = "deckapp-paints";
 const SKY_KEY = "deckapp-skynav.v2";
 const BALANCE_KEY = "deckapp-paint-balance";
@@ -53,6 +54,8 @@ type ThemeContextValue = {
   setMode: (mode: AppMode) => void;
   stage: number;
   setStage: (stage: number) => void;
+  lampTint: LampTintId;
+  setLampTint: (tint: LampTintId) => void;
   paints: ColorPaint[];
   artwork: Artwork[];
   setPaintStyle: (index: number, style: PaintStyle) => void;
@@ -159,9 +162,9 @@ function readFlag(key: string, fallback: boolean) {
   return fallback;
 }
 
-function applyStage(mode: AppMode, index: number, theme: AppThemeId) {
+function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampTintId) {
   const root = document.documentElement;
-  const stage = STAGES[index] ?? STAGES[0];
+  const stage = withLampTint(STAGES[index] ?? STAGES[0], tint);
   const tone: AccentTone = stage.tone;
   root.dataset.mode = mode;
   root.dataset.stage = stage.id;
@@ -186,6 +189,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<AppThemeId>(STARTER_THEME);
   const [mode, setModeState] = useState<AppMode>(readMode);
   const [stage, setStageState] = useState(readStage);
+  const [lampTint, setLampTintState] = useState<LampTintId>(() => {
+    try {
+      return readLampTint(localStorage.getItem(LAMP_KEY));
+    } catch {
+      return "tan";
+    }
+  });
   const [recipe, setRecipe] = useState<ColorPaint[]>(readRecipe);
   const [balanced, setBalancedState] = useState(() => readFlag(BALANCE_KEY, false));
   const [rotation, setRotationState] = useState(() => {
@@ -229,10 +239,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const strength = 0.78 + (STAGES[stage]?.mid ?? 1) * 0.22;
 
   useEffect(() => {
-    applyStage(mode, stage, theme);
+    applyStage(mode, stage, theme, lampTint);
     try {
       localStorage.setItem(MODE_KEY, mode);
       localStorage.setItem(STAGE_KEY, String(stage));
+      localStorage.setItem(LAMP_KEY, lampTint);
       localStorage.setItem(PAINT_KEY, JSON.stringify(recipe));
       localStorage.setItem(BALANCE_KEY, balanced ? "on" : "off");
       localStorage.setItem(ROTATION_KEY, String(rotation));
@@ -244,7 +255,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, presets]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, presets, lampTint]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -290,6 +301,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
         if (remote.buttons) setButtonsState(remote.buttons);
         if (remote.presets.length) setPresets(remote.presets);
+        if (remote.lampTint) setLampTintState(remote.lampTint);
       }
       setStudioReady(true);
     });
@@ -301,10 +313,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -357,6 +369,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setStage = useCallback((next: number) => {
     setStageState(Math.round(Math.min(STAGES.length - 1, Math.max(0, next))));
+  }, []);
+
+  const setLampTint = useCallback((tint: LampTintId) => {
+    setLampTintState(readLampTint(tint));
   }, []);
 
   const setPaintStyle = useCallback((index: number, style: PaintStyle) => {
@@ -437,6 +453,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       theme,
       mode,
       stage,
+      lampTint,
       recipe,
       balanced,
       rotation,
@@ -444,7 +461,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       buttons,
     };
     setPresets((current) => [preset, ...current.filter((item) => item.name !== trimmed)].slice(0, 24));
-  }, [theme, mode, stage, recipe, balanced, rotation, peek, buttons]);
+  }, [theme, mode, stage, lampTint, recipe, balanced, rotation, peek, buttons]);
 
   const applyPreset = useCallback((id: string) => {
     const preset = presets.find((item) => item.id === id);
@@ -456,6 +473,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setButtonsState(readButtonLook(preset.buttons));
     setModeState(preset.mode);
     setStageState(preset.stage);
+    if (preset.lampTint) setLampTintState(readLampTint(preset.lampTint));
     if (isAppTheme(preset.theme) && unlocked.includes(preset.theme)) {
       pending.current = preset.theme;
       setThemeState(preset.theme);
@@ -497,6 +515,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setMode,
       stage,
       setStage,
+      lampTint,
+      setLampTint,
       paints,
       artwork: composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
       setPaintStyle,
@@ -536,6 +556,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setMode,
       stage,
       setStage,
+      lampTint,
+      setLampTint,
       paints,
       strength,
       setPaintStyle,

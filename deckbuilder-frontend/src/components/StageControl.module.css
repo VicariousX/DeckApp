@@ -31,3 +31,44 @@
 .stops button.on {
   color: var(--color-text);
 }
+
+.tints {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.tints button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 0;
+  padding: 0.2rem 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tints i {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-text) 28%, transparent);
+}
+
+.tints button.tintOn {
+  color: var(--color-text);
+}
+
+.tints button.tintOn i {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}

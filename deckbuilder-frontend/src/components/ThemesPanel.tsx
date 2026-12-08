@@ -10,7 +10,7 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, unlocked, buttons, setButtons } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons } = useTheme();
   const map = useContext(MapOverviewContext);
 
   return (
@@ -47,7 +47,7 @@ export function ThemesPanel() {
             </button>
           </div>
 
-          <StageControl stage={stage} onChange={setStage} />
+          <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
 
           {mode === "sky" && (
             <button type="button" className={styles.sky} onClick={map.openOverview}>
