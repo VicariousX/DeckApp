@@ -32,7 +32,7 @@ export function ErrorNotice({ message, onRetry, onDismiss, children }: ErrorNoti
       <span style={{ flex: 1, color: "var(--danger, #c44)", fontSize: "0.9rem" }}>{message}</span>
       {children}
       {onRetry && (
-        <button type="button" className={styles.secondaryBtn} style={{ width: "auto", padding: "4px 10px" }} onClick={onRetry}>
+        <button type="button" className={(styles.secondaryBtn + " weight-support")} style={{ width: "auto", padding: "4px 10px" }} onClick={onRetry}>
           Retry
         </button>
       )}

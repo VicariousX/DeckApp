@@ -467,10 +467,10 @@ export function MyDecksPage() {
           </p>
         </div>
         <div className={styles.headerActions}>
-          <button type="button" className={styles.ghostBtn} onClick={() => setComposer((c) => (c === "folder" ? null : "folder"))}>
+          <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={() => setComposer((c) => (c === "folder" ? null : "folder"))}>
             New folder
           </button>
-          <button type="button" className={styles.primaryBtn} onClick={() => setComposer((c) => (c === "deck" ? null : "deck"))}>
+          <button type="button" className={(styles.primaryBtn + " weight-primary")} onClick={() => setComposer((c) => (c === "deck" ? null : "deck"))}>
             New deck
           </button>
         </div>
@@ -488,7 +488,7 @@ export function MyDecksPage() {
               <option key={f.id} value={`house:${f.id}`}>{f.name}</option>
             ))}
           </select>
-          <button type="submit" className={styles.primaryBtn} disabled={busy}>{busy ? "Creating…" : "Create"}</button>
+          <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>{busy ? "Creating…" : "Create"}</button>
         </form>
       )}
 
@@ -503,7 +503,7 @@ export function MyDecksPage() {
             required
             autoFocus
           />
-          <button type="submit" className={styles.primaryBtn}>Add folder</button>
+          <button type="submit" className={(styles.primaryBtn + " weight-primary")}>Add folder</button>
         </form>
       )}
 

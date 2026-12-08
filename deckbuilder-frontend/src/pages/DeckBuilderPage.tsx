@@ -1794,7 +1794,7 @@ export function DeckBuilderPage() {
             <LegalityDropdown issues={legalityIssues} />
           )}
           {id && (
-            <Link to={`/play/${id}`} className={styles.primaryBtn}>
+            <Link to={`/play/${id}`} className={(styles.primaryBtn + " weight-primary")}>
               Play
             </Link>
           )}

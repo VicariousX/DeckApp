@@ -221,7 +221,7 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <button type="submit" className={styles.primaryBtn} disabled={busy}>
+              <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
                 {busy ? "Working…" : "Sign in"}
               </button>
               <button
@@ -255,7 +255,7 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <button type="submit" className={styles.primaryBtn} disabled={busy}>
+              <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
                 {busy ? "Sending…" : "Send magic link"}
               </button>
             </div>
@@ -283,7 +283,7 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <button type="submit" className={styles.primaryBtn} disabled={busy}>
+              <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
                 {busy ? "Sending…" : "Send reset link"}
               </button>
               <button

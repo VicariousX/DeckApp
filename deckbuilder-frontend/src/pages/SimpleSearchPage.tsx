@@ -212,7 +212,7 @@ export function SimpleSearchPage({ embedded = false }: { embedded?: boolean }) {
                   <button
                     key={t}
                     type="button"
-                    className={styles.secondaryBtn}
+                    className={(styles.secondaryBtn + " weight-support")}
                     style={{ display: "block", width: "100%", textAlign: "left", borderRadius: 0, border: "none", borderBottom: "1px solid #333" }}
                     onClick={() => addType(t)}
                   >
@@ -368,7 +368,7 @@ export function SimpleSearchPage({ embedded = false }: { embedded?: boolean }) {
           <MechanicPicker value={mechanics} onChange={setMechanics} />
         </section>
 
-        <button type="submit" className={styles.primaryBtn}>
+        <button type="submit" className={(styles.primaryBtn + " weight-primary")}>
           Search
         </button>
       </form>

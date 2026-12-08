@@ -143,7 +143,7 @@ export function CollectionsPage() {
       subtitle="Owned cards, liked cards, and inventory."
       error={status}
       headerTools={
-        <button type="button" className={styles.primaryBtn} onClick={() => { setCreating(true); setDraft(EMPTY); }}>
+        <button type="button" className={(styles.primaryBtn + " weight-primary")} onClick={() => { setCreating(true); setDraft(EMPTY); }}>
           New collection
         </button>
       }
@@ -166,7 +166,7 @@ export function CollectionsPage() {
       {creating && (
         <form className={styles.createForm} onSubmit={(e) => void onCreate(e)}>
           <input className={styles.input} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder="Collection name" />
-          <button type="submit" className={styles.primaryBtn}>Create</button>
+          <button type="submit" className={(styles.primaryBtn + " weight-primary")}>Create</button>
         </form>
       )}
       {selected && (
@@ -211,8 +211,8 @@ export function CollectionsPage() {
                   }}
                   label="Search target"
                 />
-                <button type="button" className={styles.primaryBtn} onClick={() => void saveSettings()}>Save</button>
-                <button type="button" className={styles.ghostBtn} onClick={() => void remove()}>Delete</button>
+                <button type="button" className={(styles.primaryBtn + " weight-primary")} onClick={() => void saveSettings()}>Save</button>
+                <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={() => void remove()}>Delete</button>
               </div>
             </ToolsMenu>
           </div>

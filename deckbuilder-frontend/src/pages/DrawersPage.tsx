@@ -413,7 +413,7 @@ export function DrawersPage() {
               placeholder="New drawer name…"
               maxLength={60}
             />
-            <button type="submit" className={styles.primaryBtn} disabled={!newName.trim()}>
+            <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={!newName.trim()}>
               Create
             </button>
           </form>
@@ -457,12 +457,12 @@ export function DrawersPage() {
                       onChange={(e) => setRenameValue(e.target.value)}
                       autoFocus
                     />
-                    <button type="submit" className={styles.primaryBtn}>
+                    <button type="submit" className={(styles.primaryBtn + " weight-primary")}>
                       Save
                     </button>
                     <button
                       type="button"
-                      className={styles.ghostBtn}
+                      className={(styles.ghostBtn + " weight-quiet")}
                       onClick={() => setRenamingId(null)}
                     >
                       Cancel
@@ -516,7 +516,7 @@ export function DrawersPage() {
                       <div className={styles.menuBlock}>
                         <button
                           type="button"
-                          className={styles.ghostBtn}
+                          className={(styles.ghostBtn + " weight-quiet")}
                           onClick={() => {
                             setRenamingId(selected.id);
                             setRenameValue(selected.name);
@@ -582,7 +582,7 @@ export function DrawersPage() {
                   </div>
                   <button
                     type="button"
-                    className={styles.primaryBtn}
+                    className={(styles.primaryBtn + " weight-primary")}
                     disabled={addBusy || !query.trim()}
                     onClick={() => void addByName(query.trim())}
                   >
@@ -759,7 +759,7 @@ export function DrawersPage() {
                       filterMaxTier !== "") && (
                       <button
                         type="button"
-                        className={styles.ghostBtn}
+                        className={(styles.ghostBtn + " weight-quiet")}
                         onClick={() => {
                           setFilterUseful([]);
                           setFilterIdentity([]);

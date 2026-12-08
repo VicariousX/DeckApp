@@ -92,7 +92,7 @@ export function AddCardRow({
       </div>
       <button
         type="button"
-        className={styles.primaryBtn}
+        className={(styles.primaryBtn + " weight-primary")}
         disabled={addBusy || !query.trim()}
         onClick={() => onAdd(query.trim())}
       >

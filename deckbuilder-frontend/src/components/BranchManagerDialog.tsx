@@ -16,7 +16,7 @@ export function BranchManagerDialog({ open, deckId, tree, onClose, onNewBranch }
     <div className={styles.branchManager} role="dialog" aria-label="Branches">
       <div className={styles.branchManagerHead}>
         <h2>Branches</h2>
-        <button type="button" className={styles.secondaryBtn} onClick={onClose}>Close</button>
+        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onClose}>Close</button>
       </div>
       <p className={styles.hint}>View existing branches or start a new one from this deck.</p>
       <ul className={styles.branchList}>
@@ -29,8 +29,8 @@ export function BranchManagerDialog({ open, deckId, tree, onClose, onNewBranch }
         ))}
       </ul>
       <div className={styles.branchManagerActions}>
-        <button type="button" className={styles.secondaryBtn} onClick={onNewBranch}>New branch</button>
-        <Link to={`/deck/${deckId}/branches`} className={styles.secondaryBtn} onClick={onClose}>Open branch tool</Link>
+        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onNewBranch}>New branch</button>
+        <Link to={`/deck/${deckId}/branches`} className={(styles.secondaryBtn + " weight-support")} onClick={onClose}>Open branch tool</Link>
       </div>
     </div>
   );

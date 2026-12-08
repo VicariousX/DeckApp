@@ -35,7 +35,7 @@ export function DeckHeaderActions({
     return (
       <div className={styles.headerMenuWrap}>
         <details className={styles.headerMenu}>
-          <summary className={styles.secondaryBtn}>⋮</summary>
+          <summary className={(styles.secondaryBtn + " weight-support")}>⋮</summary>
           <div>
             {user && (
               <>
@@ -60,16 +60,16 @@ export function DeckHeaderActions({
     <>
       {user && (
         <>
-          <button type="button" className={styles.secondaryBtn} onClick={onClone}>Clone</button>
-          <button type="button" className={styles.secondaryBtn} onClick={onBranches}>Branches</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onClone}>Clone</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onBranches}>Branches</button>
         </>
       )}
       {isOwner && (
-        <button type="button" className={styles.secondaryBtn} onClick={onHistory}>History</button>
+        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={onHistory}>History</button>
       )}
       {parentId && <Link to={`/deck/${parentId}`} className={styles.backLink}>Parent</Link>}
       {isOwner ? (
-        <button type="button" className={styles.secondaryBtn} onClick={() => void togglePublic()}>
+        <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={() => void togglePublic()}>
           {deck.is_public ? "Public" : "Make public"}
         </button>
       ) : deck.is_public ? (

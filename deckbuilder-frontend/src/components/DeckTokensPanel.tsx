@@ -142,19 +142,19 @@ export function DeckTokensPanel({ deckId, cards, onTokensChange }: Props) {
         Official printings linked on Scryfall as faces, tokens, and other parts.
       </p>
       <div className={styles.toolRow}>
-        <button type="button" className={styles.primaryBtn} disabled={busy} onClick={() => void generate()}>
+        <button type="button" className={(styles.primaryBtn + " weight-primary")} disabled={busy} onClick={() => void generate()}>
           {busy ? "Scanning…" : "Refresh from deck"}
         </button>
         <button
           type="button"
-          className={tab === "token" ? styles.primaryBtn : styles.ghostBtn}
+          className={tab === "token" ? (styles.primaryBtn + " weight-primary") : (styles.ghostBtn + " weight-quiet")}
           onClick={() => setTab("token")}
         >
           Tokens ({tokens.filter((t) => t.kind === "token").length})
         </button>
         <button
           type="button"
-          className={tab === "extra" ? styles.primaryBtn : styles.ghostBtn}
+          className={tab === "extra" ? (styles.primaryBtn + " weight-primary") : (styles.ghostBtn + " weight-quiet")}
           onClick={() => setTab("extra")}
         >
           Extras ({tokens.filter((t) => t.kind === "extra").length})
@@ -173,7 +173,7 @@ export function DeckTokensPanel({ deckId, cards, onTokensChange }: Props) {
             }
           }}
         />
-        <button type="button" className={styles.ghostBtn} onClick={() => void addManual()}>
+        <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={() => void addManual()}>
           Add
         </button>
       </div>

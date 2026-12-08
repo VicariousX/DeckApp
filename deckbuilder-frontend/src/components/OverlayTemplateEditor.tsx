@@ -444,11 +444,11 @@ export function OverlayTemplateEditor() {
         </select>
         <input className={styles.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Template name" style={{ maxWidth: 180, margin: 0 }} />
         <div style={{ display: "flex", gap: 4 }}>
-          <button type="button" className={styles.secondaryBtn} style={btn} onClick={undo}>Undo</button>
-          <button type="button" className={styles.secondaryBtn} style={btn} onClick={redo}>Redo</button>
-          <button type="button" className={styles.primaryBtn} style={btn} onClick={() => void save()}>Save</button>
-          <button type="button" className={styles.secondaryBtn} style={btn} onClick={() => void saveAs()}>Save as</button>
-          <button type="button" className={styles.secondaryBtn} style={btn} onClick={() => void remove()}>Delete</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={undo}>Undo</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={redo}>Redo</button>
+          <button type="button" className={(styles.primaryBtn + " weight-primary")} style={btn} onClick={() => void save()}>Save</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => void saveAs()}>Save as</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => void remove()}>Delete</button>
         </div>
         <div style={{ display: "flex", gap: 4, alignItems: "center", position: "relative" }}>
           <input
@@ -462,7 +462,7 @@ export function OverlayTemplateEditor() {
           {suggestions.length > 0 && (
             <div style={{ position: "absolute", top: "100%", left: 0, zIndex: 5, background: "#1a1a1a", border: "1px solid #333", borderRadius: 6, minWidth: 180 }}>
               {suggestions.map((s) => (
-                <button key={s} type="button" className={styles.secondaryBtn} style={{ ...btn, display: "block", width: "100%", textAlign: "left", borderRadius: 0 }} onClick={() => void loadCard(s)}>
+                <button key={s} type="button" className={(styles.secondaryBtn + " weight-support")} style={{ ...btn, display: "block", width: "100%", textAlign: "left", borderRadius: 0 }} onClick={() => void loadCard(s)}>
                   {s}
                 </button>
               ))}
@@ -493,7 +493,7 @@ export function OverlayTemplateEditor() {
             }}
             style={{ maxWidth: 140, fontSize: "0.75rem" }}
           />
-          <button type="button" className={styles.secondaryBtn} style={btn} onClick={() => void pasteSample()}>Paste art</button>
+          <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => void pasteSample()}>Paste art</button>
         </div>
       </div>
       {info && <p className={styles.subtitle} style={{ margin: 0 }}>{info}</p>}
@@ -513,8 +513,8 @@ export function OverlayTemplateEditor() {
         {/* Canvas */}
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ display: "flex", gap: 4 }}>
-            <button type="button" className={view === "edit" ? styles.primaryBtn : styles.secondaryBtn} style={btn} onClick={() => setView("edit")}>Edit</button>
-            <button type="button" className={view === "preview" ? styles.primaryBtn : styles.secondaryBtn} style={btn} onClick={() => setView("preview")}>Preview</button>
+            <button type="button" className={view === "edit" ? (styles.primaryBtn + " weight-primary") : (styles.secondaryBtn + " weight-support")} style={btn} onClick={() => setView("edit")}>Edit</button>
+            <button type="button" className={view === "preview" ? (styles.primaryBtn + " weight-primary") : (styles.secondaryBtn + " weight-support")} style={btn} onClick={() => setView("preview")}>Preview</button>
           </div>
           {view === "preview" ? (
             <canvas
@@ -610,7 +610,7 @@ export function OverlayTemplateEditor() {
             <div className={styles.label}>Add element</div>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
               {TYPES.map((t) => (
-                <button key={t} type="button" className={styles.secondaryBtn} style={btn} onClick={() => add(t)}>+ {t}</button>
+                <button key={t} type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => add(t)}>+ {t}</button>
               ))}
             </div>
           </div>
@@ -619,7 +619,7 @@ export function OverlayTemplateEditor() {
             <div className={styles.label}>Align to canvas</div>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
               {(["left", "center", "right", "top", "middle", "bottom"] as const).map((a) => (
-                <button key={a} type="button" className={styles.secondaryBtn} style={btn} disabled={!sel} onClick={() => align(a)}>{a}</button>
+                <button key={a} type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} disabled={!sel} onClick={() => align(a)}>{a}</button>
               ))}
             </div>
           </div>
@@ -643,8 +643,8 @@ export function OverlayTemplateEditor() {
                   }}
                 >
                   <span style={{ flex: 1 }}>{el.type}</span>
-                  <button type="button" className={styles.secondaryBtn} style={{ ...btn, padding: "0.2rem 0.5rem" }} onClick={(e) => { e.stopPropagation(); bring(el.id, "forward"); }}>↑</button>
-                  <button type="button" className={styles.secondaryBtn} style={{ ...btn, padding: "0.2rem 0.5rem" }} onClick={(e) => { e.stopPropagation(); bring(el.id, "backward"); }}>↓</button>
+                  <button type="button" className={(styles.secondaryBtn + " weight-support")} style={{ ...btn, padding: "0.2rem 0.5rem" }} onClick={(e) => { e.stopPropagation(); bring(el.id, "forward"); }}>↑</button>
+                  <button type="button" className={(styles.secondaryBtn + " weight-support")} style={{ ...btn, padding: "0.2rem 0.5rem" }} onClick={(e) => { e.stopPropagation(); bring(el.id, "backward"); }}>↓</button>
                 </div>
               ))}
             </div>
@@ -708,13 +708,13 @@ export function OverlayTemplateEditor() {
                   <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}>
                     <span style={{ minWidth: 56 }}>Shadow</span>
                     <input type="color" value={sel.textShadow || "#000000"} onChange={(e) => updateSelected({ textShadow: e.target.value })} />
-                    <button type="button" className={styles.secondaryBtn} style={btn} onClick={() => updateSelected({ textShadow: "" })}>Clear</button>
+                    <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => updateSelected({ textShadow: "" })}>Clear</button>
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}>
                     <span style={{ minWidth: 56 }}>Outline</span>
                     <input type="color" value={sel.textOutline || "#000000"} onChange={(e) => updateSelected({ textOutline: e.target.value })} />
                     <Num label="" value={sel.textOutlineWidth || 0} onChange={(v) => updateSelected({ textOutlineWidth: v })} />
-                    <button type="button" className={styles.secondaryBtn} style={btn} onClick={() => updateSelected({ textOutline: "", textOutlineWidth: 0 })}>Clear</button>
+                    <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => updateSelected({ textOutline: "", textOutlineWidth: 0 })}>Clear</button>
                   </label>
                   <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 6, marginTop: 4 }}>
                     <div style={{ fontSize: "0.75rem", opacity: 0.7, marginBottom: 4 }}>Highlighter</div>
@@ -731,7 +731,7 @@ export function OverlayTemplateEditor() {
                         <option value="art">Art color</option>
                         <option value="invert">Invert art</option>
                       </select>
-                      <button type="button" className={styles.secondaryBtn} style={btn} onClick={() => updateSelected({ highlightColor: "", highlightColorSource: "custom" })}>Off</button>
+                      <button type="button" className={(styles.secondaryBtn + " weight-support")} style={btn} onClick={() => updateSelected({ highlightColor: "", highlightColorSource: "custom" })}>Off</button>
                       <select
                         className={styles.input}
                         value={sel.highlightStyle || "brush"}
@@ -895,7 +895,7 @@ export function OverlayTemplateEditor() {
 
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className={(styles.secondaryBtn + " weight-support")}
                 style={{ ...btn, width: "100%" }}
                 onClick={() => {
                   pushHistory();

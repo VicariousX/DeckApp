@@ -98,7 +98,7 @@ export function DeckTagsPanel({ tags, isOwner, newTagName, onNewTagName, onCreat
             onChange={(e) => onNewTagName(e.target.value)}
             maxLength={40}
           />
-          <button type="submit" className={styles.secondaryBtn}>Create tag</button>
+          <button type="submit" className={(styles.secondaryBtn + " weight-support")}>Create tag</button>
         </form>
       )}
       <div className={styles.tagChips}>

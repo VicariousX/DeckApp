@@ -243,7 +243,7 @@ export function AccountPanel() {
         <button
           type="button"
           data-chrome
-          className={styles.secondaryBtn}
+          className={(styles.secondaryBtn + " weight-support")}
           onClick={() => auth.signOut()}
         >
           Sign out
@@ -302,7 +302,7 @@ export function AccountPanel() {
               )}
               <button
                 type="submit"
-                className={styles.primaryBtn}
+                className={(styles.primaryBtn + " weight-primary")}
                 disabled={busy}
               >
                 {busy ? "Saving…" : "Save profile"}
@@ -371,7 +371,7 @@ export function AccountPanel() {
             {randomHistory.length > 0 && (
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className={(styles.secondaryBtn + " weight-support")}
                 onClick={() => {
                   clearRandomHistory(user.id);
                   setRandomHistory([]);
@@ -411,7 +411,7 @@ export function AccountPanel() {
             {scryfallPaused && (
               <button
                 type="button"
-                className={styles.primaryBtn}
+                className={(styles.primaryBtn + " weight-primary")}
                 onClick={() => {
                   resetScryfallPause();
                   setInfo("Scryfall kill switch reset.");

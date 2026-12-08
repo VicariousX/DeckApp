@@ -99,12 +99,12 @@ export function DeckTitleEditor({ name, description, isOwner, onSave }: Props) {
         }}
       />
       <div className={styles.identityActions}>
-        <button type="submit" className={styles.secondaryBtn} disabled={busy}>
+        <button type="submit" className={(styles.secondaryBtn + " weight-support")} disabled={busy}>
           {busy ? "Saving…" : "Save"}
         </button>
         <button
           type="button"
-          className={styles.ghostBtn}
+          className={(styles.ghostBtn + " weight-quiet")}
           onClick={() => {
             setEditing(false);
             setError(null);

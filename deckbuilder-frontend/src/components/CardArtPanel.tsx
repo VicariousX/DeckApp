@@ -344,7 +344,7 @@ export function CardArtPanel({
               />
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className={(styles.secondaryBtn + " weight-support")}
                 disabled={busy}
                 onClick={() => frontInputRef.current?.click()}
               >
@@ -387,7 +387,7 @@ export function CardArtPanel({
               />
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className={(styles.secondaryBtn + " weight-support")}
                 disabled={busy}
                 onClick={() => backInputRef.current?.click()}
               >
@@ -524,7 +524,7 @@ export function CardArtPanel({
                 />
                 <button
                   type="button"
-                  className={styles.secondaryBtn}
+                  className={(styles.secondaryBtn + " weight-support")}
                   disabled={busy}
                   onClick={() => frontInputRef.current?.click()}
                 >
@@ -566,7 +566,7 @@ export function CardArtPanel({
                 />
                 <button
                   type="button"
-                  className={styles.secondaryBtn}
+                  className={(styles.secondaryBtn + " weight-support")}
                   disabled={busy}
                   onClick={() => backInputRef.current?.click()}
                 >
@@ -691,7 +691,7 @@ export function CardArtPanel({
                 </p>
                 <button
                   type="button"
-                  className={styles.secondaryBtn}
+                  className={(styles.secondaryBtn + " weight-support")}
                   disabled={busy}
                   onClick={() => void useProxyArt()}
                 >

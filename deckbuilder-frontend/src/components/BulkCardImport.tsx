@@ -199,7 +199,7 @@ export function BulkCardImport({
               />
               <button
                 type="button"
-                className={styles.ghostBtn}
+                className={(styles.ghostBtn + " weight-quiet")}
                 disabled={busy || !link.trim()}
                 onClick={() => void fetchLink()}
               >
@@ -304,7 +304,7 @@ export function BulkCardImport({
               {!preview ? (
                 <button
                   type="button"
-                  className={styles.primaryBtn}
+                  className={(styles.primaryBtn + " weight-primary")}
                   disabled={busy || parsed.entries.length === 0}
                   onClick={() => void resolve()}
                 >
@@ -314,7 +314,7 @@ export function BulkCardImport({
                 <>
                   <button
                     type="button"
-                    className={styles.ghostBtn}
+                    className={(styles.ghostBtn + " weight-quiet")}
                     disabled={busy}
                     onClick={() => setPreview(null)}
                   >
@@ -322,7 +322,7 @@ export function BulkCardImport({
                   </button>
                   <button
                     type="button"
-                    className={styles.primaryBtn}
+                    className={(styles.primaryBtn + " weight-primary")}
                     disabled={busy || preview.length === 0}
                     onClick={() => void confirmImport()}
                   >
@@ -369,7 +369,7 @@ export function BulkCardImport({
             />
             <button
               type="button"
-              className={styles.ghostBtn}
+              className={(styles.ghostBtn + " weight-quiet")}
               disabled={busy || !link.trim()}
               onClick={() => void fetchLink()}
             >
@@ -489,7 +489,7 @@ export function BulkCardImport({
             {!preview ? (
               <button
                 type="button"
-                className={styles.primaryBtn}
+                className={(styles.primaryBtn + " weight-primary")}
                 disabled={busy || parsed.entries.length === 0}
                 onClick={() => void resolve()}
               >
@@ -499,7 +499,7 @@ export function BulkCardImport({
               <>
                 <button
                   type="button"
-                  className={styles.ghostBtn}
+                  className={(styles.ghostBtn + " weight-quiet")}
                   disabled={busy}
                   onClick={() => setPreview(null)}
                 >
@@ -507,7 +507,7 @@ export function BulkCardImport({
                 </button>
                 <button
                   type="button"
-                  className={styles.primaryBtn}
+                  className={(styles.primaryBtn + " weight-primary")}
                   disabled={busy || preview.length === 0}
                   onClick={() => void confirmImport()}
                 >

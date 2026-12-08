@@ -53,7 +53,7 @@ export function PasswordSetForm({
         />
       </div>
       <div className={styles.actions}>
-        <button type="submit" className={styles.primaryBtn} disabled={busy}>
+        <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy}>
           {submitLabel}
         </button>
       </div>

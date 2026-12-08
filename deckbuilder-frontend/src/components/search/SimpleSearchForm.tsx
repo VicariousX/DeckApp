@@ -179,7 +179,7 @@ export function SimpleSearchForm({
         {typeMatches.length > 0 && (
           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: 4, border: "1px solid #333", borderRadius: 6, overflow: "hidden", background: "var(--color-surface)" }}>
             {typeMatches.map((t) => (
-              <button key={t} type="button" className={styles.secondaryBtn} style={{ display: "block", width: "100%", textAlign: "left", borderRadius: 0, border: "none", borderBottom: "1px solid #333" }} onClick={() => addType(t)}>{t}</button>
+              <button key={t} type="button" className={(styles.secondaryBtn + " weight-support")} style={{ display: "block", width: "100%", textAlign: "left", borderRadius: 0, border: "none", borderBottom: "1px solid #333" }} onClick={() => addType(t)}>{t}</button>
             ))}
           </div>
         )}
@@ -211,7 +211,7 @@ export function SimpleSearchForm({
         <span className={styles.label}>Mechanic</span>
         <MechanicPicker value={mechanics} onChange={setMechanics} />
       </div>
-      <button type="submit" className={styles.primaryBtn}>Search</button>
+      <button type="submit" className={(styles.primaryBtn + " weight-primary")}>Search</button>
     </form>
   );
 }
