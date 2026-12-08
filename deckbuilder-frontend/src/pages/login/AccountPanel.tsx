@@ -159,85 +159,91 @@ export function AccountPanel() {
         )}
 
         <nav className={styles.accountNav}>
-          <button
-            type="button"
-            data-chrome
-            className={`${styles.accountNavBtn} ${
-              section === "profile" ? styles.accountNavBtnActive : ""
-            }`}
-            onClick={() => goSection("profile")}
-          >
-            Profile
-          </button>
-          <Link to="/social?tab=sleeves" className={styles.accountNavBtn}>
-            Sleeves
-          </Link>
-          <button
-            type="button"
-            data-chrome
-            className={`${styles.accountNavBtn} ${
-              section === "tags" ? styles.accountNavBtnActive : ""
-            }`}
-            onClick={() => goSection("tags")}
-          >
-            Tags
-          </button>
-          <button
-            type="button"
-            data-chrome
-            className={`${styles.accountNavBtn} ${
-              section === "themes" ? styles.accountNavBtnActive : ""
-            }`}
-            onClick={() => goSection("themes")}
-          >
-            Themes
-          </button>
-          <button
-            type="button"
-            data-chrome
-            className={`${styles.accountNavBtn} ${
-              section === "data" ? styles.accountNavBtnActive : ""
-            }`}
-            onClick={() => goSection("data")}
-          >
-            Card data
-          </button>
-          <button
-            type="button"
-            data-chrome
-            className={`${styles.accountNavBtn} ${
-              section === "random" ? styles.accountNavBtnActive : ""
-            }`}
-            onClick={() => goSection("random")}
-          >
-            Random history
-          </button>
-          <button
-            type="button"
-            data-chrome
-            className={`${styles.accountNavBtn} ${
-              section === "password" ? styles.accountNavBtnActive : ""
-            }`}
-            onClick={() => goSection("password")}
-          >
-            Password
-          </button>
-          {isProxyAdmin(user) && (
-            <Link to="/proxy-set" className={styles.accountNavBtn}>
-              Proxy set
-            </Link>
-          )}
-          {isProxyAdmin(user) && (
+          <div className={styles.accountNavGroup}>
             <button
               type="button"
+              data-chrome
               className={`${styles.accountNavBtn} ${
-                section === "scryfall" ? styles.accountNavBtnActive : ""
+                section === "profile" ? styles.accountNavBtnActive : ""
               }`}
-              onClick={() => goSection("scryfall")}
+              onClick={() => goSection("profile")}
             >
-              Scryfall{scryfallPaused ? " · paused" : ""}
+              Profile
             </button>
-          )}
+            <button
+              type="button"
+              data-chrome
+              className={`${styles.accountNavBtn} ${
+                section === "tags" ? styles.accountNavBtnActive : ""
+              }`}
+              onClick={() => goSection("tags")}
+            >
+              Tags
+            </button>
+            <button
+              type="button"
+              data-chrome
+              className={`${styles.accountNavBtn} ${
+                section === "themes" ? styles.accountNavBtnActive : ""
+              }`}
+              onClick={() => goSection("themes")}
+            >
+              Themes
+            </button>
+            <button
+              type="button"
+              data-chrome
+              className={`${styles.accountNavBtn} ${
+                section === "data" ? styles.accountNavBtnActive : ""
+              }`}
+              onClick={() => goSection("data")}
+            >
+              Card data
+            </button>
+            <button
+              type="button"
+              data-chrome
+              className={`${styles.accountNavBtn} ${
+                section === "random" ? styles.accountNavBtnActive : ""
+              }`}
+              onClick={() => goSection("random")}
+            >
+              Random history
+            </button>
+            <button
+              type="button"
+              data-chrome
+              className={`${styles.accountNavBtn} ${
+                section === "password" ? styles.accountNavBtnActive : ""
+              }`}
+              onClick={() => goSection("password")}
+            >
+              Password
+            </button>
+            {isProxyAdmin(user) && (
+              <button
+                type="button"
+                data-chrome
+                className={`${styles.accountNavBtn} ${
+                  section === "scryfall" ? styles.accountNavBtnActive : ""
+                }`}
+                onClick={() => goSection("scryfall")}
+              >
+                Scryfall{scryfallPaused ? " · paused" : ""}
+              </button>
+            )}
+          </div>
+          <div className={styles.accountNavGroup}>
+            <p className={styles.accountNavLabel}>Pages</p>
+            <Link to="/social?tab=sleeves" className={styles.accountNavBtn}>
+              Sleeves
+            </Link>
+            {isProxyAdmin(user) && (
+              <Link to="/proxy-set" className={styles.accountNavBtn}>
+                Proxy set
+              </Link>
+            )}
+          </div>
         </nav>
 
         <button
