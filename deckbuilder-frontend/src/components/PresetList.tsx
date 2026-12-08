@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { useTheme } from "../theme/ThemeProvider";
+import type { PresetKind } from "../theme/paintStudio";
 import styles from "./PresetList.module.css";
+
+const KINDS: { id: PresetKind; label: string }[] = [
+  { id: "button", label: "Button" },
+  { id: "background", label: "Background" },
+  { id: "combined", label: "Combined" },
+];
 
 export function PresetList() {
   const { presets, savePreset, applyPreset, removePreset } = useTheme();
   const [name, setName] = useState("");
+  const [kind, setKind] = useState<PresetKind>("combined");
 
   return (
     <section className={styles.presets}>
@@ -13,7 +21,7 @@ export function PresetList() {
         className={styles.save}
         onSubmit={(event) => {
           event.preventDefault();
-          savePreset(name);
+          savePreset(name, kind);
           setName("");
         }}
       >
@@ -28,6 +36,21 @@ export function PresetList() {
           Save
         </button>
       </form>
+      <div className={styles.kinds} role="listbox" aria-label="What to save">
+        {KINDS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-choice
+            role="option"
+            aria-selected={kind === item.id}
+            className={kind === item.id ? styles.on : undefined}
+            onClick={() => setKind(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
       {presets.length === 0 ? (
         <p>Saved looks stay on your profile.</p>
       ) : (
@@ -35,7 +58,8 @@ export function PresetList() {
           {presets.map((preset) => (
             <li key={preset.id}>
               <button type="button" data-choice onClick={() => applyPreset(preset.id)}>
-                {preset.name}
+                <b>{preset.name}</b>
+                <span>{KINDS.find((item) => item.id === preset.kind)?.label ?? "Combined"}</span>
               </button>
               <button type="button" data-choice aria-label={`Remove ${preset.name}`} onClick={() => removePreset(preset.id)}>
                 Remove

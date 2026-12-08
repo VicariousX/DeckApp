@@ -3,9 +3,12 @@ import { readButtonLook, type ButtonLook } from "./buttons";
 import type { ColorPaint } from "./paint";
 import { readLampTint, type LampTintId } from "./stages";
 
+export type PresetKind = "button" | "background" | "combined";
+
 export type PaintPreset = {
   id: string;
   name: string;
+  kind: PresetKind;
   theme: string;
   mode: "standard" | "sky";
   stage: number;
@@ -23,9 +26,14 @@ export type PaintStudio = {
   rotation: number;
   peek: boolean;
   buttons: ButtonLook | null;
-  presets: PaintPreset[];
+  presets: PaintPreset[] | null;
   lampTint: LampTintId | null;
 };
+
+function readKind(value: unknown): PresetKind {
+  if (value === "button" || value === "background" || value === "combined") return value;
+  return "combined";
+}
 
 export function readPresets(value: unknown): PaintPreset[] {
   if (!Array.isArray(value)) return [];
@@ -38,6 +46,7 @@ export function readPresets(value: unknown): PaintPreset[] {
     .slice(0, 24)
     .map((preset) => ({
       ...preset,
+      kind: readKind(preset.kind),
       buttons: readButtonLook(preset.buttons),
       balanced: preset.balanced === true,
       rotation: typeof preset.rotation === "number" ? preset.rotation : 0,
@@ -64,7 +73,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     rotation: typeof raw.rotation === "number" ? raw.rotation : 0,
     peek: raw.peek !== false,
     buttons: raw.buttons ? readButtonLook(raw.buttons) : null,
-    presets: readPresets(raw.presets),
+    presets: Array.isArray(raw.presets) ? readPresets(raw.presets) : null,
     lampTint: raw.lampTint ? readLampTint(raw.lampTint) : null,
   };
 }

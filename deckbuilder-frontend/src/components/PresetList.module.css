@@ -69,7 +69,46 @@
   gap: 0.35rem;
 }
 
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.kinds button,
+.presets li button:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+  min-height: 2rem;
+}
+
 .presets li button:first-child {
   flex: 1;
   text-align: left;
+}
+
+.kinds button {
+  align-items: center;
+  font-size: 0.75rem;
+}
+
+.kinds button.on,
+.presets li button.on {
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  border-color: transparent;
+}
+
+.presets li button:first-child b {
+  font-weight: 750;
+}
+
+.presets li button:first-child span {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }

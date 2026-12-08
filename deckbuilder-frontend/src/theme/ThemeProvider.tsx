@@ -28,7 +28,7 @@ import {
 } from "./paint";
 import { applyButtonLook, DEFAULT_BUTTONS, readButtonLook, type ButtonLook } from "./buttons";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
-import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset } from "./paintStudio";
+import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
@@ -79,7 +79,7 @@ type ThemeContextValue = {
   buttons: ButtonLook;
   setButtons: (look: ButtonLook) => void;
   presets: PaintPreset[];
-  savePreset: (name: string) => void;
+  savePreset: (name: string, kind: PresetKind) => void;
   applyPreset: (id: string) => void;
   removePreset: (id: string) => void;
   unlocked: AppThemeId[];
@@ -300,7 +300,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           setPeekState(remote.peek);
         }
         if (remote.buttons) setButtonsState(remote.buttons);
-        if (remote.presets.length) setPresets(remote.presets);
+        if (remote.presets) setPresets(remote.presets);
         if (remote.lampTint) setLampTintState(remote.lampTint);
       }
       setStudioReady(true);
@@ -444,12 +444,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setButtonsState(readButtonLook(look));
   }, []);
 
-  const savePreset = useCallback((name: string) => {
+  const savePreset = useCallback((name: string, kind: PresetKind) => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const preset: PaintPreset = {
       id: crypto.randomUUID(),
       name: trimmed,
+      kind,
       theme,
       mode,
       stage,
@@ -460,24 +461,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       peek,
       buttons,
     };
-    setPresets((current) => [preset, ...current.filter((item) => item.name !== trimmed)].slice(0, 24));
+    setPresets((current) => [preset, ...current.filter((item) => !(item.name === trimmed && item.kind === kind))].slice(0, 24));
   }, [theme, mode, stage, lampTint, recipe, balanced, rotation, peek, buttons]);
 
   const applyPreset = useCallback((id: string) => {
     const preset = presets.find((item) => item.id === id);
     if (!preset) return;
-    setRecipe(preset.recipe);
-    setBalancedState(preset.balanced);
-    setRotationState(preset.rotation);
-    setPeekState(preset.peek);
-    setButtonsState(readButtonLook(preset.buttons));
-    setModeState(preset.mode);
-    setStageState(preset.stage);
-    if (preset.lampTint) setLampTintState(readLampTint(preset.lampTint));
-    if (isAppTheme(preset.theme) && unlocked.includes(preset.theme)) {
-      pending.current = preset.theme;
-      setThemeState(preset.theme);
+    const kind = preset.kind ?? "combined";
+    if (kind !== "button") {
+      setRecipe(preset.recipe);
+      setBalancedState(preset.balanced);
+      setRotationState(preset.rotation);
+      setPeekState(preset.peek);
+      setModeState(preset.mode);
+      setStageState(preset.stage);
+      if (preset.lampTint) setLampTintState(readLampTint(preset.lampTint));
+      if (isAppTheme(preset.theme) && unlocked.includes(preset.theme)) {
+        pending.current = preset.theme;
+        setThemeState(preset.theme);
+      }
     }
+    if (kind !== "background") setButtonsState(readButtonLook(preset.buttons));
   }, [presets, unlocked]);
 
   const removePreset = useCallback((id: string) => {
