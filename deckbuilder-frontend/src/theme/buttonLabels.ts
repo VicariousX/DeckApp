@@ -41,3 +41,24 @@ export function readButtonLabels(value: unknown): ButtonLabelMap {
   }
   return next;
 }
+
+export function buttonKeyFromElement(el: HTMLElement, pathname: string) {
+  const marked = el.dataset.buttonKey;
+  if (marked) return marked;
+  const aria = el.getAttribute("aria-label") ?? undefined;
+  let to = "";
+  if (el instanceof HTMLAnchorElement) {
+    const raw = el.getAttribute("href") ?? "";
+    if (raw.startsWith("http")) {
+      try {
+        const url = new URL(raw);
+        to = `${url.pathname}${url.search}`;
+      } catch {
+        to = raw;
+      }
+    } else {
+      to = raw;
+    }
+  }
+  return buttonKey(pathname, buttonName(el.textContent ?? "", aria), to);
+}
