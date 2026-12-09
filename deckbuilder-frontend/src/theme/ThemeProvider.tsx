@@ -32,6 +32,7 @@ import type { ButtonLevel } from "../components/Button";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
+import { readSimpleDesign, readSimpleMotion, type SimpleDesign, type SimpleMotion } from "./simple";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
 const STORAGE_KEY = "deckapp-theme";
@@ -48,6 +49,8 @@ const PRESET_KEY = "deckapp-presets";
 const LABEL_KEY = "deckapp-button-labels";
 const LABEL_MODE_KEY = "deckapp-label-mode";
 const SIMPLE_KEY = "deckapp-simple";
+const SIMPLE_DESIGN_KEY = "deckapp-simple-design";
+const SIMPLE_MOTION_KEY = "deckapp-simple-motion";
 
 export type AppMode = "standard" | "sky";
 
@@ -97,6 +100,10 @@ type ThemeContextValue = {
   setButtonLabel: (key: string, level: ButtonLevel | null) => void;
   simple: boolean;
   setSimple: (on: boolean) => void;
+  simpleDesign: SimpleDesign;
+  setSimpleDesign: (design: SimpleDesign) => void;
+  simpleMotion: SimpleMotion;
+  setSimpleMotion: (motion: SimpleMotion) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -244,6 +251,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   });
   const [simple, setSimpleState] = useState(() => readFlag(SIMPLE_KEY, false));
+  const [simpleDesign, setSimpleDesignState] = useState<SimpleDesign>(() => readSimpleDesign(localStorage.getItem(SIMPLE_DESIGN_KEY)));
+  const [simpleMotion, setSimpleMotionState] = useState<SimpleMotion>(() => readSimpleMotion(localStorage.getItem(SIMPLE_MOTION_KEY)));
   const [presets, setPresets] = useState<PaintPreset[]>(() => {
     try {
       return readPresets(JSON.parse(localStorage.getItem(PRESET_KEY) || "[]"));
@@ -273,8 +282,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const strength = 0.78 + (STAGES[stage]?.mid ?? 1) * 0.22;
 
   useEffect(() => {
-    applyStage(simple ? "standard" : mode, simple ? 0 : stage, theme, simple ? "tan" : lampTint);
-    document.documentElement.dataset.simple = simple ? "on" : "off";
+    applyStage(simple ? "standard" : mode, stage, theme, lampTint);
+    const root = document.documentElement;
+    root.dataset.simple = simple ? "on" : "off";
+    root.dataset.simpleMotion = simpleMotion;
     try {
       localStorage.setItem(MODE_KEY, mode);
       localStorage.setItem(STAGE_KEY, String(stage));
@@ -287,13 +298,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(LABEL_KEY, JSON.stringify(buttonLabels));
       localStorage.setItem(LABEL_MODE_KEY, labelMode ? "on" : "off");
       localStorage.setItem(SIMPLE_KEY, simple ? "on" : "off");
+      localStorage.setItem(SIMPLE_DESIGN_KEY, simpleDesign);
+      localStorage.setItem(SIMPLE_MOTION_KEY, simpleMotion);
       localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -351,6 +364,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         if (remote.presets) setPresets(remote.presets);
         if (remote.lampTint) setLampTintState(remote.lampTint);
         if (remote.simple) setSimpleState(true);
+        setSimpleDesignState(remote.simpleDesign);
+        setSimpleMotionState(remote.simpleMotion);
       }
       setStudioReady(true);
     });
@@ -362,10 +377,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -510,6 +525,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setSimpleState(on);
   }, []);
 
+  const setSimpleDesign = useCallback((design: SimpleDesign) => {
+    setSimpleDesignState(design);
+  }, []);
+
+  const setSimpleMotion = useCallback((motion: SimpleMotion) => {
+    setSimpleMotionState(motion);
+  }, []);
+
   const savePreset = useCallback((name: string, kind: PresetKind) => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -623,6 +646,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setButtonLabel,
       simple,
       setSimple,
+      simpleDesign,
+      setSimpleDesign,
+      simpleMotion,
+      setSimpleMotion,
     }),
     [
       theme,
@@ -669,6 +696,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setButtonLabel,
       simple,
       setSimple,
+      simpleDesign,
+      setSimpleDesign,
+      simpleMotion,
+      setSimpleMotion,
     ]
   );
 

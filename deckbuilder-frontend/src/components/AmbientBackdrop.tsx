@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "../theme/ThemeProvider";
+import { SimpleField } from "./SimpleField";
 import styles from "./AmbientBackdrop.module.css";
 
 /** The stage colors the field. Each style is composed on its own rules. */
 export function AmbientBackdrop() {
-  const { artwork } = useTheme();
+  const { artwork, simple, simpleDesign } = useTheme();
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
@@ -33,7 +34,8 @@ export function AmbientBackdrop() {
   return (
     <div className={styles.root} aria-hidden>
       <div className={styles.vignette} />
-      {artwork.map((piece) =>
+      {simple && <SimpleField design={simpleDesign} />}
+      {!simple && artwork.map((piece) =>
         piece.kind === "field" ? (
           <div
             key={piece.key}

@@ -8,6 +8,7 @@ import styles from "./SettingsDrawer.module.css";
 import { Button } from "./Button";
 import { HapticToggle } from "./HapticToggle";
 import { ThemeCatalog } from "./ThemeCatalog";
+import { SimpleLook } from "./SimpleLook";
 import { StageControl } from "./StageControl";
 
 type SettingsSection = {
@@ -99,7 +100,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           Studio
         </button>
       </div>
-      {!simple && (
+      {simple ? <SimpleLook /> : (
         <>
       <div className={styles.sectionTitle}>Standard</div>
       <div className={styles.seg} role="group" aria-label="Base">

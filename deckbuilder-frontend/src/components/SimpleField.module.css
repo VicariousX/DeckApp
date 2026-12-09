@@ -1,0 +1,62 @@
+.field {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--mid-strength, 1);
+}
+
+.veil {
+  background: radial-gradient(
+    120% 70% at 50% -10%,
+    color-mix(in oklch, var(--theme-c1) 42%, transparent),
+    transparent 68%
+  );
+}
+
+.horizon {
+  background:
+    linear-gradient(to bottom, color-mix(in oklch, var(--theme-c1) 36%, transparent), transparent 48%),
+    linear-gradient(to top, color-mix(in oklch, var(--theme-c2) 40%, transparent), transparent 42%);
+}
+
+.arcs {
+  background:
+    radial-gradient(80% 42% at 18% 118%, color-mix(in oklch, var(--theme-c1) 50%, transparent), transparent 70%),
+    radial-gradient(80% 46% at 50% 122%, color-mix(in oklch, var(--theme-c2) 46%, transparent), transparent 72%),
+    radial-gradient(80% 42% at 82% 118%, color-mix(in oklch, var(--theme-c3) 50%, transparent), transparent 70%);
+}
+
+.lotus {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -6%;
+  width: min(920px, 120vw);
+  height: min(78vh, 820px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: var(--mid-strength, 1);
+}
+
+.petal {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 34%;
+  height: 92%;
+  border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(
+    ellipse at 50% 88%,
+    color-mix(in oklch, var(--petal) 62%, transparent),
+    transparent 72%
+  );
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) rotate(var(--turn));
+}
+
+.petal:nth-child(1) { --turn: -58deg; --petal: var(--theme-c1); }
+.petal:nth-child(2) { --turn: -30deg; --petal: var(--theme-c2); }
+.petal:nth-child(3) { --turn: 0deg; --petal: var(--theme-c3); }
+.petal:nth-child(4) { --turn: 30deg; --petal: var(--theme-c4); }
+.petal:nth-child(5) { --turn: 58deg; --petal: var(--theme-c5); }

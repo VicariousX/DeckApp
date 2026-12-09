@@ -3,6 +3,7 @@ import { MapOverviewContext } from "../layout/RouteStage";
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { useTheme } from "../theme/ThemeProvider";
+import { SimpleLook } from "./SimpleLook";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
 import { ButtonCatalog } from "./ButtonCatalog";
@@ -22,7 +23,7 @@ export function ThemesPanel() {
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
           {simple
-            ? "Simple is a fixed night field and solid buttons. The accent still changes. Studio keeps your paint, motion, and lighting."
+            ? "Simple keeps the light slider and a few still designs made from the theme colors. Alive drifts those colors across a button while you hover it. Studio keeps the full paint tools."
             : "Standard runs from Night to Paper. Aim is a degree around the compass. Styles stay when you change colors. Peek fades the panels while you adjust, and you can turn that off."}
         </p>
       </header>
@@ -37,7 +38,10 @@ export function ThemesPanel() {
       </div>
 
       {simple ? (
-        <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
+        <>
+          <SimpleLook />
+          <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
+        </>
       ) : (
       <>
       <div className={styles.columns}>
