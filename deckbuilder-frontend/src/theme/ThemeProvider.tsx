@@ -225,20 +225,27 @@ function writeFlow(colors: string[], text: string) {
     tag.id = "simple-flow";
     document.head.appendChild(tag);
   }
-  if (colors.length < 2) {
+  const root = document.documentElement;
+  const n = Math.max(1, Math.min(5, colors.length));
+  root.style.setProperty("--simple-n", String(n));
+  root.style.setProperty("--simple-speed", `${Math.max(10, n * 3)}s`);
+  if (n < 2) {
     tag.textContent = "";
-    document.documentElement.style.removeProperty("--slot-drift");
+    root.style.removeProperty("--simple-drift");
     return;
   }
-  const frames = colors
-    .map((color, index) => {
-      const at = (index / colors.length) * 100;
-      return `${at}%{--flow-bg:${color};--flow-ink:${inkOn(color, text)};--flow-color:${color}}`;
-    })
-    .join("");
-  tag.textContent = `@keyframes simple-flow{${frames}}`;
-  const seconds = Math.max(12, colors.length * 3.5);
-  document.documentElement.style.setProperty("--slot-drift", `simple-flow ${seconds}s steps(${colors.length}, end) infinite`);
+  const tone = (step: number) => colors[((step % n) + n) % n];
+  const stops: string[] = [];
+  for (let step = 0; step <= n * 2; step += 1) {
+    const at = (step / (n * 2)) * 100;
+    stops.push(`${tone(step)} ${at}%`);
+  }
+  const gradient = `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`;
+  const frames = Array.from({ length: n + 1 }, (_, step) => {
+    const at = (step / n) * 100;
+    return `${at}%{color:${inkOn(tone(step), text)} !important}`;
+  });
+  tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}`;
 }
 
 function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, text: string) {

@@ -207,16 +207,15 @@
   color: var(--role-app, var(--color-accent));
 }
 
-:global(html[data-simple="on"][data-slot-deck="active"]) .deck {
-  color: var(--flow-color, var(--role-deck));
-  text-shadow: 0 0 0.22em var(--flow-ink, #000);
-  animation: var(--slot-drift);
-}
-
+:global(html[data-simple="on"][data-slot-deck="active"]) .deck,
 :global(html[data-simple="on"][data-slot-app="active"]) .app {
-  color: var(--flow-color, var(--role-app));
-  text-shadow: 0 0 0.22em var(--flow-ink, #000);
-  animation: var(--slot-drift);
+  background-image: var(--simple-drift);
+  background-size: calc(var(--simple-n, 2) * 200%) 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: simple-pan var(--simple-speed, 12s) linear infinite;
+  -webkit-text-stroke: 0.45px var(--color-text);
 }
 
 .title {

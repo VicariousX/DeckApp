@@ -19,6 +19,11 @@
   to { transform: translateX(-50%); }
 }
 
+@keyframes simple-pan {
+  from { background-position: 0 0; }
+  to { background-position: calc(100% * var(--simple-n, 2) / (2 * var(--simple-n, 2) - 1)) 0; }
+}
+
 button[data-drift] {
   position: relative;
   isolation: isolate;
@@ -540,16 +545,49 @@ html[data-simple="on"]:not([data-slot-hover="active"]) .weight-primary:is(:hover
   color: var(--role-hover-ink, var(--role-button-ink, #111)) !important;
 }
 
-html[data-simple="on"][data-slot-button="active"] .weight-primary {
-  background: var(--flow-bg, var(--role-button, var(--color-accent))) !important;
-  color: var(--flow-ink, var(--role-button-ink, #111)) !important;
-  animation: var(--slot-drift) !important;
+html[data-simple="on"][data-slot-button="active"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden !important;
+  background: transparent !important;
+  animation: simple-ink var(--simple-speed, 12s) linear infinite !important;
+}
+
+html[data-simple="on"][data-slot-button="active"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"]))::before {
+  content: "" !important;
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--simple-n, 2) * 200%);
+  height: 100%;
+  background-image: var(--simple-drift);
+  animation: button-drift var(--simple-speed, 12s) linear infinite !important;
+  pointer-events: none;
 }
 
 html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
-  background: var(--flow-bg, var(--role-hover, var(--color-accent))) !important;
-  color: var(--flow-ink, var(--role-hover-ink, #111)) !important;
-  animation: var(--slot-drift) !important;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden !important;
+  background: transparent !important;
+  animation: simple-ink var(--simple-speed, 12s) linear infinite !important;
+}
+
+html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before {
+  content: "" !important;
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--simple-n, 2) * 200%);
+  height: 100%;
+  background-image: var(--simple-drift);
+  animation: button-drift var(--simple-speed, 12s) linear infinite !important;
+  pointer-events: none;
+}
+
+html[data-simple="on"]:not([data-slot-hover="active"]) .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before {
+  content: none !important;
+  animation: none !important;
 }
 
 html[data-simple="on"] .weight-support,

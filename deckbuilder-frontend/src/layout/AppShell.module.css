@@ -54,21 +54,46 @@
 }
 
 :global(html[data-simple="on"][data-slot-bar="active"]) .header {
-  background: var(--flow-bg, var(--role-bar));
-  color: var(--flow-ink, var(--role-bar-ink, var(--color-text)));
-  animation: var(--slot-drift);
+  isolation: isolate;
+  overflow: hidden;
+  background: transparent;
+  animation: simple-ink var(--simple-speed, 12s) linear infinite;
+}
+
+:global(html[data-simple="on"][data-slot-bar="active"]) .header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: calc(var(--simple-n, 2) * 200%);
+  height: 100%;
+  background-image: var(--simple-drift);
+  animation: button-drift var(--simple-speed, 12s) linear infinite;
+  pointer-events: none;
+}
+
+:global(html[data-simple="on"][data-slot-bar="active"]) .header > * {
+  position: relative;
+  z-index: 1;
+}
+
+:global(html[data-simple="on"][data-slot-deck="active"]) .brand,
+:global(html[data-simple="on"][data-slot-app="active"]) .brandAccent {
+  background-image: var(--simple-drift);
+  background-size: calc(var(--simple-n, 2) * 200%) 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.45px var(--color-text);
+  animation: simple-pan var(--simple-speed, 12s) linear infinite;
 }
 
 :global(html[data-simple="on"][data-slot-deck="active"]) .brand {
-  color: var(--flow-color, var(--role-deck));
-  text-shadow: 0 0 0.22em var(--flow-ink, #000);
-  animation: var(--slot-drift);
+  animation-delay: calc(var(--simple-speed, 12s) * -0.33);
 }
 
 :global(html[data-simple="on"][data-slot-app="active"]) .brandAccent {
-  color: var(--flow-color, var(--role-app));
-  text-shadow: 0 0 0.22em var(--flow-ink, #000);
-  animation: var(--slot-drift);
+  animation-delay: calc(var(--simple-speed, 12s) * -0.66);
 }
 
 :global(html[data-adjusting="1"]) .header {
