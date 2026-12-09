@@ -162,9 +162,9 @@
 }
 
 .seg button.segOn {
-  background: color-mix(in srgb, var(--color-accent) 24%, var(--color-surface));
-  color: var(--color-text);
-  box-shadow: 0 1px 0 color-mix(in srgb, white 12%, transparent);
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  box-shadow: none;
 }
 
 .select {

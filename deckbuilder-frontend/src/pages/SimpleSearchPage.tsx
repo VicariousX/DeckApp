@@ -214,7 +214,7 @@ export function SimpleSearchPage({ embedded = false }: { embedded?: boolean }) {
                     key={t}
                     type="button"
                     level="plain"
-                    style={{ display: "block", width: "100%", textAlign: "left", borderRadius: 0, border: "none", borderBottom: "1px solid #333" }}
+                    className={styles.typeHit}
                     onClick={() => addType(t)}
                   >
                     {t}

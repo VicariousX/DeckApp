@@ -180,7 +180,7 @@ export function SimpleSearchForm({
         {typeMatches.length > 0 && (
           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: 4, border: "1px solid #333", borderRadius: 6, overflow: "hidden", background: "var(--color-surface)" }}>
             {typeMatches.map((t) => (
-              <Button key={t} type="button" level="plain" style={{ display: "block", width: "100%", textAlign: "left", borderRadius: 0, border: "none", borderBottom: "1px solid #333" }} onClick={() => addType(t)}>{t}</Button>
+              <Button key={t} type="button" level="plain" className={styles.typeHit} onClick={() => addType(t)}>{t}</Button>
             ))}
           </div>
         )}

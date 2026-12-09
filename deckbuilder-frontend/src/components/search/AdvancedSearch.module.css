@@ -81,9 +81,6 @@
 .submit {
   min-height: var(--control-h-primary);
   border: none;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: var(--color-on-accent, #111);
 }
 
 .ghost {

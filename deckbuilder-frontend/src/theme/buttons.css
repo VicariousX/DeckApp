@@ -55,6 +55,14 @@ button,
 
 .weight-primary,
 .weight-support,
+.weight-quiet,
+.weight-plain {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.weight-primary,
+.weight-support,
 .weight-quiet {
   transition:
     background-color 0.2s ease,
