@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { StageControl } from "./StageControl";
 import { SIMPLE_DESIGNS, SIMPLE_SLOTS, type SimpleDesign } from "../theme/simple";
 import { themeById } from "../theme/themes";
@@ -21,6 +22,19 @@ export function SimpleLook() {
   const colors = themeById(theme).colors;
   const hint = SIMPLE_DESIGNS.find((item) => item.id === simpleDesign)?.hint;
   const active = simpleMotion === "active";
+  const [openSlot, setOpenSlot] = useState<number | null>(null);
+  const slotsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (openSlot == null) return;
+    const close = (event: PointerEvent) => {
+      if (slotsRef.current?.contains(event.target as Node)) return;
+      setOpenSlot(null);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [openSlot]);
+
   return (
     <div className={styles.look}>
       <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
@@ -39,27 +53,44 @@ export function SimpleLook() {
         ))}
       </div>
       <p className={styles.hint}>{hint}</p>
-      <div className={styles.slots}>
+      <div className={styles.slots} ref={slotsRef}>
         {SIMPLE_SLOTS.map((slot, index) => {
           const selected = Math.min(simpleSlots[index] ?? 0, Math.max(0, colors.length - 1));
+          const open = openSlot === index;
           return (
-            <label key={slot.id} className={styles.slot}>
-              <span>
-                <i style={{ background: colors[selected] }} />
-                {slot.label}
-              </span>
-              <select
+            <div key={slot.id} className={styles.slot}>
+              <span>{slot.label}</span>
+              <button
+                type="button"
+                data-chrome=""
+                className={styles.picker}
+                style={{ background: colors[selected] }}
                 aria-label={`${slot.label} color`}
-                value={selected}
-                onChange={(event) => setSimpleSlot(index, Number(event.target.value))}
-              >
-                {colors.map((color, colorIndex) => (
-                  <option key={`${slot.id}-${colorIndex}`} value={colorIndex}>
-                    Color {colorIndex + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                onClick={() => setOpenSlot(open ? null : index)}
+              />
+              {open && (
+                <div className={styles.menu} role="listbox" aria-label={`${slot.label} colors`}>
+                  {colors.map((color, colorIndex) => (
+                    <button
+                      key={`${slot.id}-${colorIndex}`}
+                      type="button"
+                      data-chrome=""
+                      role="option"
+                      aria-selected={selected === colorIndex}
+                      className={selected === colorIndex ? styles.choiceOn : styles.choice}
+                      style={{ background: color }}
+                      aria-label={`${slot.label} swatch ${colorIndex + 1}`}
+                      onClick={() => {
+                        setSimpleSlot(index, colorIndex);
+                        setOpenSlot(null);
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
