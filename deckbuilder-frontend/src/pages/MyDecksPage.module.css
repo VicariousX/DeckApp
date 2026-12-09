@@ -70,20 +70,12 @@
 }
 
 .primaryBtn {
-  appearance: none;
   border: none;
-  border-radius: 999px;
   min-height: var(--control-h-primary);
   padding: 0 1.1rem;
   font-weight: 650;
   font-size: 0.9rem;
   cursor: pointer;
-  color: var(--color-on-accent);
-  background: linear-gradient(
-    135deg,
-    var(--color-accent),
-    var(--color-accent-soft)
-  );
 }
 
 .primaryBtn:disabled {
@@ -367,22 +359,12 @@
 }
 
 .ghostBtn {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
-  border-radius: 999px;
   min-height: var(--control-h);
   padding: 0 0.9rem;
   font: inherit;
   font-size: 0.88rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.ghostBtn:hover,
-.ghostBtn:focus-visible {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
 }
 
 .composer,
@@ -426,22 +408,22 @@
 
 .viewBtn,
 .viewOn {
-  appearance: none;
   border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
   min-height: calc(var(--control-h) - 6px);
   padding: 0 0.7rem;
-  border-radius: 6px;
   cursor: pointer;
 }
 
+.viewBtn {
+  color: var(--color-text-muted);
+}
+
 .viewOn {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--nav-ink);
+  background: var(--nav-bg);
 }
 
 .crumb {
@@ -508,9 +490,9 @@
 }
 
 .chipOn {
-  color: var(--color-text);
+  color: var(--nav-ink);
   border-color: transparent;
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  background: var(--nav-bg);
 }
 
 .count {
