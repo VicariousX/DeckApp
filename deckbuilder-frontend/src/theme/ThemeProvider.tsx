@@ -27,6 +27,8 @@ import {
   type PaintStyle,
 } from "./paint";
 import { applyButtonWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
+import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
+import type { ButtonLevel } from "../components/Button";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
@@ -43,6 +45,8 @@ const ROTATION_KEY = "deckapp-paint-rotation";
 const PEEK_KEY = "deckapp-paint-peek";
 const BUTTON_KEY = "deckapp-buttons";
 const PRESET_KEY = "deckapp-presets";
+const LABEL_KEY = "deckapp-button-labels";
+const LABEL_MODE_KEY = "deckapp-label-mode";
 
 export type AppMode = "standard" | "sky";
 
@@ -86,9 +90,21 @@ type ThemeContextValue = {
   unlockedStyles: PaintStyle[];
   skyNav: boolean;
   setSkyNav: (on: boolean) => void;
+  labelMode: boolean;
+  setLabelMode: (on: boolean) => void;
+  buttonLabels: ButtonLabelMap;
+  setButtonLabel: (key: string, level: ButtonLevel | null) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+type ButtonLabelContextValue = {
+  labelMode: boolean;
+  labels: ButtonLabelMap;
+  setButtonLabel: (key: string, level: ButtonLevel | null) => void;
+};
+
+const ButtonLabelContext = createContext<ButtonLabelContextValue | null>(null);
 
 function readStoredTheme(): AppThemeId {
   try {
@@ -210,6 +226,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return DEFAULT_WEIGHTS;
     }
   });
+  const [buttonLabels, setButtonLabels] = useState<ButtonLabelMap>(() => {
+    try {
+      return readButtonLabels(JSON.parse(localStorage.getItem(LABEL_KEY) || "null"));
+    } catch {
+      return {};
+    }
+  });
+  const [labelMode, setLabelModeState] = useState(() => {
+    try {
+      return localStorage.getItem(LABEL_MODE_KEY) === "on";
+    } catch {
+      return false;
+    }
+  });
   const [presets, setPresets] = useState<PaintPreset[]>(() => {
     try {
       return readPresets(JSON.parse(localStorage.getItem(PRESET_KEY) || "[]"));
@@ -249,13 +279,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(ROTATION_KEY, String(rotation));
       localStorage.setItem(PEEK_KEY, peek ? "on" : "off");
       localStorage.setItem(BUTTON_KEY, JSON.stringify(buttons));
+      localStorage.setItem(LABEL_KEY, JSON.stringify(buttonLabels));
+      localStorage.setItem(LABEL_MODE_KEY, labelMode ? "on" : "off");
       localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, presets, lampTint]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -300,6 +332,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           setPeekState(remote.peek);
         }
         if (remote.buttons) setButtonsState(readButtonWeights(remote.buttons));
+        if (Object.keys(remote.buttonLabels).length) setButtonLabels(remote.buttonLabels);
+        if (remote.labelMode) setLabelModeState(true);
         if (remote.presets) setPresets(remote.presets);
         if (remote.lampTint) setLampTintState(remote.lampTint);
       }
@@ -313,10 +347,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -444,6 +478,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setButtonsState(readButtonWeights(weights));
   }, []);
 
+  const setLabelMode = useCallback((on: boolean) => {
+    setLabelModeState(on);
+  }, []);
+
+  const setButtonLabel = useCallback((key: string, level: ButtonLevel | null) => {
+    setButtonLabels((current) => {
+      const next = { ...current };
+      if (level) next[key] = level;
+      else delete next[key];
+      return next;
+    });
+  }, []);
+
   const savePreset = useCallback((name: string, kind: PresetKind) => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -551,6 +598,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       unlockedStyles,
       skyNav: mode === "sky",
       setSkyNav,
+      labelMode,
+      setLabelMode,
+      buttonLabels,
+      setButtonLabel,
     }),
     [
       theme,
@@ -591,14 +642,37 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       unlocked,
       unlockedStyles,
       setSkyNav,
+      labelMode,
+      setLabelMode,
+      buttonLabels,
+      setButtonLabel,
     ]
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  const labelValue = useMemo(
+    () => ({
+      labelMode: owner && labelMode,
+      labels: owner ? buttonLabels : {},
+      setButtonLabel,
+    }),
+    [owner, labelMode, buttonLabels, setButtonLabel]
+  );
+
+  return (
+    <ThemeContext.Provider value={value}>
+      <ButtonLabelContext.Provider value={labelValue}>{children}</ButtonLabelContext.Provider>
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
+  return ctx;
+}
+
+export function useButtonLabels() {
+  const ctx = useContext(ButtonLabelContext);
+  if (!ctx) throw new Error("useButtonLabels must be used within ThemeProvider");
   return ctx;
 }

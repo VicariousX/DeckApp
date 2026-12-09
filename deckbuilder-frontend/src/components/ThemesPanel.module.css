@@ -39,6 +39,27 @@
   min-width: 0;
 }
 
+.labelToggle,
+.labelOn {
+  align-self: flex-start;
+  min-height: var(--control-h);
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.labelOn {
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  border-color: transparent;
+}
+
 @media (max-width: 860px) {
   .columns {
     grid-template-columns: 1fr;

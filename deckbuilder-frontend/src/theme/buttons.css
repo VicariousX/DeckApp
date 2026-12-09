@@ -451,3 +451,65 @@ button[data-sample][data-drift] {
   background: transparent !important;
   border-color: transparent !important;
 }
+
+[data-label-host] {
+  position: relative;
+}
+
+.button-label-badge {
+  position: fixed;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 999px;
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  font-size: 0.62rem;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow: 0 0 0 1px var(--color-border);
+  cursor: pointer;
+}
+
+.button-label-menu {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 10.5rem;
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / 18%));
+}
+
+.button-label-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.button-label-menu button[aria-selected="true"] {
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+}
+
+.button-label-menu b {
+  width: 0.9rem;
+  font-size: 0.72rem;
+}

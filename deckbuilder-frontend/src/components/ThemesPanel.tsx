@@ -1,5 +1,7 @@
 import { useContext } from "react";
 import { MapOverviewContext } from "../layout/RouteStage";
+import { useAuth } from "../auth/AuthProvider";
+import { isProxyAdmin } from "../lib/proxyAdmin";
 import { useTheme } from "../theme/ThemeProvider";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
@@ -10,7 +12,8 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode } = useTheme();
+  const { user } = useAuth();
   const map = useContext(MapOverviewContext);
 
   return (
@@ -60,6 +63,17 @@ export function ThemesPanel() {
         </div>
 
         <div className={styles.side}>
+          {isProxyAdmin(user) && (
+            <button
+              type="button"
+              data-chrome=""
+              className={labelMode ? styles.labelOn : styles.labelToggle}
+              aria-pressed={labelMode}
+              onClick={() => setLabelMode(!labelMode)}
+            >
+              {labelMode ? "Labeling buttons" : "Label buttons"}
+            </button>
+          )}
           <ButtonCatalog weights={buttons} onChange={setButtons} />
           <PresetList />
           <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
