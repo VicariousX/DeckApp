@@ -45,20 +45,8 @@
   align-items: center;
   min-height: 2.4rem;
   padding: 0 0.95rem;
-  border-radius: 999px;
   text-decoration: none;
   font-weight: 700;
-}
-
-.continueMain {
-  color: var(--color-on-accent);
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-soft));
-}
-
-.continueSide {
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
 }
 .searchPanel,
 .split {
@@ -110,10 +98,21 @@
   font-weight: 750;
 }
 
+.mode:hover {
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  border-color: transparent;
+}
+
 .mode span {
   font-size: 0.75rem;
   line-height: 1.35;
   color: var(--color-text-muted);
+}
+
+.mode:hover span,
+.mode:hover .go {
+  color: var(--nav-ink);
 }
 
 .go {
@@ -158,10 +157,6 @@
   justify-content: space-between;
   min-height: 2.6rem;
   padding: 0.45rem 0.75rem;
-  border-radius: 12px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
   font-weight: 750;
   font-size: 0.9rem;
   text-decoration: none;
@@ -169,13 +164,7 @@
 
 .lead::after {
   content: "→";
-  color: var(--color-accent);
   font-weight: 650;
-}
-
-.lead:hover {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
 }
 
 .split {
@@ -322,8 +311,9 @@ a.titleAccent:hover {
 }
 
 .link:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
-  color: var(--color-text);
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  border-color: transparent;
 }
 
 @media (prefers-reduced-motion: no-preference) {

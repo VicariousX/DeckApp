@@ -6,6 +6,7 @@ import { getLastViewedDeck } from "../lib/deckPreferences";
 import { fetchRandomCard } from "../lib/scryfallApi";
 import { pushRandomHistory } from "../lib/randomCardHistory";
 import { CardInspectorModal } from "../components/CardInspectorModal";
+import { Button } from "../components/Button";
 import type { ScryfallCard } from "../types/scryfallCard";
 import styles from "./LandingPage.module.css";
 import transitions from "../styles/pageTransitions.module.css";
@@ -88,14 +89,14 @@ export function LandingPage() {
       {(lastDeck || lastResults) && (
         <section className={styles.continue} aria-label="Continue">
           {lastDeck && (
-            <Link to={`/deck/${lastDeck.id}`} className={styles.continueMain}>
+            <Button to={`/deck/${lastDeck.id}`} level="primary" className={styles.continueMain}>
               Continue {lastDeck.name}
-            </Link>
+            </Button>
           )}
           {lastResults && (
-            <Link to={lastResults} className={styles.continueSide}>
+            <Button to={lastResults} level="support" className={styles.continueSide}>
               Last results
-            </Link>
+            </Button>
           )}
         </section>
       )}
@@ -126,41 +127,42 @@ export function LandingPage() {
           </Link>
         </div>
         <div className={styles.tools}>
-          <Link to="/feed" className={styles.tool}>Card feed</Link>
-          <button
+          <Button to="/feed" level="quiet" className={styles.tool}>Card feed</Button>
+          <Button
             type="button"
+            level="quiet"
             className={styles.tool}
             onClick={() => void openRandom()}
             disabled={randomBusy}
           >
             {randomBusy ? "Drawing…" : "Random card"}
-          </button>
+          </Button>
         </div>
       </section>
 
       <div className={styles.split}>
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>My</h2>
-          <Link to="/login" className={styles.lead}>
+          <Button to="/login" level="support" className={styles.lead}>
             {user ? "Profile" : "Log in"}
-          </Link>
+          </Button>
           <div className={styles.links}>
-            <Link to="/my-decks" className={styles.link}>Decks</Link>
-            <Link to="/drawers" className={styles.link}>Drawers</Link>
-            <Link to="/collections" className={styles.link}>Collections</Link>
-            <Link to="/combos" className={styles.link}>Combos</Link>
+            <Button to="/my-decks" level="plain" className={styles.link}>Decks</Button>
+            <Button to="/drawers" level="plain" className={styles.link}>Drawers</Button>
+            <Button to="/collections" level="plain" className={styles.link}>Collections</Button>
+            <Button to="/combos" level="plain" className={styles.link}>Combos</Button>
           </div>
         </section>
 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Community</h2>
-          <a href="https://discord.com/invite/placeholder" className={styles.lead} target="_blank" rel="noreferrer">
+          <a href="https://discord.com/invite/placeholder" className={`${styles.lead} weight-support`} target="_blank" rel="noreferrer">
             Discord
           </a>
           <div className={styles.links}>
-            <Link to="/social" className={styles.link}>Social</Link>
-            <Link to="/formats" className={styles.link}>Formats</Link>
-            <Link to="/decks" className={styles.link}>Decks</Link>
+            <Button to="/social" level="plain" className={styles.link}>Social</Button>
+            <Button to="/formats" level="plain" className={styles.link}>Formats</Button>
+            <Button to="/decks" level="plain" className={styles.link}>Decks</Button>
           </div>
         </section>
       </div>
