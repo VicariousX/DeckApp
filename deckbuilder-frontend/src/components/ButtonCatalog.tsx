@@ -16,6 +16,7 @@ import {
   type ButtonStateStyle,
   type ButtonWeight,
   type ButtonWeights,
+  type PlainInk,
 } from "../theme/buttons";
 import styles from "./ButtonCatalog.module.css";
 
@@ -64,6 +65,11 @@ const SWATCH: Record<ButtonFill, string> = {
   c5: "var(--theme-c5, var(--color-accent))",
 };
 
+const TABS: { id: ButtonWeight | "plain"; label: string; hint: string }[] = [
+  ...BUTTON_WEIGHTS,
+  { id: "plain", label: "Plain", hint: "The selected row. It stays clear until it is chosen." },
+];
+
 export function ButtonCatalog({
   weights,
   onChange,
@@ -71,30 +77,39 @@ export function ButtonCatalog({
   weights: ButtonWeights;
   onChange: (weights: ButtonWeights) => void;
 }) {
-  const [weight, setWeight] = useState<ButtonWeight>("primary");
+  const [weight, setWeight] = useState<ButtonWeight | "plain">("primary");
   const [phase, setPhase] = useState<ButtonPhase>("rest");
-  const look = weights[weight];
+  const plain = weight === "plain";
+  const look = plain ? weights.primary : weights[weight];
   const state = look[phase];
-  const hint = BUTTON_PHASES.find((item) => item.id === phase)?.hint;
-  const weightHint = BUTTON_WEIGHTS.find((item) => item.id === weight)?.hint;
+  const hint = plain
+    ? TABS[3].hint
+    : BUTTON_PHASES.find((item) => item.id === phase)?.hint;
+  const weightHint = TABS.find((item) => item.id === weight)?.hint;
   const alive = BUTTON_ALIVES.find((item) => item.id === state.alive);
-  const moving = state.alive === "drift";
+  const moving = !plain && state.alive === "drift";
   const seconds = driftSeconds(look.speed);
-  const showDepth = state.fill !== "app" || state.alive === "drift";
+  const showDepth = plain ? weights.plain.fill !== "app" : state.fill !== "app" || state.alive === "drift";
 
   function patch(next: Partial<ButtonStateStyle>) {
+    if (plain) return;
     onChange({ ...weights, [weight]: { ...look, [phase]: { ...state, ...next } } });
+  }
+
+  function patchPlain(next: Partial<ButtonWeights["plain"]>) {
+    onChange({ ...weights, plain: { ...weights.plain, ...next } });
   }
 
   return (
     <section className={styles.catalog}>
       <h2>Buttons</h2>
       <div className={styles.preview} role="tablist" aria-label="Button weight">
-        {BUTTON_WEIGHTS.map((item) => (
+        {TABS.map((item) => (
           <Button
             key={item.id}
             level={item.id}
             data-choice=""
+            data-selected={item.id === "plain" ? "" : undefined}
             role="tab"
             aria-selected={weight === item.id}
             className={weight === item.id ? styles.sampleOn : undefined}
@@ -108,6 +123,61 @@ export function ButtonCatalog({
         ))}
       </div>
       <p className={styles.hint}>{weightHint}</p>
+      {plain ? (
+        <>
+          <div className={styles.group}>
+            <div className={styles.groupHead}>
+              <span>Fill</span>
+            </div>
+            <div className={styles.swatches} role="listbox" aria-label="Selected fill">
+              {BUTTON_FILLS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-choice
+                  role="option"
+                  aria-label={item.label}
+                  aria-selected={weights.plain.fill === item.id}
+                  className={weights.plain.fill === item.id ? `${styles.swatch} ${styles.on}` : styles.swatch}
+                  onClick={() => patchPlain({ fill: item.id })}
+                >
+                  <i style={{ background: SWATCH[item.id] }} />
+                  <span>{item.id === "app" ? "Page" : item.id === "none" ? "None" : ""}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {showDepth && (
+            <label className={styles.speed}>
+              <span>
+                Depth
+                <b>{weights.plain.depth}</b>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={weights.plain.depth}
+                aria-label="Selected color depth"
+                aria-valuetext={`${weights.plain.depth} percent of the theme color`}
+                onChange={(event) => patchPlain({ depth: Number(event.target.value) })}
+              />
+            </label>
+          )}
+          <ChoiceRow
+            label="Text"
+            items={[
+              { id: "page" as PlainInk, label: "Page" },
+              { id: "auto" as PlainInk, label: "Auto" },
+            ]}
+            value={weights.plain.ink}
+            onChange={(ink: PlainInk) => patchPlain({ ink })}
+          />
+          <p className={styles.hint}>Page keeps the normal text color. Auto picks a color that stays readable on the fill.</p>
+        </>
+      ) : (
+        <>
       <div className={styles.phases} role="tablist" aria-label="Button state">
         {BUTTON_PHASES.map((item) => (
           <Button
@@ -212,6 +282,8 @@ export function ButtonCatalog({
             onChange={(event) => onChange({ ...weights, [weight]: { ...look, speed: Number(event.target.value) } })}
           />
         </label>
+      )}
+        </>
       )}
     </section>
   );

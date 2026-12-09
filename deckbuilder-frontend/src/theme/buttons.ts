@@ -71,7 +71,15 @@ export const DEFAULT_BUTTONS: ButtonLook = {
 
 export type ButtonWeight = "primary" | "support" | "quiet";
 
-export type ButtonWeights = Record<ButtonWeight, ButtonLook>;
+export type PlainInk = "auto" | "page";
+
+export type PlainStyle = {
+  fill: ButtonFill;
+  depth: number;
+  ink: PlainInk;
+};
+
+export type ButtonWeights = Record<ButtonWeight, ButtonLook> & { plain: PlainStyle };
 
 export const BUTTON_WEIGHTS: { id: ButtonWeight; label: string; hint: string }[] = [
   { id: "primary", label: "Primary", hint: "The commit action. One of these should lead the page." },
@@ -109,25 +117,41 @@ export const DEFAULT_QUIET: ButtonLook = {
   press: { ...QUIET_PHASE, depth: 1 },
 };
 
+export const DEFAULT_PLAIN: PlainStyle = { fill: "c1", depth: 18, ink: "page" };
+
 export const DEFAULT_WEIGHTS: ButtonWeights = {
   primary: DEFAULT_BUTTONS,
   support: DEFAULT_SUPPORT,
   quiet: DEFAULT_QUIET,
+  plain: DEFAULT_PLAIN,
 };
 
+function readPlain(value: unknown): PlainStyle {
+  const raw = value && typeof value === "object" ? (value as Partial<PlainStyle>) : {};
+  const depth = typeof raw.depth === "number" && Number.isFinite(raw.depth) ? Math.min(100, Math.max(0, Math.round(raw.depth))) : DEFAULT_PLAIN.depth;
+  return {
+    fill: FILLS.has(raw.fill as ButtonFill) ? (raw.fill as ButtonFill) : DEFAULT_PLAIN.fill,
+    depth,
+    ink: raw.ink === "auto" ? "auto" : "page",
+  };
+}
+
 export function readButtonWeights(value: unknown): ButtonWeights {
-  const raw = value && typeof value === "object" ? (value as { primary?: unknown; support?: unknown; quiet?: unknown }) : null;
+  const raw = value && typeof value === "object" ? (value as { primary?: unknown; support?: unknown; quiet?: unknown; plain?: unknown }) : null;
+  const plain = readPlain(raw?.plain);
   if (raw?.primary && typeof raw.primary === "object") {
     return {
       primary: readButtonLook(raw.primary),
       support: readButtonLook(raw.support ?? DEFAULT_SUPPORT),
       quiet: readButtonLook(raw.quiet ?? DEFAULT_QUIET),
+      plain,
     };
   }
   return {
     primary: readButtonLook(value),
     support: readButtonLook(DEFAULT_SUPPORT),
     quiet: readButtonLook(DEFAULT_QUIET),
+    plain,
   };
 }
 
@@ -265,6 +289,18 @@ function writePhase(root: HTMLElement, weight: ButtonWeight, phase: ButtonPhase,
   root.dataset[`w${name}Line${flag}`] = painted.line;
 }
 
+function applyPlain(root: HTMLElement, plain: PlainStyle) {
+  const painted = describePhase(
+    { shape: "app", fill: plain.fill, depth: plain.depth, effect: "none", alive: "static" },
+    "quiet",
+  );
+  const background = plain.fill === "none"
+    ? "transparent"
+    : `color-mix(in oklch, ${painted.fill} ${painted.depth}, ${painted.toward} calc(100% - ${painted.depth}))`;
+  root.style.setProperty("--nav-bg", background);
+  root.style.setProperty("--nav-ink", plain.ink === "page" ? "var(--color-text)" : painted.color);
+}
+
 export function applyButtonWeights(weights: ButtonWeights) {
   const root = document.documentElement;
   (["primary", "support", "quiet"] as const).forEach((weight) => {
@@ -272,6 +308,7 @@ export function applyButtonWeights(weights: ButtonWeights) {
     writePhase(root, weight, "hover", weights[weight]);
     writePhase(root, weight, "press", weights[weight]);
   });
+  applyPlain(root, weights.plain);
 }
 
 export function applyButtonLook(look: ButtonLook) {
