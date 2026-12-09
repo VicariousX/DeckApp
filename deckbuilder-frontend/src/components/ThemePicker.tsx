@@ -5,7 +5,7 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemePicker.module.css";
 
 export function ThemePicker() {
-  const { theme, setTheme, mode, setMode, unlocked } = useTheme();
+  const { theme, setTheme, mode, setMode, unlocked, simple, setSimple } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -49,15 +49,22 @@ export function ThemePicker() {
           <div className={styles.skyRow}>
             <div className={styles.seg} role="group" aria-label="Lighting">
               {([
+                ["simple", "Simple"],
                 ["standard", "Standard"],
                 ["sky", "Image-Map"],
               ] as const).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
-                  className={mode === id ? styles.segOn : undefined}
-                  aria-pressed={mode === id}
-                  onClick={() => setMode(id)}
+                  className={(id === "simple" ? simple : !simple && mode === id) ? styles.segOn : undefined}
+                  aria-pressed={id === "simple" ? simple : !simple && mode === id}
+                  onClick={() => {
+                    if (id === "simple") setSimple(true);
+                    else {
+                      setSimple(false);
+                      setMode(id);
+                    }
+                  }}
                 >
                   {label}
                 </button>

@@ -12,7 +12,7 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode, simple, setSimple } = useTheme();
   const { user } = useAuth();
   const map = useContext(MapOverviewContext);
 
@@ -21,12 +21,25 @@ export function ThemesPanel() {
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
-          Standard runs from Night to Paper. Aim is a degree around the compass.
-          Styles stay when you change colors. Peek fades the panels while you
-          adjust, and you can turn that off.
+          {simple
+            ? "Simple is a fixed night field and solid buttons. The accent still changes. Studio keeps your paint, motion, and lighting."
+            : "Standard runs from Night to Paper. Aim is a degree around the compass. Styles stay when you change colors. Peek fades the panels while you adjust, and you can turn that off."}
         </p>
       </header>
 
+      <div className={styles.modes} role="group" aria-label="Theme mode">
+        <button type="button" data-chrome className={simple ? styles.modeOn : undefined} aria-pressed={simple} onClick={() => setSimple(true)}>
+          Simple
+        </button>
+        <button type="button" data-chrome className={!simple ? styles.modeOn : undefined} aria-pressed={!simple} onClick={() => setSimple(false)}>
+          Studio
+        </button>
+      </div>
+
+      {simple ? (
+        <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
+      ) : (
+      <>
       <div className={styles.columns}>
         <div className={styles.main}>
           <div className={styles.modes} role="group" aria-label="Lighting">
@@ -81,6 +94,8 @@ export function ThemesPanel() {
       </div>
 
       {mode === "sky" && <SkyPlotter />}
+      </>
+      )}
     </div>
   );
 }

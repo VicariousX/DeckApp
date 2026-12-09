@@ -513,3 +513,49 @@ button[data-sample][data-drift] {
   width: 0.9rem;
   font-size: 0.72rem;
 }
+
+html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet),
+html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet):is(:hover, :focus-visible, :active, [data-phase]) {
+  animation: none !important;
+  filter: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet)::before {
+  content: none !important;
+  animation: none !important;
+}
+
+html[data-simple="on"] .weight-primary,
+html[data-simple="on"] .weight-primary:is(:hover, :focus-visible, :active, [data-phase]) {
+  background: var(--color-accent) !important;
+  color: var(--color-on-accent, #111) !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+}
+
+html[data-simple="on"] .weight-support,
+html[data-simple="on"] .weight-support:is(:hover, :focus-visible, :active, [data-phase]) {
+  background: transparent !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 10px !important;
+}
+
+html[data-simple="on"] .weight-support:is(:hover, :focus-visible) {
+  border-color: var(--color-accent) !important;
+}
+
+html[data-simple="on"] .weight-quiet,
+html[data-simple="on"] .weight-quiet:is(:active, [data-phase="press"]) {
+  background: transparent !important;
+  color: var(--color-text-muted) !important;
+  border: none !important;
+  border-radius: 10px !important;
+}
+
+html[data-simple="on"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
+  color: var(--color-text) !important;
+}

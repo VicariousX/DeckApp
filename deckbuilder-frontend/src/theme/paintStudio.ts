@@ -31,6 +31,7 @@ export type PaintStudio = {
   lampTint: LampTintId | null;
   buttonLabels: ButtonLabelMap;
   labelMode: boolean;
+  simple: boolean;
 };
 
 function readKind(value: unknown): PresetKind {
@@ -80,6 +81,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     lampTint: raw.lampTint ? readLampTint(raw.lampTint) : null,
     buttonLabels: readButtonLabels(raw.buttonLabels),
     labelMode: raw.labelMode === true,
+    simple: raw.simple === true,
   };
 }
 

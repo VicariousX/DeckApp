@@ -47,6 +47,7 @@ const BUTTON_KEY = "deckapp-buttons";
 const PRESET_KEY = "deckapp-presets";
 const LABEL_KEY = "deckapp-button-labels";
 const LABEL_MODE_KEY = "deckapp-label-mode";
+const SIMPLE_KEY = "deckapp-simple";
 
 export type AppMode = "standard" | "sky";
 
@@ -94,6 +95,8 @@ type ThemeContextValue = {
   setLabelMode: (on: boolean) => void;
   buttonLabels: ButtonLabelMap;
   setButtonLabel: (key: string, level: ButtonLevel | null) => void;
+  simple: boolean;
+  setSimple: (on: boolean) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -240,6 +243,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return false;
     }
   });
+  const [simple, setSimpleState] = useState(() => readFlag(SIMPLE_KEY, false));
   const [presets, setPresets] = useState<PaintPreset[]>(() => {
     try {
       return readPresets(JSON.parse(localStorage.getItem(PRESET_KEY) || "[]"));
@@ -269,7 +273,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const strength = 0.78 + (STAGES[stage]?.mid ?? 1) * 0.22;
 
   useEffect(() => {
-    applyStage(mode, stage, theme, lampTint);
+    applyStage(simple ? "standard" : mode, simple ? 0 : stage, theme, simple ? "tan" : lampTint);
+    document.documentElement.dataset.simple = simple ? "on" : "off";
     try {
       localStorage.setItem(MODE_KEY, mode);
       localStorage.setItem(STAGE_KEY, String(stage));
@@ -281,13 +286,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(BUTTON_KEY, JSON.stringify(buttons));
       localStorage.setItem(LABEL_KEY, JSON.stringify(buttonLabels));
       localStorage.setItem(LABEL_MODE_KEY, labelMode ? "on" : "off");
+      localStorage.setItem(SIMPLE_KEY, simple ? "on" : "off");
       localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -297,7 +303,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const edge = paints.find((paint) => paint.style === "stripes" || paint.style === "bands");
     root.style.setProperty("--control-edge", edge ? edge.color : "transparent");
     applyButtonWeights(buttons);
-  }, [theme, paints, buttons]);
+    if (simple) {
+      const root = document.documentElement;
+      for (const key of Object.keys(root.dataset)) {
+        if (/^w(Primary|Support|Quiet)/.test(key)) delete root.dataset[key];
+      }
+      root.style.setProperty("--nav-bg", "color-mix(in oklch, var(--color-accent) 18%, var(--color-surface))");
+      root.style.setProperty("--nav-ink", "var(--color-text)");
+    }
+  }, [theme, paints, buttons, simple]);
 
   useEffect(() => {
     let cancel = false;
@@ -336,6 +350,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         if (remote.labelMode) setLabelModeState(true);
         if (remote.presets) setPresets(remote.presets);
         if (remote.lampTint) setLampTintState(remote.lampTint);
+        if (remote.simple) setSimpleState(true);
       }
       setStudioReady(true);
     });
@@ -347,10 +362,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -491,6 +506,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setSimple = useCallback((on: boolean) => {
+    setSimpleState(on);
+  }, []);
+
   const savePreset = useCallback((name: string, kind: PresetKind) => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -569,7 +588,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       lampTint,
       setLampTint,
       paints,
-      artwork: composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
+      artwork: simple ? [] : composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
       setPaintStyle,
       setPaintWeight,
       setPaintLength,
@@ -602,6 +621,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setLabelMode,
       buttonLabels,
       setButtonLabel,
+      simple,
+      setSimple,
     }),
     [
       theme,
@@ -646,6 +667,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setLabelMode,
       buttonLabels,
       setButtonLabel,
+      simple,
+      setSimple,
     ]
   );
 

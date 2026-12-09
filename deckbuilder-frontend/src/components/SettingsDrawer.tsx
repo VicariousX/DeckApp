@@ -52,7 +52,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, simple, setSimple } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
   const touch = useSyncExternalStore(subscribeCoarse, coarsePointer, () => false);
@@ -90,6 +90,17 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
   const appControls = (
     <div className={styles.appBody}>
+      <div className={styles.sectionTitle}>Look</div>
+      <div className={styles.seg} role="group" aria-label="Theme mode">
+        <button type="button" className={simple ? styles.segOn : undefined} aria-pressed={simple} onClick={() => setSimple(true)}>
+          Simple
+        </button>
+        <button type="button" className={!simple ? styles.segOn : undefined} aria-pressed={!simple} onClick={() => setSimple(false)}>
+          Studio
+        </button>
+      </div>
+      {!simple && (
+        <>
       <div className={styles.sectionTitle}>Standard</div>
       <div className={styles.seg} role="group" aria-label="Base">
         <button
@@ -110,6 +121,8 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
         </button>
       </div>
       <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
+        </>
+      )}
       <div className={styles.sectionTitle}>Accent</div>
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={(id: AppThemeId) => setTheme(id)} />
       <div className={styles.sectionTitle}>Catalog</div>
