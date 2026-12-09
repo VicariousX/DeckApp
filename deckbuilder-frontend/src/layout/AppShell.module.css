@@ -69,17 +69,17 @@
   font-size: 1.12rem;
   font-weight: 750;
   letter-spacing: -0.03em;
-  color: var(--role-logo, var(--color-text));
+  color: var(--role-deck, var(--color-text));
   text-decoration: none;
   transition: color var(--hover-transition);
 }
 
 .brand:hover {
-  color: var(--role-logo, var(--color-accent));
+  color: var(--role-deck, var(--color-accent));
 }
 
 .brandAccent {
-  color: var(--role-logo, var(--color-accent));
+  color: var(--role-app, var(--color-accent));
 }
 
 .returnChip {

@@ -23,7 +23,7 @@ export function ThemesPanel() {
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
           {simple
-            ? "Simple keeps the light slider and a few still designs made from the theme colors. Alive drifts those colors across a button while you hover it. Studio keeps the full paint tools."
+            ? "Simple keeps the light slider. Blank, Still, and Flow set the field. Five slots start from the theme, and you can point any theme color at Deck, App, the bar, the buttons, or hover."
             : "Standard runs from Night to Paper. Aim is a degree around the compass. Styles stay when you change colors. Peek fades the panels while you adjust, and you can turn that off."}
         </p>
       </header>

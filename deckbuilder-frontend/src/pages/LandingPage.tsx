@@ -65,7 +65,10 @@ export function LandingPage() {
       <div className={styles.glow} aria-hidden />
 
       <div className={styles.hero}>
-        <p className={styles.eyebrow}>DeckApp</p>
+        <p className={styles.eyebrow}>
+          <span className={styles.deck}>Deck</span>
+          <span className={styles.app}>App</span>
+        </p>
         <h1 className={styles.title}>
           Build better
           <span className={styles.titleAccent}> Magic </span>

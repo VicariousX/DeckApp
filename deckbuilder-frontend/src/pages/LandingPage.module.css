@@ -191,12 +191,21 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--role-logo-ink, var(--color-accent));
+  color: var(--color-text);
   margin-bottom: var(--space-md);
   padding: 0.35rem 0.75rem;
-  border: 1px solid var(--role-logo, var(--color-accent-glow));
+  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--role-logo, var(--color-accent-glow));
+  background: transparent;
+}
+
+.deck {
+  color: var(--role-deck, var(--color-accent));
+}
+
+.app {
+  color: var(--role-app, var(--color-accent));
+}
 }
 
 .title {

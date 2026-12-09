@@ -32,7 +32,7 @@ import type { ButtonLevel } from "../components/Button";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
-import { readSimpleDesign, readSimpleMotion, type SimpleDesign, type SimpleMotion } from "./simple";
+import { autoSlots, readSimpleDesign, readSimpleMotion, readSimpleSlots, type SimpleDesign, type SimpleMotion, type SimpleSlots } from "./simple";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
 const STORAGE_KEY = "deckapp-theme";
@@ -51,6 +51,7 @@ const LABEL_MODE_KEY = "deckapp-label-mode";
 const SIMPLE_KEY = "deckapp-simple";
 const SIMPLE_DESIGN_KEY = "deckapp-simple-design";
 const SIMPLE_MOTION_KEY = "deckapp-simple-motion";
+const SIMPLE_SLOTS_KEY = "deckapp-simple-slots";
 
 export type AppMode = "standard" | "sky";
 
@@ -104,6 +105,8 @@ type ThemeContextValue = {
   setSimpleDesign: (design: SimpleDesign) => void;
   simpleMotion: SimpleMotion;
   setSimpleMotion: (motion: SimpleMotion) => void;
+  simpleSlots: SimpleSlots;
+  setSimpleSlot: (index: number, colorIndex: number) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -209,31 +212,25 @@ function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampT
   applyAccent(themeById(theme), tone, tuned.text);
 }
 
-const SIMPLE_ROLES = ["logo", "bar", "button", "line", "glass"] as const;
+const SIMPLE_ROLES = ["deck", "app", "bar", "button", "hover"] as const;
 
-function applySimpleRoles(active: boolean, colors: string[], surface: string) {
+function applySimpleSlots(active: boolean, colors: string[], slots: SimpleSlots) {
   const root = document.documentElement;
+  const count = Math.max(1, colors.length);
   SIMPLE_ROLES.forEach((role, index) => {
-    const color = colors[index];
+    const color = colors[Math.min(slots[index] ?? 0, count - 1)] ?? colors[0];
     if (active && color) {
       root.style.setProperty(`--role-${role}`, color);
       root.style.setProperty(`--role-${role}-ink`, inkOn(color, "#111111"));
+      root.style.setProperty(`--slot-${index + 1}`, color);
+      root.style.setProperty(`--ink-slot-${index + 1}`, inkOn(color, "#111111"));
     } else {
       root.style.removeProperty(`--role-${role}`);
       root.style.removeProperty(`--role-${role}-ink`);
+      root.style.removeProperty(`--slot-${index + 1}`);
+      root.style.removeProperty(`--ink-slot-${index + 1}`);
     }
   });
-  colors.slice(0, 5).forEach((color, index) => {
-    root.style.setProperty(`--ink-c${index + 1}`, inkOn(color, "#111111"));
-  });
-  if (active && colors[3]) {
-    root.style.setProperty("--color-border", colors[3]);
-    root.style.setProperty("--color-border-strong", colors[3]);
-  }
-  if (active && colors[4]) {
-    root.style.setProperty("--color-surface", `color-mix(in srgb, ${colors[4]} 20%, ${surface})`);
-    root.style.setProperty("--color-surface-alt", `color-mix(in srgb, ${colors[4]} 32%, ${surface})`);
-  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -280,6 +277,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [simple, setSimpleState] = useState(() => readFlag(SIMPLE_KEY, false));
   const [simpleDesign, setSimpleDesignState] = useState<SimpleDesign>(() => readSimpleDesign(localStorage.getItem(SIMPLE_DESIGN_KEY)));
   const [simpleMotion, setSimpleMotionState] = useState<SimpleMotion>(() => readSimpleMotion(localStorage.getItem(SIMPLE_MOTION_KEY)));
+  const [simpleSlots, setSimpleSlotsState] = useState<SimpleSlots>(() => {
+    try {
+      return readSimpleSlots(JSON.parse(localStorage.getItem(SIMPLE_SLOTS_KEY) || "null"), 5);
+    } catch {
+      return autoSlots(5);
+    }
+  });
   const [presets, setPresets] = useState<PaintPreset[]>(() => {
     try {
       return readPresets(JSON.parse(localStorage.getItem(PRESET_KEY) || "[]"));
@@ -311,8 +315,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     applyStage(simple ? "standard" : mode, stage, theme, lampTint);
     const colors = themeById(theme).colors.slice(0, 5);
-    const surface = withLampTint(STAGES[stage] ?? STAGES[0], lampTint).surface;
-    applySimpleRoles(simple, colors, surface);
+    applySimpleSlots(simple, colors, simpleSlots);
     const root = document.documentElement;
     root.dataset.simple = simple ? "on" : "off";
     root.dataset.simpleMotion = simpleMotion;
@@ -330,13 +333,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(SIMPLE_KEY, simple ? "on" : "off");
       localStorage.setItem(SIMPLE_DESIGN_KEY, simpleDesign);
       localStorage.setItem(SIMPLE_MOTION_KEY, simpleMotion);
+      localStorage.setItem(SIMPLE_SLOTS_KEY, JSON.stringify(simpleSlots));
       localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
       localStorage.setItem(SKY_KEY, mode === "sky" ? "on" : "off");
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion, simpleSlots]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -396,6 +400,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         if (remote.simple) setSimpleState(true);
         setSimpleDesignState(remote.simpleDesign);
         setSimpleMotionState(remote.simpleMotion);
+        setSimpleSlotsState(readSimpleSlots(remote.simpleSlots, themeById(theme).colors.length || 5));
       }
       setStudioReady(true);
     });
@@ -407,10 +412,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -451,6 +456,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (!isAppTheme(next) || !unlocked.includes(next)) return;
     pending.current = next;
     setThemeState(next);
+    setSimpleSlotsState(autoSlots(themeById(next).colors.length));
   }, [unlocked]);
 
   const toggleTheme = useCallback(() => {
@@ -561,6 +567,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setSimpleMotion = useCallback((motion: SimpleMotion) => {
     setSimpleMotionState(motion);
+  }, []);
+
+  const setSimpleSlot = useCallback((index: number, colorIndex: number) => {
+    setSimpleSlotsState((current) => {
+      const next = [...current] as SimpleSlots;
+      if (index < 0 || index > 4 || colorIndex < 0) return current;
+      next[index] = colorIndex;
+      return next;
+    });
   }, []);
 
   const savePreset = useCallback((name: string, kind: PresetKind) => {
@@ -680,6 +695,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setSimpleDesign,
       simpleMotion,
       setSimpleMotion,
+      simpleSlots,
+      setSimpleSlot,
     }),
     [
       theme,
@@ -730,6 +747,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setSimpleDesign,
       simpleMotion,
       setSimpleMotion,
+      simpleSlots,
+      setSimpleSlot,
     ]
   );
 
