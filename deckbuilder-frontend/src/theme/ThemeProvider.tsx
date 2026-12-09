@@ -277,8 +277,9 @@ function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots
     }
     const color = colors[Math.min(typeof choice === "number" ? choice : 0, count - 1)] ?? colors[0];
     if (logo && color && contrast(color, backdrop) < 3) {
-      root.dataset[flag] = "standard";
-      root.style.setProperty(`--role-${role}`, inkOn(backdrop, text));
+      root.dataset[flag] = "guard";
+      root.style.setProperty(`--role-${role}`, color);
+      root.style.setProperty(`--role-${role}-ink`, inkOn(backdrop, text));
       return;
     }
     root.dataset[flag] = "color";

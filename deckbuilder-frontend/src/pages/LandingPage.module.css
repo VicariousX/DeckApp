@@ -207,17 +207,6 @@
   color: var(--role-app, var(--color-accent));
 }
 
-:global(html[data-simple="on"][data-slot-deck="active"]) .deck,
-:global(html[data-simple="on"][data-slot-app="active"]) .app {
-  background-image: var(--simple-drift);
-  background-size: calc(var(--simple-n, 2) * 200%) 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: simple-pan var(--simple-speed, 12s) linear infinite;
-  -webkit-text-stroke: 0.45px var(--color-text);
-}
-
 .title {
   font-size: clamp(2.15rem, 5.5vw, 3.35rem);
   font-weight: 750;

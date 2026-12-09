@@ -169,10 +169,10 @@ export function AppShell() {
     <div className={`${styles.shell}${isPlay ? "" : ` ${styles.shellWithTabs}`}`}>
       <AmbientBackdrop />
       <div className={styles.headerWrap}>
-      <header className={styles.header}>
+      <header className={styles.header} data-chrome-bar="">
         <div className={styles.brandGroup}>
-          <NavLink to="/" className={styles.brand} end>
-            Deck<span className={styles.brandAccent}>App</span>
+          <NavLink to="/" className={styles.brand} data-logo="deck" end>
+            Deck<span className={styles.brandAccent} data-logo="app">App</span>
           </NavLink>
           {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
             <NavLink to={`/deck/${lastDeck.id}`} className={styles.returnChip} title={lastDeck.name}>

@@ -11,25 +11,3 @@
     linear-gradient(to bottom, color-mix(in srgb, var(--theme-c1) 36%, transparent), transparent 48%),
     linear-gradient(to top, color-mix(in srgb, var(--theme-c2) 40%, transparent), transparent 42%);
 }
-
-.flow {
-  background-image: linear-gradient(
-    90deg,
-    var(--theme-c1),
-    var(--theme-c2) 25%,
-    var(--theme-c3) 50%,
-    var(--theme-c4) 75%,
-    var(--theme-c5),
-    var(--theme-c1)
-  );
-  background-size: 220% 100%;
-  animation: horizon-flow 42s linear infinite;
-  opacity: calc(var(--mid-strength, 1) * 0.62);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 72%) 24%, transparent 46%, transparent 54%, rgb(0 0 0 / 72%) 76%, #000 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 72%) 24%, transparent 46%, transparent 54%, rgb(0 0 0 / 72%) 76%, #000 100%);
-}
-
-@keyframes horizon-flow {
-  from { background-position: 0 0; }
-  to { background-position: 100% 0; }
-}

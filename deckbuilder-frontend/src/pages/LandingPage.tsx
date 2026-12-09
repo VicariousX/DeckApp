@@ -66,8 +66,8 @@ export function LandingPage() {
 
       <div className={styles.hero}>
         <p className={styles.eyebrow}>
-          <span className={styles.deck}>Deck</span>
-          <span className={styles.app}>App</span>
+          <span className={styles.deck} data-logo="deck">Deck</span>
+          <span className={styles.app} data-logo="app">App</span>
         </p>
         <h1 className={styles.title}>
           Build better

@@ -19,6 +19,7 @@ export function SimpleLook() {
   } = useTheme();
   const colors = themeById(theme).colors;
   const hint = SIMPLE_DESIGNS.find((item) => item.id === simpleDesign)?.hint;
+  const designIndex = Math.max(0, SIMPLE_DESIGNS.findIndex((item) => item.id === simpleDesign));
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const slotsRef = useRef<HTMLDivElement>(null);
 
@@ -35,14 +36,16 @@ export function SimpleLook() {
   return (
     <div className={styles.look}>
       <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
-      <div className={styles.row} role="group" aria-label="Design">
+      <div className={styles.pill} role="radiogroup" aria-label="Design">
+        <span className={styles.thumb} style={{ transform: `translateX(${designIndex * 100}%)` }} />
         {SIMPLE_DESIGNS.map((item) => (
           <button
             key={item.id}
             type="button"
+            role="radio"
             data-chrome=""
-            className={simpleDesign === item.id ? styles.on : undefined}
-            aria-pressed={simpleDesign === item.id}
+            aria-checked={simpleDesign === item.id}
+            className={simpleDesign === item.id ? styles.pillOn : undefined}
             onClick={() => setSimpleDesign(item.id as SimpleDesign)}
           >
             {item.label}
