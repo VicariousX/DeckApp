@@ -11,7 +11,7 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { applyAccent, type AccentTone } from "./accent";
-import { adjustStage } from "./contrast";
+import { adjustStage, inkOn } from "./contrast";
 import {
   composeArtwork,
   isPaintStyle,
@@ -209,6 +209,33 @@ function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampT
   applyAccent(themeById(theme), tone, tuned.text);
 }
 
+const SIMPLE_ROLES = ["logo", "bar", "button", "line", "glass"] as const;
+
+function applySimpleRoles(active: boolean, colors: string[], surface: string) {
+  const root = document.documentElement;
+  SIMPLE_ROLES.forEach((role, index) => {
+    const color = colors[index];
+    if (active && color) {
+      root.style.setProperty(`--role-${role}`, color);
+      root.style.setProperty(`--role-${role}-ink`, inkOn(color, "#111111"));
+    } else {
+      root.style.removeProperty(`--role-${role}`);
+      root.style.removeProperty(`--role-${role}-ink`);
+    }
+  });
+  colors.slice(0, 5).forEach((color, index) => {
+    root.style.setProperty(`--ink-c${index + 1}`, inkOn(color, "#111111"));
+  });
+  if (active && colors[3]) {
+    root.style.setProperty("--color-border", colors[3]);
+    root.style.setProperty("--color-border-strong", colors[3]);
+  }
+  if (active && colors[4]) {
+    root.style.setProperty("--color-surface", `color-mix(in srgb, ${colors[4]} 20%, ${surface})`);
+    root.style.setProperty("--color-surface-alt", `color-mix(in srgb, ${colors[4]} 32%, ${surface})`);
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const pending = useRef(readStoredTheme());
@@ -283,6 +310,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyStage(simple ? "standard" : mode, stage, theme, lampTint);
+    const colors = themeById(theme).colors.slice(0, 5);
+    const surface = withLampTint(STAGES[stage] ?? STAGES[0], lampTint).surface;
+    applySimpleRoles(simple, colors, surface);
     const root = document.documentElement;
     root.dataset.simple = simple ? "on" : "off";
     root.dataset.simpleMotion = simpleMotion;

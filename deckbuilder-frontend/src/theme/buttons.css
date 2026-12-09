@@ -530,9 +530,9 @@ html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet)::bef
 
 html[data-simple="on"] .weight-primary,
 html[data-simple="on"] .weight-primary:is(:hover, :focus-visible, :active, [data-phase]) {
-  background: var(--color-accent) !important;
-  color: var(--color-on-accent, #111) !important;
-  border: 1px solid transparent !important;
+  background: var(--role-button, var(--color-accent)) !important;
+  color: var(--role-button-ink, var(--color-on-accent, #111)) !important;
+  border: 1px solid var(--role-line, transparent) !important;
   border-radius: 10px !important;
 }
 
@@ -540,12 +540,12 @@ html[data-simple="on"] .weight-support,
 html[data-simple="on"] .weight-support:is(:hover, :focus-visible, :active, [data-phase]) {
   background: transparent !important;
   color: var(--color-text) !important;
-  border: 1px solid var(--color-border) !important;
+  border: 1px solid var(--role-line, var(--color-border)) !important;
   border-radius: 10px !important;
 }
 
 html[data-simple="on"] .weight-support:is(:hover, :focus-visible) {
-  border-color: var(--color-accent) !important;
+  border-color: var(--role-line, var(--color-accent)) !important;
 }
 
 html[data-simple="on"] .weight-quiet,
@@ -560,22 +560,18 @@ html[data-simple="on"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hov
   color: var(--color-text) !important;
 }
 
-html[data-simple="on"][data-simple-motion="alive"] :is(.weight-primary, .weight-support, .weight-quiet, .weight-plain):is(:hover, :focus-visible) {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden !important;
-  background: transparent !important;
-  animation: button-ink 18s linear infinite !important;
+@keyframes simple-alive {
+  0% { --alive-bg: var(--theme-c1); --alive-ink: var(--ink-c1); }
+  20% { --alive-bg: var(--theme-c2); --alive-ink: var(--ink-c2); }
+  40% { --alive-bg: var(--theme-c3); --alive-ink: var(--ink-c3); }
+  60% { --alive-bg: var(--theme-c4); --alive-ink: var(--ink-c4); }
+  80%, 100% { --alive-bg: var(--theme-c5); --alive-ink: var(--ink-c5); }
 }
 
-html[data-simple="on"][data-simple-motion="alive"] :is(.weight-primary, .weight-support, .weight-quiet, .weight-plain):is(:hover, :focus-visible)::before {
-  content: "" !important;
-  position: absolute;
-  z-index: -1;
-  inset: 0 auto 0 0;
-  width: calc(var(--btn-n, 5) * 200%);
-  height: 100%;
-  background-image: var(--btn-drift);
-  animation: button-drift 18s linear infinite;
-  pointer-events: none;
+html[data-simple="on"][data-simple-motion="alive"] .weight-primary:is(:hover, :focus-visible) {
+  --alive-bg: var(--theme-c1);
+  --alive-ink: var(--ink-c1);
+  background: var(--alive-bg) !important;
+  color: var(--alive-ink) !important;
+  animation: simple-alive 16s steps(5, end) infinite !important;
 }

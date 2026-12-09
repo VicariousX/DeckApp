@@ -9,22 +9,22 @@
 .veil {
   background: radial-gradient(
     120% 70% at 50% -10%,
-    color-mix(in oklch, var(--theme-c1) 42%, transparent),
+    color-mix(in srgb, var(--theme-c1) 42%, transparent),
     transparent 68%
   );
 }
 
 .horizon {
   background:
-    linear-gradient(to bottom, color-mix(in oklch, var(--theme-c1) 36%, transparent), transparent 48%),
-    linear-gradient(to top, color-mix(in oklch, var(--theme-c2) 40%, transparent), transparent 42%);
+    linear-gradient(to bottom, color-mix(in srgb, var(--theme-c1) 36%, transparent), transparent 48%),
+    linear-gradient(to top, color-mix(in srgb, var(--theme-c2) 40%, transparent), transparent 42%);
 }
 
 .arcs {
   background:
-    radial-gradient(80% 42% at 18% 118%, color-mix(in oklch, var(--theme-c1) 50%, transparent), transparent 70%),
-    radial-gradient(80% 46% at 50% 122%, color-mix(in oklch, var(--theme-c2) 46%, transparent), transparent 72%),
-    radial-gradient(80% 42% at 82% 118%, color-mix(in oklch, var(--theme-c3) 50%, transparent), transparent 70%);
+    radial-gradient(80% 42% at 18% 118%, color-mix(in srgb, var(--theme-c1) 50%, transparent), transparent 70%),
+    radial-gradient(80% 46% at 50% 122%, color-mix(in srgb, var(--theme-c2) 46%, transparent), transparent 72%),
+    radial-gradient(80% 42% at 82% 118%, color-mix(in srgb, var(--theme-c3) 50%, transparent), transparent 70%);
 }
 
 .lotus {
@@ -48,7 +48,7 @@
   border-radius: 50% 50% 46% 46%;
   background: radial-gradient(
     ellipse at 50% 88%,
-    color-mix(in oklch, var(--petal) 62%, transparent),
+    color-mix(in srgb, var(--petal) 62%, transparent),
     transparent 72%
   );
   transform-origin: 50% 100%;

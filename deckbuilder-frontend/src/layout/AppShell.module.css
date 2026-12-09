@@ -43,8 +43,9 @@
   justify-content: space-between;
   gap: var(--space-lg);
   padding: 0.7rem var(--space-xl);
-  border-bottom: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  border-bottom: 1px solid var(--role-line, var(--color-border));
+  background: var(--role-bar, color-mix(in srgb, var(--color-surface) 80%, transparent));
+  color: var(--role-bar-ink, var(--color-text));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   position: sticky;
@@ -68,17 +69,17 @@
   font-size: 1.12rem;
   font-weight: 750;
   letter-spacing: -0.03em;
-  color: var(--color-text);
+  color: var(--role-logo, var(--color-text));
   text-decoration: none;
   transition: color var(--hover-transition);
 }
 
 .brand:hover {
-  color: var(--color-accent);
+  color: var(--role-logo, var(--color-accent));
 }
 
 .brandAccent {
-  color: var(--color-accent);
+  color: var(--role-logo, var(--color-accent));
 }
 
 .returnChip {
