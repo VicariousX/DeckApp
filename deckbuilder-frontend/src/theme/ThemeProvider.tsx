@@ -11,7 +11,7 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { applyAccent, type AccentTone } from "./accent";
-import { adjustStage, inkOn } from "./contrast";
+import { adjustStage, contrast, inkOn } from "./contrast";
 import {
   composeArtwork,
   isPaintStyle,
@@ -32,7 +32,7 @@ import type { ButtonLevel } from "../components/Button";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
-import { autoSlots, readSimpleDesign, readSimpleMotion, readSimpleSlots, type SimpleDesign, type SimpleMotion, type SimpleSlots } from "./simple";
+import { autoSlots, readSimpleDesign, readSimpleMotion, readSimpleSlots, type SimpleDesign, type SimpleMotion, type SimpleSlots, type SlotChoice } from "./simple";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
 const STORAGE_KEY = "deckapp-theme";
@@ -106,7 +106,7 @@ type ThemeContextValue = {
   simpleMotion: SimpleMotion;
   setSimpleMotion: (motion: SimpleMotion) => void;
   simpleSlots: SimpleSlots;
-  setSimpleSlot: (index: number, colorIndex: number) => void;
+  setSimpleSlot: (index: number, choice: SlotChoice) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -214,22 +214,70 @@ function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampT
 
 const SIMPLE_ROLES = ["deck", "app", "bar", "button", "hover"] as const;
 
-function applySimpleSlots(active: boolean, colors: string[], slots: SimpleSlots) {
+function slotFlag(role: string) {
+  return `slot${role[0].toUpperCase()}${role.slice(1)}`;
+}
+
+function writeFlow(colors: string[], text: string) {
+  let tag = document.getElementById("simple-flow") as HTMLStyleElement | null;
+  if (!tag) {
+    tag = document.createElement("style");
+    tag.id = "simple-flow";
+    document.head.appendChild(tag);
+  }
+  if (colors.length < 2) {
+    tag.textContent = "";
+    document.documentElement.style.removeProperty("--slot-drift");
+    return;
+  }
+  const frames = colors
+    .map((color, index) => {
+      const at = (index / colors.length) * 100;
+      return `${at}%{--flow-bg:${color};--flow-ink:${inkOn(color, text)};--flow-color:${color}}`;
+    })
+    .join("");
+  tag.textContent = `@keyframes simple-flow{${frames}}`;
+  const seconds = Math.max(12, colors.length * 3.5);
+  document.documentElement.style.setProperty("--slot-drift", `simple-flow ${seconds}s steps(${colors.length}, end) infinite`);
+}
+
+function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, text: string) {
   const root = document.documentElement;
   const count = Math.max(1, colors.length);
+  const barChoice = slots[2];
+  const barColor = typeof barChoice === "number" ? colors[Math.min(barChoice, count - 1)] ?? surface : surface;
+  writeFlow(enabled ? colors : [], text);
   SIMPLE_ROLES.forEach((role, index) => {
-    const color = colors[Math.min(slots[index] ?? 0, count - 1)] ?? colors[0];
-    if (active && color) {
-      root.style.setProperty(`--role-${role}`, color);
-      root.style.setProperty(`--role-${role}-ink`, inkOn(color, "#111111"));
-      root.style.setProperty(`--slot-${index + 1}`, color);
-      root.style.setProperty(`--ink-slot-${index + 1}`, inkOn(color, "#111111"));
-    } else {
-      root.style.removeProperty(`--role-${role}`);
-      root.style.removeProperty(`--role-${role}-ink`);
-      root.style.removeProperty(`--slot-${index + 1}`);
-      root.style.removeProperty(`--ink-slot-${index + 1}`);
+    const flag = slotFlag(role);
+    root.style.removeProperty(`--role-${role}`);
+    root.style.removeProperty(`--role-${role}-ink`);
+    if (!enabled) {
+      delete root.dataset[flag];
+      return;
     }
+    const choice = slots[index];
+    const logo = index < 2;
+    const backdrop = logo && typeof barChoice === "number" ? barColor : surface;
+    if (choice === "active" && colors.length > 1) {
+      root.dataset[flag] = "active";
+      return;
+    }
+    if (choice === "standard" || (logo && choice === "active")) {
+      root.dataset[flag] = "standard";
+      if (role === "app" && typeof barChoice !== "number") return;
+      root.style.setProperty(`--role-${role}`, inkOn(backdrop, text));
+      return;
+    }
+    const color = colors[Math.min(typeof choice === "number" ? choice : 0, count - 1)] ?? colors[0];
+    if (logo && color && contrast(color, backdrop) < 3) {
+      root.dataset[flag] = "standard";
+      root.style.setProperty(`--role-${role}`, inkOn(backdrop, text));
+      return;
+    }
+    root.dataset[flag] = "color";
+    if (!color) return;
+    root.style.setProperty(`--role-${role}`, color);
+    root.style.setProperty(`--role-${role}-ink`, inkOn(color, text));
   });
 }
 
@@ -279,7 +327,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [simpleMotion, setSimpleMotionState] = useState<SimpleMotion>(() => readSimpleMotion(localStorage.getItem(SIMPLE_MOTION_KEY)));
   const [simpleSlots, setSimpleSlotsState] = useState<SimpleSlots>(() => {
     try {
-      return readSimpleSlots(JSON.parse(localStorage.getItem(SIMPLE_SLOTS_KEY) || "null"), 5);
+      return readSimpleSlots(JSON.parse(localStorage.getItem(SIMPLE_SLOTS_KEY) || "null"), 5, localStorage.getItem(SIMPLE_MOTION_KEY));
     } catch {
       return autoSlots(5);
     }
@@ -314,8 +362,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyStage(simple ? "standard" : mode, stage, theme, lampTint);
-    const colors = themeById(theme).colors.slice(0, 5);
-    applySimpleSlots(simple, colors, simpleSlots);
+    const colors = themeById(theme).colors;
+    const lit = withLampTint(STAGES[stage] ?? STAGES[0], lampTint);
+    applySimpleSlots(simple, colors, simpleSlots, lit.surface, adjustStage(lit).text);
     const root = document.documentElement;
     root.dataset.simple = simple ? "on" : "off";
     root.dataset.simpleMotion = simpleMotion;
@@ -400,7 +449,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         if (remote.simple) setSimpleState(true);
         setSimpleDesignState(remote.simpleDesign);
         setSimpleMotionState(remote.simpleMotion);
-        setSimpleSlotsState(readSimpleSlots(remote.simpleSlots, themeById(theme).colors.length || 5));
+        setSimpleSlotsState(readSimpleSlots(remote.simpleSlots, themeById(theme).colors.length || 5, remote.simpleMotion));
       }
       setStudioReady(true);
     });
@@ -569,11 +618,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setSimpleMotionState(motion);
   }, []);
 
-  const setSimpleSlot = useCallback((index: number, colorIndex: number) => {
+  const setSimpleSlot = useCallback((index: number, choice: SlotChoice) => {
     setSimpleSlotsState((current) => {
       const next = [...current] as SimpleSlots;
-      if (index < 0 || index > 4 || colorIndex < 0) return current;
-      next[index] = colorIndex;
+      if (index < 0 || index > 4) return current;
+      if (choice === "standard" && index > 1) return current;
+      next[index] = choice;
       return next;
     });
   }, []);

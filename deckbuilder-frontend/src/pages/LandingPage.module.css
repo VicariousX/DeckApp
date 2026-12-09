@@ -207,6 +207,18 @@
   color: var(--role-app, var(--color-accent));
 }
 
+:global(html[data-simple="on"][data-slot-deck="active"]) .deck {
+  color: var(--flow-color, var(--role-deck));
+  text-shadow: 0 0 0.22em var(--flow-ink, #000);
+  animation: var(--slot-drift);
+}
+
+:global(html[data-simple="on"][data-slot-app="active"]) .app {
+  color: var(--flow-color, var(--role-app));
+  text-shadow: 0 0 0.22em var(--flow-ink, #000);
+  animation: var(--slot-drift);
+}
+
 .title {
   font-size: clamp(2.15rem, 5.5vw, 3.35rem);
   font-weight: 750;

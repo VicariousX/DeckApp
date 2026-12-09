@@ -14,11 +14,13 @@ export const SIMPLE_SLOTS = [
 
 export type SimpleDesign = (typeof SIMPLE_DESIGNS)[number]["id"];
 export type SimpleMotion = "static" | "active";
-export type SimpleSlots = [number, number, number, number, number];
+export type SlotChoice = number | "standard" | "active";
+export type SimpleSlots = [SlotChoice, SlotChoice, SlotChoice, SlotChoice, SlotChoice];
 
 export function autoSlots(count: number): SimpleSlots {
   const last = Math.max(0, count - 1);
-  return [0, 1, 2, 3, 4].map((index) => Math.min(index, last)) as SimpleSlots;
+  if (count <= 1) return ["standard", "standard", 0, 0, 0];
+  return [0, 1, Math.min(2, last), Math.min(3, last), Math.min(4, last)];
 }
 
 export function readSimpleDesign(value: unknown): SimpleDesign {
@@ -31,11 +33,17 @@ export function readSimpleMotion(value: unknown): SimpleMotion {
   return value === "active" || value === "alive" ? "active" : "static";
 }
 
-export function readSimpleSlots(value: unknown, count: number): SimpleSlots {
+export function readSimpleSlots(value: unknown, count: number, motion?: unknown): SimpleSlots {
   const fallback = autoSlots(count);
-  if (!Array.isArray(value)) return fallback;
-  return fallback.map((item, index) => {
-    const next = value[index];
-    return typeof next === "number" && next >= 0 && next < count ? next : item;
+  const source = Array.isArray(value) ? value : [];
+  const slots = fallback.map((item, index) => {
+    const next = source[index];
+    if (next === "active") return "active";
+    if (next === "standard" && index < 2) return "standard";
+    if (typeof next === "number" && next >= 0 && next < count) return next;
+    return item;
   }) as SimpleSlots;
+  const legacyActive = readSimpleMotion(motion) === "active" && source.length > 0 && source.every((item) => typeof item === "number");
+  if (legacyActive) slots[4] = "active";
+  return slots;
 }

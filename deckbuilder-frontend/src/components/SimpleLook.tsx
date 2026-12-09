@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StageControl } from "./StageControl";
-import { SIMPLE_DESIGNS, SIMPLE_SLOTS, type SimpleDesign } from "../theme/simple";
+import { SIMPLE_DESIGNS, SIMPLE_SLOTS, type SimpleDesign, type SlotChoice } from "../theme/simple";
 import { themeById } from "../theme/themes";
 import { useTheme } from "../theme/ThemeProvider";
 import styles from "./SimpleLook.module.css";
@@ -14,14 +14,11 @@ export function SimpleLook() {
     setLampTint,
     simpleDesign,
     setSimpleDesign,
-    simpleMotion,
-    setSimpleMotion,
     simpleSlots,
     setSimpleSlot,
   } = useTheme();
   const colors = themeById(theme).colors;
   const hint = SIMPLE_DESIGNS.find((item) => item.id === simpleDesign)?.hint;
-  const active = simpleMotion === "active";
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const slotsRef = useRef<HTMLDivElement>(null);
 
@@ -55,60 +52,79 @@ export function SimpleLook() {
       <p className={styles.hint}>{hint}</p>
       <div className={styles.slots} ref={slotsRef}>
         {SIMPLE_SLOTS.map((slot, index) => {
-          const selected = Math.min(simpleSlots[index] ?? 0, Math.max(0, colors.length - 1));
+          const choice = simpleSlots[index];
+          const colorIndex = typeof choice === "number" ? Math.min(choice, Math.max(0, colors.length - 1)) : -1;
           const open = openSlot === index;
+          const pick = (next: SlotChoice) => {
+            setSimpleSlot(index, next);
+            setOpenSlot(null);
+          };
           return (
             <div key={slot.id} className={styles.slot}>
               <span>{slot.label}</span>
               <button
                 type="button"
                 data-chrome=""
-                className={styles.picker}
-                style={{ background: colors[selected] }}
+                className={choice === "standard" ? styles.pickerStd : styles.picker}
+                style={
+                  choice === "active"
+                    ? { background: `linear-gradient(90deg, ${colors.join(", ")})` }
+                    : colorIndex >= 0
+                      ? { background: colors[colorIndex] }
+                      : undefined
+                }
                 aria-label={`${slot.label} color`}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => setOpenSlot(open ? null : index)}
-              />
+              >
+                {choice === "standard" ? "Aa" : ""}
+              </button>
               {open && (
                 <div className={styles.menu} role="listbox" aria-label={`${slot.label} colors`}>
-                  {colors.map((color, colorIndex) => (
+                  {index < 2 && (
                     <button
-                      key={`${slot.id}-${colorIndex}`}
                       type="button"
                       data-chrome=""
                       role="option"
-                      aria-selected={selected === colorIndex}
-                      className={selected === colorIndex ? styles.choiceOn : styles.choice}
+                      aria-selected={choice === "standard"}
+                      className={choice === "standard" ? styles.namedOn : styles.named}
+                      onClick={() => pick("standard")}
+                    >
+                      Standard
+                    </button>
+                  )}
+                  {colors.map((color, swatch) => (
+                    <button
+                      key={`${slot.id}-${swatch}`}
+                      type="button"
+                      data-chrome=""
+                      role="option"
+                      aria-selected={colorIndex === swatch}
+                      className={colorIndex === swatch ? styles.choiceOn : styles.choice}
                       style={{ background: color }}
-                      aria-label={`${slot.label} swatch ${colorIndex + 1}`}
-                      onClick={() => {
-                        setSimpleSlot(index, colorIndex);
-                        setOpenSlot(null);
-                      }}
+                      aria-label={`${slot.label} swatch ${swatch + 1}`}
+                      onClick={() => pick(swatch)}
                     />
                   ))}
+                  <button
+                    type="button"
+                    data-chrome=""
+                    role="option"
+                    aria-selected={choice === "active"}
+                    className={choice === "active" ? styles.namedOn : styles.named}
+                    onClick={() => pick("active")}
+                  >
+                    Active
+                  </button>
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      <div className={styles.row} role="group" aria-label="Hover">
-        <button
-          type="button"
-          data-chrome=""
-          className={active ? styles.on : undefined}
-          aria-pressed={active}
-          onClick={() => setSimpleMotion(active ? "static" : "active")}
-        >
-          Active
-        </button>
-      </div>
       <p className={styles.hint}>
-        {active
-          ? "Hover drifts through all five slots."
-          : "Hover uses the Hover color. Turn Active on to drift through all five."}
+        Standard keeps the logo readable. Active drifts through this theme’s colors.
       </p>
     </div>
   );

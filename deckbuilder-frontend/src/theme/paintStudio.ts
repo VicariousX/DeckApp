@@ -88,7 +88,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     simple: raw.simple === true,
     simpleDesign: readSimpleDesign(raw.simpleDesign),
     simpleMotion: readSimpleMotion(raw.simpleMotion),
-    simpleSlots: readSimpleSlots(raw.simpleSlots, 5),
+    simpleSlots: readSimpleSlots(raw.simpleSlots, 5, raw.simpleMotion),
   };
 }
 

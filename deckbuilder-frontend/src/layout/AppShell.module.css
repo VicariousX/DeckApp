@@ -53,6 +53,24 @@
   z-index: 20;
 }
 
+:global(html[data-simple="on"][data-slot-bar="active"]) .header {
+  background: var(--flow-bg, var(--role-bar));
+  color: var(--flow-ink, var(--role-bar-ink, var(--color-text)));
+  animation: var(--slot-drift);
+}
+
+:global(html[data-simple="on"][data-slot-deck="active"]) .brand {
+  color: var(--flow-color, var(--role-deck));
+  text-shadow: 0 0 0.22em var(--flow-ink, #000);
+  animation: var(--slot-drift);
+}
+
+:global(html[data-simple="on"][data-slot-app="active"]) .brandAccent {
+  color: var(--flow-color, var(--role-app));
+  text-shadow: 0 0 0.22em var(--flow-ink, #000);
+  animation: var(--slot-drift);
+}
+
 :global(html[data-adjusting="1"]) .header {
   background: color-mix(in srgb, var(--color-surface) 18%, transparent);
   border-bottom-color: transparent;

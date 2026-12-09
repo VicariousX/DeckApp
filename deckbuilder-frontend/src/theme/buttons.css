@@ -535,9 +535,21 @@ html[data-simple="on"] .weight-primary {
   border-radius: 10px !important;
 }
 
-html[data-simple="on"]:not([data-simple-motion="active"]) .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
+html[data-simple="on"]:not([data-slot-hover="active"]) .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
   background: var(--role-hover, var(--role-button, var(--color-accent))) !important;
   color: var(--role-hover-ink, var(--role-button-ink, #111)) !important;
+}
+
+html[data-simple="on"][data-slot-button="active"] .weight-primary {
+  background: var(--flow-bg, var(--role-button, var(--color-accent))) !important;
+  color: var(--flow-ink, var(--role-button-ink, #111)) !important;
+  animation: var(--slot-drift) !important;
+}
+
+html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
+  background: var(--flow-bg, var(--role-hover, var(--color-accent))) !important;
+  color: var(--flow-ink, var(--role-hover-ink, #111)) !important;
+  animation: var(--slot-drift) !important;
 }
 
 html[data-simple="on"] .weight-support,
@@ -562,20 +574,4 @@ html[data-simple="on"] .weight-quiet:is(:active, [data-phase="press"]) {
 
 html[data-simple="on"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   color: var(--color-text) !important;
-}
-
-@keyframes simple-alive {
-  0% { --alive-bg: var(--slot-1); --alive-ink: var(--ink-slot-1); }
-  20% { --alive-bg: var(--slot-2); --alive-ink: var(--ink-slot-2); }
-  40% { --alive-bg: var(--slot-3); --alive-ink: var(--ink-slot-3); }
-  60% { --alive-bg: var(--slot-4); --alive-ink: var(--ink-slot-4); }
-  80%, 100% { --alive-bg: var(--slot-5); --alive-ink: var(--ink-slot-5); }
-}
-
-html[data-simple="on"][data-simple-motion="active"] .weight-primary:is(:hover, :focus-visible) {
-  --alive-bg: var(--slot-1);
-  --alive-ink: var(--ink-slot-1);
-  background: var(--alive-bg) !important;
-  color: var(--alive-ink) !important;
-  animation: simple-alive 16s steps(5, end) infinite !important;
 }
