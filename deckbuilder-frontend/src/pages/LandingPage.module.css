@@ -206,7 +206,6 @@
 .app {
   color: var(--role-app, var(--color-accent));
 }
-}
 
 .title {
   font-size: clamp(2.15rem, 5.5vw, 3.35rem);
