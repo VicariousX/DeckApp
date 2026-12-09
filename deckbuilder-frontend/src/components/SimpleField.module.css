@@ -14,23 +14,22 @@
 
 .flow {
   background-image: linear-gradient(
-    to bottom,
-    var(--theme-c1) 0 14%,
-    var(--theme-c2) 14% 28%,
-    var(--theme-c3) 28% 42%,
-    var(--theme-c4) 42% 56%,
-    var(--theme-c5) 56% 70%,
-    var(--theme-c1) 70% 84%,
-    var(--theme-c2) 84% 100%
+    90deg,
+    var(--theme-c1),
+    var(--theme-c2) 25%,
+    var(--theme-c3) 50%,
+    var(--theme-c4) 75%,
+    var(--theme-c5),
+    var(--theme-c1)
   );
-  background-size: 100% 220%;
-  animation: horizon-flow 48s linear infinite;
-  opacity: calc(var(--mid-strength, 1) * 0.42);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 46%, transparent 54%, #000 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 46%, transparent 54%, #000 100%);
+  background-size: 220% 100%;
+  animation: horizon-flow 42s linear infinite;
+  opacity: calc(var(--mid-strength, 1) * 0.62);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 72%) 24%, transparent 46%, transparent 54%, rgb(0 0 0 / 72%) 76%, #000 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 72%) 24%, transparent 46%, transparent 54%, rgb(0 0 0 / 72%) 76%, #000 100%);
 }
 
 @keyframes horizon-flow {
   from { background-position: 0 0; }
-  to { background-position: 0 100%; }
+  to { background-position: 100% 0; }
 }

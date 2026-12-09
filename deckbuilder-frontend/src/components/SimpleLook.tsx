@@ -43,23 +43,23 @@ export function SimpleLook() {
         {SIMPLE_SLOTS.map((slot, index) => {
           const selected = Math.min(simpleSlots[index] ?? 0, Math.max(0, colors.length - 1));
           return (
-          <div key={slot.id} className={styles.slot}>
-            <span>{slot.label}</span>
-            <div className={styles.swatches} role="listbox" aria-label={`${slot.label} color`}>
-              {colors.map((color, colorIndex) => (
-                <button
-                  key={`${slot.id}-${colorIndex}`}
-                  type="button"
-                  data-chrome=""
-                  className={selected === colorIndex ? styles.swatchOn : styles.swatch}
-                  style={{ background: color }}
-                  aria-selected={selected === colorIndex}
-                  aria-label={`${slot.label} uses color ${colorIndex + 1}`}
-                  onClick={() => setSimpleSlot(index, colorIndex)}
-                />
-              ))}
-            </div>
-          </div>
+            <label key={slot.id} className={styles.slot}>
+              <span>
+                <i style={{ background: colors[selected] }} />
+                {slot.label}
+              </span>
+              <select
+                aria-label={`${slot.label} color`}
+                value={selected}
+                onChange={(event) => setSimpleSlot(index, Number(event.target.value))}
+              >
+                {colors.map((color, colorIndex) => (
+                  <option key={`${slot.id}-${colorIndex}`} value={colorIndex}>
+                    Color {colorIndex + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
           );
         })}
       </div>

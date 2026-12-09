@@ -1,7 +1,7 @@
 export const SIMPLE_DESIGNS = [
   { id: "blank", label: "Blank", hint: "Only the light stage." },
   { id: "still", label: "Still", hint: "A fixed horizon. One color in the sky, one along the ground." },
-  { id: "flow", label: "Flow", hint: "The same horizon, drifting slowly through the theme colors." },
+  { id: "flow", label: "Flow", hint: "The horizon drifts sideways through a blend of the theme colors." },
 ] as const;
 
 export const SIMPLE_SLOTS = [
