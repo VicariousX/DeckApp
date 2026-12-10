@@ -6,6 +6,10 @@
   min-width: 0;
 }
 
+:global(html[data-explore-scroll="1"]) :global([data-search-header]) {
+  display: none;
+}
+
 .header {
   display: flex;
   align-items: flex-end;

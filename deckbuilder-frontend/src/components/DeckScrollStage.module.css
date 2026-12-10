@@ -16,6 +16,8 @@
   top: var(--app-header-h, 0px);
   bottom: var(--app-tab-h, 0px);
   z-index: 10;
+  padding-top: 0.7rem;
+  background: #050505;
 }
 
 .stage > * {

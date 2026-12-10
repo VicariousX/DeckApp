@@ -18,13 +18,28 @@ import artStyles from "./ArtPicker.module.css";
 
 type ReaderMode = "card" | "read" | "name";
 
-function readerSlots(viewH: number) {
+function readerSlots(viewH: number, docked = false) {
+  if (docked) {
+    const nameStrip = 108;
+    const readBand = Math.round(Math.min(300, Math.max(210, viewH * 0.38)));
+    const nameCeiling = Math.max(120, viewH - nameStrip);
+    const readSlot = Math.max(120, Math.min(nameCeiling - 128, viewH - readBand));
+    return { nameCeiling, readSlot };
+  }
   const chrome = 64;
   const nameStrip = 82;
   const readPreview = Math.round(Math.min(320, Math.max(236, viewH * 0.34)));
   const nameCeiling = Math.max(160, viewH - chrome - nameStrip);
   const readSlot = Math.max(160, Math.min(nameCeiling - 150, viewH - chrome - readPreview));
   return { nameCeiling, readSlot };
+}
+
+function stageHeight(docked: boolean) {
+  if (!docked || typeof window === "undefined") return window?.innerHeight ?? 800;
+  const css = getComputedStyle(document.documentElement);
+  const header = parseFloat(css.getPropertyValue("--app-header-h")) || 0;
+  const tab = parseFloat(css.getPropertyValue("--app-tab-h")) || 0;
+  return Math.max(320, window.innerHeight - header - tab);
 }
 
 const BOARDS: { id: DeckBoard; label: string }[] = [
@@ -162,6 +177,16 @@ export function DeckScrollStage({
     if (!onArtBridge) return;
     return () => onArtBridge(null);
   }, [onArtBridge]);
+
+  useEffect(() => {
+    if (!dock) return;
+    const max = readerSlots(stageHeight(true), true).nameCeiling;
+    if (spanRef.current > max) {
+      const next = Math.round(max * 0.42);
+      spanRef.current = next;
+      setSpan(next);
+    }
+  }, [dock]);
   const prev = length > 1 ? cards[wrap(index - 1, length)] : undefined;
   const next = length > 1 ? cards[wrap(index + 1, length)] : undefined;
 
@@ -263,14 +288,14 @@ export function DeckScrollStage({
 
   if (!current) return null;
 
-  const viewH = window.innerHeight;
+  const viewH = stageHeight(dock);
   const hidden = isMobile && span < 24;
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
   const line = oracleBox.line || 18;
   const visibleCap = Math.round(line * 2);
   const oracleFits = oracleBox.needed > 0 && oracleBox.needed <= visibleCap + 4;
   const oracleClipPx = oracleBox.needed > 0 ? Math.min(oracleBox.needed, visibleCap) : Math.round(line * 2);
-  const slots = readerSlots(viewH);
+  const slots = readerSlots(viewH, dock);
   const nameCeiling = slots.nameCeiling;
   const readSlot = slots.readSlot;
   const fadeBand = 40;
@@ -672,7 +697,7 @@ export function DeckScrollStage({
       />
         </div>
       )}
-      {isMobile && !explore && oracleOpacity > 0.04 && (
+      {isMobile && oracleOpacity > 0.04 && (!explore || collapsing > 0.35) && (
         <div
           ref={oracleRef}
           className={`${styles.oracleUnder}${!collapsed && !oracleFits && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}

@@ -24,7 +24,7 @@ export function SearchPage() {
 
   return (
     <div className={`${transitions.page} ${styles.page}`}>
-      <header className={styles.header}>
+      <header className={styles.header} data-search-header="">
         <div>
           <h1>Search</h1>
           <p>{blurb}</p>

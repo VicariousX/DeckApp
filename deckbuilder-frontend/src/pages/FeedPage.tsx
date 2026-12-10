@@ -419,6 +419,11 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     } catch {
       /* ignore quota */
     }
+    if (view !== "scroll") return;
+    document.documentElement.dataset.exploreScroll = "1";
+    return () => {
+      delete document.documentElement.dataset.exploreScroll;
+    };
   }, [view]);
 
   useEffect(() => {
