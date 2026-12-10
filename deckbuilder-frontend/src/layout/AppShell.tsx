@@ -40,6 +40,29 @@ export function AppShell() {
   const myRef = useRef<HTMLDivElement>(null);
   const communityRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const tabs = sheetRef.current;
+    const write = () => {
+      document.documentElement.style.setProperty("--app-header-h", `${header?.offsetHeight ?? 0}px`);
+      const shown = Boolean(tabs && getComputedStyle(tabs).display !== "none");
+      document.documentElement.style.setProperty("--app-tab-h", `${shown ? tabs?.offsetHeight ?? 0 : 0}px`);
+    };
+    write();
+    const ro = new ResizeObserver(write);
+    if (header) ro.observe(header);
+    if (tabs) ro.observe(tabs);
+    const mq = window.matchMedia("(max-width: 900px)");
+    mq.addEventListener("change", write);
+    window.addEventListener("resize", write);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener("change", write);
+      window.removeEventListener("resize", write);
+    };
+  }, []);
 
   useEffect(() => {
     setSearchOpen(false);
@@ -169,7 +192,7 @@ export function AppShell() {
     <div className={`${styles.shell}${isPlay ? "" : ` ${styles.shellWithTabs}`}`}>
       <AmbientBackdrop />
       <div className={styles.headerWrap}>
-      <header className={styles.header} data-chrome-bar="">
+      <header ref={headerRef} className={styles.header} data-chrome-bar="">
         <div className={styles.brandGroup}>
           <NavLink to="/" className={styles.brand} data-logo="deck" end>
             Deck<span className={styles.brandAccent} data-logo="app">App</span>

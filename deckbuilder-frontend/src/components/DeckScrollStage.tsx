@@ -53,6 +53,8 @@ type Props = {
   toolbar?: ReactNode;
   labelFor?: (card: DeckCard) => string;
   onNearEnd?: () => void;
+  /** Sit under the site nav so page settings stay reachable. */
+  dock?: boolean;
 };
 
 function wrap(index: number, length: number) {
@@ -79,6 +81,7 @@ export function DeckScrollStage({
   toolbar,
   labelFor,
   onNearEnd,
+  dock = false,
 }: Props) {
   const isMobile = useIsMobile();
   const [span, setSpan] = useState(() =>
@@ -379,7 +382,7 @@ export function DeckScrollStage({
 
   return createPortal(
     <div
-      className={sliding ? `${styles.stage} ${styles.sliding}` : styles.stage}
+      className={[styles.stage, sliding ? styles.sliding : "", dock ? styles.stageDocked : ""].filter(Boolean).join(" ")}
       style={isMobile ? undefined : { gridTemplateColumns: `minmax(200px, 240px) minmax(0, 1fr) ${span}px` }}
       onClickCapture={(e) => {
         if (!suppressClick.current) return;

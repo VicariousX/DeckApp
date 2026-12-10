@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { Button } from "../components/Button";
 import { CardTile, CardTileField } from "../components/CardTile";
 import { DeckScrollStage } from "../components/DeckScrollStage";
 import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { CardInspectorModal } from "../components/CardInspectorModal";
+import { registerSettings } from "../components/SettingsDrawer";
+import settingsStyles from "../components/SettingsDrawer.module.css";
 import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/feed/engine";
 import { DEFAULT_FEED, type FeedTune } from "../lib/feed/tune";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
@@ -19,6 +20,102 @@ type Shown = FeedPick & { card: ScryfallCard };
 
 const COLORS = ["W", "U", "B", "R", "G", "C"] as const;
 const PAGE = 12;
+const VIEW_KEY = "deckapp.exploreView";
+
+type ExploreControls = {
+  view: "scroll" | "catalog";
+  setView: (view: "scroll" | "catalog") => void;
+  tune: FeedTune;
+  onMix: (mix: number) => void;
+  commitMix: () => void;
+  toggleColor: (color: string) => void;
+  setSkipOwned: (value: boolean) => void;
+  setCommander: (value: boolean) => void;
+  reset: () => void;
+};
+
+let exploreControls: ExploreControls | null = null;
+const exploreListeners = new Set<() => void>();
+
+function publishExplore(next: ExploreControls | null) {
+  exploreControls = next;
+  exploreListeners.forEach((listener) => listener());
+}
+
+function subscribeExplore(listener: () => void) {
+  exploreListeners.add(listener);
+  return () => exploreListeners.delete(listener);
+}
+
+function ExploreSettings() {
+  const controls = useSyncExternalStore(subscribeExplore, () => exploreControls, () => exploreControls);
+  if (!controls) return null;
+  const { tune } = controls;
+  const synergy = Math.round(tune.mix);
+  return (
+    <>
+      <div className={settingsStyles.field}>
+        <div className={settingsStyles.sectionTitle}>Look</div>
+        <div className={settingsStyles.seg} role="group" aria-label="Explore layout">
+          {(["scroll", "catalog"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={controls.view === mode ? settingsStyles.segOn : undefined}
+              aria-pressed={controls.view === mode}
+              onClick={() => controls.setView(mode)}
+            >
+              {mode === "scroll" ? "Scroll" : "Catalog"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={settingsStyles.field}>
+        <div className={settingsStyles.sectionTitle}>Tune</div>
+        <label className={styles.mix}>
+          <span>New {100 - synergy}%</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={tune.mix}
+            onChange={(event) => controls.onMix(Number(event.target.value))}
+            onPointerUp={() => controls.commitMix()}
+          />
+          <span>Synergy {synergy}%</span>
+        </label>
+        <div className={styles.colors} role="group" aria-label="Color identity">
+          {COLORS.map((color) => {
+            const on = tune.colors.includes(color);
+            return (
+              <button
+                key={color}
+                type="button"
+                aria-pressed={on}
+                className={on ? styles.colorOn : undefined}
+                onClick={() => controls.toggleColor(color)}
+              >
+                {renderManaSymbol(`{${color}}`, 16)}
+              </button>
+            );
+          })}
+        </div>
+        <p className={styles.hint}>{tune.colors.length ? "Only cards inside this identity." : "Any color."}</p>
+        <label className={styles.check}>
+          <input type="checkbox" checked={tune.skipOwned} onChange={(event) => controls.setSkipOwned(event.target.checked)} />
+          Skip cards already in my decks
+        </label>
+        <label className={styles.check}>
+          <input type="checkbox" checked={tune.commander} onChange={(event) => controls.setCommander(event.target.checked)} />
+          Commander legal only
+        </label>
+        <button type="button" className={styles.reset} onClick={() => controls.reset()}>
+          Reset
+        </button>
+      </div>
+    </>
+  );
+}
 
 function faceOf(card: ScryfallCard) {
   return card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
@@ -36,12 +133,17 @@ export function FeedPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [tune, setTune] = useState<FeedTune>(() => readLocalFeed());
-  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Shown[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [openCard, setOpenCard] = useState<ScryfallCard | null>(null);
-  const [view, setView] = useState<"scroll" | "catalog">("scroll");
+  const [view, setView] = useState<"scroll" | "catalog">(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === "catalog" ? "catalog" : "scroll";
+    } catch {
+      return "scroll";
+    }
+  });
   const signal = useRef<FeedSignal>({ owned: new Set(), known: new Map() });
   const cursor = useRef<FeedCursor>(freshCursor());
   const busy = useRef(false);
@@ -161,22 +263,50 @@ export function FeedPage() {
   const nearEnd = useCallback(() => {
     void more();
   }, [more]);
-  const tools = (
-    <>
-      <SearchModeSwitch mode="explore" />
-      <Button
-        type="button"
-        level="support"
-        aria-pressed={view === "catalog"}
-        onClick={() => setView((current) => (current === "catalog" ? "scroll" : "catalog"))}
-      >
-        {view === "catalog" ? "Scroll" : "Catalog"}
-      </Button>
-      <Button type="button" level="primary" onClick={() => setOpen(true)}>
-        Tune
-      </Button>
-    </>
-  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* ignore quota */
+    }
+  }, [view]);
+
+  useEffect(() => {
+    publishExplore({
+      view,
+      setView,
+      tune,
+      onMix: (mix) => {
+        const next = { ...tuneRef.current, mix };
+        tuneRef.current = next;
+        setTune(next);
+      },
+      commitMix: () => {
+        void saveFeedTune(user?.id ?? null, tuneRef.current);
+        restart();
+      },
+      toggleColor: (color) => {
+        const current = tuneRef.current;
+        const colors = current.colors.includes(color)
+          ? current.colors.filter((item) => item !== color)
+          : [...current.colors, color];
+        update({ ...current, colors });
+      },
+      setSkipOwned: (value) => update({ ...tuneRef.current, skipOwned: value }),
+      setCommander: (value) => update({ ...tuneRef.current, commander: value }),
+      reset: () => update({ ...DEFAULT_FEED }),
+    });
+  });
+
+  useEffect(() => {
+    return registerSettings((pathname) => {
+      if (!pathname.startsWith("/feed")) return null;
+      return { title: "Explore", content: <ExploreSettings /> };
+    });
+  }, []);
+
+  useEffect(() => () => publishExplore(null), []);
 
   return (
     <div className={styles.page}>
@@ -185,7 +315,7 @@ export function FeedPage() {
           <h1>Explore</h1>
           <p>{fresh}% new mechanics · {synergy}% synergies from your decks</p>
         </div>
-        <div className={styles.headerTools}>{tools}</div>
+        <SearchModeSwitch mode="explore" />
       </header>
       {note && <p className={styles.note}>{note}</p>}
       {view === "scroll" && deckCards.length > 0 ? (
@@ -207,9 +337,9 @@ export function FeedPage() {
           onRemove={() => undefined}
           onToggleTag={() => undefined}
           onCreateTag={async () => null}
-          toolbar={tools}
           labelFor={(card) => card.notes || "Explore"}
           onNearEnd={nearEnd}
+          dock
         />
       ) : view === "catalog" ? (
       <CardTileField>
@@ -239,76 +369,6 @@ export function FeedPage() {
           imageUrl={faceOf(openCard)}
           onClose={() => setOpenCard(null)}
         />
-      )}
-      {open && (
-        <div className={styles.scrim} onClick={() => setOpen(false)}>
-          <aside className={styles.panel} role="dialog" aria-label="Feed settings" onClick={(event) => event.stopPropagation()}>
-            <header>
-              <h2>Tune</h2>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close">Close</button>
-            </header>
-            <label className={styles.mix}>
-              <span>New mechanics</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={tune.mix}
-                onChange={(event) => {
-                  const mix = Number(event.target.value);
-                  const next = { ...tuneRef.current, mix };
-                  tuneRef.current = next;
-                  setTune(next);
-                }}
-                onPointerUp={() => {
-                  void saveFeedTune(user?.id ?? null, tuneRef.current);
-                  restart();
-                }}
-              />
-              <span>Synergies</span>
-            </label>
-            <div className={styles.colors} role="group" aria-label="Color identity">
-              {COLORS.map((color) => {
-                const on = tune.colors.includes(color);
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    data-choice
-                    aria-pressed={on}
-                    className={on ? styles.colorOn : undefined}
-                    onClick={() => {
-                      const colors = on ? tune.colors.filter((item) => item !== color) : [...tune.colors, color];
-                      update({ ...tune, colors });
-                    }}
-                  >
-                    {renderManaSymbol(`{${color}}`, 16)}
-                  </button>
-                );
-              })}
-            </div>
-            <p className={styles.hint}>{tune.colors.length ? "Only cards inside this identity." : "Any color."}</p>
-            <label className={styles.check}>
-              <input
-                type="checkbox"
-                checked={tune.skipOwned}
-                onChange={(event) => update({ ...tune, skipOwned: event.target.checked })}
-              />
-              Skip cards already in my decks
-            </label>
-            <label className={styles.check}>
-              <input
-                type="checkbox"
-                checked={tune.commander}
-                onChange={(event) => update({ ...tune, commander: event.target.checked })}
-              />
-              Commander legal only
-            </label>
-            <button type="button" className={styles.reset} onClick={() => update({ ...DEFAULT_FEED })}>
-              Reset
-            </button>
-          </aside>
-        </div>
       )}
     </div>
   );
