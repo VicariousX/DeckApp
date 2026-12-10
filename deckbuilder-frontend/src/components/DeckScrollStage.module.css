@@ -12,7 +12,7 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-.stageDocked {
+.stage.stageDocked {
   top: var(--app-header-h, 0px);
   bottom: var(--app-tab-h, 0px);
   z-index: 10;

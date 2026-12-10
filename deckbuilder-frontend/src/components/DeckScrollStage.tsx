@@ -695,7 +695,7 @@ export function DeckScrollStage({
         />
       </aside>
     </div>,
-    document.body
+    dock ? document.getElementById("root") ?? document.body : document.body
   );
 }
 
