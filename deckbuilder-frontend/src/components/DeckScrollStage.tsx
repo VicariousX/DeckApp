@@ -55,6 +55,23 @@ type Props = {
   onNearEnd?: () => void;
   /** Sit under the site nav so page settings stay reachable. */
   dock?: boolean;
+  /** Explore feed: no oracle under the art, and sideways swipes toggle the panel or the target. */
+  explore?: boolean;
+  inTarget?: (card: DeckCard) => boolean;
+  onToggleTarget?: (card: DeckCard) => void;
+  targetToast?: string | null;
+  onArtBridge?: (api: ScrollArtBridge | null) => void;
+};
+
+export type ScrollArtBridge = {
+  on: boolean;
+  setOn: (on: boolean) => void;
+  label: string;
+  step: (dir: 1 | -1) => void;
+  use: () => void;
+  saving: boolean;
+  saved: boolean;
+  signedIn: boolean;
 };
 
 function wrap(index: number, length: number) {
@@ -82,6 +99,11 @@ export function DeckScrollStage({
   labelFor,
   onNearEnd,
   dock = false,
+  explore = false,
+  inTarget,
+  onToggleTarget,
+  targetToast,
+  onArtBridge,
 }: Props) {
   const isMobile = useIsMobile();
   const [span, setSpan] = useState(() =>
@@ -121,6 +143,25 @@ export function DeckScrollStage({
   const length = cards.length;
   const current = cards[wrap(index, length)];
   const art = useArtPicker(current?.oracle_id);
+
+  useEffect(() => {
+    if (!explore || !onArtBridge) return;
+    onArtBridge({
+      on: art.on,
+      setOn: art.setOn,
+      label: art.frame ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label}` : "Loading prints…",
+      step: art.step,
+      use: () => void art.useCurrent(),
+      saving: art.saving,
+      saved: art.saved,
+      signedIn: art.signedIn,
+    });
+  }, [explore, art.on, art.index, art.frames.length, art.frame?.key, art.frame?.label, art.saving, art.saved, art.signedIn, onArtBridge]);
+
+  useEffect(() => {
+    if (!onArtBridge) return;
+    return () => onArtBridge(null);
+  }, [onArtBridge]);
   const prev = length > 1 ? cards[wrap(index - 1, length)] : undefined;
   const next = length > 1 ? cards[wrap(index + 1, length)] : undefined;
 
@@ -259,6 +300,11 @@ export function DeckScrollStage({
     spanRef.current = 0;
     setSpan(0);
     writeInspectorSpan("height", 0);
+  }
+
+  function togglePanel() {
+    if (spanRef.current < 24) showPanel();
+    else hidePanel();
   }
 
   function onResizeDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -481,10 +527,16 @@ export function DeckScrollStage({
           window.setTimeout(() => {
             suppressClick.current = false;
           }, 300);
+          if (explore) {
+            if (dx < 0) togglePanel();
+            else onToggleTarget?.(current);
+            return;
+          }
           if (art.on) art.step(dx < 0 ? 1 : -1);
           else step(dx < 0 ? 1 : -1);
         }}
       >
+      {explore ? null : (
       <button
         type="button"
         className={artStyles.toggle}
@@ -496,6 +548,7 @@ export function DeckScrollStage({
       >
         Art
       </button>
+      )}
       {nameOpacity > 0.04 && (
         <div
           className={styles.nameHead}
@@ -563,16 +616,23 @@ export function DeckScrollStage({
         onClose={onClose}
         onSwipeUp={() => step(1)}
         onSwipeDown={() => step(-1)}
-        onSwipeRight={isMobile ? showPanel : undefined}
-        onSwipeLeft={isMobile ? hidePanel : undefined}
-        onArtStep={art.on ? art.step : undefined}
+        onSwipeRight={isMobile ? (explore ? () => onToggleTarget?.(current) : showPanel) : undefined}
+        onSwipeLeft={isMobile ? (explore ? togglePanel : hidePanel) : undefined}
+        onArtStep={!explore && art.on ? art.step : undefined}
         keepOpenOnRight
-        rightLabel="Open"
-        leftLabel="Hide"
-        hint={art.on && art.frame ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label}` : ""}
+        rightLabel={explore ? (inTarget?.(current) ? "Remove" : "Add") : "Open"}
+        leftLabel={explore ? (hidden ? "Open" : "Hide") : "Hide"}
+        toast={explore ? targetToast : undefined}
+        hint={
+          explore
+            ? "Swipe left to show or hide the panel · right to add or remove"
+            : art.on && art.frame
+              ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label}`
+              : ""
+        }
         corner={
           <>
-            {art.on && art.frame && (
+            {!explore && art.on && art.frame && (
               <button
                 type="button"
                 className={artStyles.use}
@@ -612,7 +672,7 @@ export function DeckScrollStage({
       />
         </div>
       )}
-      {isMobile && oracleOpacity > 0.04 && (
+      {isMobile && !explore && oracleOpacity > 0.04 && (
         <div
           ref={oracleRef}
           className={`${styles.oracleUnder}${!collapsed && !oracleFits && !oracleOpen ? ` ${styles.oracleClip}` : ""}`}

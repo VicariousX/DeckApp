@@ -6,11 +6,30 @@ import { DeckScrollStage } from "../components/DeckScrollStage";
 import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { registerSettings } from "../components/SettingsDrawer";
+import { PillSwitch } from "../components/PillSwitch";
+import type { ScrollArtBridge } from "../components/DeckScrollStage";
 import settingsStyles from "../components/SettingsDrawer.module.css";
 import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/feed/engine";
 import { DEFAULT_FEED, type FeedTune } from "../lib/feed/tune";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
 import { loadFeedSignal, loadFeedTune, readLocalFeed, saveFeedTune, type FeedSignal } from "../services/feedService";
+import {
+  addCardToCollection,
+  listCollectionCards,
+  listMyCollections,
+  removeCardFromCollection,
+} from "../services/collectionService";
+import { addCardToDeck, fetchDeckDetail, setCardQuantity } from "../services/deckService";
+import { addOracleToDrawer, fetchDrawerCards, removeOracleFromDrawer } from "../services/drawerService";
+import { ensureUserCardFromScryfall } from "../services/userCardService";
+import {
+  loadLastTarget,
+  loadPinnedTargets,
+  loadSearchTargets,
+  saveLastTarget,
+  togglePinnedTarget,
+  type SearchTargetRef,
+} from "../services/searchTargetService";
 import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckCard } from "../types/deck";
 import { renderManaSymbol } from "../utils/symbols";
@@ -32,6 +51,13 @@ type ExploreControls = {
   setSkipOwned: (value: boolean) => void;
   setCommander: (value: boolean) => void;
   reset: () => void;
+  art: ScrollArtBridge | null;
+  targets: SearchTargetRef[];
+  targetKey: string;
+  pinned: string[];
+  setTarget: (key: string) => void;
+  togglePin: (key: string) => void;
+  signedIn: boolean;
 };
 
 let exploreControls: ExploreControls | null = null;
@@ -113,6 +139,65 @@ function ExploreSettings() {
           Reset
         </button>
       </div>
+      <div className={settingsStyles.field}>
+        <div className={settingsStyles.sectionTitle}>Artwork</div>
+        <PillSwitch
+          checked={Boolean(controls.art?.on)}
+          onChange={(on) => controls.art?.setOn(on)}
+          label="Browse artwork"
+          disabled={!controls.art}
+        />
+        {controls.art?.on && (
+          <>
+            <p className={styles.hint}>{controls.art.label}</p>
+            <div className={settingsStyles.seg} role="group" aria-label="Artwork">
+              <button type="button" onClick={() => controls.art?.step(-1)}>Previous</button>
+              <button type="button" onClick={() => controls.art?.step(1)}>Next</button>
+            </div>
+            <button
+              type="button"
+              className={settingsStyles.action}
+              disabled={!controls.art.signedIn || controls.art.saving}
+              onClick={() => controls.art?.use()}
+            >
+              {controls.art.saved ? "Saved as your art" : controls.art.saving ? "Saving…" : "Use this art"}
+            </button>
+          </>
+        )}
+      </div>
+      <div className={settingsStyles.field}>
+        <div className={settingsStyles.sectionTitle}>Target</div>
+        {!controls.signedIn ? (
+          <p className={styles.hint}>Sign in to add cards to a deck, drawer, or collection.</p>
+        ) : controls.targets.length === 0 ? (
+          <p className={styles.hint}>No targetable groups. Enable one from Drawers, Collections, or a deck.</p>
+        ) : (
+          <>
+            <select
+              className={settingsStyles.select}
+              value={controls.targetKey}
+              aria-label="Explore target"
+              onChange={(event) => controls.setTarget(event.target.value)}
+            >
+              <option value="">None</option>
+              {controls.targets.map((target) => {
+                const key = `${target.kind}:${target.id}`;
+                return (
+                  <option key={key} value={key}>
+                    {controls.pinned.includes(key) ? "Pinned · " : ""}{target.kind} · {target.name}
+                  </option>
+                );
+              })}
+            </select>
+            {controls.targetKey && (
+              <button type="button" className={settingsStyles.action} onClick={() => controls.togglePin(controls.targetKey)}>
+                {controls.pinned.includes(controls.targetKey) ? "Unpin this target" : "Pin this target"}
+              </button>
+            )}
+            <p className={styles.hint}>Swipe right on a card to add it, or again to remove it.</p>
+          </>
+        )}
+      </div>
     </>
   );
 }
@@ -153,6 +238,70 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const tuneRef = useRef(tune);
   tuneRef.current = tune;
+  const [art, setArt] = useState<ScrollArtBridge | null>(null);
+  const bindArt = useCallback((next: ScrollArtBridge | null) => setArt(next), []);
+  const [targets, setTargets] = useState<SearchTargetRef[]>([]);
+  const [targetKey, setTargetKey] = useState("");
+  const [pinned, setPinned] = useState<string[]>(() => loadPinnedTargets());
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [targetToast, setTargetToast] = useState<string | null>(null);
+  const memberIds = useRef<Record<string, string>>({});
+  const target = targets.find((item) => `${item.kind}:${item.id}` === targetKey) ?? null;
+
+  useEffect(() => {
+    if (!user) {
+      setTargets([]);
+      return;
+    }
+    void loadSearchTargets(user.id).then((list) => {
+      setTargets(list);
+      const last = loadLastTarget();
+      const valid = last && list.some((item) => `${item.kind}:${item.id}` === last);
+      setTargetKey((current) => current || (valid ? last : list[0] ? `${list[0].kind}:${list[0].id}` : ""));
+    });
+  }, [user]);
+
+  useEffect(() => {
+    if (!targetToast) return;
+    const timer = window.setTimeout(() => setTargetToast(null), 1400);
+    return () => window.clearTimeout(timer);
+  }, [targetToast]);
+
+  useEffect(() => {
+    if (!user || !target) {
+      setCounts({});
+      memberIds.current = {};
+      return;
+    }
+    let cancel = false;
+    void (async () => {
+      const next: Record<string, number> = {};
+      const ids: Record<string, string> = {};
+      if (target.kind === "collection") {
+        const rows = await listCollectionCards(target.id);
+        if (cancel) return;
+        for (const row of rows) next[row.identity] = row.quantity;
+      } else if (target.kind === "drawer") {
+        const { cards: rows } = await fetchDrawerCards(target.id, user.id);
+        if (cancel) return;
+        for (const row of rows) next[row.oracle_id] = row.tier ?? 1;
+      } else {
+        const { detail } = await fetchDeckDetail(target.id);
+        if (cancel) return;
+        for (const row of detail?.cards ?? []) {
+          const key = row.oracle_id || row.scryfall_id;
+          if (!key) continue;
+          next[key] = (next[key] ?? 0) + (row.quantity ?? 1);
+          ids[key] = row.id;
+        }
+      }
+      memberIds.current = ids;
+      setCounts(next);
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [user, target?.kind, target?.id]);
 
   const more = useCallback(async () => {
     if (busy.current || !ready.current || finished.current) return;
@@ -296,6 +445,16 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       setSkipOwned: (value) => update({ ...tuneRef.current, skipOwned: value }),
       setCommander: (value) => update({ ...tuneRef.current, commander: value }),
       reset: () => update({ ...DEFAULT_FEED }),
+      art,
+      targets,
+      targetKey,
+      pinned,
+      setTarget: (key) => {
+        setTargetKey(key);
+        saveLastTarget(key);
+      },
+      togglePin: (key) => setPinned(togglePinnedTarget(key)),
+      signedIn: Boolean(user),
     });
   });
 
@@ -343,6 +502,62 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
           labelFor={(card) => card.notes || "Explore"}
           onNearEnd={nearEnd}
           dock
+          explore
+          targetToast={targetToast}
+          onArtBridge={bindArt}
+          inTarget={(card) => (counts[card.oracle_id || card.scryfall_id] ?? 0) > 0}
+          onToggleTarget={(card) => {
+            const scry = items.find((item) => item.card.id === card.scryfall_id || item.card.id === card.id)?.card;
+            if (!scry || !user) {
+              setTargetToast(user ? "Pick a target in page settings" : "Sign in to use a target");
+              return;
+            }
+            if (!target) {
+              setTargetToast("Pick a target in page settings");
+              return;
+            }
+            const key = scry.oracle_id || scry.id;
+            const present = (counts[key] ?? 0) > 0;
+            if (present) {
+              setCounts((current) => ({ ...current, [key]: Math.max(0, (current[key] ?? 1) - 1) }));
+              setTargetToast("Removed");
+              if (target.kind === "collection") {
+                void listMyCollections(user.id).then(({ collections }) => {
+                  const collection = collections.find((item) => item.id === target.id);
+                  if (collection) void removeCardFromCollection(collection, scry);
+                });
+              } else if (target.kind === "drawer") {
+                void removeOracleFromDrawer(target.id, key);
+              } else {
+                const rowId = memberIds.current[key];
+                if (rowId) void setCardQuantity(rowId, 0);
+              }
+              return;
+            }
+            setCounts((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
+            setTargetToast("Added");
+            if (target.kind === "collection") {
+              void listMyCollections(user.id).then(({ collections }) => {
+                const collection = collections.find((item) => item.id === target.id);
+                if (collection) void addCardToCollection(collection, scry);
+              });
+            } else if (target.kind === "drawer") {
+              void ensureUserCardFromScryfall(user.id, scry).then(({ card: owned }) => {
+                if (owned) void addOracleToDrawer(target.id, owned.oracle_id);
+              });
+            } else {
+              void addCardToDeck(target.id, {
+                oracle_id: key,
+                scryfall_id: scry.id,
+                name: scry.name,
+                type_line: scry.type_line ?? "",
+                quantity: 1,
+                board: "maybe",
+              }).then(({ card: row }) => {
+                if (row) memberIds.current[key] = row.id;
+              });
+            }
+          }}
         />
       ) : view === "catalog" ? (
       <CardTileField>
