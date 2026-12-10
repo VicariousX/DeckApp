@@ -154,7 +154,7 @@ export function SimpleSearchForm({
             style={{
               padding: "2px 8px",
               borderRadius: 6,
-              border: applyIdentity ? "1px solid var(--color-accent)" : "1px solid #444",
+              border: applyIdentity ? "1px solid var(--color-accent)" : "1px solid var(--color-border)",
               background: applyIdentity ? "var(--color-accent)" : "transparent",
               color: applyIdentity ? "#000" : "inherit",
               fontSize: "0.7rem",
@@ -178,7 +178,7 @@ export function SimpleSearchForm({
       <div style={{ position: "relative" }}>
         <input className={styles.input} value={typeQuery} onChange={(e) => setTypeQuery(e.target.value)} placeholder="Type…" autoComplete="off" />
         {typeMatches.length > 0 && (
-          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: 4, border: "1px solid #333", borderRadius: 6, overflow: "hidden", background: "var(--color-surface)" }}>
+          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: 4, border: "1px solid var(--color-border)", borderRadius: 6, overflow: "hidden", background: "var(--color-surface)" }}>
             {typeMatches.map((t) => (
               <Button key={t} type="button" level="plain" className={styles.typeHit} onClick={() => addType(t)}>{t}</Button>
             ))}
@@ -192,19 +192,19 @@ export function SimpleSearchForm({
       </div>
       <div style={{ display: "flex", alignItems: "stretch" }}>
         <textarea className={styles.input} value={oracleInput} onChange={(e) => { setOracleInput(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }} placeholder="Oracle text…" rows={1} style={{ resize: "none", overflow: "hidden", minHeight: 36, borderTopRightRadius: 0, borderBottomRightRadius: 0, flex: 1 }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addOracle(); } }} />
-        <button type="button" onClick={addOracle} aria-label="Add" style={{ width: 36, border: "1px solid #444", borderLeft: "none", borderRadius: "0 8px 8px 0", background: "var(--color-surface)", color: "inherit", fontSize: "1.1rem", fontWeight: 650, cursor: "pointer" }}>+</button>
+        <button type="button" onClick={addOracle} aria-label="Add" style={{ width: 36, border: "1px solid var(--color-border)", borderLeft: "none", borderRadius: "0 8px 8px 0", background: "var(--color-surface)", color: "inherit", fontSize: "1.1rem", fontWeight: 650, cursor: "pointer" }}>+</button>
       </div>
       <ChipRow items={oracle} onRemove={(t) => setOracle(oracle.filter((x) => x !== t))} />
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <CycleBtn value={statField} options={["mv", "edhrec"] as const} labels={{ mv: "MV", edhrec: "EDH" }} onChange={setStatField} />
         <CycleBtn value={statOp} options={["=", "<=", ">=", "<", ">", "!="] as const} onChange={setStatOp} />
         <div style={{ display: "flex", alignItems: "stretch" }}>
-          <div style={{ display: "flex", alignItems: "center", border: "1px solid #444", borderRadius: "8px 0 0 8px", background: "var(--color-surface)", height: 36 }}>
+          <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--color-border)", borderRadius: "8px 0 0 8px", background: "var(--color-surface)", height: 36 }}>
             <button type="button" onClick={() => setStatValue(String(Math.max(0, Number(statValue || 0) - 1)))} style={{ width: 28, height: "100%", border: "none", background: "transparent", color: "inherit", cursor: "pointer" }}>−</button>
             <input type="number" value={statValue} onChange={(e) => setStatValue(e.target.value)} placeholder="0" className="no-spin" style={{ width: 48, border: "none", background: "transparent", color: "inherit", textAlign: "center", font: "inherit", outline: "none" }} />
             <button type="button" onClick={() => setStatValue(String(Number(statValue || 0) + 1))} style={{ width: 28, height: "100%", border: "none", background: "transparent", color: "inherit", cursor: "pointer" }}>+</button>
           </div>
-          <button type="button" onClick={addStat} style={{ width: 36, height: 36, border: "1px solid #444", borderLeft: "none", borderRadius: "0 8px 8px 0", background: "var(--color-surface)", color: "inherit", fontSize: "1.1rem", fontWeight: 650, cursor: "pointer" }}>+</button>
+          <button type="button" onClick={addStat} style={{ width: 36, height: 36, border: "1px solid var(--color-border)", borderLeft: "none", borderRadius: "0 8px 8px 0", background: "var(--color-surface)", color: "inherit", fontSize: "1.1rem", fontWeight: 650, cursor: "pointer" }}>+</button>
         </div>
       </div>
       <ChipRow items={stats.map((s) => `${s.field === "mv" ? "MV" : "EDH"} ${s.op} ${s.value}`)} onRemove={(label) => { const idx = stats.findIndex((s) => `${s.field === "mv" ? "MV" : "EDH"} ${s.op} ${s.value}` === label); if (idx >= 0) setStats(stats.filter((_, i) => i !== idx)); }} />
@@ -229,7 +229,7 @@ function ColorRow<L extends string>({ label, selected, logic, onToggle, onLogic,
         {COLORS.map((c) => {
           const on = selected.includes(c);
           return (
-            <button key={c} type="button" onClick={() => onToggle(c)} aria-pressed={on} style={{ width: 32, height: 32, borderRadius: 6, border: on ? "2px solid var(--color-accent)" : "1px solid #444", background: on ? "color-mix(in srgb, var(--color-accent) 20%, transparent)" : "transparent", display: "grid", placeItems: "center", cursor: "pointer", padding: 0 }}>
+            <button key={c} type="button" onClick={() => onToggle(c)} aria-pressed={on} style={{ width: 32, height: 32, borderRadius: 6, border: on ? "2px solid var(--color-accent)" : "1px solid var(--color-border)", background: on ? "color-mix(in srgb, var(--color-accent) 20%, transparent)" : "transparent", display: "grid", placeItems: "center", cursor: "pointer", padding: 0 }}>
               {renderManaSymbol(`{${c}}`, 18)}
             </button>
           );
@@ -241,9 +241,9 @@ function ColorRow<L extends string>({ label, selected, logic, onToggle, onLogic,
 
 function LogicToggle<L extends string>({ value, onChange, options }: { value: L; onChange: (v: L) => void; options: readonly L[] }) {
   return (
-    <span style={{ display: "inline-flex", borderRadius: 6, overflow: "hidden", border: "1px solid #444" }}>
+    <span style={{ display: "inline-flex", borderRadius: 6, overflow: "hidden", border: "1px solid var(--color-border)" }}>
       {options.map((v) => (
-        <button key={v} type="button" onClick={() => onChange(v)} style={{ padding: "2px 6px", border: "none", background: value === v ? "var(--color-accent)" : "transparent", color: value === v ? "#000" : "inherit", fontSize: "0.7rem", fontWeight: 650, cursor: "pointer", textTransform: "uppercase" }}>
+        <button key={v} type="button" onClick={() => onChange(v)} style={{ padding: "2px 6px", border: "none", background: value === v ? "var(--color-accent)" : "transparent", color: value === v ? "var(--color-on-accent)" : "inherit", fontSize: "0.7rem", fontWeight: 650, cursor: "pointer", textTransform: "uppercase" }}>
           {v === "commander" ? "Cmd" : v}
         </button>
       ))}
@@ -254,7 +254,7 @@ function LogicToggle<L extends string>({ value, onChange, options }: { value: L;
 function CycleBtn<T extends string>({ value, options, labels, onChange }: { value: T; options: readonly T[]; labels?: Record<string, string>; onChange: (v: T) => void }) {
   function cycle() { const i = options.indexOf(value); onChange(options[(i + 1) % options.length]); }
   return (
-    <button type="button" onClick={cycle} style={{ height: 36, padding: "0 10px", borderRadius: 8, border: "1px solid #444", background: "transparent", color: "inherit", fontSize: "0.75rem", fontWeight: 650, cursor: "pointer", minWidth: 44 }}>
+    <button type="button" onClick={cycle} style={{ height: 36, padding: "0 10px", borderRadius: 8, border: "1px solid var(--color-border)", background: "transparent", color: "inherit", fontSize: "0.75rem", fontWeight: 650, cursor: "pointer", minWidth: 44 }}>
       {labels?.[value] ?? value}
     </button>
   );
@@ -262,7 +262,7 @@ function CycleBtn<T extends string>({ value, options, labels, onChange }: { valu
 
 function PillToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" onClick={() => onChange(!on)} aria-pressed={on} style={{ width: 40, height: 22, borderRadius: 11, border: "none", background: on ? "var(--color-accent)" : "#444", position: "relative", cursor: "pointer", padding: 0 }}>
+    <button type="button" onClick={() => onChange(!on)} aria-pressed={on} style={{ width: 40, height: 22, borderRadius: 11, border: "none", background: on ? "var(--color-accent)" : "var(--color-border)", position: "relative", cursor: "pointer", padding: 0 }}>
       <span style={{ position: "absolute", top: 2, left: on ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left 120ms ease" }} />
     </button>
   );
@@ -273,7 +273,7 @@ function ChipRow({ items, onRemove }: { items: string[]; onRemove: (item: string
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
       {items.map((t) => (
-        <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, border: "1px solid #444", fontSize: "0.75rem" }}>
+        <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, border: "1px solid var(--color-border)", fontSize: "0.75rem" }}>
           {t}
           <button type="button" onClick={() => onRemove(t)} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0 }}>×</button>
         </span>

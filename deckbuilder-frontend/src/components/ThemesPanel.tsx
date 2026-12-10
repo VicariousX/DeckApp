@@ -23,8 +23,8 @@ export function ThemesPanel() {
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
           {simple
-            ? "Simple keeps the light slider. Blank, Still, and Flow set the field. Five slots start from the theme, and you can point any theme color at Deck, App, the bar, the buttons, or hover."
-            : "Standard runs from Night to Paper. Aim is a degree around the compass. Styles stay when you change colors. Peek fades the panels while you adjust, and you can turn that off."}
+            ? "Simple is a curated look. The light slider, the field, and five slots are the controls. Borders, panels, links, fields, and focus follow those colors on their own."
+            : "Studio starts from that same curated baseline when you pick a theme. From there you can tune each button, the paint, and the light without losing the palette."}
         </p>
       </header>
 

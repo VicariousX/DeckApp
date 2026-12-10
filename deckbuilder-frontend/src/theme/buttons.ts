@@ -1,3 +1,5 @@
+import type { SimpleSlots, SlotChoice } from "./simple";
+
 export type ButtonShape = "app" | "soft" | "pill" | "sharp";
 export type ButtonFill = "app" | "none" | "c1" | "c2" | "c3" | "c4" | "c5";
 export type ButtonEffect = "none" | "fade" | "glow" | "raised";
@@ -125,6 +127,35 @@ export const DEFAULT_WEIGHTS: ButtonWeights = {
   quiet: DEFAULT_QUIET,
   plain: DEFAULT_PLAIN,
 };
+
+const SLOT_FILLS = ["c1", "c2", "c3", "c4", "c5"] as const;
+
+function slotFill(choice: SlotChoice): ButtonFill {
+  if (typeof choice !== "number") return "c1";
+  return SLOT_FILLS[Math.min(4, Math.max(0, choice))];
+}
+
+/** Studio starts here. The five simple slots become the first button, bar, and hover look. */
+export function curatedWeights(slots: SimpleSlots): ButtonWeights {
+  const restFill = slotFill(slots[3]);
+  const hoverFill = typeof slots[4] === "number" ? slotFill(slots[4]) : restFill;
+  const moving = (choice: SlotChoice): ButtonAlive => (choice === "active" ? "drift" : "static");
+  return {
+    primary: {
+      speed: 42,
+      rest: { shape: "soft", fill: restFill, depth: 100, effect: "none", alive: moving(slots[3]) },
+      hover: { shape: "soft", fill: hoverFill, depth: 100, effect: "glow", alive: moving(slots[4]) },
+      press: { shape: "soft", fill: hoverFill, depth: 100, effect: "none", alive: "static" },
+    },
+    support: DEFAULT_SUPPORT,
+    quiet: DEFAULT_QUIET,
+    plain: {
+      fill: typeof slots[2] === "number" ? slotFill(slots[2]) : "c1",
+      depth: 16,
+      ink: "page",
+    },
+  };
+}
 
 function readPlain(value: unknown): PlainStyle {
   const raw = value && typeof value === "object" ? (value as Partial<PlainStyle>) : {};

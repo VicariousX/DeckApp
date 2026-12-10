@@ -26,7 +26,7 @@ import {
   type ColorPaint,
   type PaintStyle,
 } from "./paint";
-import { applyButtonWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
+import { applyButtonWeights, curatedWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import type { ButtonLevel } from "../components/Button";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
@@ -248,7 +248,7 @@ function writeFlow(colors: string[], text: string) {
   tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}`;
 }
 
-function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, text: string) {
+function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, border: string, text: string) {
   const root = document.documentElement;
   const count = Math.max(1, colors.length);
   const barChoice = slots[2];
@@ -287,6 +287,27 @@ function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots
     root.style.setProperty(`--role-${role}`, color);
     root.style.setProperty(`--role-${role}-ink`, inkOn(color, text));
   });
+  const pick = (choice: (typeof slots)[number], fallback: string) =>
+    typeof choice === "number" ? colors[Math.min(choice, count - 1)] ?? fallback : fallback;
+  const button = pick(slots[3], colors[0] ?? "#6d5efc");
+  const hover = pick(slots[4], colors[1] ?? button);
+  const bar = pick(slots[2], colors[0] ?? button);
+  const lead = inkOn(button, text);
+  root.style.setProperty("--color-accent", button);
+  root.style.setProperty("--color-accent-2", hover);
+  root.style.setProperty("--color-accent-soft", hover);
+  root.style.setProperty("--color-accent-glow", `color-mix(in oklab, ${button} 28%, transparent)`);
+  root.style.setProperty("--color-accent-glow-2", `color-mix(in oklab, ${hover} 22%, transparent)`);
+  root.style.setProperty("--color-text-accent", typeof slots[0] === "number" ? pick(slots[0], button) : button);
+  root.style.setProperty("--color-border-accent", hover);
+  root.style.setProperty("--color-on-accent", lead);
+  root.style.setProperty("--color-accent-contrast", lead);
+  root.style.setProperty("--focus-ring", `0 0 0 2px ${button}`);
+  root.style.setProperty("--color-border", `color-mix(in srgb, ${hover} 40%, ${border})`);
+  root.style.setProperty("--color-border-strong", `color-mix(in srgb, ${button} 58%, ${border})`);
+  root.style.setProperty("--color-surface", `color-mix(in srgb, ${bar} 14%, ${surface})`);
+  root.style.setProperty("--color-surface-alt", `color-mix(in srgb, ${hover} 18%, ${surface})`);
+  root.style.setProperty("--nav-bg", `color-mix(in srgb, ${button} 20%, ${surface})`);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -372,7 +393,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyStage(simple ? "standard" : mode, stage, theme, lampTint);
     const colors = themeById(theme).colors;
     const lit = withLampTint(STAGES[stage] ?? STAGES[0], lampTint);
-    applySimpleSlots(simple, colors, simpleSlots, lit.surface, adjustStage(lit).text);
+    const tuned = adjustStage(lit);
+    applySimpleSlots(simple, colors, simpleSlots, lit.surface, tuned.border, tuned.text);
     const root = document.documentElement;
     root.dataset.simple = simple ? "on" : "off";
     root.dataset.simpleMotion = simpleMotion;
@@ -511,9 +533,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((next: AppThemeId) => {
     if (!isAppTheme(next) || !unlocked.includes(next)) return;
+    const slots = autoSlots(themeById(next).colors.length);
     pending.current = next;
     setThemeState(next);
-    setSimpleSlotsState(autoSlots(themeById(next).colors.length));
+    setSimpleSlotsState(slots);
+    setButtonsState(curatedWeights(slots));
   }, [unlocked]);
 
   const toggleTheme = useCallback(() => {

@@ -72,6 +72,13 @@ select {
   border-color: var(--color-border-strong) !important;
 }
 
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--color-accent);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active,
   [role="menuitem"]:active {
