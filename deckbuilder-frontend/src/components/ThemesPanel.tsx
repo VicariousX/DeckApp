@@ -3,7 +3,7 @@ import { MapOverviewContext } from "../layout/RouteStage";
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { useTheme } from "../theme/ThemeProvider";
-import { SimpleLook } from "./SimpleLook";
+import { SimpleLook, ThemeScopePill } from "./SimpleLook";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
 import { ButtonCatalog } from "./ButtonCatalog";
@@ -13,7 +13,7 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode, simple, setSimple } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode, simple, setSimple, themeScope } = useTheme();
   const { user } = useAuth();
   const map = useContext(MapOverviewContext);
 
@@ -46,6 +46,7 @@ export function ThemesPanel() {
       <>
       <div className={styles.columns}>
         <div className={styles.main}>
+          <ThemeScopePill />
           <div className={styles.modes} role="group" aria-label="Lighting">
             <button
               type="button"
@@ -76,7 +77,7 @@ export function ThemesPanel() {
             </button>
           )}
 
-          <ColorStack />
+          {(themeScope === "background" || themeScope === "both") && <ColorStack />}
         </div>
 
         <div className={styles.side}>
@@ -91,7 +92,7 @@ export function ThemesPanel() {
               {labelMode ? "Labeling buttons" : "Label buttons"}
             </button>
           )}
-          <ButtonCatalog weights={buttons} onChange={setButtons} />
+          {(themeScope === "buttons" || themeScope === "both") && <ButtonCatalog weights={buttons} onChange={setButtons} />}
           <PresetList />
           <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
         </div>

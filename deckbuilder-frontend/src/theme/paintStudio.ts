@@ -1,7 +1,7 @@
 import { supabase } from "../lib/supabaseClient";
 import { readButtonWeights, type ButtonWeights } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
-import { readSimpleDesign, readSimpleMotion, readSimpleSlots, type SimpleDesign, type SimpleMotion, type SimpleSlots } from "./simple";
+import { readSimpleDesign, readSimpleMotion, readSimpleSlots, readThemeScope, type SimpleDesign, type SimpleMotion, type SimpleSlots, type ThemeScope } from "./simple";
 import type { ColorPaint } from "./paint";
 import { readLampTint, type LampTintId } from "./stages";
 
@@ -36,6 +36,7 @@ export type PaintStudio = {
   simpleDesign: SimpleDesign;
   simpleMotion: SimpleMotion;
   simpleSlots: SimpleSlots;
+  themeScope: ThemeScope;
 };
 
 function readKind(value: unknown): PresetKind {
@@ -89,6 +90,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     simpleDesign: readSimpleDesign(raw.simpleDesign),
     simpleMotion: readSimpleMotion(raw.simpleMotion),
     simpleSlots: readSimpleSlots(raw.simpleSlots, 5, raw.simpleMotion),
+    themeScope: readThemeScope(raw.themeScope),
   };
 }
 

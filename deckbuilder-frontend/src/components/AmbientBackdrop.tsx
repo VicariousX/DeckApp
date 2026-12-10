@@ -5,7 +5,7 @@ import styles from "./AmbientBackdrop.module.css";
 
 /** The stage colors the field. Each style is composed on its own rules. */
 export function AmbientBackdrop() {
-  const { artwork, simple, simpleDesign } = useTheme();
+  const { artwork, simple, simpleDesign, themeScope } = useTheme();
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function AmbientBackdrop() {
   return (
     <div className={styles.root} aria-hidden>
       <div className={styles.vignette} />
-      {simple && <SimpleField design={simpleDesign} />}
+      {simple && (themeScope === "background" || themeScope === "both") && <SimpleField design={simpleDesign} />}
       {!simple && artwork.map((piece) =>
         piece.kind === "field" ? (
           <div

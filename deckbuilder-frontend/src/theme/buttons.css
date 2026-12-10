@@ -680,3 +680,33 @@ html[data-simple="on"] .weight-quiet:is(:active, [data-phase="press"]) {
 html[data-simple="on"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
   color: var(--color-text) !important;
 }
+
+html[data-theme-scope="background"] :is(.weight-primary, .weight-support),
+html[data-theme-scope="neither"] :is(.weight-primary, .weight-support),
+html[data-theme-scope="background"] :is(.weight-primary, .weight-support):is(:hover, :focus-visible, :active, [data-phase]),
+html[data-theme-scope="neither"] :is(.weight-primary, .weight-support):is(:hover, :focus-visible, :active, [data-phase]) {
+  background: transparent !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  outline: none !important;
+  animation: none !important;
+}
+
+html[data-theme-scope="background"] .weight-quiet,
+html[data-theme-scope="neither"] .weight-quiet,
+html[data-theme-scope="background"] .weight-quiet:is(:hover, :focus-visible, :active, [data-phase]),
+html[data-theme-scope="neither"] .weight-quiet:is(:hover, :focus-visible, :active, [data-phase]) {
+  background: transparent !important;
+  color: var(--color-text-muted) !important;
+  border: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme-scope="background"] :is(.weight-primary, .weight-support, .weight-quiet)::before,
+html[data-theme-scope="neither"] :is(.weight-primary, .weight-support, .weight-quiet)::before {
+  content: none !important;
+  animation: none !important;
+}

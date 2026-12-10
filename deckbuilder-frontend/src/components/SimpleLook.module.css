@@ -1,32 +1,49 @@
-.look {
+.scope {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.45rem;
 }
 
-.pill {
+.pill,
+.pill4 {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
   padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 72%, transparent);
 }
 
-.thumb {
+.pill {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.pill4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.thumb,
+.thumb4 {
   position: absolute;
   top: 3px;
   bottom: 3px;
   left: 3px;
-  width: calc((100% - 6px) / 3);
   border-radius: 999px;
   background: var(--nav-bg);
   transition: transform 0.22s ease;
   pointer-events: none;
 }
 
-.pill button {
+.thumb {
+  width: calc((100% - 6px) / 3);
+}
+
+.thumb4 {
+  width: calc((100% - 6px) / 4);
+}
+
+.pill button,
+.pill4 button {
   position: relative;
   z-index: 1;
   min-height: 1.9rem;
@@ -42,6 +59,11 @@
 
 .pillOn {
   color: var(--nav-ink);
+}
+
+.pill4 button {
+  font-size: 0.72rem;
+  padding: 0 0.1rem;
 }
 
 .hint {

@@ -32,7 +32,7 @@ import type { ButtonLevel } from "../components/Button";
 import { STAGES, readLampTint, stageFromLift, withLampTint, type LampTintId } from "./stages";
 import { loadPaintStudio, readPresets, savePaintStudio, type PaintPreset, type PresetKind } from "./paintStudio";
 import { syncUnlockedThemes } from "./unlocks";
-import { autoSlots, readSimpleDesign, readSimpleMotion, readSimpleSlots, type SimpleDesign, type SimpleMotion, type SimpleSlots, type SlotChoice } from "./simple";
+import { autoSlots, readSimpleDesign, readSimpleMotion, readSimpleSlots, readThemeScope, type SimpleDesign, type SimpleMotion, type SimpleSlots, type SlotChoice, type ThemeScope } from "./simple";
 import { isAppTheme, STARTER_THEME, themeById, THEME_IDS, type AppThemeId } from "./themes";
 
 const STORAGE_KEY = "deckapp-theme";
@@ -50,6 +50,7 @@ const LABEL_KEY = "deckapp-button-labels";
 const LABEL_MODE_KEY = "deckapp-label-mode";
 const SIMPLE_KEY = "deckapp-simple";
 const SIMPLE_DESIGN_KEY = "deckapp-simple-design";
+const THEME_SCOPE_KEY = "deckapp-theme-scope";
 const SIMPLE_MOTION_KEY = "deckapp-simple-motion";
 const SIMPLE_SLOTS_KEY = "deckapp-simple-slots";
 
@@ -107,6 +108,8 @@ type ThemeContextValue = {
   setSimpleMotion: (motion: SimpleMotion) => void;
   simpleSlots: SimpleSlots;
   setSimpleSlot: (index: number, choice: SlotChoice) => void;
+  themeScope: ThemeScope;
+  setThemeScope: (scope: ThemeScope) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -248,17 +251,18 @@ function writeFlow(colors: string[], text: string) {
   tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}`;
 }
 
-function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, border: string, text: string) {
+function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, border: string, text: string, scope: ThemeScope) {
   const root = document.documentElement;
   const count = Math.max(1, colors.length);
   const barChoice = slots[2];
   const barColor = typeof barChoice === "number" ? colors[Math.min(barChoice, count - 1)] ?? surface : surface;
   writeFlow(enabled ? colors : [], text);
+  const onButtons = scope === "buttons" || scope === "both";
   SIMPLE_ROLES.forEach((role, index) => {
     const flag = slotFlag(role);
     root.style.removeProperty(`--role-${role}`);
     root.style.removeProperty(`--role-${role}-ink`);
-    if (!enabled) {
+    if (!enabled || !onButtons) {
       delete root.dataset[flag];
       return;
     }
@@ -287,6 +291,7 @@ function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots
     root.style.setProperty(`--role-${role}`, color);
     root.style.setProperty(`--role-${role}-ink`, inkOn(color, text));
   });
+  if (!onButtons) return;
   const pick = (choice: (typeof slots)[number], fallback: string) =>
     typeof choice === "number" ? colors[Math.min(choice, count - 1)] ?? fallback : fallback;
   const button = pick(slots[3], colors[0] ?? "#6d5efc");
@@ -353,6 +358,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   });
   const [simple, setSimpleState] = useState(() => readFlag(SIMPLE_KEY, false));
   const [simpleDesign, setSimpleDesignState] = useState<SimpleDesign>(() => readSimpleDesign(localStorage.getItem(SIMPLE_DESIGN_KEY)));
+  const [themeScope, setThemeScopeState] = useState<ThemeScope>(() => readThemeScope(localStorage.getItem(THEME_SCOPE_KEY)));
   const [simpleMotion, setSimpleMotionState] = useState<SimpleMotion>(() => readSimpleMotion(localStorage.getItem(SIMPLE_MOTION_KEY)));
   const [simpleSlots, setSimpleSlotsState] = useState<SimpleSlots>(() => {
     try {
@@ -394,9 +400,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const colors = themeById(theme).colors;
     const lit = withLampTint(STAGES[stage] ?? STAGES[0], lampTint);
     const tuned = adjustStage(lit);
-    applySimpleSlots(simple, colors, simpleSlots, lit.surface, tuned.border, tuned.text);
+    applySimpleSlots(simple, colors, simpleSlots, lit.surface, tuned.border, tuned.text, themeScope);
     const root = document.documentElement;
     root.dataset.simple = simple ? "on" : "off";
+    root.dataset.themeScope = themeScope;
     root.dataset.simpleMotion = simpleMotion;
     try {
       localStorage.setItem(MODE_KEY, mode);
@@ -411,6 +418,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(LABEL_MODE_KEY, labelMode ? "on" : "off");
       localStorage.setItem(SIMPLE_KEY, simple ? "on" : "off");
       localStorage.setItem(SIMPLE_DESIGN_KEY, simpleDesign);
+      localStorage.setItem(THEME_SCOPE_KEY, themeScope);
       localStorage.setItem(SIMPLE_MOTION_KEY, simpleMotion);
       localStorage.setItem(SIMPLE_SLOTS_KEY, JSON.stringify(simpleSlots));
       localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
@@ -419,7 +427,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion, simpleSlots]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion, simpleSlots, themeScope]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -480,6 +488,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setSimpleDesignState(remote.simpleDesign);
         setSimpleMotionState(remote.simpleMotion);
         setSimpleSlotsState(readSimpleSlots(remote.simpleSlots, themeById(theme).colors.length || 5, remote.simpleMotion));
+        setThemeScopeState(remote.themeScope);
       }
       setStudioReady(true);
     });
@@ -491,10 +500,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots, themeScope });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots, themeScope]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -646,6 +655,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setSimpleDesignState(design);
   }, []);
 
+  const setThemeScope = useCallback((scope: ThemeScope) => {
+    setThemeScopeState(scope);
+  }, []);
+
   const setSimpleMotion = useCallback((motion: SimpleMotion) => {
     setSimpleMotionState(motion);
   }, []);
@@ -738,7 +751,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       lampTint,
       setLampTint,
       paints,
-      artwork: simple ? [] : composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
+      artwork: simple || themeScope === "buttons" || themeScope === "neither" ? [] : composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength),
       setPaintStyle,
       setPaintWeight,
       setPaintLength,
@@ -779,6 +792,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setSimpleMotion,
       simpleSlots,
       setSimpleSlot,
+      themeScope,
+      setThemeScope,
     }),
     [
       theme,
@@ -831,6 +846,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setSimpleMotion,
       simpleSlots,
       setSimpleSlot,
+      themeScope,
+      setThemeScope,
     ]
   );
 

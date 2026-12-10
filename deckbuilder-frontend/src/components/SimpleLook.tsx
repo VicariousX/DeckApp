@@ -1,9 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { StageControl } from "./StageControl";
-import { SIMPLE_DESIGNS, SIMPLE_SLOTS, type SimpleDesign, type SlotChoice } from "../theme/simple";
+import { SIMPLE_DESIGNS, SIMPLE_SLOTS, THEME_SCOPES, type SimpleDesign, type SlotChoice, type ThemeScope } from "../theme/simple";
 import { themeById } from "../theme/themes";
 import { useTheme } from "../theme/ThemeProvider";
 import styles from "./SimpleLook.module.css";
+
+export function ThemeScopePill() {
+  const { themeScope, setThemeScope } = useTheme();
+  const index = Math.max(0, THEME_SCOPES.findIndex((item) => item.id === themeScope));
+  const hint = THEME_SCOPES.find((item) => item.id === themeScope)?.hint;
+  return (
+    <div className={styles.scope}>
+      <div className={styles.pill4} role="radiogroup" aria-label="Where the theme applies">
+        <span className={styles.thumb4} style={{ transform: `translateX(${index * 100}%)` }} />
+        {THEME_SCOPES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            data-chrome=""
+            aria-checked={themeScope === item.id}
+            className={themeScope === item.id ? styles.pillOn : undefined}
+            onClick={() => setThemeScope(item.id as ThemeScope)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>{hint}</p>
+    </div>
+  );
+}
 
 export function SimpleLook() {
   const {
@@ -16,10 +43,13 @@ export function SimpleLook() {
     setSimpleDesign,
     simpleSlots,
     setSimpleSlot,
+    themeScope,
   } = useTheme();
   const colors = themeById(theme).colors;
   const hint = SIMPLE_DESIGNS.find((item) => item.id === simpleDesign)?.hint;
   const designIndex = Math.max(0, SIMPLE_DESIGNS.findIndex((item) => item.id === simpleDesign));
+  const fieldOn = themeScope === "background" || themeScope === "both";
+  const buttonsOn = themeScope === "buttons" || themeScope === "both";
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const slotsRef = useRef<HTMLDivElement>(null);
 
@@ -36,6 +66,8 @@ export function SimpleLook() {
   return (
     <div className={styles.look}>
       <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
+      <ThemeScopePill />
+      {fieldOn && (
       <div className={styles.pill} role="radiogroup" aria-label="Design">
         <span className={styles.thumb} style={{ transform: `translateX(${designIndex * 100}%)` }} />
         {SIMPLE_DESIGNS.map((item) => (
@@ -52,7 +84,10 @@ export function SimpleLook() {
           </button>
         ))}
       </div>
-      <p className={styles.hint}>{hint}</p>
+      )}
+      {fieldOn && <p className={styles.hint}>{hint}</p>}
+      {buttonsOn && (
+      <>
       <div className={styles.slots} ref={slotsRef}>
         {SIMPLE_SLOTS.map((slot, index) => {
           const choice = simpleSlots[index];
@@ -129,6 +164,8 @@ export function SimpleLook() {
       <p className={styles.hint}>
         Standard keeps the logo readable. Active drifts through this theme’s colors.
       </p>
+      </>
+      )}
     </div>
   );
 }

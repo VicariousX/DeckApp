@@ -12,7 +12,20 @@ export const SIMPLE_SLOTS = [
   { id: "hover", label: "Hover" },
 ] as const;
 
+export const THEME_SCOPES = [
+  { id: "buttons", label: "Buttons", hint: "Theme colors stay on the controls. The field is only the light stage." },
+  { id: "background", label: "Background", hint: "Theme colors stay on the field. Controls use the stage." },
+  { id: "both", label: "Both", hint: "Theme colors are on the controls and the field." },
+  { id: "neither", label: "Neither", hint: "Only the light stage. Theme colors stay off the controls and the field." },
+] as const;
+
+export type ThemeScope = (typeof THEME_SCOPES)[number]["id"];
 export type SimpleDesign = (typeof SIMPLE_DESIGNS)[number]["id"];
+
+export function readThemeScope(value: unknown): ThemeScope {
+  if (value === "buttons" || value === "background" || value === "both" || value === "neither") return value;
+  return "both";
+}
 export type SimpleMotion = "static" | "active";
 export type SlotChoice = number | "standard" | "active";
 export type SimpleSlots = [SlotChoice, SlotChoice, SlotChoice, SlotChoice, SlotChoice];
