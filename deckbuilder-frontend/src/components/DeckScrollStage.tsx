@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CardEnlargeOverlay } from "./CardImage";
 import { CardInspectorModal } from "./CardInspectorModal";
@@ -50,6 +50,9 @@ type Props = {
   onRemove: (card: DeckCard) => void;
   onToggleTag: (card: DeckCard, tag: DeckTag) => void;
   onCreateTag: (name: string) => Promise<DeckTag | null>;
+  toolbar?: ReactNode;
+  labelFor?: (card: DeckCard) => string;
+  onNearEnd?: () => void;
 };
 
 function wrap(index: number, length: number) {
@@ -73,6 +76,9 @@ export function DeckScrollStage({
   onRemove,
   onToggleTag,
   onCreateTag,
+  toolbar,
+  labelFor,
+  onNearEnd,
 }: Props) {
   const isMobile = useIsMobile();
   const [span, setSpan] = useState(() =>
@@ -139,6 +145,11 @@ export function DeckScrollStage({
       setOracleBox((cur) => (cur.needed === needed && cur.line === line ? cur : { needed, line }));
     }
   });
+
+  useEffect(() => {
+    if (length === 0 || index < length - 3) return;
+    onNearEnd?.();
+  }, [index, length, onNearEnd]);
 
   useEffect(() => {
     const found = cards.findIndex((c) => c.id === startId);
@@ -381,10 +392,11 @@ export function DeckScrollStage({
         if (e.target === e.currentTarget) onClose();
       }}
     >
+      {toolbar ? <div className={styles.topBar}>{toolbar}</div> : null}
       <aside className={styles.rail}>
         <p className={styles.place}>
           {wrap(index, length) + 1} of {length}
-          <span>{boardLabel(current.board)}</span>
+          <span>{labelFor?.(current) || boardLabel(current.board)}</span>
         </p>
         <h2 className={styles.name}>{displayName}</h2>
         <ManaCost cost={displayCost} size={16} />
@@ -660,19 +672,23 @@ export function DeckScrollStage({
           onClose={onClose}
           focusJump={jump}
           focusToken={jumpToken}
-          deck={{
-            card: current,
-            deckId,
-            isOwner,
-            tags,
-            onQty: (delta) => onQty(current, delta),
-            onBoard: (board) => onBoard(current, board),
-            onRemove: () => onRemove(current),
-            onToggleTag: (tag) => onToggleTag(current, tag),
-            onCreateTag: async (name) => {
-              await onCreateTag(name);
-            },
-          }}
+          deck={
+            deckId
+              ? {
+                  card: current,
+                  deckId,
+                  isOwner,
+                  tags,
+                  onQty: (delta) => onQty(current, delta),
+                  onBoard: (board) => onBoard(current, board),
+                  onRemove: () => onRemove(current),
+                  onToggleTag: (tag) => onToggleTag(current, tag),
+                  onCreateTag: async (name) => {
+                    await onCreateTag(name);
+                  },
+                }
+              : undefined
+          }
         />
       </aside>
     </div>,

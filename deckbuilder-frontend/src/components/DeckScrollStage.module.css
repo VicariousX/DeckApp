@@ -17,6 +17,26 @@
   min-height: 0;
 }
 
+.topBar {
+  position: absolute;
+  z-index: 5;
+  top: 0.7rem;
+  right: 0.8rem;
+  left: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  width: max-content;
+  max-width: calc(100% - 1.6rem);
+  margin-left: auto;
+  padding: 0.28rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+}
+
 .rail {
   color: #fff;
   min-width: 0;

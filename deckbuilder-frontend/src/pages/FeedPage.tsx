@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { CardResult } from "../components/CardResult";
+import { Button } from "../components/Button";
 import { CardTile, CardTileField } from "../components/CardTile";
+import { DeckScrollStage } from "../components/DeckScrollStage";
 import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/feed/engine";
@@ -9,6 +11,7 @@ import { DEFAULT_FEED, type FeedTune } from "../lib/feed/tune";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
 import { loadFeedSignal, loadFeedTune, readLocalFeed, saveFeedTune, type FeedSignal } from "../services/feedService";
 import type { ScryfallCard } from "../types/scryfallCard";
+import type { DeckCard } from "../types/deck";
 import { renderManaSymbol } from "../utils/symbols";
 import styles from "./FeedPage.module.css";
 
@@ -31,6 +34,7 @@ function keep(card: ScryfallCard, tune: FeedTune): boolean {
 
 export function FeedPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [tune, setTune] = useState<FeedTune>(() => readLocalFeed());
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Shown[]>([]);
@@ -41,6 +45,7 @@ export function FeedPage() {
   const signal = useRef<FeedSignal>({ owned: new Set(), known: new Map() });
   const cursor = useRef<FeedCursor>(freshCursor());
   const busy = useRef(false);
+  const finished = useRef(false);
   const ready = useRef(false);
   const gen = useRef(0);
   const end = useRef<HTMLDivElement>(null);
@@ -48,7 +53,7 @@ export function FeedPage() {
   tuneRef.current = tune;
 
   const more = useCallback(async () => {
-    if (busy.current || !ready.current) return;
+    if (busy.current || !ready.current || finished.current) return;
     const generation = gen.current;
     busy.current = true;
     setLoading(true);
@@ -72,7 +77,10 @@ export function FeedPage() {
       const seen = new Set(current.map((item) => item.oracleId));
       return [...current, ...next.filter((item) => !seen.has(item.oracleId))];
     });
-    if (!picks.length || (thin && !next.length)) setNote("That’s the end of this mix. Tune it, or check back as more marks are saved.");
+    if (!picks.length || (thin && !next.length)) {
+      finished.current = true;
+      setNote("That’s the end of this mix. Tune it, or check back as more marks are saved.");
+    }
     setLoading(false);
     busy.current = false;
   }, []);
@@ -80,6 +88,7 @@ export function FeedPage() {
   const restart = useCallback(() => {
     gen.current += 1;
     busy.current = false;
+    finished.current = false;
     cursor.current = freshCursor();
     setItems([]);
     void more();
@@ -128,6 +137,46 @@ export function FeedPage() {
 
   const synergy = Math.round(tune.mix);
   const fresh = 100 - synergy;
+  const deckCards = useMemo<DeckCard[]>(
+    () =>
+      items.map((item, index) => ({
+        id: item.card.id,
+        deck_id: "",
+        oracle_id: item.card.oracle_id || item.card.id,
+        scryfall_id: item.card.id,
+        name: item.card.name,
+        type_line: item.card.type_line || "",
+        mana_cost: item.card.mana_cost ?? null,
+        cmc: item.card.cmc ?? null,
+        quantity: 1,
+        board: "main",
+        sort_order: index,
+        notes: item.note,
+        color_identity: item.card.color_identity ?? null,
+        created_at: "",
+        updated_at: "",
+      })),
+    [items]
+  );
+  const nearEnd = useCallback(() => {
+    void more();
+  }, [more]);
+  const tools = (
+    <>
+      <SearchModeSwitch mode="explore" />
+      <Button
+        type="button"
+        level="support"
+        aria-pressed={view === "catalog"}
+        onClick={() => setView((current) => (current === "catalog" ? "scroll" : "catalog"))}
+      >
+        {view === "catalog" ? "Scroll" : "Catalog"}
+      </Button>
+      <Button type="button" level="primary" onClick={() => setOpen(true)}>
+        Tune
+      </Button>
+    </>
+  );
 
   return (
     <div className={styles.page}>
@@ -136,26 +185,33 @@ export function FeedPage() {
           <h1>Explore</h1>
           <p>{fresh}% new mechanics · {synergy}% synergies from your decks</p>
         </div>
-        <div className={styles.headerTools}>
-          <SearchModeSwitch mode="explore" />
-          <div className={styles.views} role="group" aria-label="Explore layout">
-            <button type="button" className={view === "scroll" ? styles.viewOn : undefined} aria-pressed={view === "scroll"} onClick={() => setView("scroll")}>Scroll</button>
-            <button type="button" className={view === "catalog" ? styles.viewOn : undefined} aria-pressed={view === "catalog"} onClick={() => setView("catalog")}>Catalog</button>
-          </div>
-          <button type="button" className={styles.tune} onClick={() => setOpen(true)}>
-            Tune
-          </button>
-        </div>
+        <div className={styles.headerTools}>{tools}</div>
       </header>
       {note && <p className={styles.note}>{note}</p>}
-      {view === "scroll" ? (
-        <CardResult
-          cards={items.map((item) => item.card)}
-          browseMode="scroll"
-          onReachEnd={() => void more()}
-          onExitScroll={() => setView("catalog")}
+      {view === "scroll" && deckCards.length > 0 ? (
+        <DeckScrollStage
+          cards={deckCards}
+          startId={deckCards[0].id}
+          textMode={false}
+          isOwner={false}
+          tags={[]}
+          jump="info"
+          jumpToken={0}
+          imageFor={(card) => {
+            const match = items.find((item) => item.card.id === card.id)?.card;
+            return match ? faceOf(match) : undefined;
+          }}
+          onClose={() => navigate(-1)}
+          onQty={() => undefined}
+          onBoard={() => undefined}
+          onRemove={() => undefined}
+          onToggleTag={() => undefined}
+          onCreateTag={async () => null}
+          toolbar={tools}
+          labelFor={(card) => card.notes || "Explore"}
+          onNearEnd={nearEnd}
         />
-      ) : (
+      ) : view === "catalog" ? (
       <CardTileField>
         <ul className={styles.grid}>
           {items.map((item) => (
@@ -174,7 +230,7 @@ export function FeedPage() {
           ))}
         </ul>
       </CardTileField>
-      )}
+      ) : null}
       <div ref={end} className={styles.end}>{loading ? "Looking…" : ""}</div>
       {openCard && (
         <CardInspectorModal
