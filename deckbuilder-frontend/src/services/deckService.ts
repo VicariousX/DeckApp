@@ -221,6 +221,17 @@ export async function updateDeck(
   return { deck: data as Deck, error: null };
 }
 
+export async function fetchDeckIdentity(deckId: string): Promise<{ colors: string[] | null; known: boolean } | null> {
+  const { data, error } = await supabase
+    .from("decks")
+    .select("color_identity, colors_known")
+    .eq("id", deckId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as { color_identity?: string[] | null; colors_known?: boolean };
+  return { colors: row.color_identity ?? [], known: row.colors_known === true || (row.color_identity?.length ?? 0) > 0 };
+}
+
 export async function fetchDeckDetail(
   deckId: string
 ): Promise<{ detail: DeckDetail | null; error: string | null }> {

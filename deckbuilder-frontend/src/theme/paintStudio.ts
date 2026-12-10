@@ -37,6 +37,7 @@ export type PaintStudio = {
   simpleMotion: SimpleMotion;
   simpleSlots: SimpleSlots;
   themeScope: ThemeScope;
+  deckOverride: boolean;
 };
 
 function readKind(value: unknown): PresetKind {
@@ -91,6 +92,7 @@ export async function loadPaintStudio(userId: string | null): Promise<PaintStudi
     simpleMotion: readSimpleMotion(raw.simpleMotion),
     simpleSlots: readSimpleSlots(raw.simpleSlots, 5, raw.simpleMotion),
     themeScope: readThemeScope(raw.themeScope),
+    deckOverride: raw.deckOverride === true,
   };
 }
 

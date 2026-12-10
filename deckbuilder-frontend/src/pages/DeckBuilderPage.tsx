@@ -341,9 +341,15 @@ export function DeckBuilderPage() {
 
   // Remember last opened deck for the nav dropdown
   useEffect(() => {
-    if (detail?.deck) {
-      setLastViewedDeck({ id: detail.deck.id, name: detail.deck.name });
-    }
+    if (!detail?.deck) return;
+    setLastViewedDeck({ id: detail.deck.id, name: detail.deck.name });
+    window.dispatchEvent(new CustomEvent("deckapp-identity", {
+      detail: {
+        id: detail.deck.id,
+        colors: detail.deck.color_identity ?? [],
+        known: detail.deck.colors_known === true || (detail.deck.color_identity?.length ?? 0) > 0,
+      },
+    }));
   }, [detail?.deck]);
 
   // Load freeform list-column layouts for this deck from the profile.

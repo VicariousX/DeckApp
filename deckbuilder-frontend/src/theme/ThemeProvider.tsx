@@ -51,6 +51,7 @@ const LABEL_MODE_KEY = "deckapp-label-mode";
 const SIMPLE_KEY = "deckapp-simple";
 const SIMPLE_DESIGN_KEY = "deckapp-simple-design";
 const THEME_SCOPE_KEY = "deckapp-theme-scope";
+const DECK_OVERRIDE_KEY = "deckapp-deck-override";
 const SIMPLE_MOTION_KEY = "deckapp-simple-motion";
 const SIMPLE_SLOTS_KEY = "deckapp-simple-slots";
 
@@ -110,6 +111,10 @@ type ThemeContextValue = {
   setSimpleSlot: (index: number, choice: SlotChoice) => void;
   themeScope: ThemeScope;
   setThemeScope: (scope: ThemeScope) => void;
+  deckOverride: boolean;
+  setDeckOverride: (on: boolean) => void;
+  setDeckColors: (colors: string[] | null) => void;
+  activeColors: string[];
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -194,7 +199,7 @@ function readFlag(key: string, fallback: boolean) {
   return fallback;
 }
 
-function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampTintId) {
+function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampTintId, colors?: string[] | null) {
   const root = document.documentElement;
   const stage = withLampTint(STAGES[index] ?? STAGES[0], tint);
   const tone: AccentTone = stage.tone;
@@ -212,7 +217,8 @@ function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampT
   root.style.setProperty("--color-text", tuned.text);
   root.style.setProperty("--color-text-muted", tuned.muted);
   root.style.setProperty("--mid-strength", String(mode === "sky" ? stage.mid * 0.45 : stage.mid));
-  applyAccent(themeById(theme), tone, tuned.text);
+  const meta = themeById(theme);
+  applyAccent(colors?.length ? { ...meta, colors } : meta, tone, tuned.text);
 }
 
 const SIMPLE_ROLES = ["deck", "app", "bar", "button", "hover"] as const;
@@ -359,6 +365,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [simple, setSimpleState] = useState(() => readFlag(SIMPLE_KEY, false));
   const [simpleDesign, setSimpleDesignState] = useState<SimpleDesign>(() => readSimpleDesign(localStorage.getItem(SIMPLE_DESIGN_KEY)));
   const [themeScope, setThemeScopeState] = useState<ThemeScope>(() => readThemeScope(localStorage.getItem(THEME_SCOPE_KEY)));
+  const [deckOverride, setDeckOverrideState] = useState(() => readFlag(DECK_OVERRIDE_KEY, false));
+  const [deckColors, setDeckColorsState] = useState<string[] | null>(null);
   const [simpleMotion, setSimpleMotionState] = useState<SimpleMotion>(() => readSimpleMotion(localStorage.getItem(SIMPLE_MOTION_KEY)));
   const [simpleSlots, setSimpleSlotsState] = useState<SimpleSlots>(() => {
     try {
@@ -381,10 +389,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => (owner ? PAINT_STYLES.map((item) => item.id) : starterStyles()),
     [owner]
   );
-  const basePaints = useMemo(
-    () => reconcile(themeById(theme).colors, recipe, unlockedStyles),
-    [theme, recipe, unlockedStyles]
-  );
+  const palette = deckOverride && deckColors?.length ? deckColors : null;
+  const basePaints = useMemo(() => {
+    const base = reconcile(themeById(theme).colors, recipe, unlockedStyles);
+    if (!palette) return base;
+    return base.map((paint, index) => ({ ...paint, color: palette[index % palette.length] }));
+  }, [theme, recipe, unlockedStyles, palette]);
   const paints = useMemo(() => {
     if (!balanced || basePaints.length === 0) return basePaints;
     const step = 360 / basePaints.length;
@@ -396,8 +406,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const strength = 0.78 + (STAGES[stage]?.mid ?? 1) * 0.22;
 
   useEffect(() => {
-    applyStage(simple ? "standard" : mode, stage, theme, lampTint);
-    const colors = themeById(theme).colors;
+    const colors = palette ?? themeById(theme).colors;
+    applyStage(simple ? "standard" : mode, stage, theme, lampTint, colors);
     const lit = withLampTint(STAGES[stage] ?? STAGES[0], lampTint);
     const tuned = adjustStage(lit);
     applySimpleSlots(simple, colors, simpleSlots, lit.surface, tuned.border, tuned.text, themeScope);
@@ -419,6 +429,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(SIMPLE_KEY, simple ? "on" : "off");
       localStorage.setItem(SIMPLE_DESIGN_KEY, simpleDesign);
       localStorage.setItem(THEME_SCOPE_KEY, themeScope);
+      localStorage.setItem(DECK_OVERRIDE_KEY, deckOverride ? "on" : "off");
       localStorage.setItem(SIMPLE_MOTION_KEY, simpleMotion);
       localStorage.setItem(SIMPLE_SLOTS_KEY, JSON.stringify(simpleSlots));
       localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
@@ -427,7 +438,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion, simpleSlots, themeScope]);
+  }, [mode, stage, theme, recipe, balanced, rotation, peek, buttons, buttonLabels, labelMode, presets, lampTint, simple, simpleDesign, simpleMotion, simpleSlots, themeScope, deckOverride, palette]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -489,6 +500,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setSimpleMotionState(remote.simpleMotion);
         setSimpleSlotsState(readSimpleSlots(remote.simpleSlots, themeById(theme).colors.length || 5, remote.simpleMotion));
         setThemeScopeState(remote.themeScope);
+        if (remote.deckOverride) setDeckOverrideState(true);
       }
       setStudioReady(true);
     });
@@ -500,10 +512,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !studioReady) return;
     const timer = window.setTimeout(() => {
-      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots, themeScope });
+      void savePaintStudio(user.id, { recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots, themeScope, deckOverride });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots, themeScope]);
+  }, [user, studioReady, recipe, balanced, rotation, peek, buttons, presets, lampTint, buttonLabels, labelMode, simple, simpleDesign, simpleMotion, simpleSlots, themeScope, deckOverride]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -659,6 +671,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeScopeState(scope);
   }, []);
 
+  const setDeckOverride = useCallback((on: boolean) => {
+    setDeckOverrideState(on);
+  }, []);
+
+  const setDeckColors = useCallback((colors: string[] | null) => {
+    setDeckColorsState(colors);
+  }, []);
+
   const setSimpleMotion = useCallback((motion: SimpleMotion) => {
     setSimpleMotionState(motion);
   }, []);
@@ -794,6 +814,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setSimpleSlot,
       themeScope,
       setThemeScope,
+      deckOverride,
+      setDeckOverride,
+      setDeckColors,
+      activeColors: palette ?? themeById(theme).colors,
     }),
     [
       theme,
@@ -848,6 +872,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setSimpleSlot,
       themeScope,
       setThemeScope,
+      deckOverride,
+      setDeckOverride,
+      setDeckColors,
+      palette,
     ]
   );
 

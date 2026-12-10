@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { StageControl } from "./StageControl";
 import { SIMPLE_DESIGNS, SIMPLE_SLOTS, THEME_SCOPES, type SimpleDesign, type SlotChoice, type ThemeScope } from "../theme/simple";
-import { themeById } from "../theme/themes";
 import { useTheme } from "../theme/ThemeProvider";
 import styles from "./SimpleLook.module.css";
 
 export function ThemeScopePill() {
-  const { themeScope, setThemeScope } = useTheme();
+  const { themeScope, setThemeScope, deckOverride, setDeckOverride } = useTheme();
   const index = Math.max(0, THEME_SCOPES.findIndex((item) => item.id === themeScope));
   const hint = THEME_SCOPES.find((item) => item.id === themeScope)?.hint;
   return (
@@ -28,13 +27,26 @@ export function ThemeScopePill() {
         ))}
       </div>
       <p className={styles.hint}>{hint}</p>
+      <button
+        type="button"
+        data-chrome=""
+        className={deckOverride ? styles.overrideOn : styles.override}
+        aria-pressed={deckOverride}
+        onClick={() => setDeckOverride(!deckOverride)}
+      >
+        Deck colors
+      </button>
+      <p className={styles.hint}>
+        {deckOverride
+          ? "An open deck uses its color identity instead of the selected theme."
+          : "Turn this on to paint an open deck with its own colors."}
+      </p>
     </div>
   );
 }
 
 export function SimpleLook() {
   const {
-    theme,
     stage,
     setStage,
     lampTint,
@@ -44,8 +56,9 @@ export function SimpleLook() {
     simpleSlots,
     setSimpleSlot,
     themeScope,
+    activeColors,
   } = useTheme();
-  const colors = themeById(theme).colors;
+  const colors = activeColors;
   const hint = SIMPLE_DESIGNS.find((item) => item.id === simpleDesign)?.hint;
   const designIndex = Math.max(0, SIMPLE_DESIGNS.findIndex((item) => item.id === simpleDesign));
   const fieldOn = themeScope === "background" || themeScope === "both";

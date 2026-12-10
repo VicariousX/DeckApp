@@ -116,8 +116,12 @@ export function themeById(id: string | null | undefined): ThemeMeta {
   return THEMES.find((item) => item.id === id) ?? THEMES.find((item) => item.id === STARTER_THEME)!;
 }
 
-export function themeLabel(id: AppThemeId): string {
-  return themeById(id).label;
+export function paletteFromIdentity(letters: string[] | null | undefined, known = true): string[] | null {
+  const order = ["W", "U", "B", "R", "G"] as const;
+  const have = new Set((letters ?? []).map((letter) => letter.toUpperCase()));
+  const picked = order.filter((letter) => have.has(letter)).map((letter) => MANA[letter]);
+  if (picked.length) return picked;
+  return known ? ["#b7bcc4"] : null;
 }
 
 export const THEME_GROUPS: { id: ThemeGroup; label: string }[] = [
