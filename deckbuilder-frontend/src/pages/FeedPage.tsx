@@ -129,7 +129,7 @@ function keep(card: ScryfallCard, tune: FeedTune): boolean {
   return identity.every((color) => tune.colors.includes(color));
 }
 
-export function FeedPage() {
+export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [tune, setTune] = useState<FeedTune>(() => readLocalFeed());
@@ -301,7 +301,8 @@ export function FeedPage() {
 
   useEffect(() => {
     return registerSettings((pathname) => {
-      if (!pathname.startsWith("/feed")) return null;
+      const explore = pathname.startsWith("/feed") || (pathname === "/search" && window.location.search.includes("mode=explore"));
+      if (!explore) return null;
       return { title: "Explore", content: <ExploreSettings /> };
     });
   }, []);
@@ -309,7 +310,8 @@ export function FeedPage() {
   useEffect(() => () => publishExplore(null), []);
 
   return (
-    <div className={styles.page}>
+    <div className={embedded ? styles.embedded : styles.page}>
+      {embedded ? null : (
       <header className={styles.header}>
         <div>
           <h1>Explore</h1>
@@ -317,6 +319,7 @@ export function FeedPage() {
         </div>
         <SearchModeSwitch mode="explore" />
       </header>
+      )}
       {note && <p className={styles.note}>{note}</p>}
       {view === "scroll" && deckCards.length > 0 ? (
         <DeckScrollStage

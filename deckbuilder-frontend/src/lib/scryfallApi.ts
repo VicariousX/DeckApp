@@ -39,7 +39,7 @@ export async function fetchRandomCard(): Promise<{
 }> {
   if (isScryfallPaused()) return { card: null, error: "Scryfall paused" };
   try {
-    const res = await fetchProxiedScryfall(`/api/scryfall/random?n=${Date.now()}`, { cache: "no-store" });
+    const res = await fetchProxiedScryfall(`/api/scryfall/random?n=${Date.now()}-${Math.random().toString(36).slice(2)}`, { cache: "no-store" });
     const data = await res.json();
     if (!res.ok) {
       return {

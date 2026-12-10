@@ -48,6 +48,7 @@ function minIntervalMs(path: string): number {
 }
 
 function cacheTtlMs(path: string): number {
+  if (path.startsWith("/cards/random")) return 0;
   if (path.startsWith("/cards/") && path.length > 40) {
     // card by UUID — stable for a session
     return 1000 * 60 * 60; // 1h
@@ -88,7 +89,7 @@ function setCache(
   data: unknown
 ): void {
   // Don't cache rate-limit or server errors
-  if (status === 429 || status >= 500) return;
+  if (status === 429 || status >= 500 || cacheTtlMs(path) <= 0) return;
   cache.set(key, {
     status,
     data,
@@ -175,11 +176,13 @@ export async function scryfallGet(
   pathAndQuery: string
 ): Promise<{ status: number; data: unknown }> {
   const key = cacheKey("GET", pathAndQuery);
-  const cached = getCached(key);
-  if (cached) return cached;
-
-  const existing = inflight.get(key);
-  if (existing) return existing;
+  const fresh = !pathAndQuery.startsWith("/cards/random");
+  if (fresh) {
+    const cached = getCached(key);
+    if (cached) return cached;
+    const existing = inflight.get(key);
+    if (existing) return existing;
+  }
 
   const promise = enqueue(async () => {
     // re-check cache inside queue

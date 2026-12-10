@@ -47,7 +47,7 @@ export function zoneHref(id: string, deckId?: string | null): string | null {
     case "results":
       return "/search/results";
     case "feed":
-      return "/feed";
+      return "/search?mode=explore";
     case "login":
       return "/login";
     case "home":
@@ -87,6 +87,7 @@ export function placeKey(pathname: string, search: string) {
   if (pathname === "/search") {
     const mode = new URLSearchParams(search).get("mode");
     if (mode === "advanced") return "/search?mode=advanced";
+    if (mode === "explore") return "/search?mode=explore";
     if (mode === "simple") return "/search?mode=simple";
     return "/search?mode=standard";
   }
@@ -96,6 +97,7 @@ export function placeKey(pathname: string, search: string) {
 export function zoneFor(key: string): Zone {
   const path = key.split("?")[0];
   if (key.includes("mode=advanced")) return ZONES.advanced;
+  if (key.includes("mode=explore") || path.startsWith("/feed")) return ZONES.feed;
   if (key.includes("mode=simple") || path.startsWith("/search/simple")) return ZONES.simple;
   if (path === "/search") return ZONES.standard;
   if (path.startsWith("/search/results")) return ZONES.results;

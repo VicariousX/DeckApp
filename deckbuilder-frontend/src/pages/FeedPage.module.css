@@ -2,6 +2,10 @@
   padding: 1rem var(--space-xl) 3rem;
 }
 
+.embedded {
+  min-width: 0;
+}
+
 .header {
   display: flex;
   align-items: flex-end;

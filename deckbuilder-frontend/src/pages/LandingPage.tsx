@@ -104,7 +104,7 @@ export function LandingPage() {
             </span>
             <em className={styles.go} aria-hidden>→</em>
           </Link>
-          <Link to="/feed" className={styles.mode}>
+          <Link to="/search?mode=explore" className={styles.mode}>
             <span className={styles.modeCopy}>
               <strong>Explore</strong>
               <span>A scrolling mix of cards</span>

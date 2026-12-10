@@ -5,7 +5,7 @@ const MODES = [
   { id: "simple", label: "Simple", to: "/search?mode=simple" },
   { id: "standard", label: "Standard", to: "/search?mode=standard" },
   { id: "advanced", label: "Advanced", to: "/search?mode=advanced" },
-  { id: "explore", label: "Explore", to: "/feed" },
+  { id: "explore", label: "Explore", to: "/search?mode=explore" },
 ] as const;
 
 export type SearchModeId = (typeof MODES)[number]["id"];

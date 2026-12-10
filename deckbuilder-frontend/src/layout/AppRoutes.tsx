@@ -16,13 +16,16 @@ import { BranchToolPage } from "../pages/BranchToolPage";
 import { ProxySetPage } from "../pages/ProxySetPage";
 import { PlaytestPage } from "../pages/PlaytestPage";
 import { SocialPage } from "../pages/SocialPage";
-import { FeedPage } from "../pages/FeedPage";
 
 function SimpleSearchRedirect() {
   const [params] = useSearchParams();
   const next = new URLSearchParams(params);
   next.set("mode", "simple");
   return <Navigate to={{ pathname: "/search", search: next.toString() }} replace />;
+}
+
+function ExploreRedirect() {
+  return <Navigate to="/search?mode=explore" replace />;
 }
 
 /** One routed tree. Pass a frozen location to keep a page mounted during a flight. */
@@ -32,7 +35,7 @@ export function AppRoutes({ location }: { location: Location }) {
       <Route path="/" element={<LandingPage />} />
       <Route element={<AppShell />}>
         <Route path="/search" element={<SearchPage />} />
-        <Route path="/feed" element={<FeedPage />} />
+        <Route path="/feed" element={<ExploreRedirect />} />
         <Route path="/search/simple" element={<SimpleSearchRedirect />} />
         <Route path="/search/results" element={<SearchResultsPage />} />
         <Route path="/card/:id" element={<CardPage />} />

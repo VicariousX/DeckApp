@@ -61,6 +61,10 @@ export const onRequest: PagesFunction = async (context) => {
   for (const name of ["content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive"]) {
     out.delete(name);
   }
+  if (incoming.pathname.includes("/scryfall/random")) {
+    out.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    out.set("CDN-Cache-Control", "no-store");
+  }
   out.set("Access-Control-Allow-Origin", incoming.origin || "*");
   return new Response(res.body, { status: res.status, headers: out });
 };
