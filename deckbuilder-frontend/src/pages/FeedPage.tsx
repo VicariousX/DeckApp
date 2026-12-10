@@ -10,7 +10,8 @@ import { PillSwitch } from "../components/PillSwitch";
 import type { ScrollArtBridge } from "../components/DeckScrollStage";
 import settingsStyles from "../components/SettingsDrawer.module.css";
 import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/feed/engine";
-import { DEFAULT_FEED, type FeedTune } from "../lib/feed/tune";
+import { DEFAULT_FEED, effectiveWeights, type FeedTune } from "../lib/feed/tune";
+import { MECHANICS, MECHANIC_FAMILIES, mechanicById } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
 import { loadFeedSignal, loadFeedTune, readLocalFeed, saveFeedTune, type FeedSignal } from "../services/feedService";
 import {
@@ -51,6 +52,8 @@ type ExploreControls = {
   setSkipOwned: (value: boolean) => void;
   setCommander: (value: boolean) => void;
   reset: () => void;
+  setWeight: (id: string, percent: number) => void;
+  commitWeights: () => void;
   art: ScrollArtBridge | null;
   targets: SearchTargetRef[];
   targetKey: string;
@@ -75,9 +78,21 @@ function subscribeExplore(listener: () => void) {
 
 function ExploreSettings() {
   const controls = useSyncExternalStore(subscribeExplore, () => exploreControls, () => exploreControls);
+  const [query, setQuery] = useState("");
+  const [family, setFamily] = useState("all");
   if (!controls) return null;
   const { tune } = controls;
   const synergy = Math.round(tune.mix);
+  const weighted = effectiveWeights(tune.weights ?? {});
+  const weightedSum = Math.round(weighted.reduce((total, row) => total + row.effective, 0));
+  const needle = query.trim().toLowerCase();
+  const chosen = new Set(Object.keys(tune.weights ?? {}));
+  const matches = MECHANICS.filter((mechanic) => {
+    if (chosen.has(mechanic.id)) return false;
+    if (family !== "all" && mechanic.family !== family) return false;
+    if (!needle) return false;
+    return mechanic.name.toLowerCase().includes(needle) || mechanic.id.includes(needle);
+  }).slice(0, 8);
   return (
     <>
       <div className={settingsStyles.field}>
@@ -138,6 +153,71 @@ function ExploreSettings() {
         <button type="button" className={styles.reset} onClick={() => controls.reset()}>
           Reset
         </button>
+      </div>
+      <div className={settingsStyles.field}>
+        <div className={settingsStyles.sectionTitle}>Mechanic weights</div>
+        <p className={styles.hint}>
+          {weighted.length
+            ? `${weightedSum}% of the feed follows these. The rest stays on the mix above.`
+            : "Search for a mechanic and set about how often it should show up."}
+        </p>
+        <input
+          className={styles.weightSearch}
+          value={query}
+          placeholder="Search mechanics"
+          aria-label="Search mechanics"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <select className={settingsStyles.select} aria-label="Mechanic group" value={family} onChange={(event) => setFamily(event.target.value)}>
+          <option value="all">All groups</option>
+          {MECHANIC_FAMILIES.map((group) => (
+            <option key={group.id} value={group.id}>{group.label}</option>
+          ))}
+        </select>
+        {matches.length > 0 && (
+          <div className={styles.weightMatches}>
+            {matches.map((mechanic) => (
+              <button
+                key={mechanic.id}
+                type="button"
+                onClick={() => {
+                  controls.setWeight(mechanic.id, tune.weights?.[mechanic.id] || 10);
+                  controls.commitWeights();
+                  setQuery("");
+                }}
+              >
+                {mechanic.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {weighted.map((row) => {
+          const mechanic = mechanicById(row.id);
+          const requested = tune.weights?.[row.id] ?? 0;
+          return (
+            <div key={row.id} className={styles.weightRow}>
+              <div className={styles.weightHead}>
+                <span>{mechanic?.name ?? row.id}</span>
+                <span>~{Math.round(row.effective)}%</span>
+                <button type="button" aria-label={`Remove ${mechanic?.name ?? row.id}`} onClick={() => { controls.setWeight(row.id, 0); controls.commitWeights(); }}>
+                  ×
+                </button>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                value={requested}
+                aria-label={`${mechanic?.name ?? row.id} share`}
+                onChange={(event) => controls.setWeight(row.id, Number(event.target.value))}
+                onPointerUp={() => controls.commitWeights()}
+                onKeyUp={(event) => {
+                  if (event.key === "ArrowLeft" || event.key === "ArrowRight") controls.commitWeights();
+                }}
+              />
+            </div>
+          );
+        })}
       </div>
       <div className={settingsStyles.field}>
         <div className={settingsStyles.sectionTitle}>Artwork</div>
@@ -456,7 +536,20 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       },
       setSkipOwned: (value) => update({ ...tuneRef.current, skipOwned: value }),
       setCommander: (value) => update({ ...tuneRef.current, commander: value }),
-      reset: () => update({ ...DEFAULT_FEED }),
+      reset: () => update({ ...DEFAULT_FEED, colors: [], weights: {} }),
+      setWeight: (id, percent) => {
+        const weights = { ...(tuneRef.current.weights ?? {}) };
+        const nextValue = Math.round(percent);
+        if (!mechanicById(id) || nextValue <= 0) delete weights[id];
+        else weights[id] = Math.min(100, nextValue);
+        const next = { ...tuneRef.current, weights };
+        tuneRef.current = next;
+        setTune(next);
+      },
+      commitWeights: () => {
+        void saveFeedTune(user?.id ?? null, tuneRef.current);
+        restart();
+      },
       art,
       targets,
       targetKey,

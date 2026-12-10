@@ -1,4 +1,5 @@
 import { MECHANICS, mechanicById } from "../mechanics/catalog";
+import { weightSlots, effectiveWeights } from "./tune";
 import type { FeedTune } from "./tune";
 import { sampleMarks, type FeedSignal } from "../../services/feedService";
 
@@ -76,8 +77,19 @@ export async function pullFeed(
   cursor: FeedCursor,
   count: number
 ): Promise<{ picks: FeedPick[]; thin: boolean }> {
-  const synergySlots = Math.round((count * tune.mix) / 100);
   const picks: FeedPick[] = [];
+  const shareOf = new Map(effectiveWeights(tune.weights ?? {}).map((row) => [row.id, Math.round(row.effective)]));
+  for (const slot of weightSlots(tune.weights ?? {}, count)) {
+    const share = shareOf.get(slot.id) ?? 0;
+    for (let index = 0; index < slot.slots; index += 1) {
+      const pick = await take(cursor, signal.owned, tune.skipOwned, slot.id, null, "new");
+      if (!pick) break;
+      pick.note = `${pick.mechanic} · ~${share}%`;
+      picks.push(pick);
+    }
+  }
+  const room = Math.max(0, count - picks.length);
+  const synergySlots = Math.round((room * tune.mix) / 100);
   const synergy = [...signal.known.entries()]
     .flatMap(([id, counts]) => {
       const legs: { id: string; relation: "cause" | "benefit"; weight: number }[] = [];
