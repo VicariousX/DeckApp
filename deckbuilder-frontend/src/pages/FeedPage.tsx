@@ -13,7 +13,7 @@ import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/fe
 import { DEFAULT_FEED, effectiveWeights, type FeedTune } from "../lib/feed/tune";
 import { MECHANICS, MECHANIC_FAMILIES, mechanicById } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
-import { loadFeedSignal, loadFeedTune, readLocalFeed, saveFeedTune, type FeedSignal } from "../services/feedService";
+import { loadFeedBundle, loadFeedSignal, readLocalBundle, saveFeedBundle, type ExploreProfile, type FeedSignal } from "../services/feedService";
 import {
   addCardToCollection,
   listCollectionCards,
@@ -52,6 +52,12 @@ type ExploreControls = {
   setSkipOwned: (value: boolean) => void;
   setCommander: (value: boolean) => void;
   reset: () => void;
+  profiles: ExploreProfile[];
+  activeId: string | null;
+  selectProfile: (id: string) => void;
+  saveProfile: (name: string) => void;
+  renameProfile: (name: string) => void;
+  deleteProfile: () => void;
   setWeight: (id: string, percent: number) => void;
   commitWeights: () => void;
   art: ScrollArtBridge | null;
@@ -80,6 +86,11 @@ function ExploreSettings() {
   const controls = useSyncExternalStore(subscribeExplore, () => exploreControls, () => exploreControls);
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState("all");
+  const [profileName, setProfileName] = useState("");
+  const activeName = controls?.profiles.find((profile) => profile.id === controls.activeId)?.name ?? "";
+  useEffect(() => {
+    setProfileName(activeName);
+  }, [controls?.activeId, activeName]);
   if (!controls) return null;
   const { tune } = controls;
   const synergy = Math.round(tune.mix);
@@ -90,7 +101,7 @@ function ExploreSettings() {
   const matches = MECHANICS.filter((mechanic) => {
     if (chosen.has(mechanic.id)) return false;
     if (family !== "all" && mechanic.family !== family) return false;
-    if (!needle) return false;
+    if (!needle) return family !== "all";
     return mechanic.name.toLowerCase().includes(needle) || mechanic.id.includes(needle);
   }).slice(0, 8);
   return (
@@ -113,6 +124,36 @@ function ExploreSettings() {
       </div>
       <div className={settingsStyles.field}>
         <div className={settingsStyles.sectionTitle}>Tune</div>
+        <select
+          className={settingsStyles.select}
+          aria-label="Exploration profile"
+          value={controls.activeId ?? ""}
+          onChange={(event) => controls.selectProfile(event.target.value)}
+        >
+          <option value="">Working mix</option>
+          {controls.profiles.map((profile) => (
+            <option key={profile.id} value={profile.id}>{profile.name}</option>
+          ))}
+        </select>
+        <div className={styles.profileSave}>
+          <input
+            value={profileName}
+            maxLength={40}
+            placeholder="Name this mix"
+            aria-label="Exploration profile name"
+            onChange={(event) => setProfileName(event.target.value)}
+          />
+          <button type="button" onClick={() => controls.saveProfile(profileName)}>Save</button>
+          {controls.activeId ? (
+            <>
+              <button type="button" onClick={() => controls.renameProfile(profileName)}>Rename</button>
+              <button type="button" onClick={() => controls.deleteProfile()}>Delete</button>
+            </>
+          ) : null}
+        </div>
+        <p className={styles.hint}>
+          {controls.signedIn ? "Saved mixes stay on your profile." : "Sign in to keep saved mixes on your profile."}
+        </p>
         <label className={styles.mix}>
           <span>New {100 - synergy}%</span>
           <input
@@ -161,6 +202,12 @@ function ExploreSettings() {
             ? `${weightedSum}% of the feed follows these. The rest stays on the mix above.`
             : "Search for a mechanic and set about how often it should show up."}
         </p>
+        <select className={settingsStyles.select} aria-label="Mechanic group" value={family} onChange={(event) => setFamily(event.target.value)}>
+          <option value="all">All groups</option>
+          {MECHANIC_FAMILIES.map((group) => (
+            <option key={group.id} value={group.id}>{group.label}</option>
+          ))}
+        </select>
         <input
           className={styles.weightSearch}
           value={query}
@@ -168,12 +215,6 @@ function ExploreSettings() {
           aria-label="Search mechanics"
           onChange={(event) => setQuery(event.target.value)}
         />
-        <select className={settingsStyles.select} aria-label="Mechanic group" value={family} onChange={(event) => setFamily(event.target.value)}>
-          <option value="all">All groups</option>
-          {MECHANIC_FAMILIES.map((group) => (
-            <option key={group.id} value={group.id}>{group.label}</option>
-          ))}
-        </select>
         {matches.length > 0 && (
           <div className={styles.weightMatches}>
             {matches.map((mechanic) => (
@@ -297,7 +338,13 @@ function keep(card: ScryfallCard, tune: FeedTune): boolean {
 export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [tune, setTune] = useState<FeedTune>(() => readLocalFeed());
+  const [tune, setTune] = useState<FeedTune>(() => readLocalBundle().tune);
+  const [profiles, setProfiles] = useState<ExploreProfile[]>(() => readLocalBundle().profiles);
+  const [activeId, setActiveId] = useState<string | null>(() => readLocalBundle().activeId);
+  const libraryRef = useRef<{ profiles: ExploreProfile[]; activeId: string | null }>({
+    profiles: readLocalBundle().profiles,
+    activeId: readLocalBundle().activeId,
+  });
   const [items, setItems] = useState<Shown[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
@@ -432,10 +479,13 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     setLoading(true);
     cursor.current = freshCursor();
     void (async () => {
-      const stored = await loadFeedTune(user?.id ?? null);
+      const stored = await loadFeedBundle(user?.id ?? null);
       if (cancel) return;
-      setTune(stored);
-      tuneRef.current = stored;
+      setTune(stored.tune);
+      tuneRef.current = stored.tune;
+      libraryRef.current = { profiles: stored.profiles, activeId: stored.activeId };
+      setProfiles(stored.profiles);
+      setActiveId(stored.activeId);
       signal.current = await loadFeedSignal(user?.id ?? null);
       if (cancel) return;
       ready.current = true;
@@ -465,12 +515,63 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     if (node.getBoundingClientRect().top < window.innerHeight + 280) void more();
   }, [items, loading, view, more]);
 
-  function update(next: FeedTune) {
-    setTune(next);
-    tuneRef.current = next;
-    void saveFeedTune(user?.id ?? null, next);
+  function persist(tuneNext: FeedTune, nextProfiles: ExploreProfile[], nextActive: string | null, reload: boolean) {
+    const profilesWithTune = nextActive
+      ? nextProfiles.map((profile) => (profile.id === nextActive ? { ...profile, tune: tuneNext } : profile))
+      : nextProfiles;
+    libraryRef.current = { profiles: profilesWithTune, activeId: nextActive };
+    setProfiles(profilesWithTune);
+    setActiveId(nextActive);
+    setTune(tuneNext);
+    tuneRef.current = tuneNext;
+    void saveFeedBundle(user?.id ?? null, { tune: tuneNext, profiles: profilesWithTune, activeId: nextActive });
     setNote(user ? "" : "Sign in and the feed will lean on the mechanics in your decks.");
-    restart();
+    if (reload) restart();
+  }
+
+  function update(next: FeedTune) {
+    persist(next, libraryRef.current.profiles, libraryRef.current.activeId, true);
+  }
+
+  function selectProfile(id: string) {
+    if (!id) {
+      persist(tuneRef.current, libraryRef.current.profiles, null, false);
+      return;
+    }
+    const profile = libraryRef.current.profiles.find((item) => item.id === id);
+    if (!profile) return;
+    persist(profile.tune, libraryRef.current.profiles, profile.id, true);
+  }
+
+  function saveProfile(name: string) {
+    const trimmed = name.trim().slice(0, 40);
+    if (!trimmed) return;
+    const current = libraryRef.current.profiles;
+    const match = current.find((profile) => profile.name.toLowerCase() === trimmed.toLowerCase());
+    if (match) {
+      persist(tuneRef.current, current.map((profile) => (profile.id === match.id ? { ...profile, name: trimmed } : profile)), match.id, false);
+      return;
+    }
+    const created: ExploreProfile = { id: crypto.randomUUID(), name: trimmed, tune: tuneRef.current };
+    persist(tuneRef.current, [...current, created], created.id, false);
+  }
+
+  function renameProfile(name: string) {
+    const id = libraryRef.current.activeId;
+    const trimmed = name.trim().slice(0, 40);
+    if (!id || !trimmed) return;
+    persist(
+      tuneRef.current,
+      libraryRef.current.profiles.map((profile) => (profile.id === id ? { ...profile, name: trimmed } : profile)),
+      id,
+      false
+    );
+  }
+
+  function deleteProfile() {
+    const id = libraryRef.current.activeId;
+    if (!id) return;
+    persist(tuneRef.current, libraryRef.current.profiles.filter((profile) => profile.id !== id), null, false);
   }
 
   const synergy = Math.round(tune.mix);
@@ -524,8 +625,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
         setTune(next);
       },
       commitMix: () => {
-        void saveFeedTune(user?.id ?? null, tuneRef.current);
-        restart();
+        persist(tuneRef.current, libraryRef.current.profiles, libraryRef.current.activeId, true);
       },
       toggleColor: (color) => {
         const current = tuneRef.current;
@@ -537,6 +637,12 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       setSkipOwned: (value) => update({ ...tuneRef.current, skipOwned: value }),
       setCommander: (value) => update({ ...tuneRef.current, commander: value }),
       reset: () => update({ ...DEFAULT_FEED, colors: [], weights: {} }),
+      profiles,
+      activeId,
+      selectProfile,
+      saveProfile,
+      renameProfile,
+      deleteProfile,
       setWeight: (id, percent) => {
         const weights = { ...(tuneRef.current.weights ?? {}) };
         const nextValue = Math.round(percent);
@@ -547,8 +653,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
         setTune(next);
       },
       commitWeights: () => {
-        void saveFeedTune(user?.id ?? null, tuneRef.current);
-        restart();
+        persist(tuneRef.current, libraryRef.current.profiles, libraryRef.current.activeId, true);
       },
       art,
       targets,

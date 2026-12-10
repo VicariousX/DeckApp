@@ -18,24 +18,83 @@ export type FeedSignal = {
   known: Map<string, { cause: number; benefit: number }>;
 };
 
+export type ExploreProfile = {
+  id: string;
+  name: string;
+  tune: FeedTune;
+};
+
+export type FeedBundle = {
+  tune: FeedTune;
+  profiles: ExploreProfile[];
+  activeId: string | null;
+};
+
+function readProfiles(value: unknown): ExploreProfile[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const profiles: ExploreProfile[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as { id?: unknown; name?: unknown; tune?: unknown };
+    const id = String(row.id ?? "").trim();
+    const name = String(row.name ?? "").trim().slice(0, 40);
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    profiles.push({ id, name, tune: readFeedTune(row.tune) });
+  }
+  return profiles.slice(0, 24);
+}
+
+export function readFeedBundle(value: unknown): FeedBundle {
+  const tune = readFeedTune(value);
+  if (!value || typeof value !== "object") return { tune, profiles: [], activeId: null };
+  const raw = value as { profiles?: unknown; activeProfile?: unknown };
+  const profiles = readProfiles(raw.profiles);
+  const activeId = typeof raw.activeProfile === "string" && profiles.some((profile) => profile.id === raw.activeProfile)
+    ? raw.activeProfile
+    : null;
+  return { tune, profiles, activeId };
+}
+
+function storedFeed(bundle: FeedBundle) {
+  return {
+    ...bundle.tune,
+    profiles: bundle.profiles,
+    activeProfile: bundle.activeId,
+  };
+}
+
 export function readLocalFeed(): FeedTune {
+  return readLocalBundle().tune;
+}
+
+export function readLocalBundle(): FeedBundle {
   try {
-    return readFeedTune(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"));
+    return readFeedBundle(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"));
   } catch {
-    return readFeedTune(null);
+    return readFeedBundle(null);
   }
 }
 
 export function writeLocalFeed(tune: FeedTune) {
+  writeLocalBundle({ ...readLocalBundle(), tune });
+}
+
+export function writeLocalBundle(bundle: FeedBundle) {
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(tune));
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(storedFeed(bundle)));
   } catch {
     /* ignore */
   }
 }
 
 export async function loadFeedTune(userId: string | null): Promise<FeedTune> {
-  const local = readLocalFeed();
+  return (await loadFeedBundle(userId)).tune;
+}
+
+export async function loadFeedBundle(userId: string | null): Promise<FeedBundle> {
+  const local = readLocalBundle();
   if (!userId) return local;
   const { data, error } = await supabase
     .from("user_prefs")
@@ -45,16 +104,21 @@ export async function loadFeedTune(userId: string | null): Promise<FeedTune> {
   if (error || !data) return local;
   const remote = (data as { card_feed?: unknown }).card_feed;
   if (!remote || typeof remote !== "object" || !Object.keys(remote as object).length) return local;
-  return readFeedTune(remote);
+  return readFeedBundle(remote);
 }
 
 export async function saveFeedTune(userId: string | null, tune: FeedTune): Promise<void> {
-  writeLocalFeed(tune);
+  const current = readLocalBundle();
+  await saveFeedBundle(userId, { ...current, tune });
+}
+
+export async function saveFeedBundle(userId: string | null, bundle: FeedBundle): Promise<void> {
+  writeLocalBundle(bundle);
   if (!userId) return;
   await supabase.from("user_prefs").upsert(
     {
       user_id: userId,
-      card_feed: tune,
+      card_feed: storedFeed(bundle),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" }
