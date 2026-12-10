@@ -132,7 +132,13 @@ export function CardSearch({
     if (revealing.current.has(key)) return;
     revealing.current.add(key);
     setGhosts((current) => current.map((slot) => slot.key === key && !slot.card ? { ...slot, busy: true } : slot));
-    const { card } = await fetchRandomCard();
+    const seen = new Set(ghosts.filter((slot) => slot.card).map((slot) => slot.card!.id));
+    let card: ScryfallCard | null = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const result = await fetchRandomCard();
+      card = result.card;
+      if (!card || !seen.has(card.id)) break;
+    }
     revealing.current.delete(key);
     if (!card) {
       setGhosts((current) => current.map((slot) => slot.key === key ? { ...slot, busy: false } : slot));

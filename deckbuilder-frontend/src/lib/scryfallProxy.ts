@@ -14,6 +14,7 @@ export async function fetchProxiedScryfall(
       method: init?.method || "GET",
       headers: init?.headers,
       body: init?.body,
+      cache: init?.cache,
     });
     const type = proxy.headers.get("content-type") || "";
     if (proxy.status < 500 && type.includes("json")) return proxy;

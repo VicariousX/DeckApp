@@ -644,6 +644,7 @@ app.get("/api/scryfall", async (req: Request, res: Response) => {
 
 // Random unique card from local bulk (fallback: live /cards/random)
 app.get("/api/scryfall/random", async (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     await ensureBulkData();
     const local = getRandomCard();
