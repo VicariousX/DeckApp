@@ -12,6 +12,12 @@
   gap: 1rem;
   max-width: 980px;
   margin: 0 auto 0.75rem;
+  position: relative;
+  z-index: 2;
+}
+
+.headerRoom {
+  margin-bottom: 1.5rem;
 }
 
 .header h1 {

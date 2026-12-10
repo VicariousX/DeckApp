@@ -367,6 +367,14 @@ export function CardEnlargeOverlay({
             return;
           }
           const horizontal = Math.abs(dx) >= Math.abs(dy);
+          if (released >= 28) {
+            const swallow = (ev: Event) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              window.removeEventListener("click", swallow, true);
+            };
+            window.addEventListener("click", swallow, true);
+          }
           if (horizontal && onArtStep && Math.abs(dx) > 70) {
             const dir: 1 | -1 = dx < 0 ? 1 : -1;
             setOffset(dir === 1 ? -window.innerWidth : window.innerWidth);

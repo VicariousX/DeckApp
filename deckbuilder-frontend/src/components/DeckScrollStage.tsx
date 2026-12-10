@@ -74,6 +74,7 @@ type Props = {
   explore?: boolean;
   inTarget?: (card: DeckCard) => boolean;
   onToggleTarget?: (card: DeckCard) => void;
+  onTargetSwipe?: (card: DeckCard, dir: "add" | "remove") => void;
   targetToast?: string | null;
   onArtBridge?: (api: ScrollArtBridge | null) => void;
 };
@@ -117,6 +118,7 @@ export function DeckScrollStage({
   explore = false,
   inTarget,
   onToggleTarget,
+  onTargetSwipe,
   targetToast,
   onArtBridge,
 }: Props) {
@@ -641,16 +643,30 @@ export function DeckScrollStage({
         onClose={onClose}
         onSwipeUp={() => step(1)}
         onSwipeDown={() => step(-1)}
-        onSwipeRight={isMobile ? (explore ? () => onToggleTarget?.(current) : showPanel) : undefined}
-        onSwipeLeft={isMobile ? (explore ? togglePanel : hidePanel) : undefined}
+        onSwipeRight={
+          explore
+            ? () => (isMobile ? onToggleTarget?.(current) : onTargetSwipe?.(current, "add"))
+            : isMobile
+              ? showPanel
+              : undefined
+        }
+        onSwipeLeft={
+          explore
+            ? () => (isMobile ? togglePanel() : onTargetSwipe?.(current, "remove"))
+            : isMobile
+              ? hidePanel
+              : undefined
+        }
         onArtStep={!explore && art.on ? art.step : undefined}
         keepOpenOnRight
-        rightLabel={explore ? (inTarget?.(current) ? "Remove" : "Add") : "Open"}
-        leftLabel={explore ? (hidden ? "Open" : "Hide") : "Hide"}
+        rightLabel={explore ? (isMobile ? (inTarget?.(current) ? "Remove" : "Add") : "Add") : "Open"}
+        leftLabel={explore ? (isMobile ? (hidden ? "Open" : "Hide") : "Remove") : "Hide"}
         toast={explore ? targetToast : undefined}
         hint={
           explore
-            ? "Swipe left to show or hide the panel · right to add or remove"
+            ? isMobile
+              ? "Swipe left to show or hide the panel · right to add or remove"
+              : "Drag right to add · left to remove"
             : art.on && art.frame
               ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label}`
               : ""

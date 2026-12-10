@@ -308,7 +308,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     const generation = gen.current;
     busy.current = true;
     setLoading(true);
-    const { picks, thin } = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE);
+    const { picks } = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE);
     if (generation !== gen.current) {
       busy.current = false;
       return;
@@ -328,7 +328,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       const seen = new Set(current.map((item) => item.oracleId));
       return [...current, ...next.filter((item) => !seen.has(item.oracleId))];
     });
-    if (!picks.length || (thin && !next.length)) {
+    if (!picks.length || !next.length) {
       finished.current = true;
       setNote("That’s the end of this mix. Tune it, or check back as more marks are saved.");
     }
@@ -377,6 +377,13 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, [more]);
+
+  useEffect(() => {
+    if (view !== "catalog" || loading || finished.current) return;
+    const node = end.current;
+    if (!node) return;
+    if (node.getBoundingClientRect().top < window.innerHeight + 280) void more();
+  }, [items, loading, view, more]);
 
   function update(next: FeedTune) {
     setTune(next);
@@ -473,6 +480,68 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
 
   useEffect(() => () => publishExplore(null), []);
 
+  function applyTarget(card: DeckCard, dir: "add" | "remove" | "toggle") {
+    const scry = items.find((item) => item.card.id === card.scryfall_id || item.card.id === card.id)?.card;
+    if (!scry || !user) {
+      setTargetToast(user ? "Pick a target in page settings" : "Sign in to use a target");
+      return;
+    }
+    if (!target) {
+      setTargetToast("Pick a target in page settings");
+      return;
+    }
+    const key = scry.oracle_id || scry.id;
+    const present = (counts[key] ?? 0) > 0;
+    const remove = dir === "remove" || (dir === "toggle" && present);
+    if (remove && !present) {
+      setTargetToast("Not in the target");
+      return;
+    }
+    if (!remove && present && dir === "add") {
+      setTargetToast("Already in the target");
+      return;
+    }
+    if (remove) {
+      setCounts((current) => ({ ...current, [key]: Math.max(0, (current[key] ?? 1) - 1) }));
+      setTargetToast("Removed");
+      if (target.kind === "collection") {
+        void listMyCollections(user.id).then(({ collections }) => {
+          const collection = collections.find((item) => item.id === target.id);
+          if (collection) void removeCardFromCollection(collection, scry);
+        });
+      } else if (target.kind === "drawer") {
+        void removeOracleFromDrawer(target.id, key);
+      } else {
+        const rowId = memberIds.current[key];
+        if (rowId) void setCardQuantity(rowId, 0);
+      }
+      return;
+    }
+    setCounts((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
+    setTargetToast("Added");
+    if (target.kind === "collection") {
+      void listMyCollections(user.id).then(({ collections }) => {
+        const collection = collections.find((item) => item.id === target.id);
+        if (collection) void addCardToCollection(collection, scry);
+      });
+    } else if (target.kind === "drawer") {
+      void ensureUserCardFromScryfall(user.id, scry).then(({ card: owned }) => {
+        if (owned) void addOracleToDrawer(target.id, owned.oracle_id);
+      });
+    } else {
+      void addCardToDeck(target.id, {
+        oracle_id: key,
+        scryfall_id: scry.id,
+        name: scry.name,
+        type_line: scry.type_line ?? "",
+        quantity: 1,
+        board: "maybe",
+      }).then(({ card: row }) => {
+        if (row) memberIds.current[key] = row.id;
+      });
+    }
+  }
+
   return (
     <div className={embedded ? styles.embedded : styles.page}>
       {embedded ? null : (
@@ -511,62 +580,12 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
           targetToast={targetToast}
           onArtBridge={bindArt}
           inTarget={(card) => (counts[card.oracle_id || card.scryfall_id] ?? 0) > 0}
-          onToggleTarget={(card) => {
-            const scry = items.find((item) => item.card.id === card.scryfall_id || item.card.id === card.id)?.card;
-            if (!scry || !user) {
-              setTargetToast(user ? "Pick a target in page settings" : "Sign in to use a target");
-              return;
-            }
-            if (!target) {
-              setTargetToast("Pick a target in page settings");
-              return;
-            }
-            const key = scry.oracle_id || scry.id;
-            const present = (counts[key] ?? 0) > 0;
-            if (present) {
-              setCounts((current) => ({ ...current, [key]: Math.max(0, (current[key] ?? 1) - 1) }));
-              setTargetToast("Removed");
-              if (target.kind === "collection") {
-                void listMyCollections(user.id).then(({ collections }) => {
-                  const collection = collections.find((item) => item.id === target.id);
-                  if (collection) void removeCardFromCollection(collection, scry);
-                });
-              } else if (target.kind === "drawer") {
-                void removeOracleFromDrawer(target.id, key);
-              } else {
-                const rowId = memberIds.current[key];
-                if (rowId) void setCardQuantity(rowId, 0);
-              }
-              return;
-            }
-            setCounts((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
-            setTargetToast("Added");
-            if (target.kind === "collection") {
-              void listMyCollections(user.id).then(({ collections }) => {
-                const collection = collections.find((item) => item.id === target.id);
-                if (collection) void addCardToCollection(collection, scry);
-              });
-            } else if (target.kind === "drawer") {
-              void ensureUserCardFromScryfall(user.id, scry).then(({ card: owned }) => {
-                if (owned) void addOracleToDrawer(target.id, owned.oracle_id);
-              });
-            } else {
-              void addCardToDeck(target.id, {
-                oracle_id: key,
-                scryfall_id: scry.id,
-                name: scry.name,
-                type_line: scry.type_line ?? "",
-                quantity: 1,
-                board: "maybe",
-              }).then(({ card: row }) => {
-                if (row) memberIds.current[key] = row.id;
-              });
-            }
-          }}
+          onToggleTarget={(card) => applyTarget(card, "toggle")}
+          onTargetSwipe={(card, dir) => applyTarget(card, dir)}
         />
       ) : view === "catalog" ? (
       <CardTileField>
-        <ul className={styles.grid}>
+        <ul className={`${styles.grid} ${styles.catalog}`}>
           {items.map((item) => (
             <li key={item.oracleId}>
               <CardTile
