@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { CardResult } from "../components/CardResult";
 import { CardTile, CardTileField } from "../components/CardTile";
+import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/feed/engine";
 import { DEFAULT_FEED, type FeedTune } from "../lib/feed/tune";
@@ -35,6 +37,7 @@ export function FeedPage() {
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [openCard, setOpenCard] = useState<ScryfallCard | null>(null);
+  const [view, setView] = useState<"scroll" | "catalog">("scroll");
   const signal = useRef<FeedSignal>({ owned: new Set(), known: new Map() });
   const cursor = useRef<FeedCursor>(freshCursor());
   const busy = useRef(false);
@@ -130,14 +133,29 @@ export function FeedPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <h1>Card feed</h1>
+          <h1>Explore</h1>
           <p>{fresh}% new mechanics · {synergy}% synergies from your decks</p>
         </div>
-        <button type="button" className={styles.tune} onClick={() => setOpen(true)}>
-          Tune
-        </button>
+        <div className={styles.headerTools}>
+          <SearchModeSwitch mode="explore" />
+          <div className={styles.views} role="group" aria-label="Explore layout">
+            <button type="button" className={view === "scroll" ? styles.viewOn : undefined} aria-pressed={view === "scroll"} onClick={() => setView("scroll")}>Scroll</button>
+            <button type="button" className={view === "catalog" ? styles.viewOn : undefined} aria-pressed={view === "catalog"} onClick={() => setView("catalog")}>Catalog</button>
+          </div>
+          <button type="button" className={styles.tune} onClick={() => setOpen(true)}>
+            Tune
+          </button>
+        </div>
       </header>
       {note && <p className={styles.note}>{note}</p>}
+      {view === "scroll" ? (
+        <CardResult
+          cards={items.map((item) => item.card)}
+          browseMode="scroll"
+          onReachEnd={() => void more()}
+          onExitScroll={() => setView("catalog")}
+        />
+      ) : (
       <CardTileField>
         <ul className={styles.grid}>
           {items.map((item) => (
@@ -156,6 +174,7 @@ export function FeedPage() {
           ))}
         </ul>
       </CardTileField>
+      )}
       <div ref={end} className={styles.end}>{loading ? "Looking…" : ""}</div>
       {openCard && (
         <CardInspectorModal

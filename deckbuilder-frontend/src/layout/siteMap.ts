@@ -19,7 +19,7 @@ export const ZONES = {
   standard: { id: "standard", label: "Standard", col: 1, row: 0, cluster: "search", heavy: false },
   advanced: { id: "advanced", label: "Advanced", col: 2, row: 0, cluster: "search", heavy: false },
   results: { id: "results", label: "Results", col: 3, row: 0, cluster: "search", heavy: true },
-  feed: { id: "feed", label: "Feed", col: 0, row: 3, cluster: "search", heavy: true },
+  feed: { id: "feed", label: "Explore", col: 0, row: 3, cluster: "search", heavy: true },
   card: { id: "card", label: "Card", col: 4, row: 0, cluster: "search", heavy: true },
   login: { id: "login", label: "You", col: 1, row: 1, cluster: "home", heavy: false },
   home: { id: "home", label: "Home", col: 2, row: 1, cluster: "home", heavy: false },

@@ -1,13 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
-import { fetchRandomCard } from "../lib/scryfallApi";
-import { pushRandomHistory } from "../lib/randomCardHistory";
-import { CardInspectorModal } from "../components/CardInspectorModal";
 import { Button } from "../components/Button";
-import type { ScryfallCard } from "../types/scryfallCard";
 import styles from "./LandingPage.module.css";
 import transitions from "../styles/pageTransitions.module.css";
 
@@ -39,26 +35,6 @@ export function LandingPage() {
     () => WELCOME_NOTES[Math.floor(Math.random() * WELCOME_NOTES.length)],
     []
   );
-  const [randomModal, setRandomModal] = useState<ScryfallCard | null>(null);
-  const [randomBusy, setRandomBusy] = useState(false);
-
-  async function openRandom() {
-    if (randomBusy) return;
-    setRandomBusy(true);
-    const { card } = await fetchRandomCard();
-    setRandomBusy(false);
-    if (card) {
-      pushRandomHistory(user?.id, {
-        id: card.id,
-        name: card.name,
-        image:
-          card.image_uris?.normal ||
-          card.card_faces?.[0]?.image_uris?.normal ||
-          null,
-      });
-      setRandomModal(card);
-    }
-  }
 
   return (
     <div className={`${styles.landing} ${transitions.landingEnter}`}>
@@ -128,18 +104,13 @@ export function LandingPage() {
             </span>
             <em className={styles.go} aria-hidden>→</em>
           </Link>
-        </div>
-        <div className={styles.tools}>
-          <Button to="/feed" level="quiet" className={styles.tool}>Card feed</Button>
-          <Button
-            type="button"
-            level="quiet"
-            className={styles.tool}
-            onClick={() => void openRandom()}
-            disabled={randomBusy}
-          >
-            {randomBusy ? "Drawing…" : "Random card"}
-          </Button>
+          <Link to="/feed" className={styles.mode}>
+            <span className={styles.modeCopy}>
+              <strong>Explore</strong>
+              <span>A scrolling mix of cards</span>
+            </span>
+            <em className={styles.go} aria-hidden>→</em>
+          </Link>
         </div>
       </section>
 
@@ -177,18 +148,6 @@ export function LandingPage() {
           </Link>{" "}
           to save decks and preferences.
         </p>
-      )}
-
-      {randomModal && (
-        <CardInspectorModal
-          scryfallId={randomModal.id}
-          name={randomModal.name}
-          imageUrl={
-            randomModal.image_uris?.normal ||
-            randomModal.card_faces?.[0]?.image_uris?.normal
-          }
-          onClose={() => setRandomModal(null)}
-        />
       )}
     </div>
   );

@@ -2,10 +2,28 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import styles from "./CardSearch.module.css";
-import { fetchAutocomplete } from "../lib/scryfallApi";
+import { useAuth } from "../auth/AuthProvider";
+import { fetchAutocomplete, fetchRandomCard } from "../lib/scryfallApi";
+import { pushRandomHistory } from "../lib/randomCardHistory";
+import { CardInspectorModal } from "./CardInspectorModal";
 import { CommanderQueryFlags } from "./search/CommanderQueryFlags";
+import type { ScryfallCard } from "../types/scryfallCard";
 
 const GHOST_COUNT = 5;
+
+type GhostSlot = { key: string; card: ScryfallCard | null; busy: boolean };
+
+function freshGhosts(stamp: number): GhostSlot[] {
+  return Array.from({ length: GHOST_COUNT }, (_, index) => ({
+    key: `ghost-${stamp}-${index}`,
+    card: null,
+    busy: false,
+  }));
+}
+
+function faceOf(card: ScryfallCard) {
+  return card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
+}
 
 export function CardSearch({
   mode = "standard",
@@ -25,6 +43,7 @@ export function CardSearch({
   commanderIdentity?: string;
 }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [inputValue, setInputValue] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -33,8 +52,11 @@ export function CardSearch({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [applyId, setApplyId] = useState(false);
   const [isCommander, setIsCommander] = useState(false);
+  const [ghosts, setGhosts] = useState<GhostSlot[]>(() => freshGhosts(0));
+  const [opened, setOpened] = useState<ScryfallCard | null>(null);
 
   const wrapRef = useRef<HTMLDivElement>(null);
+  const revealing = useRef(new Set<string>());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -106,6 +128,23 @@ export function CardSearch({
     }
   }
 
+  async function revealGhost(key: string) {
+    if (revealing.current.has(key)) return;
+    revealing.current.add(key);
+    setGhosts((current) => current.map((slot) => slot.key === key && !slot.card ? { ...slot, busy: true } : slot));
+    const { card } = await fetchRandomCard();
+    revealing.current.delete(key);
+    if (!card) {
+      setGhosts((current) => current.map((slot) => slot.key === key ? { ...slot, busy: false } : slot));
+      return;
+    }
+    pushRandomHistory(user?.id, { id: card.id, name: card.name, image: faceOf(card) ?? null });
+    setGhosts((current) => {
+      const next = current.map((slot) => slot.key === key ? { ...slot, busy: false, card } : slot);
+      return next.every((slot) => slot.card) ? [...next, ...freshGhosts(Date.now())] : next;
+    });
+  }
+
   return (
     <div className={`${styles.searchContainer}${compact ? ` ${styles.compact}` : ""}`}>
       <div className={styles.searchBar} ref={wrapRef}>
@@ -175,17 +214,30 @@ export function CardSearch({
       </div>
 
       {!compact && !submitted && (
-        <div className={styles.placeholderRow} aria-hidden>
-          {Array.from({ length: GHOST_COUNT }).map((_, i) => (
-            <div
-              key={i}
-              className={styles.placeholderCard}
-              style={{
-                opacity: 1 - i / GHOST_COUNT,
+        <div className={styles.placeholderRow}>
+          {ghosts.map((slot) => (
+            <button
+              key={slot.key}
+              type="button"
+              className={slot.card ? `${styles.placeholderCard} ${styles.placeholderLive}` : styles.placeholderCard}
+              style={slot.card ? { backgroundImage: `url(${faceOf(slot.card)})` } : undefined}
+              aria-label={slot.card ? slot.card.name : "Draw a random card"}
+              disabled={slot.busy}
+              onClick={() => {
+                if (slot.card) setOpened(slot.card);
+                else void revealGhost(slot.key);
               }}
             />
           ))}
         </div>
+      )}
+      {opened && (
+        <CardInspectorModal
+          scryfallId={opened.id}
+          name={opened.name}
+          imageUrl={faceOf(opened)}
+          onClose={() => setOpened(null)}
+        />
       )}
     </div>
   );

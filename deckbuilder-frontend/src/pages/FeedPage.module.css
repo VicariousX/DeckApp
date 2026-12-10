@@ -15,6 +15,40 @@
   font-size: 1.35rem;
 }
 
+.headerTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.views {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.views button,
+.viewOn {
+  min-height: 1.8rem;
+  padding: 0 0.7rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.viewOn {
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+}
+
 .header p,
 .note,
 .hint,

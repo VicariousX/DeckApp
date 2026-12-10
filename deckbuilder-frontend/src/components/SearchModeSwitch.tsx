@@ -5,9 +5,12 @@ const MODES = [
   { id: "simple", label: "Simple", to: "/search?mode=simple" },
   { id: "standard", label: "Standard", to: "/search?mode=standard" },
   { id: "advanced", label: "Advanced", to: "/search?mode=advanced" },
+  { id: "explore", label: "Explore", to: "/feed" },
 ] as const;
 
-export function SearchModeSwitch({ mode }: { mode: "simple" | "standard" | "advanced" }) {
+export type SearchModeId = (typeof MODES)[number]["id"];
+
+export function SearchModeSwitch({ mode }: { mode: SearchModeId }) {
   const index = Math.max(0, MODES.findIndex((item) => item.id === mode));
   return (
     <div className={styles.switch} role="tablist" aria-label="Search mode" style={{ ["--i" as string]: index }}>

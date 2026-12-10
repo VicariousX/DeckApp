@@ -96,7 +96,7 @@ export function AppShell() {
         : "standard";
   const onFeed = location.pathname.startsWith("/feed");
   const searchLabel = onFeed
-    ? "Feed"
+    ? "Explore"
     : searchMode === "advanced"
       ? "Advanced"
       : searchMode === "simple"
@@ -202,7 +202,7 @@ export function AppShell() {
             </Button>
             {searchOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Feed</NavLink>
+                <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Explore</NavLink>
                 <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Simple</NavLink>
                 <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Standard</NavLink>
                 <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Advanced</NavLink>
@@ -317,7 +317,7 @@ export function AppShell() {
             <div className={styles.tabSheet} role="menu">
               {searchOpen && (
                 <>
-                  <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Feed</NavLink>
+                  <NavLink to="/feed" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Explore</NavLink>
                   <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Simple</NavLink>
                   <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Standard</NavLink>
                   <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Advanced</NavLink>
