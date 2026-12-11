@@ -30,6 +30,7 @@ export function trimCard(raw: Record<string, unknown>): Record<string, unknown> 
     image_uris: pickUris(raw.image_uris),
     mana_cost: raw.mana_cost,
     cmc: raw.cmc,
+    edhrec_rank: raw.edhrec_rank,
     type_line: raw.type_line,
     oracle_text: raw.oracle_text,
     colors: raw.colors,

@@ -37,6 +37,38 @@ async function pageAndIntersect(
   return found;
 }
 
+async function hydrateEdhrec(cards: ScryfallCard[], cancelled: () => boolean): Promise<ScryfallCard[]> {
+  const missing = cards.filter((card) => typeof card.edhrec_rank !== "number" && card.oracle_id);
+  if (!missing.length) return cards;
+  const ranks = new Map<string, number | null>();
+  for (let index = 0; index < missing.length; index += 75) {
+    if (cancelled()) return cards;
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 150));
+    const chunk = missing.slice(index, index + 75);
+    const response = await fetchProxiedScryfall("/api/scryfall/collection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifiers: chunk.map((card) => ({ oracle_id: card.oracle_id })) }),
+    });
+    if (!response.ok) continue;
+    const json = (await response.json()) as { data?: ScryfallCard[] };
+    for (const card of json.data ?? []) {
+      const key = card.oracle_id?.toLowerCase();
+      if (key) ranks.set(key, typeof card.edhrec_rank === "number" ? card.edhrec_rank : null);
+    }
+  }
+  return cards.map((card) => {
+    const key = card.oracle_id?.toLowerCase();
+    if (!key || typeof card.edhrec_rank === "number" || !ranks.has(key)) return card;
+    const rank = ranks.get(key);
+    return rank == null ? card : { ...card, edhrec_rank: rank };
+  });
+}
+
+function wantsEdhrec(query: string, order: string) {
+  return order === "edhrec" || /\bedhrec/i.test(query);
+}
+
 /**
  * Owns the accumulated Scryfall page stream, mechanic filtering, and the
  * flat scroll list. SearchResultsPage and SearchResultsPanel both consume
@@ -105,13 +137,15 @@ export function useSearchStream(query: string, apiOrder: string, sortDir: "asc" 
           : { cards: [], error: null };
         if (cancel) return;
         if (error) throw new Error(error);
+        const ranked = wantsEdhrec(scryfallQ, apiOrder) ? await hydrateEdhrec(found, () => cancel) : found;
+        if (cancel) return;
         if (!scryfallQ) {
-          setMechCards(found);
+          setMechCards(ranked);
           return;
         }
         const match = compileQuery(scryfallQ);
         if (match) {
-          setMechCards(found.filter(match));
+          setMechCards(ranked.filter(match));
           return;
         }
         setMechCards(await pageAndIntersect(scryfallQ, idSet, () => cancel));
@@ -127,7 +161,7 @@ export function useSearchStream(query: string, apiOrder: string, sortDir: "asc" 
     return () => {
       cancel = true;
     };
-  }, [mechParsed, scryfallQ]);
+  }, [mechParsed, scryfallQ, apiOrder]);
 
   const { scrollCards } = useScrollWindow(stream);
 
