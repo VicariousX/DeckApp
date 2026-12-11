@@ -119,6 +119,20 @@
   color: rgba(255, 255, 255, 0.55);
 }
 
+.placeStack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+}
+
+.placeStack span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.78);
+}
+
 .facts {
   display: flex;
   flex-direction: column;

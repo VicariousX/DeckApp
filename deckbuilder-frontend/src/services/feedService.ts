@@ -30,11 +30,70 @@ export type ExploreHistoryEntry = {
   at: string;
 };
 
+export type MixCard = {
+  oracleId: string;
+  name: string;
+  at: number;
+};
+
+export type MixLog = {
+  seen: number;
+  cards: MixCard[];
+};
+
+export const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function mixKey(activeId: string | null) {
+  return activeId || "working";
+}
+
+export function coolingIds(log: MixLog | undefined, now = Date.now()) {
+  const cooling = new Set<string>();
+  if (!log) return cooling;
+  for (const card of log.cards) {
+    if (now - card.at < COOLDOWN_MS) cooling.add(card.oracleId);
+  }
+  return cooling;
+}
+
+export function noteMixCard(log: MixLog | undefined, oracleId: string, name: string, now = Date.now()): MixLog {
+  const current = log ?? { seen: 0, cards: [] };
+  const index = current.cards.findIndex((card) => card.oracleId === oracleId);
+  if (index >= 0) {
+    const cards = current.cards.slice();
+    cards[index] = { oracleId, name, at: now };
+    return { seen: current.seen, cards };
+  }
+  return {
+    seen: current.seen + 1,
+    cards: [{ oracleId, name, at: now }, ...current.cards].slice(0, 4000),
+  };
+}
+
+export function releaseOldest(log: MixLog | undefined, count: number, now = Date.now()) {
+  const current = log ?? { seen: 0, cards: [] };
+  const oldest = current.cards
+    .filter((card) => now - card.at < COOLDOWN_MS)
+    .sort((a, b) => a.at - b.at)
+    .slice(0, count)
+    .map((card) => card.oracleId);
+  if (!oldest.length) return { log: current, released: [] as string[] };
+  const drop = new Set(oldest);
+  return {
+    released: oldest,
+    log: {
+      seen: current.seen,
+      cards: current.cards.map((card) => (drop.has(card.oracleId) ? { ...card, at: 0 } : card)),
+    },
+  };
+}
+
 export type FeedBundle = {
   tune: FeedTune;
   profiles: ExploreProfile[];
   activeId: string | null;
   history: ExploreHistoryEntry[];
+  logs: Record<string, MixLog>;
 };
 
 function readProfiles(value: unknown): ExploreProfile[] {
@@ -55,13 +114,42 @@ function readProfiles(value: unknown): ExploreProfile[] {
 
 export function readFeedBundle(value: unknown): FeedBundle {
   const tune = readFeedTune(value);
-  if (!value || typeof value !== "object") return { tune, profiles: [], activeId: null, history: [] };
-  const raw = value as { profiles?: unknown; activeProfile?: unknown; history?: unknown };
+  if (!value || typeof value !== "object") return { tune, profiles: [], activeId: null, history: [], logs: {} };
+  const raw = value as { profiles?: unknown; activeProfile?: unknown; history?: unknown; logs?: unknown };
   const profiles = readProfiles(raw.profiles);
   const activeId = typeof raw.activeProfile === "string" && profiles.some((profile) => profile.id === raw.activeProfile)
     ? raw.activeProfile
     : null;
-  return { tune, profiles, activeId, history: readHistory(raw.history) };
+  return { tune, profiles, activeId, history: readHistory(raw.history), logs: readLogs(raw.logs) };
+}
+
+function readLogs(value: unknown): Record<string, MixLog> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const logs: Record<string, MixLog> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!key || !raw || typeof raw !== "object") continue;
+    const row = raw as { seen?: unknown; cards?: unknown };
+    const cards: MixCard[] = [];
+    const seenIds = new Set<string>();
+    if (Array.isArray(row.cards)) {
+      for (const item of row.cards) {
+        if (!item || typeof item !== "object") continue;
+        const card = item as { oracleId?: unknown; name?: unknown; at?: unknown };
+        const oracleId = String(card.oracleId ?? "").trim().toLowerCase();
+        if (!oracleId || seenIds.has(oracleId)) continue;
+        seenIds.add(oracleId);
+        cards.push({
+          oracleId,
+          name: String(card.name ?? "").trim() || oracleId,
+          at: Number(card.at) || 0,
+        });
+        if (cards.length >= 4000) break;
+      }
+    }
+    const seen = Number(row.seen);
+    logs[key] = { seen: Number.isFinite(seen) ? Math.max(cards.length, Math.round(seen)) : cards.length, cards };
+  }
+  return logs;
 }
 
 function readHistory(value: unknown): ExploreHistoryEntry[] {
@@ -87,6 +175,7 @@ function storedFeed(bundle: FeedBundle) {
     profiles: bundle.profiles,
     activeProfile: bundle.activeId,
     history: bundle.history,
+    logs: bundle.logs,
   };
 }
 
@@ -165,6 +254,7 @@ function bundleHasContent(bundle: FeedBundle) {
   return (
     bundle.profiles.length > 0 ||
     bundle.history.length > 0 ||
+    Object.values(bundle.logs).some((log) => log.seen > 0 || log.cards.length > 0) ||
     bundle.tune.colors.length > 0 ||
     Object.keys(bundle.tune.weights).length > 0 ||
     bundle.tune.mix !== 45 ||

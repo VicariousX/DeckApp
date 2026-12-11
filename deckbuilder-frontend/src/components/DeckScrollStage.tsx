@@ -72,6 +72,7 @@ type Props = {
   focusId?: string | null;
   focusToken?: number;
   ended?: boolean;
+  seenCount?: number;
   /** Sit under the site nav so page settings stay reachable. */
   dock?: boolean;
   /** Explore feed: no oracle under the art, and sideways swipes toggle the panel or the target. */
@@ -122,6 +123,7 @@ export function DeckScrollStage({
   focusId,
   focusToken = 0,
   ended = false,
+  seenCount = 0,
   dock = false,
   explore = false,
   inTarget,
@@ -564,9 +566,9 @@ export function DeckScrollStage({
     >
       {toolbar ? <div className={styles.topBar}>{toolbar}</div> : null}
       <aside className={styles.rail}>
-        <p className={styles.place}>
-          {wrap(index, length) + 1} of {length}
-          <span>{labelFor?.(current) || boardLabel(current.board)}</span>
+        <p className={explore ? `${styles.place} ${styles.placeStack}` : styles.place}>
+          {explore ? `Seen ${seenCount}` : `${wrap(index, length) + 1} of ${length}`}
+          <span>{labelFor?.(current) || (explore ? "" : boardLabel(current.board))}</span>
         </p>
         <h2 className={styles.name}>{displayName}</h2>
         <ManaCost cost={displayCost} size={16} />
@@ -680,9 +682,7 @@ export function DeckScrollStage({
             paddingRight: canFlip && oracleOpacity > 0.25 ? "2.75rem" : undefined,
           }}
         >
-          <p className={styles.place}>
-            {wrap(index, length) + 1} of {length}
-          </p>
+          <p className={styles.place}>{explore ? `Seen ${seenCount}` : `${wrap(index, length) + 1} of ${length}`}</p>
           <h2 className={styles.name}>{displayName}</h2>
           <ManaCost cost={displayCost} size={16} />
           <p className={styles.type}>{displayType}</p>

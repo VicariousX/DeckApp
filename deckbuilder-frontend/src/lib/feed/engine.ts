@@ -46,7 +46,8 @@ async function take(
   skipOwned: boolean,
   mechanicId: string,
   relation: "cause" | "benefit" | null,
-  reason: "new" | "synergy"
+  reason: "new" | "synergy",
+  cooling: Set<string>
 ): Promise<FeedPick | null> {
   const key = `${mechanicId}:${relation ?? "any"}`;
   const offset = cursor.offsets.get(key) ?? Math.floor((cursor.salt % 17));
@@ -56,7 +57,7 @@ async function take(
   const name = def?.name ?? mechanicId;
   for (const row of rows) {
     const oracleId = row.oracle_id.toLowerCase();
-    if (cursor.seen.has(oracleId)) continue;
+    if (cursor.seen.has(oracleId) || cooling.has(oracleId)) continue;
     if (skipOwned && owned.has(oracleId)) continue;
     cursor.seen.add(oracleId);
     return {
@@ -75,14 +76,15 @@ export async function pullFeed(
   tune: FeedTune,
   signal: FeedSignal,
   cursor: FeedCursor,
-  count: number
+  count: number,
+  cooling: Set<string> = new Set()
 ): Promise<{ picks: FeedPick[]; thin: boolean }> {
   const picks: FeedPick[] = [];
   const shareOf = new Map(effectiveWeights(tune.weights ?? {}).map((row) => [row.id, Math.round(row.effective)]));
   for (const slot of weightSlots(tune.weights ?? {}, count)) {
     const share = shareOf.get(slot.id) ?? 0;
     for (let index = 0; index < slot.slots; index += 1) {
-      const pick = await take(cursor, signal.owned, tune.skipOwned, slot.id, null, "new");
+      const pick = await take(cursor, signal.owned, tune.skipOwned, slot.id, null, "new", cooling);
       if (!pick) break;
       pick.note = `${pick.mechanic} · ~${share}%`;
       picks.push(pick);
@@ -106,7 +108,7 @@ export async function pullFeed(
 
   for (let slot = 0; slot < synergySlots && synergy.length; slot += 1) {
     const target = synergy[slot % synergy.length];
-    const pick = await take(cursor, signal.owned, tune.skipOwned, target.id, target.relation, "synergy");
+    const pick = await take(cursor, signal.owned, tune.skipOwned, target.id, target.relation, "synergy", cooling);
     if (pick) picks.push(pick);
   }
   let freshIndex = cursor.seen.size % fresh.length;
@@ -114,7 +116,7 @@ export async function pullFeed(
   while (picks.length < count && misses < fresh.length) {
     const mechanicId = fresh[freshIndex % fresh.length];
     freshIndex += 1;
-    const pick = await take(cursor, signal.owned, tune.skipOwned, mechanicId, null, "new");
+    const pick = await take(cursor, signal.owned, tune.skipOwned, mechanicId, null, "new", cooling);
     if (pick) {
       picks.push(pick);
       misses = 0;

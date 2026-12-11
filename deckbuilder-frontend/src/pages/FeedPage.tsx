@@ -13,7 +13,7 @@ import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/fe
 import { DEFAULT_FEED, effectiveWeights, type FeedTune } from "../lib/feed/tune";
 import { MECHANICS, MECHANIC_FAMILIES, mechanicById } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
-import { loadFeedBundle, loadFeedSignal, readLocalBundle, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedSignal } from "../services/feedService";
+import { coolingIds, loadFeedBundle, loadFeedSignal, mixKey, noteMixCard, readLocalBundle, releaseOldest, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedSignal, type MixLog } from "../services/feedService";
 import {
   addCardToCollection,
   listCollectionCards,
@@ -61,6 +61,7 @@ type ExploreControls = {
   deleteProfile: () => void;
   history: ExploreHistoryEntry[];
   openHistory: (oracleId: string) => void;
+  resetCooldowns: () => void;
   profileNote: string;
   setWeight: (id: string, percent: number) => void;
   commitWeights: () => void;
@@ -155,6 +156,8 @@ function ExploreSettings() {
             </>
           ) : null}
         </div>
+        <p className={styles.hint}>Cards in this mix sit out for 7 days, then they can come back.</p>
+        <button type="button" className={styles.reset} onClick={() => controls.resetCooldowns()}>Reset cooldowns</button>
         <p className={styles.hint}>
           {controls.profileNote || (controls.signedIn ? "Saved mixes stay on your profile." : "Sign in to keep saved mixes on your profile.")}
         </p>
@@ -369,6 +372,8 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   });
   const historyRef = useRef<ExploreHistoryEntry[]>(history);
   const historyTimer = useRef<number>(0);
+  const logsRef = useRef<Record<string, MixLog>>(readLocalBundle().logs);
+  const [seenCount, setSeenCount] = useState(() => logsRef.current[mixKey(readLocalBundle().activeId)]?.seen ?? 0);
   const [items, setItems] = useState<Shown[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
@@ -463,10 +468,25 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     const generation = gen.current;
     busy.current = true;
     setLoading(true);
-    const { picks } = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE);
+    const { picks: first } = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE, coolingIds(logsRef.current[mixKey(libraryRef.current.activeId)]));
+    let picks = first;
     if (generation !== gen.current) {
       busy.current = false;
       return;
+    }
+    if (!picks.length) {
+      const key = mixKey(libraryRef.current.activeId);
+      const released = releaseOldest(logsRef.current[key], PAGE);
+      if (released.released.length) {
+        logsRef.current = { ...logsRef.current, [key]: released.log };
+        for (const id of released.released) cursor.current.seen.delete(id);
+        const again = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE, coolingIds(released.log));
+        if (generation !== gen.current) {
+          busy.current = false;
+          return;
+        }
+        picks = again.picks;
+      }
     }
     const { cards } = picks.length ? await fetchCardsByOracleIds(picks.map((pick) => pick.oracleId)) : { cards: [] };
     if (generation !== gen.current) {
@@ -521,6 +541,8 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       setActiveId(stored.activeId);
       historyRef.current = stored.history;
       setHistory(stored.history);
+      logsRef.current = stored.logs;
+      setSeenCount(stored.logs[mixKey(stored.activeId)]?.seen ?? 0);
       signal.current = await loadFeedSignal(user?.id ?? null);
       if (cancel) return;
       ready.current = true;
@@ -559,6 +581,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
         : nextProfiles,
       activeId: nextActive,
       history: historyRef.current,
+      logs: logsRef.current,
     };
   }
 
@@ -569,6 +592,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     setActiveId(saved.activeId);
     setTune(tuneNext);
     tuneRef.current = tuneNext;
+    setSeenCount(logsRef.current[mixKey(nextActive)]?.seen ?? 0);
     void saveFeedBundle(user?.id ?? null, saved).then((ok) => {
       setProfileNote(user && !ok ? "Could not save to your profile. Try again in a moment." : "");
     });
@@ -621,16 +645,32 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     persist(tuneRef.current, libraryRef.current.profiles.filter((profile) => profile.id !== id), null, false);
   }
 
+  function resetCooldowns() {
+    const key = mixKey(libraryRef.current.activeId);
+    const current = logsRef.current[key];
+    logsRef.current = { ...logsRef.current, [key]: { seen: current?.seen ?? 0, cards: [] } };
+    cursor.current.seen.clear();
+    persist(tuneRef.current, libraryRef.current.profiles, libraryRef.current.activeId, true);
+  }
+
   function rememberSeen(item: Shown) {
     const oracleId = (item.card.oracle_id || item.oracleId).toLowerCase();
     const name = item.card.name;
-    if (!oracleId || historyRef.current[0]?.oracleId === oracleId) return;
-    const next = [
-      { oracleId, name, at: new Date().toISOString() },
-      ...historyRef.current.filter((row) => row.oracleId !== oracleId),
-    ].slice(0, 200);
-    historyRef.current = next;
-    setHistory(next);
+    if (!oracleId) return;
+    const key = mixKey(libraryRef.current.activeId);
+    const inMix = logsRef.current[key]?.cards.some((card) => card.oracleId === oracleId) ?? false;
+    if (historyRef.current[0]?.oracleId === oracleId && inMix) return;
+    if (historyRef.current[0]?.oracleId !== oracleId) {
+      const next = [
+        { oracleId, name, at: new Date().toISOString() },
+        ...historyRef.current.filter((row) => row.oracleId !== oracleId),
+      ].slice(0, 200);
+      historyRef.current = next;
+      setHistory(next);
+    }
+    const logged = noteMixCard(logsRef.current[key], oracleId, name);
+    logsRef.current = { ...logsRef.current, [key]: logged };
+    setSeenCount(logged.seen);
     window.clearTimeout(historyTimer.current);
     historyTimer.current = window.setTimeout(() => {
       const saved = bundleNow(tuneRef.current, libraryRef.current.profiles, libraryRef.current.activeId);
@@ -753,6 +793,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       deleteProfile,
       history,
       openHistory,
+      resetCooldowns,
       profileNote,
       setWeight: (id, percent) => {
         const weights = { ...(tuneRef.current.weights ?? {}) };
@@ -888,6 +929,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
           focusId={focus?.id}
           focusToken={focus?.token ?? 0}
           ended={ended}
+          seenCount={seenCount}
           dock
           explore
           targetToast={targetToast}
