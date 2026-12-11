@@ -68,6 +68,10 @@ type Props = {
   toolbar?: ReactNode;
   labelFor?: (card: DeckCard) => string;
   onNearEnd?: () => void;
+  onIndex?: (index: number) => void;
+  focusId?: string | null;
+  focusToken?: number;
+  ended?: boolean;
   /** Sit under the site nav so page settings stay reachable. */
   dock?: boolean;
   /** Explore feed: no oracle under the art, and sideways swipes toggle the panel or the target. */
@@ -114,6 +118,10 @@ export function DeckScrollStage({
   toolbar,
   labelFor,
   onNearEnd,
+  onIndex,
+  focusId,
+  focusToken = 0,
+  ended = false,
   dock = false,
   explore = false,
   inTarget,
@@ -151,6 +159,15 @@ export function DeckScrollStage({
     const found = cards.findIndex((c) => c.id === startId);
     return found >= 0 ? found : 0;
   });
+  const indexRef = useRef(index);
+  const cardIdRef = useRef<string | undefined>(cards[index]?.id);
+  const [holding, setHolding] = useState(false);
+  const exploreRef = useRef(explore);
+  const nearRef = useRef(onNearEnd);
+  const lengthRef = useRef(cards.length);
+  exploreRef.current = explore;
+  nearRef.current = onNearEnd;
+  lengthRef.current = cards.length;
   const [faceIndex, setFaceIndex] = useState(0);
   const [oracleOpen, setOracleOpen] = useState(false);
   const [sliding, setSliding] = useState(false);
@@ -158,7 +175,7 @@ export function DeckScrollStage({
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
   const length = cards.length;
-  const current = cards[wrap(index, length)];
+  const current = explore ? cards[index] : cards[wrap(index, length)];
   const art = useArtPicker(current?.oracle_id);
 
   useEffect(() => {
@@ -189,8 +206,8 @@ export function DeckScrollStage({
       setSpan(next);
     }
   }, [dock]);
-  const prev = length > 1 ? cards[wrap(index - 1, length)] : undefined;
-  const next = length > 1 ? cards[wrap(index + 1, length)] : undefined;
+  const prev = explore ? cards[index - 1] : length > 1 ? cards[wrap(index - 1, length)] : undefined;
+  const next = explore ? cards[index + 1] : length > 1 ? cards[wrap(index + 1, length)] : undefined;
 
   useEffect(() => {
     setFaceIndex(0);
@@ -218,14 +235,20 @@ export function DeckScrollStage({
   });
 
   useEffect(() => {
+    if (explore) return;
     if (length === 0 || index < length - 3) return;
     onNearEnd?.();
-  }, [index, length, onNearEnd]);
+  }, [index, length, onNearEnd, explore]);
 
+  const primed = useRef(false);
   useEffect(() => {
+    if (explore && primed.current) return;
     const found = cards.findIndex((c) => c.id === startId);
-    if (found >= 0) setIndex(found);
-  }, [startId]);
+    if (found >= 0) {
+      primed.current = true;
+      setIndex(found);
+    }
+  }, [startId, cards, explore]);
 
   useEffect(() => {
     const wanted = [current, prev, next].filter((c): c is DeckCard => Boolean(c));
@@ -244,14 +267,86 @@ export function DeckScrollStage({
   }, [current, prev, next, details]);
 
   useEffect(() => {
+    const card = cards[index];
+    if (card) {
+      indexRef.current = index;
+      cardIdRef.current = card.id;
+      if (explore) onIndex?.(index);
+    }
+  }, [index, cards, explore, onIndex]);
+
+  useEffect(() => {
+    if (!explore) return;
+    const id = cardIdRef.current;
+    if (!id) return;
+    const found = cards.findIndex((card) => card.id === id);
+    if (found >= 0 && found !== indexRef.current) {
+      indexRef.current = found;
+      setIndex(found);
+    }
+  }, [cards, explore]);
+
+  useEffect(() => {
+    if (!explore || !holding) return;
+    if (indexRef.current < cards.length - 1) {
+      const nextIndex = indexRef.current + 1;
+      indexRef.current = nextIndex;
+      cardIdRef.current = cards[nextIndex]?.id;
+      setHolding(false);
+      setIndex(nextIndex);
+    } else if (ended) {
+      setHolding(false);
+    }
+  }, [cards, holding, explore, ended]);
+
+  const appliedFocus = useRef(0);
+  useEffect(() => {
+    if (!explore || !focusToken || !focusId || appliedFocus.current === focusToken) return;
+    const found = cards.findIndex((card) => card.id === focusId || card.oracle_id === focusId);
+    if (found < 0) return;
+    appliedFocus.current = focusToken;
+    indexRef.current = found;
+    cardIdRef.current = cards[found]?.id;
+    setHolding(false);
+    setIndex(found);
+  }, [focusToken, focusId, cards, explore]);
+
+  const moveRef = useRef<(delta: number) => void>(() => {});
+  moveRef.current = (delta: number) => {
+    const count = lengthRef.current;
+    const cur = indexRef.current;
+    haptic(10);
+    if (!exploreRef.current) {
+      if (count < 2) return;
+      const nextIndex = wrap(cur + delta, count);
+      indexRef.current = nextIndex;
+      cardIdRef.current = cards[nextIndex]?.id;
+      setIndex(nextIndex);
+      return;
+    }
+    const nextIndex = cur + delta;
+    if (nextIndex < 0) return;
+    if (nextIndex >= count) {
+      setHolding(true);
+      nearRef.current?.();
+      return;
+    }
+    setHolding(false);
+    indexRef.current = nextIndex;
+    cardIdRef.current = cards[nextIndex]?.id;
+    setIndex(nextIndex);
+  };
+
+  useEffect(() => {
     let lock = false;
     function go(delta: number) {
-      if (lock || length < 2) return;
+      if (lock) return;
+      if (!exploreRef.current && lengthRef.current < 2) return;
       lock = true;
       window.setTimeout(() => {
         lock = false;
       }, 180);
-      setIndex((cur) => wrap(cur + delta, length));
+      moveRef.current(delta);
     }
     function blocked() {
       return document.querySelector("[data-modal-root]") != null;
@@ -286,7 +381,7 @@ export function DeckScrollStage({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("wheel", onWheel);
     };
-  }, [length, onClose]);
+  }, [onClose]);
 
   if (!current) return null;
 
@@ -311,8 +406,7 @@ export function DeckScrollStage({
   const centerOracle = reading && (oracleBox.needed === 0 || oracleBox.needed < 170);
 
   function step(delta: number) {
-    haptic(10);
-    setIndex((cur) => wrap(cur + delta, length));
+    moveRef.current(delta);
   }
 
   function showPanel() {
@@ -625,6 +719,7 @@ export function DeckScrollStage({
             pointerEvents: imageOpacity < 0.45 ? "none" : "auto",
           }}
         >
+      {explore && holding && !ended && <div className={styles.incoming} aria-hidden="true" />}
       <CardEnlargeOverlay
         embedded
         mode="swipe"

@@ -24,10 +24,17 @@ export type ExploreProfile = {
   tune: FeedTune;
 };
 
+export type ExploreHistoryEntry = {
+  oracleId: string;
+  name: string;
+  at: string;
+};
+
 export type FeedBundle = {
   tune: FeedTune;
   profiles: ExploreProfile[];
   activeId: string | null;
+  history: ExploreHistoryEntry[];
 };
 
 function readProfiles(value: unknown): ExploreProfile[] {
@@ -48,13 +55,30 @@ function readProfiles(value: unknown): ExploreProfile[] {
 
 export function readFeedBundle(value: unknown): FeedBundle {
   const tune = readFeedTune(value);
-  if (!value || typeof value !== "object") return { tune, profiles: [], activeId: null };
-  const raw = value as { profiles?: unknown; activeProfile?: unknown };
+  if (!value || typeof value !== "object") return { tune, profiles: [], activeId: null, history: [] };
+  const raw = value as { profiles?: unknown; activeProfile?: unknown; history?: unknown };
   const profiles = readProfiles(raw.profiles);
   const activeId = typeof raw.activeProfile === "string" && profiles.some((profile) => profile.id === raw.activeProfile)
     ? raw.activeProfile
     : null;
-  return { tune, profiles, activeId };
+  return { tune, profiles, activeId, history: readHistory(raw.history) };
+}
+
+function readHistory(value: unknown): ExploreHistoryEntry[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const history: ExploreHistoryEntry[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as { oracleId?: unknown; name?: unknown; at?: unknown };
+    const oracleId = String(row.oracleId ?? "").trim().toLowerCase();
+    const name = String(row.name ?? "").trim();
+    if (!oracleId || !name || seen.has(oracleId)) continue;
+    seen.add(oracleId);
+    history.push({ oracleId, name, at: String(row.at ?? "") });
+    if (history.length >= 200) break;
+  }
+  return history;
 }
 
 function storedFeed(bundle: FeedBundle) {
@@ -62,6 +86,7 @@ function storedFeed(bundle: FeedBundle) {
     ...bundle.tune,
     profiles: bundle.profiles,
     activeProfile: bundle.activeId,
+    history: bundle.history,
   };
 }
 
@@ -103,25 +128,48 @@ export async function loadFeedBundle(userId: string | null): Promise<FeedBundle>
     .maybeSingle();
   if (error || !data) return local;
   const remote = (data as { card_feed?: unknown }).card_feed;
-  if (!remote || typeof remote !== "object" || !Object.keys(remote as object).length) return local;
-  return readFeedBundle(remote);
-}
-
-export async function saveFeedTune(userId: string | null, tune: FeedTune): Promise<void> {
-  const current = readLocalBundle();
-  await saveFeedBundle(userId, { ...current, tune });
-}
-
-export async function saveFeedBundle(userId: string | null, bundle: FeedBundle): Promise<void> {
+  const remoteEmpty = !remote || typeof remote !== "object" || !Object.keys(remote as object).length;
+  if (remoteEmpty) {
+    if (bundleHasContent(local)) await saveFeedBundle(userId, local);
+    return local;
+  }
+  const bundle = readFeedBundle(remote);
   writeLocalBundle(bundle);
-  if (!userId) return;
-  await supabase.from("user_prefs").upsert(
+  return bundle;
+}
+
+export async function saveFeedTune(userId: string | null, tune: FeedTune): Promise<boolean> {
+  const current = readLocalBundle();
+  return saveFeedBundle(userId, { ...current, tune });
+}
+
+export async function saveFeedBundle(userId: string | null, bundle: FeedBundle): Promise<boolean> {
+  if (!userId) {
+    writeLocalBundle(bundle);
+    return true;
+  }
+  const { error } = await supabase.from("user_prefs").upsert(
     {
       user_id: userId,
       card_feed: storedFeed(bundle),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" }
+  );
+  if (error) return false;
+  writeLocalBundle(bundle);
+  return true;
+}
+
+function bundleHasContent(bundle: FeedBundle) {
+  return (
+    bundle.profiles.length > 0 ||
+    bundle.history.length > 0 ||
+    bundle.tune.colors.length > 0 ||
+    Object.keys(bundle.tune.weights).length > 0 ||
+    bundle.tune.mix !== 45 ||
+    bundle.tune.skipOwned === false ||
+    bundle.tune.commander === false
   );
 }
 

@@ -13,7 +13,7 @@ import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/fe
 import { DEFAULT_FEED, effectiveWeights, type FeedTune } from "../lib/feed/tune";
 import { MECHANICS, MECHANIC_FAMILIES, mechanicById } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
-import { loadFeedBundle, loadFeedSignal, readLocalBundle, saveFeedBundle, type ExploreProfile, type FeedSignal } from "../services/feedService";
+import { loadFeedBundle, loadFeedSignal, readLocalBundle, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedSignal } from "../services/feedService";
 import {
   addCardToCollection,
   listCollectionCards,
@@ -39,7 +39,8 @@ import styles from "./FeedPage.module.css";
 type Shown = FeedPick & { card: ScryfallCard };
 
 const COLORS = ["W", "U", "B", "R", "G", "C"] as const;
-const PAGE = 12;
+const PAGE = 15;
+const BATCH = 15;
 const VIEW_KEY = "deckapp.exploreView";
 
 type ExploreControls = {
@@ -58,6 +59,9 @@ type ExploreControls = {
   saveProfile: (name: string) => void;
   renameProfile: (name: string) => void;
   deleteProfile: () => void;
+  history: ExploreHistoryEntry[];
+  openHistory: (oracleId: string) => void;
+  profileNote: string;
   setWeight: (id: string, percent: number) => void;
   commitWeights: () => void;
   art: ScrollArtBridge | null;
@@ -152,7 +156,7 @@ function ExploreSettings() {
           ) : null}
         </div>
         <p className={styles.hint}>
-          {controls.signedIn ? "Saved mixes stay on your profile." : "Sign in to keep saved mixes on your profile."}
+          {controls.profileNote || (controls.signedIn ? "Saved mixes stay on your profile." : "Sign in to keep saved mixes on your profile.")}
         </p>
         <label className={styles.mix}>
           <span>New {100 - synergy}%</span>
@@ -319,6 +323,23 @@ function ExploreSettings() {
           </>
         )}
       </div>
+      <div className={settingsStyles.field}>
+        <div className={settingsStyles.sectionTitle}>History</div>
+        <p className={styles.hint}>
+          {controls.signedIn ? "Names you have passed stay on your profile." : "Sign in to keep this list on your profile."}
+        </p>
+        {controls.history.length === 0 ? (
+          <p className={styles.hint}>Nothing yet.</p>
+        ) : (
+          <div className={styles.history}>
+            {controls.history.map((row) => (
+              <button key={row.oracleId} type="button" onClick={() => controls.openHistory(row.oracleId)}>
+                {row.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -341,10 +362,13 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   const [tune, setTune] = useState<FeedTune>(() => readLocalBundle().tune);
   const [profiles, setProfiles] = useState<ExploreProfile[]>(() => readLocalBundle().profiles);
   const [activeId, setActiveId] = useState<string | null>(() => readLocalBundle().activeId);
+  const [history, setHistory] = useState<ExploreHistoryEntry[]>(() => readLocalBundle().history);
   const libraryRef = useRef<{ profiles: ExploreProfile[]; activeId: string | null }>({
     profiles: readLocalBundle().profiles,
     activeId: readLocalBundle().activeId,
   });
+  const historyRef = useRef<ExploreHistoryEntry[]>(history);
+  const historyTimer = useRef<number>(0);
   const [items, setItems] = useState<Shown[]>([]);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
@@ -360,6 +384,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   const cursor = useRef<FeedCursor>(freshCursor());
   const busy = useRef(false);
   const finished = useRef(false);
+  const [ended, setEnded] = useState(false);
   const ready = useRef(false);
   const gen = useRef(0);
   const end = useRef<HTMLDivElement>(null);
@@ -372,6 +397,9 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   const [pinned, setPinned] = useState<string[]>(() => loadPinnedTargets());
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [targetToast, setTargetToast] = useState<string | null>(null);
+  const [profileNote, setProfileNote] = useState("");
+  const [focus, setFocus] = useState<{ id: string; token: number } | null>(null);
+  const itemsRef = useRef<Shown[]>([]);
   const memberIds = useRef<Record<string, string>>({});
   const target = targets.find((item) => `${item.kind}:${item.id}` === targetKey) ?? null;
 
@@ -453,10 +481,13 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     });
     setItems((current) => {
       const seen = new Set(current.map((item) => item.oracleId));
-      return [...current, ...next.filter((item) => !seen.has(item.oracleId))];
+      const merged = [...current, ...next.filter((item) => !seen.has(item.oracleId))];
+      itemsRef.current = merged;
+      return merged;
     });
     if (!picks.length || !next.length) {
       finished.current = true;
+      setEnded(true);
       setNote("That’s the end of this mix. Tune it, or check back as more marks are saved.");
     }
     setLoading(false);
@@ -467,7 +498,9 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     gen.current += 1;
     busy.current = false;
     finished.current = false;
+    setEnded(false);
     cursor.current = freshCursor();
+    itemsRef.current = [];
     setItems([]);
     void more();
   }, [more]);
@@ -486,6 +519,8 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       libraryRef.current = { profiles: stored.profiles, activeId: stored.activeId };
       setProfiles(stored.profiles);
       setActiveId(stored.activeId);
+      historyRef.current = stored.history;
+      setHistory(stored.history);
       signal.current = await loadFeedSignal(user?.id ?? null);
       if (cancel) return;
       ready.current = true;
@@ -499,6 +534,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
   }, [user, restart]);
 
   useEffect(() => {
+    if (view === "scroll") return;
     const node = end.current;
     if (!node) return;
     const observer = new IntersectionObserver((entries) => {
@@ -506,25 +542,36 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     }, { rootMargin: "600px" });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [more]);
+  }, [more, view]);
 
   useEffect(() => {
-    if (view !== "catalog" || loading || finished.current) return;
+    if (view !== "catalog" || loading || finished.current || items.length >= 45) return;
     const node = end.current;
     if (!node) return;
     if (node.getBoundingClientRect().top < window.innerHeight + 280) void more();
   }, [items, loading, view, more]);
 
+  function bundleNow(tuneNext: FeedTune, nextProfiles: ExploreProfile[], nextActive: string | null) {
+    return {
+      tune: tuneNext,
+      profiles: nextActive
+        ? nextProfiles.map((profile) => (profile.id === nextActive ? { ...profile, tune: tuneNext } : profile))
+        : nextProfiles,
+      activeId: nextActive,
+      history: historyRef.current,
+    };
+  }
+
   function persist(tuneNext: FeedTune, nextProfiles: ExploreProfile[], nextActive: string | null, reload: boolean) {
-    const profilesWithTune = nextActive
-      ? nextProfiles.map((profile) => (profile.id === nextActive ? { ...profile, tune: tuneNext } : profile))
-      : nextProfiles;
-    libraryRef.current = { profiles: profilesWithTune, activeId: nextActive };
-    setProfiles(profilesWithTune);
-    setActiveId(nextActive);
+    const saved = bundleNow(tuneNext, nextProfiles, nextActive);
+    libraryRef.current = { profiles: saved.profiles, activeId: saved.activeId };
+    setProfiles(saved.profiles);
+    setActiveId(saved.activeId);
     setTune(tuneNext);
     tuneRef.current = tuneNext;
-    void saveFeedBundle(user?.id ?? null, { tune: tuneNext, profiles: profilesWithTune, activeId: nextActive });
+    void saveFeedBundle(user?.id ?? null, saved).then((ok) => {
+      setProfileNote(user && !ok ? "Could not save to your profile. Try again in a moment." : "");
+    });
     setNote(user ? "" : "Sign in and the feed will lean on the mechanics in your decks.");
     if (reload) restart();
   }
@@ -572,6 +619,67 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     const id = libraryRef.current.activeId;
     if (!id) return;
     persist(tuneRef.current, libraryRef.current.profiles.filter((profile) => profile.id !== id), null, false);
+  }
+
+  function rememberSeen(item: Shown) {
+    const oracleId = (item.card.oracle_id || item.oracleId).toLowerCase();
+    const name = item.card.name;
+    if (!oracleId || historyRef.current[0]?.oracleId === oracleId) return;
+    const next = [
+      { oracleId, name, at: new Date().toISOString() },
+      ...historyRef.current.filter((row) => row.oracleId !== oracleId),
+    ].slice(0, 200);
+    historyRef.current = next;
+    setHistory(next);
+    window.clearTimeout(historyTimer.current);
+    historyTimer.current = window.setTimeout(() => {
+      const saved = bundleNow(tuneRef.current, libraryRef.current.profiles, libraryRef.current.activeId);
+      void saveFeedBundle(user?.id ?? null, saved).then((ok) => {
+        setProfileNote(user && !ok ? "Could not save to your profile. Try again in a moment." : "");
+      });
+    }, 700);
+  }
+
+  const seenRef = useRef(rememberSeen);
+  seenRef.current = rememberSeen;
+
+  const onExploreIndex = useCallback((index: number) => {
+    const list = itemsRef.current;
+    const item = list[index];
+    if (item) seenRef.current(item);
+    if (index % BATCH >= 7 || index >= list.length - 4) void more();
+    const batch = Math.floor(index / BATCH);
+    if (batch < 2) return;
+    const cut = (batch - 1) * BATCH;
+    if (cut <= 0 || cut >= list.length - 1) return;
+    const next = list.slice(cut);
+    itemsRef.current = next;
+    setItems(next);
+  }, [more]);
+
+  async function openHistory(oracleId: string) {
+    setView("scroll");
+    const key = oracleId.toLowerCase();
+    const have = itemsRef.current.find((item) => (item.card.oracle_id || item.oracleId).toLowerCase() === key);
+    if (have) {
+      setFocus({ id: have.card.id, token: Date.now() });
+      return;
+    }
+    const { cards } = await fetchCardsByOracleIds([key]);
+    const card = cards[0];
+    if (!card) return;
+    const shown: Shown = {
+      oracleId: key,
+      reason: "new",
+      mechanicId: "",
+      mechanic: "",
+      note: "From your explore history",
+      card,
+    };
+    const next = [shown, ...itemsRef.current.filter((item) => item.card.id !== card.id)].slice(0, 45);
+    itemsRef.current = next;
+    setItems(next);
+    setFocus({ id: card.id, token: Date.now() });
   }
 
   const synergy = Math.round(tune.mix);
@@ -643,6 +751,9 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       saveProfile,
       renameProfile,
       deleteProfile,
+      history,
+      openHistory,
+      profileNote,
       setWeight: (id, percent) => {
         const weights = { ...(tuneRef.current.weights ?? {}) };
         const nextValue = Math.round(percent);
@@ -773,6 +884,10 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
           onCreateTag={async () => null}
           labelFor={(card) => card.notes || "Explore"}
           onNearEnd={nearEnd}
+          onIndex={onExploreIndex}
+          focusId={focus?.id}
+          focusToken={focus?.token ?? 0}
+          ended={ended}
           dock
           explore
           targetToast={targetToast}
