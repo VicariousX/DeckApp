@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type DragEvent as ReactDragEvent,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/Button";
@@ -94,6 +95,10 @@ import {
   deleteDeckTag,
   renameDeckTag,
   fetchDeckDetail,
+  peekDeckDetail,
+  peekDeckImages,
+  rememberDeckDetail,
+  rememberDeckImages,
   removeCardFromDeck,
   reorderBoardCards,
   setCardBoard,
@@ -166,7 +171,14 @@ export function DeckBuilderPage() {
   } = useDeckCardHover();
   const { resolveImageUrl, artRevision } = useArtPreferences();
 
-  const [detail, setDetail] = useState<DeckDetail | null>(null);
+  const [detail, setDetailState] = useState<DeckDetail | null>(() => (id ? peekDeckDetail(id) : null));
+  const setDetail = useCallback((value: SetStateAction<DeckDetail | null>) => {
+    setDetailState((prev) => {
+      const next = typeof value === "function" ? value(prev) : value;
+      if (next) rememberDeckDetail(next);
+      return next;
+    });
+  }, []);
   const [houseFormats, setHouseFormats] = useState<HouseFormat[]>([]);
   const [history, setHistory] = useState<DeckSnapshot[]>([]);
   const [branchManagerOpen, setBranchManagerOpen] = useState(false);
@@ -176,7 +188,7 @@ export function DeckBuilderPage() {
   const [copyBusy, setCopyBusy] = useState(false);
   const [legalityCards, setLegalityCards] = useState<Record<string, CardLegality>>({});
   const [filterFacts, setFilterFacts] = useState<Record<string, CardFilterFacts>>({});
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(() => !id || !peekDeckDetail(id));
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelTab>("deck");
   const [tabPrefs, setTabPrefs] = useState(() => ({
@@ -226,7 +238,11 @@ export function DeckBuilderPage() {
   const [addTargetBoard, setAddTargetBoard] = useState<DeckBoard>("main");
   const [searchOpen, setSearchOpen] = useState(false);
   const [boardMenuOpen, setBoardMenuOpen] = useState(false);
-  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>(() => (id ? peekDeckImages(id) : {}));
+  useEffect(() => {
+    if (!id) return;
+    setImageUrls(peekDeckImages(id));
+  }, [id]);
   const [tagMenuCardId, setTagMenuCardId] = useState<string | null>(null);
   const [scrollId, setScrollId] = useState<string | null>(null);
   const [scrollJump, setScrollJump] = useState<ModalJump>("info");
@@ -282,7 +298,8 @@ export function DeckBuilderPage() {
 
   const loadDeck = useCallback(async (opts?: { silent?: boolean }) => {
     if (!id) return;
-    if (!opts?.silent) setInitialLoading(true);
+    const cached = peekDeckDetail(id);
+    if (!opts?.silent && !cached) setInitialLoading(true);
     const { detail: d, error: err } = await fetchDeckDetail(id);
     if (d && user && d.deck.user_id === user.id) {
       const synced = await ensureProfileTags(d.deck.id, user.id);
@@ -293,15 +310,24 @@ export function DeckBuilderPage() {
           tagged.has(card.id) ? { ...card, tag_ids: tagged.get(card.id) } : card
         );
       }
+      rememberDeckDetail(d);
     }
-    setDetail(d);
+    if (d) setDetail(d);
+    else if (!cached) setDetail(null);
     setError(err);
-    if (!opts?.silent) setInitialLoading(false);
-  }, [id, user]);
+    setInitialLoading(false);
+  }, [id, user, setDetail]);
 
   useEffect(() => {
-    void loadDeck();
-  }, [loadDeck]);
+    const cached = id ? peekDeckDetail(id) : null;
+    if (cached) {
+      setDetail(cached);
+      setInitialLoading(false);
+    } else if (id) {
+      setInitialLoading(true);
+    }
+    void loadDeck({ silent: Boolean(cached) });
+  }, [loadDeck, id, setDetail]);
 
   useEffect(() => {
     function onDoc(e: globalThis.MouseEvent) {
@@ -382,6 +408,7 @@ export function DeckBuilderPage() {
           }))
         : detail?.cards ?? [];
     if (!source.length || (viewMode !== "image" && viewMode !== "text")) return;
+    if (detail && id && detail.deck.id !== id) return;
     let cancelled = false;
     async function load() {
       const next: Record<string, string> = {};
@@ -394,13 +421,19 @@ export function DeckBuilderPage() {
           if (url) next[c.id] = url;
         })
       );
-      if (!cancelled) setImageUrls((prev) => ({ ...prev, ...next }));
+      if (!cancelled) {
+        setImageUrls((prev) => {
+          const merged = { ...prev, ...next };
+          if (id) rememberDeckImages(id, merged);
+          return merged;
+        });
+      }
     }
     void load();
     return () => {
       cancelled = true;
     };
-  }, [detail, deckTokens, panel, viewMode, resolveImageUrl, artRevision]);
+  }, [detail, deckTokens, panel, viewMode, resolveImageUrl, artRevision, id]);
 
   function patchTab(partial: Partial<typeof tabPrefs.deck>) {
     const key = viewKey;

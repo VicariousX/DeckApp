@@ -204,6 +204,7 @@ export async function deleteDeck(
   deckId: string
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.from("decks").delete().eq("id", deckId);
+  if (!error) forgetDeckDetail(deckId);
   return { error: error?.message ?? null };
 }
 
@@ -219,6 +220,30 @@ export async function updateDeck(
     .single();
   if (error) return { deck: null, error: error.message };
   return { deck: data as Deck, error: null };
+}
+
+const deckCache = new Map<string, DeckDetail>();
+const deckImageCache = new Map<string, Record<string, string>>();
+
+export function peekDeckDetail(deckId: string): DeckDetail | null {
+  return deckCache.get(deckId) ?? null;
+}
+
+export function rememberDeckDetail(detail: DeckDetail) {
+  if (detail.deck.id) deckCache.set(detail.deck.id, detail);
+}
+
+export function peekDeckImages(deckId: string): Record<string, string> {
+  return deckImageCache.get(deckId) ?? {};
+}
+
+export function rememberDeckImages(deckId: string, urls: Record<string, string>) {
+  deckImageCache.set(deckId, urls);
+}
+
+export function forgetDeckDetail(deckId: string) {
+  deckCache.delete(deckId);
+  deckImageCache.delete(deckId);
 }
 
 export async function fetchDeckIdentity(deckId: string): Promise<{ colors: string[] | null; known: boolean } | null> {
@@ -295,14 +320,13 @@ export async function fetchDeckDetail(
     tag_ids: tagsByCard.get(c.id) ?? [],
   }));
 
-  return {
-    detail: {
-      deck: deck as Deck,
-      cards: enriched,
-      tags: (tags ?? []) as DeckTag[],
-    },
-    error: null,
+  const detail: DeckDetail = {
+    deck: deck as Deck,
+    cards: enriched,
+    tags: (tags ?? []) as DeckTag[],
   };
+  rememberDeckDetail(detail);
+  return { detail, error: null };
 }
 
 export async function addCardToDeck(

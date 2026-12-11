@@ -39,6 +39,16 @@ const SORT_KEY = "deckapp.deckLibrary.sort";
 type View = "covers" | "rows";
 type Sort = "updated" | "name" | "color";
 
+type LibrarySnap = {
+  userId: string;
+  decks: Deck[];
+  covers: Record<string, DeckCover[]>;
+  folders: DeckFolder[];
+  assignments: Record<string, string>;
+};
+
+let librarySnap: LibrarySnap | null = null;
+
 function stored(key: string, fallback: string) {
   try {
     return localStorage.getItem(key) || fallback;
@@ -117,12 +127,12 @@ function flattenFolders(folders: DeckFolder[], parentId: string | null, depth: n
 export function MyDecksPage() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [decks, setDecks] = useState<Deck[]>([]);
-  const [covers, setCovers] = useState<Record<string, DeckCover[]>>({});
-  const [folders, setFolders] = useState<DeckFolder[]>([]);
-  const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [decks, setDecks] = useState<Deck[]>(() => librarySnap?.decks ?? []);
+  const [covers, setCovers] = useState<Record<string, DeckCover[]>>(() => librarySnap?.covers ?? {});
+  const [folders, setFolders] = useState<DeckFolder[]>(() => librarySnap?.folders ?? []);
+  const [assignments, setAssignments] = useState<Record<string, string>>(() => librarySnap?.assignments ?? {});
   const [activeFolder, setActiveFolder] = useState<string>("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !librarySnap);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [format, setFormat] = useState("commander");
@@ -146,19 +156,32 @@ export function MyDecksPage() {
 
   const reload = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
+    const warm = librarySnap?.userId === user.id;
+    if (!warm) setLoading(true);
     const { decks: list, error: err } = await listMyDecks(user.id);
     setDecks(list);
     pruneBranches(new Set(list.map((d) => d.id)));
-    setCovers(await listCommandersForDecks(list.map((d) => d.id)));
+    const nextCovers = await listCommandersForDecks(list.map((d) => d.id));
+    setCovers(nextCovers);
     const library = await hydrateProfileLibrary(user.id);
     setFolders(library.folders);
     setAssignments(library.assignments);
+    librarySnap = {
+      userId: user.id,
+      decks: list,
+      covers: nextCovers,
+      folders: library.folders,
+      assignments: library.assignments,
+    };
     setError(err);
     setLoading(false);
     const missing = list.filter((deck) => !deck.colors_known).map((deck) => deck.id);
     void fillColors(missing, (deckId, next) => {
-      setDecks((prev) => prev.map((deck) => (deck.id === deckId ? { ...deck, ...next } : deck)));
+      setDecks((prev) => {
+        const updated = prev.map((deck) => (deck.id === deckId ? { ...deck, ...next } : deck));
+        if (librarySnap?.userId === user.id) librarySnap = { ...librarySnap, decks: updated };
+        return updated;
+      });
     });
   }, [user]);
 
