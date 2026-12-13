@@ -184,6 +184,10 @@ export function DeckBuilderPage() {
   }, []);
   const [houseFormats, setHouseFormats] = useState<HouseFormat[]>([]);
   const [history, setHistory] = useState<DeckSnapshot[]>([]);
+  const undoStack = useRef<DeckCard[][]>([]);
+  const redoStack = useRef<DeckCard[][]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const [branchManagerOpen, setBranchManagerOpen] = useState(false);
   const [parentId, setParentId] = useState<string | null>(null);
   const [copyAsk, setCopyAsk] = useState<null | "clone" | "branch">(null);
@@ -525,16 +529,65 @@ export function DeckBuilderPage() {
   }, [detail]);
 
 
+  function rememberUndo() {
+    const current = detailRef.current;
+    if (!current) return;
+    undoStack.current.push(current.cards.map((card) => ({ ...card, tag_ids: [...(card.tag_ids ?? [])] })));
+    if (undoStack.current.length > 50) undoStack.current.shift();
+    redoStack.current = [];
+    setCanUndo(true);
+    setCanRedo(false);
+  }
+
   function snapshot(label: string) {
-    if (!id || !detail) return;
-    rememberDeck(id, detail.cards, label);
+    const current = detailRef.current;
+    if (!id || !current) return;
+    rememberUndo();
+    rememberDeck(id, current.cards, label);
     setHistory(loadHistory(id));
   }
 
+  async function writeCards(next: DeckCard[]) {
+    if (!id || !detailRef.current) return false;
+    const previous = detailRef.current.cards;
+    setDetail((prev) => (prev ? { ...prev, cards: next } : prev));
+    const { cards, error: err } = await replaceDeckCards(
+      id,
+      next.map((card) => ({
+        oracle_id: card.oracle_id,
+        scryfall_id: card.scryfall_id,
+        name: card.name,
+        type_line: card.type_line,
+        mana_cost: card.mana_cost,
+        cmc: card.cmc,
+        quantity: card.quantity,
+        board: card.board,
+        color_identity: card.color_identity,
+      }))
+    );
+    if (err) {
+      setError(err);
+      setDetail((prev) => (prev ? { ...prev, cards: previous } : prev));
+      return false;
+    }
+    const tags = new Map(next.map((card) => [`${card.oracle_id.toLowerCase()}:${card.board}`, card.tag_ids ?? []]));
+    setDetail((prev) =>
+      prev
+        ? {
+            ...prev,
+            cards: sortCards(cards.map((card) => ({
+              ...card,
+              tag_ids: tags.get(`${card.oracle_id.toLowerCase()}:${card.board}`) ?? [],
+            }))),
+          }
+        : prev
+    );
+    return true;
+  }
+
   async function restoreSnapshot(snap: DeckSnapshot) {
-    if (!id || !detail || !isOwner) return;
+    if (!id || !detailRef.current || !isOwner) return;
     snapshot("Before restore");
-    const previous = detail.cards;
     const nextCards: DeckCard[] = snap.cards.map((card, index) => ({
       id: `pending:${card.oracle_id.toLowerCase()}:${card.board}:${index}`,
       deck_id: id,
@@ -548,38 +601,64 @@ export function DeckBuilderPage() {
       board: card.board,
       sort_order: index,
       notes: null,
+      color_identity: null,
       created_at: "",
       updated_at: "",
       tag_ids: [],
     }));
-    setDetail((prev) => (prev ? { ...prev, cards: nextCards } : prev));
-    const { cards, error: err } = await replaceDeckCards(
-      id,
-      snap.cards.map((card) => ({
-        oracle_id: card.oracle_id,
-        scryfall_id: card.scryfall_id,
-        name: card.name,
-        type_line: card.type_line,
-        mana_cost: card.mana_cost,
-        cmc: card.cmc,
-        quantity: card.quantity,
-        board: card.board,
-      }))
-    );
-    if (err) {
-      setError(err);
-      setDetail((prev) => (prev ? { ...prev, cards: previous } : prev));
+    await writeCards(nextCards);
+  }
+
+  async function undoDeck() {
+    const current = detailRef.current;
+    const previous = undoStack.current.pop();
+    if (!current || !previous || !isOwner) {
+      if (previous) undoStack.current.push(previous);
       return;
     }
-    setDetail((prev) =>
-      prev
-        ? {
-            ...prev,
-            cards: sortCards(cards.map((card) => ({ ...card, tag_ids: card.tag_ids ?? [] }))),
-          }
-        : prev
-    );
+    redoStack.current.push(current.cards.map((card) => ({ ...card, tag_ids: [...(card.tag_ids ?? [])] })));
+    setCanUndo(undoStack.current.length > 0);
+    setCanRedo(true);
+    const ok = await writeCards(previous);
+    if (!ok) {
+      undoStack.current.push(previous);
+      redoStack.current.pop();
+      setCanUndo(true);
+      setCanRedo(redoStack.current.length > 0);
+    }
   }
+
+  async function redoDeck() {
+    const current = detailRef.current;
+    const next = redoStack.current.pop();
+    if (!current || !next || !isOwner) {
+      if (next) redoStack.current.push(next);
+      return;
+    }
+    undoStack.current.push(current.cards.map((card) => ({ ...card, tag_ids: [...(card.tag_ids ?? [])] })));
+    setCanUndo(true);
+    setCanRedo(redoStack.current.length > 0);
+    const ok = await writeCards(next);
+    if (!ok) {
+      redoStack.current.push(next);
+      undoStack.current.pop();
+      setCanUndo(undoStack.current.length > 0);
+      setCanRedo(true);
+    }
+  }
+
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      event.preventDefault();
+      if (event.shiftKey) void redoDeck();
+      else void undoDeck();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   async function copyThis(branch: boolean) {
     if (!user || !id || !detail) return;
@@ -1187,6 +1266,7 @@ export function DeckBuilderPage() {
     set?: string;
   }, board: DeckBoard = addTargetBoard, qty = 1) {
     if (!id || !isOwner || qty === 0) return;
+    rememberUndo();
     const oracle = (card.oracle_id || card.id).toLowerCase();
     const key = `${id}:${oracle}:${board}`;
     const pendingId = `pending:${oracle}:${board}`;
@@ -2007,6 +2087,16 @@ export function DeckBuilderPage() {
           {legalityIssues.length > 0 && (
             <LegalityDropdown issues={legalityIssues} />
           )}
+          {isOwner && (
+            <div className={styles.historyBtns}>
+              <button type="button" className={styles.historyBtn} disabled={!canUndo} onClick={() => void undoDeck()}>
+                Undo
+              </button>
+              <button type="button" className={styles.historyBtn} disabled={!canRedo} onClick={() => void redoDeck()}>
+                Redo
+              </button>
+            </div>
+          )}
           {id && (
             <Button to={`/play/${id}`} level="primary" className={styles.primaryBtn}>
               Play
@@ -2103,6 +2193,15 @@ export function DeckBuilderPage() {
                       onAddFromDrawer={(c) => void onAddFromDrawer(c)}
                       onAdjustFromDrawer={(c, d) => void onAdjustFromDrawer(c, d)}
                       onApplyDrawer={onApplyDrawer}
+                      onAddCombo={(card) =>
+                        stageCard({
+                          id: card.scryfall_id || card.id,
+                          oracle_id: card.oracle_id,
+                          name: card.name,
+                          type_line: card.type_line,
+                          image: card.image ?? null,
+                        }, "main", 1)
+                      }
                     />
                   ) : null}
                 />

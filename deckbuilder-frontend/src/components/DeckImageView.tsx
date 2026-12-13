@@ -349,6 +349,9 @@ export function DeckImageView({
                     {board.count > 1 ? "Commanders" : "Commander"}
                   </p>
                   {board.cards.slice(0, 3).map((c) => renderCard(c, undefined, "commander"))}
+                  {board.cards.length === 0 && (
+                    <p className={styles.boardZoneEmpty}>Add or drop a commander here.</p>
+                  )}
                 </div>
               </DroppableRegion>
             );

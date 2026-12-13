@@ -86,7 +86,7 @@ export function DeckTextView({
           {board.cards.length === 0 && (groupMode !== "none" || board.id === "commander") ? (
             <p className={styles.boardZoneEmpty}>
               {board.id === "commander"
-                ? "Choose a commander with the field above."
+                ? "Add or drop a commander here."
                 : board.id === "main"
                   ? "Add cards using the field above."
                   : "Add cards to this board."}

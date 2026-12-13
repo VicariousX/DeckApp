@@ -3,6 +3,7 @@ import type { BulkResolvedEntry } from "./BulkCardImport";
 import type { DeckCard } from "../types/deck";
 import type { DeckToken } from "../lib/deck/deckTokens";
 import type { DrawerCardView } from "../types/drawer";
+import type { ComboCard } from "../lib/combos";
 import type { ExportSection } from "../lib/cards/exportCardList";
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
   onAddFromDrawer: (c: DrawerCardView) => void;
   onAdjustFromDrawer: (c: DrawerCardView, d: number) => void;
   onApplyDrawer: (cards: DrawerCardView[]) => void;
+  onAddCombo: (card: ComboCard) => void;
 };
 
 export function DeckToolRow(props: Props) {

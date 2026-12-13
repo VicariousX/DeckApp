@@ -4,6 +4,7 @@ import { useDraggablePanel } from "../hooks/useDraggablePanel";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { BottomSheet } from "./BottomSheet";
 import { DrawerPanel } from "./DrawerPanel";
+import { DeckComboPanel } from "./DeckComboPanel";
 import { namesFromTtsJson } from "../lib/cards/ttsDeck";
 import { mergeParsedEntries, normalizeMtgName, parseCardList } from "../lib/cards/parseCardList";
 import {
@@ -19,11 +20,12 @@ import type { BulkResolvedEntry } from "./BulkCardImport";
 import type { DeckCard } from "../types/deck";
 import type { DeckToken } from "../lib/deck/deckTokens";
 import type { DrawerCardView } from "../types/drawer";
+import type { ComboCard } from "../lib/combos";
 import type { ExportSection } from "../lib/cards/exportCardList";
 import { FlowPanel } from "../layout/FlowPanel";
 import styles from "./LibraryTool.module.css";
 
-type Tab = "import" | "export" | "drawers";
+type Tab = "import" | "export" | "drawers" | "combos";
 
 type Props = {
   isOwner: boolean;
@@ -37,6 +39,7 @@ type Props = {
   onAddFromDrawer: (c: DrawerCardView) => void;
   onAdjustFromDrawer: (c: DrawerCardView, d: number) => void;
   onApplyDrawer: (cards: DrawerCardView[]) => void;
+  onAddCombo: (card: ComboCard) => void;
 };
 
 export function LibraryTool(props: Props) {
@@ -49,7 +52,7 @@ export function LibraryTool(props: Props) {
   );
 
   const tabs: [Tab, string][] = props.isOwner
-    ? [["import", "Import"], ["export", "Export"], ["drawers", "Drawers"]]
+    ? [["import", "Import"], ["export", "Export"], ["drawers", "Drawers"], ["combos", "Combos"]]
     : [["import", "Import"], ["export", "Export"]];
 
   const body = (
@@ -88,6 +91,13 @@ export function LibraryTool(props: Props) {
             commanderColorIdentity={props.commanderColorIdentity}
             applyBoardLabel="Mainboard"
             deckQtyByOracle={props.deckQtyByOracle}
+          />
+        )}
+        {tab === "combos" && props.isOwner && (
+          <DeckComboPanel
+            cards={props.cards}
+            commanderIdentity={props.commanderColorIdentity}
+            onAdd={props.onAddCombo}
           />
         )}
         </FlowPanel>

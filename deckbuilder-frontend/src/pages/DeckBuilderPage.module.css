@@ -2411,6 +2411,35 @@
   margin-left: auto;
 }
 
+.historyBtns {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.historyBtn {
+  appearance: none;
+  height: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.historyBtn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.historyBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .headerActions {
   display: flex;
   align-items: flex-start;
