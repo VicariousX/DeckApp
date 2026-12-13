@@ -503,6 +503,76 @@ export async function addCardsToDeck(
   };
 }
 
+/** Replace a deck's cards with this list. Quantities are totals, not additions. */
+export async function replaceDeckCards(
+  deckId: string,
+  inputs: AddDeckCardInput[]
+): Promise<{ cards: DeckCard[]; error: string | null }> {
+  const grouped = new Map<string, AddDeckCardInput & { quantity: number; oracle_id: string }>();
+  for (const input of inputs) {
+    const oracleId = (input.oracle_id ?? "").toLowerCase();
+    if (!oracleId || oracleId.startsWith("lookup:")) continue;
+    const board = input.board ?? "main";
+    const key = `${oracleId}:${board}`;
+    const hit = grouped.get(key);
+    const quantity = input.quantity ?? 1;
+    if (hit) hit.quantity += quantity;
+    else grouped.set(key, { ...input, oracle_id: oracleId, board, quantity });
+  }
+  const batch = [...grouped.values()];
+  const { data: existingRows, error: readError } = await supabase
+    .from("deck_cards")
+    .select("id, oracle_id, board, sort_order")
+    .eq("deck_id", deckId);
+  if (readError) return { cards: [], error: readError.message };
+  const existing = new Map<string, { id: string; sort_order: number }>();
+  for (const row of existingRows ?? []) {
+    existing.set(`${String(row.oracle_id).toLowerCase()}:${row.board}`, {
+      id: row.id as string,
+      sort_order: typeof row.sort_order === "number" ? row.sort_order : 0,
+    });
+  }
+  let nextSort = 0;
+  for (const row of existing.values()) nextSort = Math.max(nextSort, row.sort_order + 1);
+  const rows = batch.map((input) => {
+    const board = input.board ?? "main";
+    const hit = existing.get(`${input.oracle_id}:${board}`);
+    const sort_order = hit ? hit.sort_order : nextSort++;
+    return {
+      deck_id: deckId,
+      oracle_id: input.oracle_id,
+      scryfall_id: input.scryfall_id,
+      name: input.name,
+      type_line: input.type_line ?? "",
+      mana_cost: input.mana_cost ?? null,
+      cmc: input.cmc ?? null,
+      quantity: input.quantity,
+      board,
+      sort_order,
+      color_identity: identityOf(input.color_identity),
+    };
+  });
+  const saved = rows.length
+    ? await supabase.from("deck_cards").upsert(rows, { onConflict: "deck_id,oracle_id,board" }).select("*")
+    : { data: [] as DeckCard[], error: null };
+  if (saved.error) return { cards: [], error: saved.error.message };
+  const keep = new Set(((saved.data ?? []) as { id: string }[]).map((row) => row.id));
+  const drop = (existingRows ?? []).map((row) => row.id as string).filter((rowId) => !keep.has(rowId));
+  if (drop.length) {
+    const { error: delErr } = await supabase.from("deck_cards").delete().in("id", drop);
+    if (delErr) return { cards: [], error: delErr.message };
+  }
+  await noteDeckEdit(deckId);
+  return {
+    cards: ((saved.data ?? []) as DeckCard[]).map((card) => ({
+      ...card,
+      sort_order: card.sort_order ?? 0,
+      tag_ids: card.tag_ids ?? [],
+    })),
+    error: null,
+  };
+}
+
 export type DeckCardPresence = {
   deck: Deck;
   board: DeckBoard;

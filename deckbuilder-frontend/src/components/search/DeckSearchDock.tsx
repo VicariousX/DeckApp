@@ -52,6 +52,7 @@ export function DeckSearchDock({
   countInDeck,
   onUndoAdd,
   seedQuery,
+  externalQuery,
 }: {
   open: boolean;
   onAddCard?: (card: ScryfallCard) => void;
@@ -61,6 +62,8 @@ export function DeckSearchDock({
   onUndoAdd?: (card: ScryfallCard) => void;
   /** Prefill for formats that care about color identity. */
   seedQuery?: string;
+  /** A search started from the deck's name field. */
+  externalQuery?: { q: string; n: number } | null;
 }) {
   const isMobile = useIsMobile();
   const [pinHost, setPinHost] = useState<HTMLDivElement | null>(null);
@@ -80,6 +83,17 @@ export function DeckSearchDock({
     document.addEventListener("pointerdown", onDoc);
     return () => document.removeEventListener("pointerdown", onDoc);
   }, [modeFor]);
+
+  useEffect(() => {
+    if (!externalQuery?.q) return;
+    setTabs((list) =>
+      list.map((tab) =>
+        tab.id === activeId
+          ? { ...tab, mode: "standard", query: externalQuery.q, title: externalQuery.q.slice(0, 28) }
+          : tab
+      )
+    );
+  }, [externalQuery?.n]);
 
   useEffect(() => {
     if (!active.query) return;
@@ -203,6 +217,7 @@ export function DeckSearchDock({
           compact
           mode="standard"
           inDeck
+          initialQuery={active.query}
           commanderIdentity={seedQuery}
           onSearch={(q) => runQuery(q, "standard")}
         />

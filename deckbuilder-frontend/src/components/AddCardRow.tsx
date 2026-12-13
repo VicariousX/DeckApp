@@ -31,6 +31,7 @@ type Props = {
   onQuery: (q: string) => void;
   onAdd: (name: string) => void;
   onPick: (card: CardSuggestion) => void;
+  onSearch: (q: string) => void;
   onSelectBoard: (b: DeckBoard) => void;
   onToggleSearch: () => void;
   onRefreshTokens: () => void;
@@ -39,7 +40,7 @@ type Props = {
 export function AddCardRow({
   panel, query, suggestions, suggestOpen, tokenBusy,
   boards, addTargetBoard, searchOpen, wrapRef,
-  onQuery, onAdd, onPick, onSelectBoard, onToggleSearch, onRefreshTokens,
+  onQuery, onAdd, onPick, onSearch, onSelectBoard, onToggleSearch, onRefreshTokens,
 }: Props) {
   const choices = BOARD_ORDER.filter((id) => boards.some((board) => board.id === id));
   return (
@@ -97,6 +98,18 @@ export function AddCardRow({
                 </button>
               </li>
             ))}
+            {query.trim().length >= 2 && (
+              <li>
+                <button
+                  type="button"
+                  className={styles.suggestSearch}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => onSearch(query.trim())}
+                >
+                  Search “{query.trim()}”
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </div>

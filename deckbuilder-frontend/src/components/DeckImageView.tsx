@@ -14,8 +14,7 @@ import {
 } from "./ImageDeckDnd";
 import { RateLimitedImg } from "./RateLimitedImg";
 import { StackCards } from "./StackCards";
-import { isBasicLand } from "../lib/deck/boardHelpers";
-import type { DeckCard, DeckBoard } from "../types/deck";
+import type { DeckBoard, DeckCard } from "../types/deck";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
 import styles from "../pages/DeckBuilderPage.module.css";
@@ -34,6 +33,8 @@ type Props = {
   isOwner: boolean;
   isMobile: boolean;
   groupMode: string;
+  addTargetBoard?: DeckBoard;
+  freshKey?: string | null;
   displaySections: DisplaySection[];
   listLayouts: Partial<Record<DeckBoard, ListColumnLayout>>;
   deckId: string;
@@ -72,7 +73,7 @@ function cardsInColumn(
 }
 
 export function DeckImageView({
-  panel, isOwner, isMobile, groupMode, displaySections, listLayouts, deckId,
+  panel, isOwner, isMobile, groupMode, addTargetBoard, freshKey, displaySections, listLayouts, deckId,
   issuesByOracle, mobileDropZones, desktopDropZones, tokenCards, stackImageSrc, looksMultiFace,
   onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
@@ -193,7 +194,7 @@ export function DeckImageView({
         card={c}
         stackIndex={variant === "stack" ? index : undefined}
         disabled={!isOwner}
-        className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}`}
+        className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}${freshKey === `${c.oracle_id.toLowerCase()}:${c.board}` ? ` ${styles.cardFresh}` : ""}`}
         onPointerUp={() => {
           if (!isMobile || variant !== "stack") return;
           setPeekCard((cur) => (cur?.id === c.id ? null : c));
@@ -210,7 +211,7 @@ export function DeckImageView({
           onCardContext(e, c);
         }}
       >
-        <div className={styles.stackCardLink} title={c.name}>
+        <div className={styles.stackCardLink} data-deck-card={`${c.oracle_id.toLowerCase()}:${c.board}`} title={c.name}>
           {src ? (
             <RateLimitedImg
               src={src}
@@ -233,7 +234,7 @@ export function DeckImageView({
             {faceView[c.id] === "back" ? "Front" : "Back"}
           </button>
         )}
-        {isOwner && isBasicLand(c) && (
+        {isOwner && (
           <div className={styles.stackCardControls}>
             <button type="button" className={styles.stackQtyBtn} onClick={(e) => { e.stopPropagation(); stopDndPropagation(e); void onQty(c, -1); }}>−</button>
             <button type="button" className={styles.stackQtyBtn} onClick={(e) => { e.stopPropagation(); stopDndPropagation(e); void onQty(c, 1); }}>+</button>
@@ -303,7 +304,33 @@ export function DeckImageView({
       }}
     >
       <div className={styles.imageBoardLayout} style={{ ["--deck-card" as string]: `${cardSize}px` }}>
-        {displaySections.map((board) => {
+        {(() => {
+          const parked = displaySections.filter((board) => {
+            if (panel !== "deck") return false;
+            if (board.cards.length > 0) return false;
+            if (board.id === "commander" || board.id === "main") return false;
+            return board.id !== addTargetBoard;
+          });
+          const visible = displaySections.filter((board) => !parked.some((item) => item.id === board.id));
+          return (
+            <>
+            {parked.length > 0 && (
+              <div className={styles.emptyBoardRow}>
+                {parked.map((board) => (
+                  <DroppableRegion
+                    key={board.id}
+                    id={boardDropId(board.id)}
+                    dataBoard={board.id}
+                    className={styles.emptyBoardChip}
+                    activeClassName={styles.stackColumnDropActive}
+                    disabled={!isOwner}
+                  >
+                    {board.label}
+                  </DroppableRegion>
+                ))}
+              </div>
+            )}
+            {visible.map((board) => {
           const isCommander = panel === "deck" && board.id === "commander";
           const layout = listLayouts[board.id] ?? getListColumnLayout(deckId, board.id);
 
@@ -431,6 +458,9 @@ export function DeckImageView({
             </DroppableRegion>
           );
         })}
+            </>
+          );
+        })()}
       </div>
     </ImageDndProvider>
   );

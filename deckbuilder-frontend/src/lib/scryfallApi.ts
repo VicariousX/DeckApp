@@ -215,6 +215,8 @@ export type CardSuggestion = {
   type_line: string;
   cmc: number | null;
   color_identity: string[] | null;
+  image: string | null;
+  oracle_text: string | null;
 };
 
 function suggestionFromCard(card: ScryfallCard): CardSuggestion {
@@ -226,6 +228,8 @@ function suggestionFromCard(card: ScryfallCard): CardSuggestion {
     type_line: card.type_line ?? "",
     cmc: card.cmc ?? null,
     color_identity: card.color_identity ?? null,
+    image: card.image_uris?.normal || card.image_uris?.small || card.card_faces?.[0]?.image_uris?.normal || null,
+    oracle_text: card.oracle_text || card.card_faces?.map((face) => face.oracle_text).filter(Boolean).join("\n") || null,
   };
 }
 

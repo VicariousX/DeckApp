@@ -18,7 +18,46 @@ type Deps = {
   setDetail: Dispatch<SetStateAction<DeckDetail | null>>;
   /** Quantity change for a card that has not been saved yet. */
   onPendingSync?: (card: DeckCard, next: number) => void;
+  /** Move a card that has not been saved yet onto another board. */
+  onPendingMove?: (card: DeckCard, board: DeckBoard) => void;
 };
+
+function moveLocal(prev: DeckDetail | null, card: DeckCard, board: DeckBoard): DeckDetail | null {
+  if (!prev) return prev;
+  const without = prev.cards.filter((row) => row.id !== card.id);
+  const dest = without.find(
+    (row) => row.oracle_id.toLowerCase() === card.oracle_id.toLowerCase() && row.board === board
+  );
+  if (dest) {
+    return {
+      ...prev,
+      cards: without.map((row) =>
+        row.id === dest.id ? { ...row, quantity: row.quantity + card.quantity } : row
+      ),
+    };
+  }
+  return { ...prev, cards: [...without, { ...card, board }] };
+}
+
+function undoMove(prev: DeckDetail | null, source: DeckCard, board: DeckBoard): DeckDetail | null {
+  if (!prev) return prev;
+  const relocated = prev.cards.find((row) => row.id === source.id && row.board === board);
+  if (relocated) {
+    return { ...prev, cards: prev.cards.map((row) => (row.id === source.id ? source : row)) };
+  }
+  const oracle = source.oracle_id.toLowerCase();
+  return {
+    ...prev,
+    cards: [
+      ...prev.cards.flatMap((row) => {
+        if (row.oracle_id.toLowerCase() !== oracle || row.board !== board) return [row];
+        const next = row.quantity - source.quantity;
+        return next > 0 ? [{ ...row, quantity: next }] : [];
+      }),
+      source,
+    ],
+  };
+}
 
 export function useDeckCardActions(deps: Deps) {
   const {
@@ -34,6 +73,7 @@ export function useDeckCardActions(deps: Deps) {
     snapshot,
     setDetail,
     onPendingSync,
+    onPendingMove,
   } = deps;
 
   async function applyQuantity(card: DeckCard, next: number) {
@@ -101,21 +141,32 @@ export function useDeckCardActions(deps: Deps) {
   async function moveCardToBoard(card: DeckCard, board: DeckBoard) {
     if (!isOwner || card.board === board) return;
     snapshot("Moved card");
+    const source = card;
+    setDetail((prev) => moveLocal(prev, source, board));
+    if (card.id.startsWith("pending:") || card.id.startsWith("lookup:")) {
+      onPendingMove?.(card, board);
+      return;
+    }
     const { card: saved, removedId, error: err } = await setCardBoard(card, board);
     if (err || !saved) {
       setError(err ?? "Could not move card.");
+      setDetail((prev) => undoMove(prev, source, board));
       return;
     }
     setDetail((prev) => {
       if (!prev) return prev;
-      let cards = prev.cards.filter((c) => c.id !== card.id && c.id !== removedId);
-      const exists = cards.find((c) => c.id === saved.id);
+      let cards = prev.cards.filter((c) => c.id !== source.id && c.id !== removedId && c.id !== saved.id);
+      const exists = cards.find(
+        (c) => c.oracle_id.toLowerCase() === saved.oracle_id.toLowerCase() && c.board === saved.board
+      );
       if (exists) {
         cards = cards.map((c) =>
-          c.id === saved.id ? { ...c, ...saved, tag_ids: c.tag_ids ?? saved.tag_ids } : c
+          c.id === exists.id
+            ? { ...c, ...saved, id: saved.id, quantity: Math.max(c.quantity, saved.quantity), tag_ids: c.tag_ids ?? saved.tag_ids }
+            : c
         );
       } else {
-        cards = [...cards, { ...saved, tag_ids: card.tag_ids ?? saved.tag_ids ?? [] }];
+        cards = [...cards, { ...saved, tag_ids: source.tag_ids ?? saved.tag_ids ?? [] }];
       }
       return { ...prev, cards: sortCards(cards) };
     });

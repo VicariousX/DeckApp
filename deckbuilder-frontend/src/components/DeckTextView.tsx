@@ -18,6 +18,7 @@ type Props = {
   displaySections: DisplaySection[];
   groupMode: "type" | "tag" | "none" | "grid";
   addTargetBoard: DeckBoard;
+  freshKey?: string | null;
   isOwner: boolean;
   issuesByOracle: Map<string, unknown[]>;
   expandedId: string | null;
@@ -33,25 +34,40 @@ type Props = {
   onRemoveColumn?: (board: DeckBoard, colId: string) => void;
 };
 
-function isBasicLand(c: DeckCard) {
-  const type = c.type_line.toLowerCase();
-  return type.includes("basic") && type.includes("land");
+function cardKey(card: DeckCard) {
+  return card.id.startsWith("lookup:") ? card.id : `${card.oracle_id.toLowerCase()}:${card.board}`;
 }
 
 export function DeckTextView({
-  displaySections, groupMode, addTargetBoard, isOwner, issuesByOracle,
+  displaySections, groupMode, addTargetBoard, freshKey, isOwner, issuesByOracle,
   expandedId, oracleById, imageFor,
   onToggleOracle, onCardContext, onQty, onMore,
   dragList, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
-  const visible = displaySections.filter((board) => {
-    if (board.cards.length > 0) return true;
-    if (board.id === "commander" || board.id === "main") return true;
-    return board.id === addTargetBoard;
+  const parked = displaySections.filter((board) => {
+    if (board.cards.length > 0) return false;
+    if (board.id === "commander" || board.id === "main") return false;
+    return board.id !== addTargetBoard;
   });
+  const visible = displaySections.filter((board) => !parked.some((item) => item.id === board.id));
 
   return (
     <div className={styles.textBoardLayout}>
+      {parked.length > 0 && (
+        <div className={styles.emptyBoardRow}>
+          {parked.map((board) => (
+            <DroppableRegion
+              key={board.id}
+              id={boardDropId(board.id)}
+              className={styles.emptyBoardChip}
+              activeClassName={styles.listColDrop}
+              disabled={!isOwner}
+            >
+              {board.label}
+            </DroppableRegion>
+          ))}
+        </div>
+      )}
       {visible.map((board) => {
         const commander = board.id === "commander";
         const body = (
@@ -129,6 +145,7 @@ export function DeckTextView({
                           <TextRow
                             key={c.id}
                             card={c}
+                            fresh={freshKey === cardKey(c)}
                             drag={Boolean(dragList) && columnar}
                             illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
                             open={expandedId === c.id}
@@ -217,6 +234,7 @@ export function DeckTextView({
 
 function TextRow(props: {
   card: DeckCard;
+  fresh?: boolean;
   drag?: boolean;
   illegal: boolean;
   open: boolean;
@@ -234,6 +252,7 @@ function TextRow(props: {
 
 function DraggableTextRow(props: {
   card: DeckCard;
+  fresh?: boolean;
   illegal: boolean;
   open: boolean;
   oracle: string | undefined;
@@ -265,10 +284,11 @@ function DraggableTextRow(props: {
 }
 
 function TextRowBody({
-  card, illegal, open, oracle, image, isOwner, onToggle, onContext, onQty, onMore,
+  card, fresh, illegal, open, oracle, image, isOwner, onToggle, onContext, onQty, onMore,
   rowRef, dragging, over, dragProps,
 }: {
   card: DeckCard;
+  fresh?: boolean;
   illegal: boolean;
   open: boolean;
   oracle: string | undefined;
@@ -285,7 +305,6 @@ function TextRowBody({
 }) {
   const [face, setFace] = useState<"card" | "oracle">("card");
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const basic = isBasicLand(card);
 
   useEffect(() => {
     if (!open) setFace("card");
@@ -312,7 +331,8 @@ function TextRowBody({
   return (
     <li
       ref={rowRef}
-      className={`${styles.cardRow}${dragProps ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${over && !dragging ? ` ${styles.cardRowDrop}` : ""}`}
+      data-deck-card={cardKey(card)}
+      className={`${styles.cardRow}${dragProps ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${over && !dragging ? ` ${styles.cardRowDrop}` : ""}${fresh ? ` ${styles.cardFresh}` : ""}`}
       style={dragging ? { opacity: 0.35 } : undefined}
       {...dragProps}
     >
@@ -338,7 +358,7 @@ function TextRowBody({
             {card.name}
           </button>
           <ManaCost cost={card.mana_cost} size={14} />
-          {isOwner && basic ? (
+          {isOwner ? (
             <span className={styles.qtyCompact} onPointerDown={(e) => e.stopPropagation()}>
               <button type="button" className={styles.qtyBtn} aria-label={`Decrease ${card.name}`} onClick={() => onQty(-1)}>−</button>
               <span className={styles.qty}>{card.quantity}</span>

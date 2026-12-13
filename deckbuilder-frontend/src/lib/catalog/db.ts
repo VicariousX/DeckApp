@@ -211,6 +211,8 @@ export type CatalogSuggestion = {
   type_line: string;
   cmc: number | null;
   color_identity: string[] | null;
+  image: string | null;
+  oracle_text: string | null;
 };
 
 /** One printing per name, with the fields the add row shows. */
@@ -230,7 +232,12 @@ export async function suggestLocal(q: string, limit = 8): Promise<CatalogSuggest
           resolve(cards);
           return;
         }
-        const row = cursor.value as CatalogSuggestion & { name_lc?: string };
+        const row = cursor.value as CatalogSuggestion & {
+          name_lc?: string;
+          image_uris?: { normal?: string; small?: string } | null;
+          card_faces?: { image_uris?: { normal?: string; small?: string } | null; oracle_text?: string }[] | null;
+          oracle_text?: string | null;
+        };
         const name = row.name || "";
         const key = name.toLowerCase();
         if (name && !seen.has(key)) {
@@ -243,6 +250,13 @@ export async function suggestLocal(q: string, limit = 8): Promise<CatalogSuggest
             type_line: row.type_line ?? "",
             cmc: typeof row.cmc === "number" ? row.cmc : null,
             color_identity: Array.isArray(row.color_identity) ? row.color_identity : null,
+            image:
+              row.image_uris?.normal ||
+              row.image_uris?.small ||
+              row.card_faces?.[0]?.image_uris?.normal ||
+              row.card_faces?.[0]?.image_uris?.small ||
+              null,
+            oracle_text: row.oracle_text || row.card_faces?.map((face) => face.oracle_text).filter(Boolean).join("\n") || null,
           });
         }
         cursor.continue();

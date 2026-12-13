@@ -102,6 +102,7 @@ import {
   rememberDeckImages,
   removeCardFromDeck,
   reorderBoardCards,
+  replaceDeckCards,
   setCardBoard,
   setCardQuantity,
   setCardTag,
@@ -239,6 +240,8 @@ export function DeckBuilderPage() {
   }, [panel, detail?.deck.id]);
   const [addTargetBoard, setAddTargetBoard] = useState<DeckBoard>("main");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [deckSearch, setDeckSearch] = useState<{ q: string; n: number } | null>(null);
+  const [fresh, setFresh] = useState<{ key: string; n: number } | null>(null);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>(() => (id ? peekDeckImages(id) : {}));
   useEffect(() => {
     if (!id) return;
@@ -360,6 +363,8 @@ export function DeckBuilderPage() {
           type_line: "",
           cmc: null,
           color_identity: null,
+          image: null,
+          oracle_text: null,
         }));
         setSuggestions(cards);
         setSuggestOpen(cards.length > 0);
@@ -373,6 +378,16 @@ export function DeckBuilderPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [query, panel]);
+
+  useEffect(() => {
+    if (!fresh) return;
+    const node = document.querySelector(`[data-deck-card="${fresh.key}"]`);
+    node?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const timer = window.setTimeout(() => {
+      setFresh((cur) => (cur?.n === fresh.n ? null : cur));
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [fresh]);
 
 
   useEffect(() => {
@@ -519,9 +534,28 @@ export function DeckBuilderPage() {
   async function restoreSnapshot(snap: DeckSnapshot) {
     if (!id || !detail || !isOwner) return;
     snapshot("Before restore");
-    for (const card of detail.cards) await removeCardFromDeck(card.id);
-    for (const card of snap.cards) {
-      await addCardToDeck(id, {
+    const previous = detail.cards;
+    const nextCards: DeckCard[] = snap.cards.map((card, index) => ({
+      id: `pending:${card.oracle_id.toLowerCase()}:${card.board}:${index}`,
+      deck_id: id,
+      oracle_id: card.oracle_id,
+      scryfall_id: card.scryfall_id,
+      name: card.name,
+      type_line: card.type_line,
+      mana_cost: card.mana_cost,
+      cmc: card.cmc,
+      quantity: card.quantity,
+      board: card.board,
+      sort_order: index,
+      notes: null,
+      created_at: "",
+      updated_at: "",
+      tag_ids: [],
+    }));
+    setDetail((prev) => (prev ? { ...prev, cards: nextCards } : prev));
+    const { cards, error: err } = await replaceDeckCards(
+      id,
+      snap.cards.map((card) => ({
         oracle_id: card.oracle_id,
         scryfall_id: card.scryfall_id,
         name: card.name,
@@ -530,9 +564,21 @@ export function DeckBuilderPage() {
         cmc: card.cmc,
         quantity: card.quantity,
         board: card.board,
-      });
+      }))
+    );
+    if (err) {
+      setError(err);
+      setDetail((prev) => (prev ? { ...prev, cards: previous } : prev));
+      return;
     }
-    void loadDeck({ silent: true });
+    setDetail((prev) =>
+      prev
+        ? {
+            ...prev,
+            cards: sortCards(cards.map((card) => ({ ...card, tag_ids: card.tag_ids ?? [] }))),
+          }
+        : prev
+    );
   }
 
   async function copyThis(branch: boolean) {
@@ -856,6 +902,39 @@ export function DeckBuilderPage() {
       }
       setLegalityCards(next);
       setFilterFacts(facts);
+      const rows = detailRef.current?.cards ?? [];
+      if (rows.length) {
+        setOracleCache((prev) => {
+          const seeded = { ...prev };
+          for (const card of cards) {
+            const oracle = (card.oracle_id || card.id || "").toLowerCase();
+            const text = [card.oracle_text, ...(card.card_faces ?? []).map((face) => face.oracle_text ?? "")]
+              .filter(Boolean)
+              .join("\n");
+            if (!oracle || !text) continue;
+            for (const row of rows) {
+              if (row.oracle_id.toLowerCase() === oracle && seeded[row.id] == null) seeded[row.id] = text;
+            }
+          }
+          return seeded;
+        });
+        setImageUrls((prev) => {
+          let changed = false;
+          const seeded = { ...prev };
+          for (const card of cards) {
+            const oracle = (card.oracle_id || card.id || "").toLowerCase();
+            const url = card.image_uris?.normal || card.image_uris?.small || card.card_faces?.[0]?.image_uris?.normal;
+            if (!oracle || !url) continue;
+            for (const row of rows) {
+              if (row.oracle_id.toLowerCase() === oracle && !seeded[row.id]) {
+                seeded[row.id] = url;
+                changed = true;
+              }
+            }
+          }
+          return changed ? seeded : prev;
+        });
+      }
     });
     return () => {
       cancelled = true;
@@ -975,6 +1054,43 @@ export function DeckBuilderPage() {
         if (err) setError(err);
       });
     },
+    onPendingMove: (card, board) => {
+      const oracle = card.oracle_id.toLowerCase();
+      const key = `${id}:${oracle}:${board}`;
+      enqueueLane(key, async () => {
+        const { card: saved, error: addErr } = await addCardToDeck(id!, {
+          oracle_id: oracle,
+          scryfall_id: card.scryfall_id,
+          name: card.name,
+          type_line: card.type_line,
+          mana_cost: card.mana_cost,
+          cmc: card.cmc ?? undefined,
+          quantity: card.quantity,
+          board,
+          color_identity: card.color_identity,
+        });
+        if (addErr || !saved) {
+          setError(addErr ?? `Could not move ${card.name}.`);
+          return;
+        }
+        setDetail((prev) => {
+          if (!prev) return prev;
+          const row = prev.cards.find((item) => item.oracle_id.toLowerCase() === oracle && item.board === board);
+          if (!row) {
+            void removeCardFromDeck(saved.id);
+            return prev;
+          }
+          return {
+            ...prev,
+            cards: prev.cards.map((item) =>
+              item.oracle_id.toLowerCase() === oracle && item.board === board
+                ? { ...item, ...saved, quantity: item.quantity, tag_ids: item.tag_ids ?? [] }
+                : item
+            ),
+          };
+        });
+      });
+    },
   });
 
   async function onCreateTag(e: FormEvent) {
@@ -1064,11 +1180,34 @@ export function DeckBuilderPage() {
     mana_cost?: string | null;
     cmc?: number | null;
     color_identity?: string[] | null;
+    image?: string | null;
+    oracle_text?: string | null;
+    image_uris?: { normal?: string; small?: string } | null;
+    card_faces?: { image_uris?: { normal?: string; small?: string } | null; oracle_text?: string }[] | null;
+    set?: string;
   }, board: DeckBoard = addTargetBoard, qty = 1) {
     if (!id || !isOwner || qty === 0) return;
     const oracle = (card.oracle_id || card.id).toLowerCase();
     const key = `${id}:${oracle}:${board}`;
+    const pendingId = `pending:${oracle}:${board}`;
     const identity = card.color_identity?.length ? normalizeColorIdentity(card.color_identity) : null;
+    const image =
+      card.image ||
+      card.image_uris?.normal ||
+      card.image_uris?.small ||
+      card.card_faces?.[0]?.image_uris?.normal ||
+      null;
+    const oracleText =
+      card.oracle_text ||
+      card.card_faces?.map((face) => face.oracle_text).filter(Boolean).join("\n") ||
+      "";
+    if (image) {
+      setImageUrls((prev) => (prev[pendingId] ? prev : { ...prev, [pendingId]: image }));
+    }
+    if (oracleText) {
+      setOracleCache((prev) => (prev[pendingId] ? prev : { ...prev, [pendingId]: oracleText }));
+    }
+    setFresh({ key: `${oracle}:${board}`, n: Date.now() });
     setDetail((prev) => {
       if (!prev) return prev;
       const existing = prev.cards.find((row) => row.oracle_id.toLowerCase() === oracle && row.board === board);
@@ -1130,6 +1269,8 @@ export function DeckBuilderPage() {
         return;
       }
       if (user && "set" in card && card.set) void ensureUserCardFromScryfall(user.id, card as ScryfallCard);
+      if (image) setImageUrls((prev) => (prev[saved.id] ? prev : { ...prev, [saved.id]: prev[pendingId] || image }));
+      if (oracleText) setOracleCache((prev) => (prev[saved.id] ? prev : { ...prev, [saved.id]: prev[pendingId] || oracleText }));
       setDetail((prev) => {
         if (!prev) return prev;
         const row = prev.cards.find((item) => item.oracle_id.toLowerCase() === oracle && item.board === board);
@@ -1195,13 +1336,45 @@ export function DeckBuilderPage() {
       });
       return;
     }
-    const known = suggestionsRef.current.find((item) => item.name.toLowerCase() === raw.toLowerCase() && item.id);
-    if (known) {
-      stageCard(known, board, 1);
+    if (raw.includes(":")) {
+      setDeckSearch({ q: raw, n: Date.now() });
+      setSearchOpen(true);
       return;
     }
+    const pool = suggestionsRef.current.filter((item) => item.id);
+    const exact = pool.find((item) => item.name.toLowerCase() === raw.toLowerCase());
+    const prefix = pool.find((item) => item.name.toLowerCase().startsWith(raw.toLowerCase()));
+    if (exact || prefix) {
+      stageCard(exact ?? prefix!, board, 1);
+      return;
+    }
+    const hold = `lookup:${raw.toLowerCase()}:${board}`;
+    setFresh({ key: hold, n: Date.now() });
+    setDetail((prev) => {
+      if (!prev || prev.cards.some((row) => row.id === hold)) return prev;
+      const placeholder: DeckCard = {
+        id: hold,
+        deck_id: id,
+        oracle_id: hold,
+        scryfall_id: "",
+        name: raw,
+        type_line: "",
+        mana_cost: null,
+        cmc: null,
+        quantity: 1,
+        board,
+        sort_order: 100000,
+        notes: null,
+        color_identity: null,
+        created_at: "",
+        updated_at: "",
+        tag_ids: [],
+      };
+      return { ...prev, cards: [...prev.cards, placeholder] };
+    });
     const looksId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
     const { card, error: fetchErr } = looksId ? await fetchCardById(raw) : await fetchNamedCard(raw);
+    setDetail((prev) => (prev ? { ...prev, cards: prev.cards.filter((row) => row.id !== hold) } : prev));
     if (fetchErr || !card) {
       setError(fetchErr ?? "Card not found.");
       return;
@@ -1902,6 +2075,12 @@ export function DeckBuilderPage() {
                       onQuery={setQuery}
                       onAdd={(name) => void addByName(name)}
                       onPick={pickSuggestion}
+                      onSearch={(q) => {
+                        setQuery("");
+                        setSuggestOpen(false);
+                        setDeckSearch({ q, n: Date.now() });
+                        setSearchOpen(true);
+                      }}
                       onSelectBoard={setAddTargetBoard}
                       onToggleSearch={() => setSearchOpen((v) => !v)}
                       onRefreshTokens={() => void refreshTokens()}
@@ -1942,6 +2121,7 @@ export function DeckBuilderPage() {
                     if (live) void onQty(live, -1);
                   }}
                   onClose={() => setSearchOpen(false)}
+                  externalQuery={deckSearch}
                 />
               )}
             </>
@@ -1977,6 +2157,8 @@ export function DeckBuilderPage() {
               isOwner={isOwner}
               isMobile={isMobile}
               groupMode={groupMode}
+              addTargetBoard={addTargetBoard}
+              freshKey={fresh?.key ?? null}
               displaySections={displaySections}
               listLayouts={listLayouts}
               deckId={detail.deck.id}
@@ -2023,6 +2205,7 @@ export function DeckBuilderPage() {
               }
               groupMode={groupMode}
               addTargetBoard={addTargetBoard}
+              freshKey={fresh?.key ?? null}
               isOwner={isOwner}
               issuesByOracle={issuesByOracle}
               expandedId={expandedOracleId}

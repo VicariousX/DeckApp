@@ -10,11 +10,12 @@ type Props = {
   onAddCard: (c: ScryfallCard) => void;
   onUndoAdd: (c: ScryfallCard) => void;
   onClose: () => void;
+  externalQuery?: { q: string; n: number } | null;
 };
 
 export function DeckSearchDockHost({
   open, cards, colorIdentity, commanderColorIdentity,
-  onAddCard, onUndoAdd, onClose,
+  onAddCard, onUndoAdd, onClose, externalQuery,
 }: Props) {
   const seedQuery = (() => {
     if (!colorIdentity) return undefined;
@@ -37,6 +38,7 @@ export function DeckSearchDockHost({
       onUndoAdd={onUndoAdd}
       onClose={onClose}
       seedQuery={seedQuery}
+      externalQuery={externalQuery}
     />
   );
 }

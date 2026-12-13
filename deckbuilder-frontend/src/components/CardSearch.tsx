@@ -32,6 +32,7 @@ export function CardSearch({
   extraQuery,
   inDeck = false,
   commanderIdentity,
+  initialQuery = "",
 }: {
   mode?: "standard" | "advanced";
   onSearch?: (query: string) => void;
@@ -41,10 +42,11 @@ export function CardSearch({
   /** Deck builder dock: show commander toggles above the input. */
   inDeck?: boolean;
   commanderIdentity?: string;
+  initialQuery?: string;
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState(initialQuery);
   const [submitted, setSubmitted] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -58,6 +60,10 @@ export function CardSearch({
   const wrapRef = useRef<HTMLDivElement>(null);
   const revealing = useRef(new Set<string>());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (initialQuery) setInputValue(initialQuery);
+  }, [initialQuery]);
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
