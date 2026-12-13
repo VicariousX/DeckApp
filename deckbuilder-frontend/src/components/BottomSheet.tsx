@@ -10,6 +10,8 @@ type Props = {
   children: ReactNode;
   /** Optional extra class on the sheet body */
   bodyClassName?: string;
+  /** Short sheet. The page above it stays visible and usable. */
+  peek?: boolean;
 };
 
 /**
@@ -23,6 +25,7 @@ export function BottomSheet({
   title,
   children,
   bodyClassName,
+  peek = false,
 }: Props) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -44,11 +47,15 @@ export function BottomSheet({
   if (!open) return null;
 
   return createPortal(
-    <div className={styles.overlay} style={{ zIndex }} onClick={onClose}>
+    <div
+      className={peek ? `${styles.overlay} ${styles.overlayPeek}` : styles.overlay}
+      style={{ zIndex }}
+      onClick={peek ? undefined : onClose}
+    >
       <div
-        className={styles.sheet}
+        className={peek ? `${styles.sheet} ${styles.sheetPeek}` : styles.sheet}
         role="dialog"
-        aria-modal="true"
+        aria-modal={peek ? undefined : true}
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >

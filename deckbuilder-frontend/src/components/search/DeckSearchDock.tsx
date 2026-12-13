@@ -250,7 +250,7 @@ export function DeckSearchDock({
 
   if (isMobile) {
     return (
-      <BottomSheet open onClose={() => onClose?.()} title="Search" bodyClassName={styles.sheetBody}>
+      <BottomSheet open peek onClose={() => onClose?.()} title="Search" bodyClassName={styles.sheetBody}>
         {content}
       </BottomSheet>
     );

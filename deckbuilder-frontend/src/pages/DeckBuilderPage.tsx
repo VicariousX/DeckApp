@@ -16,7 +16,7 @@ import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { ManaCost } from "../components/ManaCost";
-import { fetchAutocomplete, fetchCardById, fetchCardsByOracleIds, fetchCollectionByIds, fetchNamedCard, fetchTokenAutocomplete } from "../lib/scryfallApi";
+import { fetchCardById, fetchCardSuggestions, fetchCollectionByIds, fetchNamedCard, fetchTokenAutocomplete, type CardSuggestion } from "../lib/scryfallApi";
 import { parseExternalCardDrop } from "../lib/cardDrag";
 import { getFaceImage, getOracleText, isMultiCard } from "../utils/scryfall";
 import {
@@ -90,6 +90,7 @@ import {
 } from "../lib/cards/cardSort";
 import {
   addCardToDeck,
+  addCardsToDeck,
   cloneDeck,
   createDeckTag,
   deleteDeckTag,
@@ -119,7 +120,6 @@ import { checkDeck, type CardLegality, type LegalityIssue } from "../lib/formats
 import { LegalityDropdown } from "../components/LegalityDropdown";
 import { PanelTabs, type PanelTab } from "../components/PanelTabs";
 import { FlowPanel } from "../layout/FlowPanel";
-import { BoardCycle } from "../components/BoardCycle";
 import { DeckToolbar } from "../components/DeckToolbar";
 import { AddCardRow } from "../components/AddCardRow";
 import { DeckToolRow } from "../components/DeckToolRow";
@@ -172,9 +172,11 @@ export function DeckBuilderPage() {
   const { resolveImageUrl, artRevision } = useArtPreferences();
 
   const [detail, setDetailState] = useState<DeckDetail | null>(() => (id ? peekDeckDetail(id) : null));
+  const detailRef = useRef<DeckDetail | null>(detail);
   const setDetail = useCallback((value: SetStateAction<DeckDetail | null>) => {
     setDetailState((prev) => {
       const next = typeof value === "function" ? value(prev) : value;
+      detailRef.current = next;
       if (next) rememberDeckDetail(next);
       return next;
     });
@@ -237,7 +239,6 @@ export function DeckBuilderPage() {
   }, [panel, detail?.deck.id]);
   const [addTargetBoard, setAddTargetBoard] = useState<DeckBoard>("main");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [boardMenuOpen, setBoardMenuOpen] = useState(false);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>(() => (id ? peekDeckImages(id) : {}));
   useEffect(() => {
     if (!id) return;
@@ -288,11 +289,13 @@ export function DeckBuilderPage() {
   } = useListColumns(detail?.deck?.id, listLayouts, setListLayouts);
 
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<CardSuggestion[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [addBusy, setAddBusy] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const lanes = useRef(new Map<string, Promise<void>>());
+  const suggestionsRef = useRef<CardSuggestion[]>([]);
+  suggestionsRef.current = suggestions;
 
   const [newTagName, setNewTagName] = useState("");
 
@@ -333,7 +336,6 @@ export function DeckBuilderPage() {
     function onDoc(e: globalThis.MouseEvent) {
       if (!wrapRef.current?.contains(e.target as Node)) {
         setSuggestOpen(false);
-        setBoardMenuOpen(false);
       }
     }
     document.addEventListener("mousedown", onDoc);
@@ -348,12 +350,24 @@ export function DeckBuilderPage() {
       return;
     }
     debounceRef.current = setTimeout(async () => {
-      const { names } =
-        panel === "tokens"
-          ? await fetchTokenAutocomplete(q)
-          : await fetchAutocomplete(q);
-      setSuggestions(names.slice(0, 10));
-      setSuggestOpen(names.length > 0);
+      if (panel === "tokens") {
+        const { names } = await fetchTokenAutocomplete(q);
+        const cards = names.slice(0, 8).map((name) => ({
+          id: "",
+          oracle_id: "",
+          name,
+          mana_cost: null,
+          type_line: "",
+          cmc: null,
+          color_identity: null,
+        }));
+        setSuggestions(cards);
+        setSuggestOpen(cards.length > 0);
+        return;
+      }
+      const { cards } = await fetchCardSuggestions(q);
+      setSuggestions(cards.slice(0, 8));
+      setSuggestOpen(cards.length > 0);
     }, 200);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -544,39 +558,80 @@ export function DeckBuilderPage() {
   }
 
   async function onBulkImport(entries: BulkResolvedEntry[]) {
-    if (!id || !isOwner || !user) return;
+    if (!id || !isOwner || !user || !entries.length) return;
     snapshot("Before bulk import");
     setError(null);
-    setAddBusy(true);
-    for (const e of entries) {
-      const sc = e.card;
-      void ensureUserCardFromScryfall(user.id, sc);
-      const oracleId = (sc.oracle_id ?? sc.id).toLowerCase();
-      const { card: saved, error: addErr } = await addCardToDeck(id, {
-        oracle_id: oracleId,
-        scryfall_id: sc.id,
-        name: sc.name,
-        type_line: sc.type_line ?? "",
-        mana_cost: sc.mana_cost,
-        cmc: sc.cmc,
-        quantity: e.quantity,
-        board: e.board ?? addTargetBoard,
-        color_identity: sc.color_identity,
-      });
-      if (addErr || !saved) {
-        setError(addErr ?? `Could not add ${sc.name}.`);
-        continue;
+    const inputs = entries.map((entry) => ({
+      oracle_id: (entry.card.oracle_id ?? entry.card.id).toLowerCase(),
+      scryfall_id: entry.card.id,
+      name: entry.card.name,
+      type_line: entry.card.type_line ?? "",
+      mana_cost: entry.card.mana_cost,
+      cmc: entry.card.cmc,
+      quantity: entry.quantity,
+      board: entry.board ?? addTargetBoard,
+      color_identity: entry.card.color_identity,
+    }));
+    setDetail((prev) => {
+      if (!prev) return prev;
+      let cards = [...prev.cards];
+      for (const input of inputs) {
+        const hit = cards.find((card) => card.oracle_id.toLowerCase() === input.oracle_id && card.board === input.board);
+        if (hit) {
+          cards = cards.map((card) =>
+            card.id === hit.id ? { ...card, quantity: card.quantity + (input.quantity ?? 1) } : card
+          );
+          continue;
+        }
+        cards.push({
+          id: `pending:${input.oracle_id}:${input.board}`,
+          deck_id: id,
+          oracle_id: input.oracle_id,
+          scryfall_id: input.scryfall_id,
+          name: input.name,
+          type_line: input.type_line,
+          mana_cost: input.mana_cost ?? null,
+          cmc: input.cmc ?? null,
+          quantity: input.quantity ?? 1,
+          board: input.board ?? "main",
+          sort_order: 100000,
+          notes: null,
+          color_identity: input.color_identity ?? null,
+          created_at: "",
+          updated_at: "",
+          tag_ids: [],
+        });
       }
-      setDetail((prev) => {
-        if (!prev) return prev;
-        const withoutDup = prev.cards.filter(
-          (c) => !(c.scryfall_id === saved.scryfall_id && c.board === saved.board)
-        );
-        return { ...prev, cards: sortCards([...withoutDup, saved]) };
-      });
+      return { ...prev, cards };
+    });
+    for (const entry of entries) {
+      if (entry.card.set) void ensureUserCardFromScryfall(user.id, entry.card);
     }
-    setAddBusy(false);
-    void loadDeck({ silent: true });
+    const { cards: saved, error: addErr } = await addCardsToDeck(id, inputs);
+    if (addErr) {
+      setError(addErr);
+      void loadDeck({ silent: true });
+      return;
+    }
+    const savedKeys = new Set(saved.map((card) => `${card.oracle_id.toLowerCase()}:${card.board}`));
+    setDetail((prev) => {
+      if (!prev) return prev;
+      let cards = prev.cards.filter((card) => {
+        const key = `${card.oracle_id.toLowerCase()}:${card.board}`;
+        return !(card.id.startsWith("pending:") && savedKeys.has(key));
+      });
+      for (const card of saved) {
+        const index = cards.findIndex(
+          (row) => row.oracle_id.toLowerCase() === card.oracle_id.toLowerCase() && row.board === card.board
+        );
+        if (index >= 0) {
+          cards[index] = { ...cards[index], ...card, quantity: Math.max(cards[index].quantity, card.quantity), tag_ids: cards[index].tag_ids ?? [] };
+        } else {
+          cards.push({ ...card, tag_ids: card.tag_ids ?? [] });
+        }
+      }
+      return { ...prev, cards: sortCards(cards) };
+    });
   }
 
   const deckCards = useMemo(
@@ -719,16 +774,18 @@ export function DeckBuilderPage() {
     return map;
   }, [detail]);
 
-  /** Union of commander color identities (partners, Kenrith-style 5c, etc.). */
-  const [commanderColorIdentity, setCommanderColorIdentity] = useState<
-    ColorLetter[]
-  >([]);
-
-  const commanderKey =
-    detail?.cards
-      .filter((c) => c.board === "commander")
-      .map((c) => c.scryfall_id)
-      .join(",") ?? "";
+  /** Union of commander color identities already stored on those cards. */
+  const commanderColorIdentity = useMemo(() => {
+    const set = new Set<ColorLetter>();
+    for (const cmd of detail?.cards.filter((card) => card.board === "commander") ?? []) {
+      const stored = cmd.color_identity?.length ? cmd.color_identity : colorIdentityFromManaCost(cmd.mana_cost);
+      for (const letter of stored) {
+        const upper = letter.toUpperCase();
+        if (upper === "W" || upper === "U" || upper === "B" || upper === "R" || upper === "G") set.add(upper);
+      }
+    }
+    return normalizeColorIdentity([...set]);
+  }, [detail]);
 
   const legalityKey = detail?.cards.map((c) => c.scryfall_id).join(",") ?? "";
 
@@ -820,41 +877,6 @@ export function DeckBuilderPage() {
     return map;
   }, [legalityIssues]);
 
-  useEffect(() => {
-    if (!detail || !commanderKey) {
-      setCommanderColorIdentity([]);
-      return;
-    }
-    const commanders = detail.cards.filter((c) => c.board === "commander");
-    let cancelled = false;
-    void (async () => {
-      const set = new Set<ColorLetter>();
-      await Promise.all(
-        commanders.map(async (cmd) => {
-          const { card: sc } = await fetchCardById(cmd.scryfall_id);
-          if (sc?.color_identity?.length) {
-            for (const letter of sc.color_identity) {
-              const u = letter.toUpperCase();
-              if (u === "W" || u === "U" || u === "B" || u === "R" || u === "G") {
-                set.add(u);
-              }
-            }
-            return;
-          }
-          for (const letter of colorIdentityFromManaCost(cmd.mana_cost)) {
-            set.add(letter);
-          }
-        })
-      );
-      if (!cancelled) {
-        setCommanderColorIdentity(normalizeColorIdentity([...set]));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [commanderKey, detail]);
-
   const listSig =
     detail?.cards.map((card) => `${card.oracle_id}:${card.board}:${card.quantity}`).join("|") ?? "";
   const seenList = useRef("");
@@ -912,6 +934,21 @@ export function DeckBuilderPage() {
     });
   }
 
+  function enqueueLane(key: string, job: () => Promise<void>) {
+    const prev = lanes.current.get(key) ?? Promise.resolve();
+    const run = prev.then(job, job);
+    lanes.current.set(key, run);
+    void run.finally(() => {
+      if (lanes.current.get(key) === run) lanes.current.delete(key);
+    });
+  }
+
+  function rowOnBoard(oracle: string, board: DeckBoard) {
+    return detailRef.current?.cards.find(
+      (card) => card.oracle_id.toLowerCase() === oracle && card.board === board
+    );
+  }
+
   const { applyQuantity, onQty, onQtyCommit, onRemove, moveCardToBoard } = useDeckCardActions({
     isOwner,
     panel,
@@ -924,6 +961,20 @@ export function DeckBuilderPage() {
     loadDeck,
     snapshot,
     setDetail,
+    onPendingSync: (card, _next) => {
+      const oracle = card.oracle_id.toLowerCase();
+      const key = `${id}:${oracle}:${card.board}`;
+      enqueueLane(key, async () => {
+        const row = rowOnBoard(oracle, card.board);
+        if (!row || row.id.startsWith("pending:")) return;
+        if (row.quantity <= 0) {
+          await removeCardFromDeck(row.id);
+          return;
+        }
+        const { error: err } = await setCardQuantity(row.id, row.quantity);
+        if (err) setError(err);
+      });
+    },
   });
 
   async function onCreateTag(e: FormEvent) {
@@ -1005,75 +1056,116 @@ export function DeckBuilderPage() {
     }
   }
 
-  async function addScryfallCard(
-    card: ScryfallCard,
-    board: DeckBoard = addTargetBoard
-  ) {
-    if (!id || !isOwner) return;
-    setAddBusy(true);
-    setError(null);
-    const oracleId = card.oracle_id ?? card.id;
-    const { card: saved, error: addErr } = await addCardToDeck(id, {
-      oracle_id: oracleId,
-      scryfall_id: card.id,
-      name: card.name,
-      type_line: card.type_line,
-      mana_cost: card.mana_cost,
-      cmc: card.cmc,
-      quantity: 1,
-      board,
-      color_identity: card.color_identity,
-    });
-    setAddBusy(false);
-    if (addErr || !saved) {
-      setError(addErr ?? "Could not add card.");
-      return;
-    }
-    if (user) void ensureUserCardFromScryfall(user.id, card);
+  function stageCard(card: {
+    id: string;
+    oracle_id?: string;
+    name: string;
+    type_line?: string;
+    mana_cost?: string | null;
+    cmc?: number | null;
+    color_identity?: string[] | null;
+  }, board: DeckBoard = addTargetBoard, qty = 1) {
+    if (!id || !isOwner || qty === 0) return;
+    const oracle = (card.oracle_id || card.id).toLowerCase();
+    const key = `${id}:${oracle}:${board}`;
+    const identity = card.color_identity?.length ? normalizeColorIdentity(card.color_identity) : null;
     setDetail((prev) => {
       if (!prev) return prev;
-      const existing = prev.cards.find((c) => c.id === saved.id);
+      const existing = prev.cards.find((row) => row.oracle_id.toLowerCase() === oracle && row.board === board);
       if (existing) {
         return {
           ...prev,
-          cards: sortCards(
-            prev.cards.map((c) =>
-              c.id === saved.id
-                ? { ...c, quantity: saved.quantity, tag_ids: c.tag_ids }
-                : c
-            )
+          cards: prev.cards.map((row) =>
+            row.id === existing.id
+              ? { ...row, quantity: row.quantity + qty, color_identity: row.color_identity ?? identity }
+              : row
           ),
         };
       }
-      return {
-        ...prev,
-        cards: sortCards([
-          ...prev.cards,
-          {
-            ...saved,
-            tag_ids: saved.tag_ids ?? [],
-          },
-        ]),
+      const pending: DeckCard = {
+        id: `pending:${oracle}:${board}`,
+        deck_id: id,
+        oracle_id: oracle,
+        scryfall_id: card.id,
+        name: card.name,
+        type_line: card.type_line ?? "",
+        mana_cost: card.mana_cost ?? null,
+        cmc: card.cmc ?? null,
+        quantity: qty,
+        board,
+        sort_order: 100000,
+        notes: null,
+        color_identity: identity,
+        created_at: "",
+        updated_at: "",
+        tag_ids: [],
       };
+      return { ...prev, cards: [...prev.cards, pending] };
+    });
+    enqueueLane(key, async () => {
+      const { card: saved, error: addErr } = await addCardToDeck(id, {
+        oracle_id: oracle,
+        scryfall_id: card.id,
+        name: card.name,
+        type_line: card.type_line ?? "",
+        mana_cost: card.mana_cost,
+        cmc: card.cmc ?? undefined,
+        quantity: qty,
+        board,
+        color_identity: card.color_identity,
+      });
+      if (addErr || !saved) {
+        setError(addErr ?? `Could not add ${card.name}.`);
+        setDetail((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            cards: prev.cards.flatMap((row) => {
+              if (row.oracle_id.toLowerCase() !== oracle || row.board !== board) return [row];
+              const next = row.quantity - qty;
+              return next > 0 ? [{ ...row, quantity: next }] : [];
+            }),
+          };
+        });
+        return;
+      }
+      if (user && "set" in card && card.set) void ensureUserCardFromScryfall(user.id, card as ScryfallCard);
+      setDetail((prev) => {
+        if (!prev) return prev;
+        const row = prev.cards.find((item) => item.oracle_id.toLowerCase() === oracle && item.board === board);
+        if (!row) {
+          void removeCardFromDeck(saved.id);
+          return prev;
+        }
+        return {
+          ...prev,
+          cards: prev.cards.map((item) =>
+            item.oracle_id.toLowerCase() === oracle && item.board === board
+              ? { ...item, ...saved, quantity: item.quantity, tag_ids: item.tag_ids ?? [], color_identity: saved.color_identity ?? item.color_identity }
+              : item
+          ),
+        };
+      });
     });
   }
 
+  function addScryfallCard(card: ScryfallCard, board: DeckBoard = addTargetBoard) {
+    stageCard(card, board, 1);
+  }
+
   async function addByName(name: string, board: DeckBoard = addTargetBoard) {
-    snapshot("Added card");
     if (!id || !isOwner || !name.trim()) return;
-    setAddBusy(true);
-    setError(null);
     const raw = name.trim();
-    const looksId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
-    const { card, error: fetchErr } = looksId
-      ? await fetchCardById(raw)
-      : await fetchNamedCard(raw);
-    if (fetchErr || !card) {
-      setError(fetchErr ?? "Card not found.");
-      setAddBusy(false);
-      return;
-    }
+    setQuery("");
+    setSuggestOpen(false);
+    setSuggestions([]);
     if (panel === "tokens") {
+      const looksId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
+      const { card, error: fetchErr } = looksId ? await fetchCardById(raw) : await fetchNamedCard(raw);
+      if (fetchErr || !card) {
+        setError(fetchErr ?? "Card not found.");
+        return;
+      }
       setDeckTokens((prev) => {
         if (prev.some((t) => t.id === card.id)) {
           return prev.map((t) => (t.id === card.id ? { ...t, included: true } : t));
@@ -1101,57 +1193,35 @@ export function DeckBuilderPage() {
         saveDeckTokens(id, next);
         return next;
       });
-      setQuery("");
-      setSuggestOpen(false);
-      setAddBusy(false);
       return;
     }
-    const oracleId = card.oracle_id ?? card.id;
-    const { card: saved, error: addErr } = await addCardToDeck(id, {
-      oracle_id: oracleId,
-      scryfall_id: card.id,
-      name: card.name,
-      type_line: card.type_line,
-      mana_cost: card.mana_cost,
-      cmc: card.cmc,
-      quantity: 1,
-      board,
-    });
-    setAddBusy(false);
-    if (addErr || !saved) {
-      setError(addErr ?? "Could not add card.");
+    const known = suggestionsRef.current.find((item) => item.name.toLowerCase() === raw.toLowerCase() && item.id);
+    if (known) {
+      stageCard(known, board, 1);
+      return;
+    }
+    const looksId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
+    const { card, error: fetchErr } = looksId ? await fetchCardById(raw) : await fetchNamedCard(raw);
+    if (fetchErr || !card) {
+      setError(fetchErr ?? "Card not found.");
+      return;
+    }
+    stageCard(card, board, 1);
+  }
+
+  function pickSuggestion(card: CardSuggestion) {
+    if (!card.id) {
+      void addByName(card.name);
       return;
     }
     setQuery("");
     setSuggestOpen(false);
-    // Cache local user_card row (background)
-    if (user) {
-      void ensureUserCardFromScryfall(user.id, card);
+    setSuggestions([]);
+    if (panel === "tokens") {
+      void addByName(card.name);
+      return;
     }
-    // Optimistic merge — no full-page reload
-    setDetail((prev) => {
-      if (!prev) return prev;
-      const existing = prev.cards.find((c) => c.id === saved.id);
-      if (existing) {
-        return {
-          ...prev,
-          cards: sortCards(
-            prev.cards.map((c) =>
-              c.id === saved.id
-                ? { ...c, quantity: saved.quantity, tag_ids: c.tag_ids }
-                : c
-            )
-          ),
-        };
-      }
-      return {
-        ...prev,
-        cards: sortCards([
-          ...prev.cards,
-          { ...saved, tag_ids: saved.tag_ids ?? [] },
-        ]),
-      };
-    });
+    stageCard(card, addTargetBoard, 1);
   }
 
   function looksMultiFace(card: DeckCard): boolean {
@@ -1564,53 +1634,21 @@ export function DeckBuilderPage() {
     };
   }, [imageActionId]);
 
-  async function onAddFromDrawer(dc: DrawerCardView) {
-    if (!detail || !isOwner || !user) return;
-    const scryfallId = dc.scryfall_id;
-    if (!scryfallId) {
+  function onAddFromDrawer(dc: DrawerCardView) {
+    if (!id || !isOwner) return;
+    if (!dc.scryfall_id) {
       setError("This drawer card is missing a Scryfall id. Open the card page first.");
       return;
     }
-    const { card: sc, error: sErr } = await fetchCardById(scryfallId);
-    if (sErr || !sc) {
-      setError(sErr ?? "Could not load card from Scryfall.");
-      return;
-    }
-    void ensureUserCardFromScryfall(user.id, sc);
-    const oracleId = (sc.oracle_id ?? sc.id).toLowerCase();
-    const { card: added, error: aErr } = await addCardToDeck(detail.deck.id, {
-      oracle_id: oracleId,
-      scryfall_id: sc.id,
-      name: sc.name,
-      type_line: sc.type_line ?? "",
-      mana_cost: sc.mana_cost,
-      cmc: sc.cmc,
-      quantity: 1,
-      board: "main",
-    });
-    if (aErr || !added) {
-      setError(aErr ?? "Could not add card.");
-      return;
-    }
-    setDetail((prev) => {
-      if (!prev) return prev;
-      const existing = prev.cards.find(
-        (c) => c.id === added.id || (c.scryfall_id === added.scryfall_id && c.board === added.board)
-      );
-      if (existing && existing.id === added.id) {
-        return {
-          ...prev,
-          cards: prev.cards.map((c) =>
-            c.id === existing.id ? { ...c, quantity: added.quantity } : c
-          ),
-        };
-      }
-      // Replaced/merged into existing id
-      const withoutDup = prev.cards.filter(
-        (c) => !(c.scryfall_id === added.scryfall_id && c.board === added.board)
-      );
-      return { ...prev, cards: sortCards([...withoutDup, added]) };
-    });
+    stageCard({
+      id: dc.scryfall_id,
+      oracle_id: dc.oracle_id,
+      name: dc.name,
+      type_line: dc.type_line,
+      mana_cost: dc.mana_cost,
+      cmc: dc.cmc,
+      color_identity: dc.effective_color_identity?.length ? dc.effective_color_identity : dc.color_identity,
+    }, "main", 1);
   }
 
   async function onAdjustFromDrawer(dc: DrawerCardView, delta: number) {
@@ -1634,53 +1672,31 @@ export function DeckBuilderPage() {
   }
 
   async function onApplyDrawer(cards: DrawerCardView[]) {
-    if (!detail || !isOwner || !user || cards.length === 0) return 0;
-    setError(null);
-    const { cards: resolved, error: lookupError } = await fetchCardsByOracleIds(
-      cards.map((card) => card.oracle_id)
-    );
-    const byOracle = new Map<string, ScryfallCard>();
-    for (const card of resolved) {
-      const key = card.oracle_id?.toLowerCase();
-      if (key) byOracle.set(key, card);
+    if (!id || !isOwner || cards.length === 0) return 0;
+    const ready = cards.filter((card) => card.scryfall_id);
+    if (!ready.length) {
+      throw new Error("Those drawer cards are missing print ids.");
     }
-    let addedCount = 0;
-    const missed: string[] = [];
-    for (const dc of cards) {
-      const sc = byOracle.get(dc.oracle_id.toLowerCase());
-      if (!sc) {
-        missed.push(dc.name || "a card");
-        continue;
-      }
-      void ensureUserCardFromScryfall(user.id, sc);
-      const { card: added, error: aErr } = await addCardToDeck(detail.deck.id, {
-        oracle_id: (sc.oracle_id ?? dc.oracle_id).toLowerCase(),
-        scryfall_id: sc.id,
-        name: sc.name,
-        type_line: sc.type_line ?? dc.type_line ?? "",
-        mana_cost: sc.mana_cost,
-        cmc: sc.cmc,
-        quantity: 1,
-        board: "main",
-      });
-      if (aErr || !added) {
-        missed.push(dc.name || sc.name);
-        continue;
-      }
-      addedCount += 1;
-      setDetail((prev) => {
-        if (!prev) return prev;
-        const withoutDup = prev.cards.filter(
-          (c) => !(c.scryfall_id === added.scryfall_id && c.board === added.board)
-        );
-        return { ...prev, cards: sortCards([...withoutDup, added]) };
-      });
-    }
-    if (addedCount === 0) {
-      throw new Error(lookupError || `Could not add ${missed.slice(0, 3).join(", ") || "those cards"}.`);
-    }
-    void loadDeck({ silent: true });
-    return addedCount;
+    await onBulkImport(ready.map((card) => ({
+      name: card.name,
+      card: {
+        id: card.scryfall_id as string,
+        oracle_id: card.oracle_id,
+        name: card.name,
+        type_line: card.type_line,
+        mana_cost: card.mana_cost ?? undefined,
+        cmc: card.cmc ?? undefined,
+        color_identity: card.color_identity,
+        set: "",
+        set_name: "",
+        rarity: "",
+        collector_number: "",
+        layout: "normal",
+      },
+      quantity: 1,
+      board: "main" as const,
+    })));
+    return ready.length;
   }
 
   useEffect(() => {
@@ -1699,22 +1715,7 @@ export function DeckBuilderPage() {
         ...houseFormats.map((f) => ({ id: `house:${f.id}`, name: f.name })),
       ],
       isOwner,
-      tools: compact && panel === "deck" ? (
-        <DeckToolRow
-          stacked
-          isOwner={isOwner}
-          deckName={detail.deck.name}
-          cards={detail.cards}
-          deckTokens={deckTokens}
-          commanderColorIdentity={commanderColorIdentity}
-          deckQtyByOracle={deckQtyByOracle}
-          exportSections={exportSections}
-          onBulkImport={onBulkImport}
-          onAddFromDrawer={(c) => void onAddFromDrawer(c)}
-          onAdjustFromDrawer={(c, d) => void onAdjustFromDrawer(c, d)}
-          onApplyDrawer={onApplyDrawer}
-        />
-      ) : null,
+      tools: null,
       setGroup: changeGroupMode,
       setView: changeViewMode,
       setSort: (sort) => patchTab({ sort }),
@@ -1893,25 +1894,15 @@ export function DeckBuilderPage() {
                       query={query}
                       suggestions={suggestions}
                       suggestOpen={suggestOpen}
-                      addBusy={addBusy}
                       tokenBusy={tokenBusy}
                       boards={BOARDS}
                       addTargetBoard={addTargetBoard}
-                      boardMenuOpen={boardMenuOpen}
                       searchOpen={searchOpen}
                       wrapRef={wrapRef}
                       onQuery={setQuery}
                       onAdd={(name) => void addByName(name)}
-                      onCycleBoard={() => {
-                        const i = BOARDS.findIndex((b) => b.id === addTargetBoard);
-                        setAddTargetBoard(BOARDS[(i + 1) % BOARDS.length].id);
-                        setBoardMenuOpen(false);
-                      }}
-                      onSelectBoard={(b) => {
-                        setAddTargetBoard(b);
-                        setBoardMenuOpen(false);
-                      }}
-                      onToggleBoardMenu={() => setBoardMenuOpen((v) => !v)}
+                      onPick={pickSuggestion}
+                      onSelectBoard={setAddTargetBoard}
                       onToggleSearch={() => setSearchOpen((v) => !v)}
                       onRefreshTokens={() => void refreshTokens()}
                     />
@@ -1920,7 +1911,7 @@ export function DeckBuilderPage() {
                 <DeckToolbar
                   cardFilter={cardFilter}
                   onFilter={(filter) => patchTab({ filter })}
-                  tools={panel === "deck" && !compact ? (
+                  tools={panel === "deck" ? (
                     <DeckToolRow
                       isOwner={isOwner}
                       deckName={detail.deck.name}
@@ -1945,9 +1936,9 @@ export function DeckBuilderPage() {
                   commanderColorIdentity={commanderColorIdentity}
                   onAddCard={(c) => void addScryfallCard(c)}
                   onUndoAdd={(c) => {
-                    const live = detail?.cards.find(
-                      (x) => x.oracle_id.toLowerCase() === (c.oracle_id ?? c.id).toLowerCase()
-                    );
+                    const oracle = (c.oracle_id ?? c.id).toLowerCase();
+                    const rows = detail?.cards.filter((x) => x.oracle_id.toLowerCase() === oracle) ?? [];
+                    const live = rows.find((x) => x.board === addTargetBoard) ?? rows[0];
                     if (live) void onQty(live, -1);
                   }}
                   onClose={() => setSearchOpen(false)}

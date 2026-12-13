@@ -26,6 +26,17 @@
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
+.overlayPeek {
+  background: transparent;
+  pointer-events: none;
+}
+
+.sheetPeek {
+  pointer-events: auto;
+  max-height: 46vh;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.28);
+}
+
 .handle {
   flex-shrink: 0;
   display: flex;

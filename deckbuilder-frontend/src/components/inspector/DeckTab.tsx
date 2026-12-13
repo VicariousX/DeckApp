@@ -4,9 +4,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import {
   addCardToDeck,
   createDeck,
-  listDecksContainingOracle,
   listMyDecks,
-  type DeckCardPresence,
 } from "../../services/deckService";
 import { listMembershipsForCard, type MembershipMeasure } from "../../services/membershipService";
 import { MembershipList } from "../MembershipList";
@@ -21,6 +19,19 @@ const BOARD_LABEL: Record<DeckBoard, string> = {
   maybe: "Maybe",
   commander: "Cmd",
 };
+
+function boardForNewCard(typeLine: string): DeckBoard {
+  const type = typeLine.toLowerCase();
+  const legendary = type.includes("legendary");
+  if (legendary && (type.includes("creature") || type.includes("planeswalker"))) return "commander";
+  return "main";
+}
+
+function boardName(board: DeckBoard) {
+  if (board === "commander") return "the command zone";
+  if (board === "main") return "the main deck";
+  return `${BOARD_LABEL[board].toLowerCase()}board`;
+}
 
 function DeckTagRows({
   tags,
@@ -136,7 +147,6 @@ function AddToDeckPanel({
 }) {
   const { user } = useAuth();
   const [decks, setDecks] = useState<Deck[] | null>(null);
-  const [presence, setPresence] = useState<DeckCardPresence[]>([]);
   const [memberships, setMemberships] = useState<MembershipMeasure[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,9 +160,6 @@ function AddToDeckPanel({
     if (!user) return;
     void listMyDecks(user.id).then(({ decks: list }) => setDecks(list ?? []));
     const oracle = oracleId || scryfallId;
-    void listDecksContainingOracle(user.id, oracle).then(({ rows }) =>
-      setPresence(rows)
-    );
     void listMembershipsForCard(user.id, {
       oracleId: oracle,
       scryfallId,
@@ -163,38 +170,39 @@ function AddToDeckPanel({
     });
   }, [user, oracleId, scryfallId, name]);
 
-  async function refresh() {
-    if (!user) return;
-    const oracle = oracleId || scryfallId;
-    const [{ decks: list }, { rows }, nextMemberships] = await Promise.all([
-      listMyDecks(user.id),
-      listDecksContainingOracle(user.id, oracle),
-      listMembershipsForCard(user.id, { oracleId: oracle, scryfallId, name }),
-    ]);
-    setDecks(list ?? []);
-    setPresence(rows);
-    setMemberships(nextMemberships);
-  }
-
   async function add(deckId: string) {
+    const board = boardForNewCard(typeLine || "");
+    const deck = (decks ?? []).find((item) => item.id === deckId);
     setBusy(true);
-    const { error } = await addCardToDeck(deckId, {
+    const { card, error } = await addCardToDeck(deckId, {
       oracle_id: oracleId || scryfallId,
       scryfall_id: scryfallId,
       name,
       type_line: typeLine || "",
       quantity: 1,
-      board: "maybe",
+      board,
     });
     setBusy(false);
-    setStatus(error ?? "Added to maybeboard");
-    if (!error) await refresh();
+    setStatus(error ?? `Added to ${boardName(board)}`);
+    if (error || !card || !deck) return;
+    setMemberships((prev) => [
+      ...prev.filter((item) => !(item.kind === "deck" && item.groupId === deckId)),
+      {
+        kind: "deck",
+        groupId: deckId,
+        groupName: deck.name,
+        measure: card.quantity,
+        label: `×${card.quantity}`,
+        board,
+      },
+    ]);
   }
 
   async function createNamed(title: string) {
     if (!user || busy) return;
     const deckTitle = title.trim();
     if (!deckTitle) return;
+    const board = boardForNewCard(typeLine || "");
     setBusy(true);
     const { deck, error } = await createDeck(user.id, { name: deckTitle, format: "commander" });
     if (error || !deck) {
@@ -208,12 +216,24 @@ function AddToDeckPanel({
       name,
       type_line: typeLine || "",
       quantity: 1,
-      board: "maybe",
+      board,
     });
     setBusy(false);
     setQuery("");
-    setStatus(added.error ?? `Created ${deck.name} and added this card`);
-    await refresh();
+    setStatus(added.error ?? `Created ${deck.name} and added this card to ${boardName(board)}`);
+    if (added.error || !added.card) return;
+    setDecks((prev) => [...(prev ?? []), deck]);
+    setMemberships((prev) => [
+      ...prev,
+      {
+        kind: "deck",
+        groupId: deck.id,
+        groupName: deck.name,
+        measure: added.card?.quantity ?? 1,
+        label: `×${added.card?.quantity ?? 1}`,
+        board,
+      },
+    ]);
   }
 
   if (!user) {

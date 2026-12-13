@@ -1,8 +1,9 @@
 import type { RefObject } from "react";
-import { BoardCycle } from "./BoardCycle";
 import { DeckSearchToggle } from "./search/DeckSearchDock";
 import { Button } from "./Button";
+import { ManaCost } from "./ManaCost";
 import type { DeckBoard } from "../types/deck";
+import type { CardSuggestion } from "../lib/scryfallApi";
 import type { PanelTab } from "./PanelTabs";
 import styles from "../pages/DeckBuilderPage.module.css";
 
@@ -13,35 +14,34 @@ const BOARD_SHORT: Record<DeckBoard, string> = {
   maybe: "Maybe",
 };
 
+const BOARD_ORDER: DeckBoard[] = ["main", "side", "maybe", "commander"];
+
 type Board = { id: DeckBoard; label: string };
 
 type Props = {
   panel: PanelTab;
   query: string;
-  suggestions: string[];
+  suggestions: CardSuggestion[];
   suggestOpen: boolean;
-  addBusy: boolean;
   tokenBusy: boolean;
   boards: Board[];
   addTargetBoard: DeckBoard;
-  boardMenuOpen: boolean;
   searchOpen: boolean;
   wrapRef: RefObject<HTMLDivElement | null>;
   onQuery: (q: string) => void;
   onAdd: (name: string) => void;
-  onCycleBoard: () => void;
+  onPick: (card: CardSuggestion) => void;
   onSelectBoard: (b: DeckBoard) => void;
-  onToggleBoardMenu: () => void;
   onToggleSearch: () => void;
   onRefreshTokens: () => void;
 };
 
 export function AddCardRow({
-  panel, query, suggestions, suggestOpen, addBusy, tokenBusy,
-  boards, addTargetBoard, boardMenuOpen, searchOpen, wrapRef,
-  onQuery, onAdd, onCycleBoard, onSelectBoard, onToggleBoardMenu,
-  onToggleSearch, onRefreshTokens,
+  panel, query, suggestions, suggestOpen, tokenBusy,
+  boards, addTargetBoard, searchOpen, wrapRef,
+  onQuery, onAdd, onPick, onSelectBoard, onToggleSearch, onRefreshTokens,
 }: Props) {
+  const choices = BOARD_ORDER.filter((id) => boards.some((board) => board.id === id));
   return (
     <div className={styles.addRow} ref={wrapRef}>
       {panel === "deck" && (
@@ -49,15 +49,20 @@ export function AddCardRow({
       )}
       {panel === "deck" && <span className={styles.barRule} aria-hidden="true" />}
       {panel === "deck" && (
-        <BoardCycle
-          boards={boards}
-          current={addTargetBoard}
-          short={BOARD_SHORT[addTargetBoard]}
-          open={boardMenuOpen}
-          onCycle={onCycleBoard}
-          onSelect={onSelectBoard}
-          onToggleMenu={onToggleBoardMenu}
-        />
+        <div className={styles.boardPills} role="radiogroup" aria-label="Add to">
+          {choices.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={addTargetBoard === id}
+              className={addTargetBoard === id ? styles.boardPillOn : styles.boardPill}
+              onClick={() => onSelectBoard(id)}
+            >
+              {BOARD_SHORT[id]}
+            </button>
+          ))}
+        </div>
       )}
       {panel === "deck" && <span className={styles.barRule} aria-hidden="true" />}
       <div className={styles.inputWrap}>
@@ -76,15 +81,19 @@ export function AddCardRow({
         />
         {suggestOpen && suggestions.length > 0 && (
           <ul className={styles.suggestList}>
-            {suggestions.map((n) => (
-              <li key={n}>
+            {suggestions.map((card) => (
+              <li key={card.id || card.name}>
                 <button
                   type="button"
                   className={styles.suggestItem}
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => onAdd(n)}
+                  onClick={() => (card.id ? onPick(card) : onAdd(card.name))}
                 >
-                  {n}
+                  <span className={styles.suggestMain}>
+                    <ManaCost cost={card.mana_cost} size={14} />
+                    <span>{card.name}</span>
+                  </span>
+                  {card.type_line ? <span className={styles.suggestType}>{card.type_line}</span> : null}
                 </button>
               </li>
             ))}
@@ -95,10 +104,10 @@ export function AddCardRow({
         type="button"
         level="primary"
         className={styles.primaryBtn}
-        disabled={addBusy || !query.trim()}
+        disabled={!query.trim()}
         onClick={() => onAdd(query.trim())}
       >
-        {addBusy ? "Adding…" : "Add"}
+        Add
       </Button>
       {panel === "deck" && <span className={styles.barRule} aria-hidden="true" />}
       {panel === "tokens" && (

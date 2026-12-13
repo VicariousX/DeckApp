@@ -11,6 +11,7 @@ import {
   getPreferredPrintsByOracle,
   getPrintsByOracle,
   getRulingsByOracle,
+  suggestLocal,
 } from "./catalog/db";
 import { readCatalogTier } from "./catalog/preference";
 
@@ -203,6 +204,48 @@ export async function fetchAutocomplete(
     return { names: (data.data as string[]) ?? [], error: null };
   } catch {
     return { names: [], error: "Network error" };
+  }
+}
+
+export type CardSuggestion = {
+  id: string;
+  oracle_id: string;
+  name: string;
+  mana_cost: string | null;
+  type_line: string;
+  cmc: number | null;
+  color_identity: string[] | null;
+};
+
+function suggestionFromCard(card: ScryfallCard): CardSuggestion {
+  return {
+    id: card.id,
+    oracle_id: (card.oracle_id || card.id).toLowerCase(),
+    name: card.name,
+    mana_cost: card.mana_cost ?? null,
+    type_line: card.type_line ?? "",
+    cmc: card.cmc ?? null,
+    color_identity: card.color_identity ?? null,
+  };
+}
+
+/** Name matches with cost and type, so a choice can be added without a second lookup. */
+export async function fetchCardSuggestions(
+  q: string
+): Promise<{ cards: CardSuggestion[]; error: string | null }> {
+  const trimmed = q.trim();
+  if (trimmed.length < 2) return { cards: [], error: null };
+  try {
+    if (await catalogReady()) {
+      const local = await suggestLocal(trimmed, 8);
+      if (local.length) return { cards: local, error: null };
+    }
+    const { names, error } = await fetchAutocomplete(trimmed);
+    if (error || !names.length) return { cards: [], error };
+    const found = await fetchCardsByNames(names.slice(0, 8));
+    return { cards: [...found.byName.values()].map(suggestionFromCard), error: found.error };
+  } catch {
+    return { cards: [], error: "Network error" };
   }
 }
 

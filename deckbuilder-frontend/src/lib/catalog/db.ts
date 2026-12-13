@@ -203,6 +203,57 @@ export async function autocompleteLocal(
   }
 }
 
+export type CatalogSuggestion = {
+  id: string;
+  oracle_id: string;
+  name: string;
+  mana_cost: string | null;
+  type_line: string;
+  cmc: number | null;
+  color_identity: string[] | null;
+};
+
+/** One printing per name, with the fields the add row shows. */
+export async function suggestLocal(q: string, limit = 8): Promise<CatalogSuggestion[]> {
+  const prefix = q.trim().toLowerCase();
+  if (prefix.length < 2) return [];
+  const db = await openCatalogDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const idx = db.transaction("cards").objectStore("cards").index("name_lc");
+      const req = idx.openCursor(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+      const cards: CatalogSuggestion[] = [];
+      const seen = new Set<string>();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor || cards.length >= limit) {
+          resolve(cards);
+          return;
+        }
+        const row = cursor.value as CatalogSuggestion & { name_lc?: string };
+        const name = row.name || "";
+        const key = name.toLowerCase();
+        if (name && !seen.has(key)) {
+          seen.add(key);
+          cards.push({
+            id: row.id,
+            oracle_id: (row.oracle_id || row.id || "").toLowerCase(),
+            name,
+            mana_cost: row.mana_cost ?? null,
+            type_line: row.type_line ?? "",
+            cmc: typeof row.cmc === "number" ? row.cmc : null,
+            color_identity: Array.isArray(row.color_identity) ? row.color_identity : null,
+          });
+        }
+        cursor.continue();
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function getRulingsByOracle(
   oracleId: string
 ): Promise<CatalogRuling[]> {

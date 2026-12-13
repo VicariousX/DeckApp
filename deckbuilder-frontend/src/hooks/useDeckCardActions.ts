@@ -16,6 +16,8 @@ type Deps = {
   loadDeck: (opts?: { silent?: boolean }) => void | Promise<void>;
   snapshot: (label: string) => void;
   setDetail: Dispatch<SetStateAction<DeckDetail | null>>;
+  /** Quantity change for a card that has not been saved yet. */
+  onPendingSync?: (card: DeckCard, next: number) => void;
 };
 
 export function useDeckCardActions(deps: Deps) {
@@ -31,6 +33,7 @@ export function useDeckCardActions(deps: Deps) {
     loadDeck,
     snapshot,
     setDetail,
+    onPendingSync,
   } = deps;
 
   async function applyQuantity(card: DeckCard, next: number) {
@@ -47,6 +50,12 @@ export function useDeckCardActions(deps: Deps) {
       return;
     }
     const prevQty = card.quantity;
+    if (card.id.startsWith("pending:")) {
+      if (next <= 0) patchCard(card.id, null);
+      else patchCard(card.id, { quantity: next });
+      onPendingSync?.(card, next);
+      return;
+    }
     if (next <= 0) {
       patchCard(card.id, null);
       const { error: err } = await removeCardFromDeck(card.id);

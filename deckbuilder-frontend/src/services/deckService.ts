@@ -411,6 +411,98 @@ export async function addCardToDeck(
   };
 }
 
+/** Insert new rows and raise quantities for cards already in the deck. One edit mark. */
+export async function addCardsToDeck(
+  deckId: string,
+  inputs: AddDeckCardInput[]
+): Promise<{ cards: DeckCard[]; error: string | null }> {
+  const grouped = new Map<string, AddDeckCardInput & { quantity: number; oracle_id: string }>();
+  for (const input of inputs) {
+    const oracleId = (input.oracle_id ?? "").toLowerCase();
+    if (!oracleId) continue;
+    const board = input.board ?? "main";
+    const key = `${oracleId}:${board}`;
+    const hit = grouped.get(key);
+    const quantity = input.quantity ?? 1;
+    if (hit) hit.quantity += quantity;
+    else grouped.set(key, { ...input, oracle_id: oracleId, board, quantity });
+  }
+  const batch = [...grouped.values()];
+  if (!batch.length) return { cards: [], error: null };
+
+  const oracles = [...new Set(batch.map((row) => row.oracle_id))];
+  const { data: existingRows, error: readError } = await supabase
+    .from("deck_cards")
+    .select("*")
+    .eq("deck_id", deckId)
+    .in("oracle_id", oracles);
+  if (readError) return { cards: [], error: readError.message };
+
+  const existing = new Map<string, DeckCard>();
+  for (const row of (existingRows ?? []) as DeckCard[]) {
+    existing.set(`${row.oracle_id.toLowerCase()}:${row.board}`, row);
+  }
+  const { data: maxRow } = await supabase
+    .from("deck_cards")
+    .select("sort_order")
+    .eq("deck_id", deckId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  let nextSort = typeof maxRow?.sort_order === "number" ? maxRow.sort_order + 1 : 0;
+
+  const rows = batch.map((input) => {
+    const board = input.board ?? "main";
+    const hit = existing.get(`${input.oracle_id}:${board}`);
+    const known = identityOf(input.color_identity);
+    if (hit) {
+      return {
+        deck_id: deckId,
+        oracle_id: input.oracle_id,
+        scryfall_id: input.scryfall_id || hit.scryfall_id,
+        name: input.name || hit.name,
+        type_line: input.type_line || hit.type_line,
+        mana_cost: input.mana_cost ?? hit.mana_cost,
+        cmc: input.cmc ?? hit.cmc,
+        quantity: hit.quantity + input.quantity,
+        board: hit.board,
+        sort_order: hit.sort_order ?? 0,
+        color_identity: hit.color_identity ?? known,
+      };
+    }
+    const sort_order = nextSort;
+    nextSort += 1;
+    return {
+      deck_id: deckId,
+      oracle_id: input.oracle_id,
+      scryfall_id: input.scryfall_id,
+      name: input.name,
+      type_line: input.type_line ?? "",
+      mana_cost: input.mana_cost ?? null,
+      cmc: input.cmc ?? null,
+      quantity: input.quantity,
+      board,
+      sort_order,
+      color_identity: known,
+    };
+  });
+
+  const { data, error } = await supabase
+    .from("deck_cards")
+    .upsert(rows, { onConflict: "deck_id,oracle_id,board" })
+    .select("*");
+  if (error) return { cards: [], error: error.message };
+  await noteDeckEdit(deckId);
+  return {
+    cards: ((data ?? []) as DeckCard[]).map((card) => ({
+      ...card,
+      sort_order: card.sort_order ?? 0,
+      tag_ids: card.tag_ids ?? [],
+    })),
+    error: null,
+  };
+}
+
 export type DeckCardPresence = {
   deck: Deck;
   board: DeckBoard;
