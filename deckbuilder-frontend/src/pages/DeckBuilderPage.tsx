@@ -900,7 +900,7 @@ export function DeckBuilderPage() {
       return section.cards;
     };
     const commander = displaySections.find((section) => section.id === "commander");
-    const ordered = commander ? columnsOf(commander) : [];
+    const ordered = commander ? [...columnsOf(commander)] : [];
     for (const section of displaySections) {
       if (section.id === "commander") continue;
       ordered.push(...columnsOf(section));
