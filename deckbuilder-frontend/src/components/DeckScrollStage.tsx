@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CardEnlargeOverlay } from "./CardImage";
 import { CardInspectorModal } from "./CardInspectorModal";
@@ -163,21 +163,46 @@ export function DeckScrollStage({
   });
   const indexRef = useRef(index);
   const cardIdRef = useRef<string | undefined>(cards[index]?.id);
+  const orderRef = useRef<{ id: string; oracle: string }[] | null>(null);
+  const primed = useRef(false);
+  const list = useMemo(() => {
+    if (explore) return cards;
+    if (!orderRef.current) {
+      orderRef.current = cards.map((card) => ({ id: card.id, oracle: card.oracle_id.toLowerCase() }));
+      return cards;
+    }
+    const unused = cards.slice();
+    const next: DeckCard[] = [];
+    const slots: { id: string; oracle: string }[] = [];
+    for (const slot of orderRef.current) {
+      let at = unused.findIndex((card) => card.id === slot.id);
+      if (at < 0) {
+        const matches = unused.filter((card) => card.oracle_id.toLowerCase() === slot.oracle);
+        if (matches.length === 1) at = unused.indexOf(matches[0]);
+      }
+      if (at < 0) continue;
+      const card = unused.splice(at, 1)[0];
+      next.push(card);
+      slots.push({ id: card.id, oracle: card.oracle_id.toLowerCase() });
+    }
+    orderRef.current = slots;
+    return next;
+  }, [cards, explore]);
   const [holding, setHolding] = useState(false);
   const exploreRef = useRef(explore);
   const nearRef = useRef(onNearEnd);
-  const lengthRef = useRef(cards.length);
+  const lengthRef = useRef(list.length);
   exploreRef.current = explore;
   nearRef.current = onNearEnd;
-  lengthRef.current = cards.length;
+  lengthRef.current = list.length;
   const [faceIndex, setFaceIndex] = useState(0);
   const [oracleOpen, setOracleOpen] = useState(false);
   const [sliding, setSliding] = useState(false);
   const [snapPulse, setSnapPulse] = useState(false);
   const [details, setDetails] = useState<Record<string, ScryfallCard | null>>({});
 
-  const length = cards.length;
-  const current = explore ? cards[index] : cards[wrap(index, length)];
+  const length = list.length;
+  const current = explore ? list[index] : list[wrap(index, length)];
   const art = useArtPicker(current?.oracle_id);
 
   useEffect(() => {
@@ -208,8 +233,8 @@ export function DeckScrollStage({
       setSpan(next);
     }
   }, [dock]);
-  const prev = explore ? cards[index - 1] : length > 1 ? cards[wrap(index - 1, length)] : undefined;
-  const next = explore ? cards[index + 1] : length > 1 ? cards[wrap(index + 1, length)] : undefined;
+  const prev = explore ? list[index - 1] : length > 1 ? list[wrap(index - 1, length)] : undefined;
+  const next = explore ? list[index + 1] : length > 1 ? list[wrap(index + 1, length)] : undefined;
 
   useEffect(() => {
     setFaceIndex(0);
@@ -242,15 +267,14 @@ export function DeckScrollStage({
     onNearEnd?.();
   }, [index, length, onNearEnd, explore]);
 
-  const primed = useRef(false);
   useEffect(() => {
-    if (explore && primed.current) return;
-    const found = cards.findIndex((c) => c.id === startId);
+    if (primed.current) return;
+    const found = list.findIndex((c) => c.id === startId);
     if (found >= 0) {
       primed.current = true;
       setIndex(found);
     }
-  }, [startId, cards, explore]);
+  }, [startId, list]);
 
   useEffect(() => {
     const wanted = [current, prev, next].filter((c): c is DeckCard => Boolean(c));
@@ -269,49 +293,58 @@ export function DeckScrollStage({
   }, [current, prev, next, details]);
 
   useEffect(() => {
-    const card = cards[index];
-    if (card) {
-      indexRef.current = index;
-      cardIdRef.current = card.id;
-      if (explore) onIndex?.(index);
-    }
-  }, [index, cards, explore, onIndex]);
+    const card = list[index];
+    if (!card) return;
+    const tracked = cardIdRef.current;
+    if (tracked && tracked !== card.id && list.some((item) => item.id === tracked)) return;
+    indexRef.current = index;
+    cardIdRef.current = card.id;
+    if (explore) onIndex?.(index);
+  }, [index, list, explore, onIndex]);
+
+  useLayoutEffect(() => {
+    if (explore || !primed.current) return;
+    const tracked = cardIdRef.current;
+    if (!tracked) return;
+    const found = list.findIndex((card) => card.id === tracked);
+    if (found >= 0 && found !== index) setIndex(found);
+  }, [list, explore, index]);
 
   useEffect(() => {
     if (!explore) return;
     const id = cardIdRef.current;
     if (!id) return;
-    const found = cards.findIndex((card) => card.id === id);
+    const found = list.findIndex((card) => card.id === id);
     if (found >= 0 && found !== indexRef.current) {
       indexRef.current = found;
       setIndex(found);
     }
-  }, [cards, explore]);
+  }, [list, explore]);
 
   useEffect(() => {
     if (!explore || !holding) return;
-    if (indexRef.current < cards.length - 1) {
+    if (indexRef.current < list.length - 1) {
       const nextIndex = indexRef.current + 1;
       indexRef.current = nextIndex;
-      cardIdRef.current = cards[nextIndex]?.id;
+      cardIdRef.current = list[nextIndex]?.id;
       setHolding(false);
       setIndex(nextIndex);
     } else if (ended) {
       setHolding(false);
     }
-  }, [cards, holding, explore, ended]);
+  }, [list, holding, explore, ended]);
 
   const appliedFocus = useRef(0);
   useEffect(() => {
     if (!explore || !focusToken || !focusId || appliedFocus.current === focusToken) return;
-    const found = cards.findIndex((card) => card.id === focusId || card.oracle_id === focusId);
+    const found = list.findIndex((card) => card.id === focusId || card.oracle_id === focusId);
     if (found < 0) return;
     appliedFocus.current = focusToken;
     indexRef.current = found;
-    cardIdRef.current = cards[found]?.id;
+    cardIdRef.current = list[found]?.id;
     setHolding(false);
     setIndex(found);
-  }, [focusToken, focusId, cards, explore]);
+  }, [focusToken, focusId, list, explore]);
 
   const moveRef = useRef<(delta: number) => void>(() => {});
   moveRef.current = (delta: number) => {
@@ -322,7 +355,7 @@ export function DeckScrollStage({
       if (count < 2) return;
       const nextIndex = wrap(cur + delta, count);
       indexRef.current = nextIndex;
-      cardIdRef.current = cards[nextIndex]?.id;
+      cardIdRef.current = list[nextIndex]?.id;
       setIndex(nextIndex);
       return;
     }
@@ -335,7 +368,7 @@ export function DeckScrollStage({
     }
     setHolding(false);
     indexRef.current = nextIndex;
-    cardIdRef.current = cards[nextIndex]?.id;
+    cardIdRef.current = list[nextIndex]?.id;
     setIndex(nextIndex);
   };
 

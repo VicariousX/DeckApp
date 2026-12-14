@@ -284,7 +284,7 @@ function DraggableTextRow(props: {
 }
 
 function TextRowBody({
-  card, fresh, illegal, open, oracle, image, isOwner, onToggle, onContext, onQty, onMore,
+  card, fresh, illegal, open, oracle, image, onToggle, onContext, onMore,
   rowRef, dragging, over, dragProps,
 }: {
   card: DeckCard;
@@ -358,15 +358,7 @@ function TextRowBody({
             {card.name}
           </button>
           <ManaCost cost={card.mana_cost} size={14} />
-          {isOwner ? (
-            <span className={styles.qtyCompact} onPointerDown={(e) => e.stopPropagation()}>
-              <button type="button" className={styles.qtyBtn} aria-label={`Decrease ${card.name}`} onClick={() => onQty(-1)}>−</button>
-              <span className={styles.qty}>{card.quantity}</span>
-              <button type="button" className={styles.qtyBtn} aria-label={`Increase ${card.name}`} onClick={() => onQty(1)}>+</button>
-            </span>
-          ) : card.quantity > 1 ? (
-            <span className={styles.qtyMark}>×{card.quantity}</span>
-          ) : null}
+          {card.quantity > 1 ? <span className={styles.qtyMark}>×{card.quantity}</span> : null}
           <button
             type="button"
             className={styles.moreBtn}

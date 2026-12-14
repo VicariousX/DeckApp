@@ -8,7 +8,6 @@ import {
   groupDropId,
   listColDropId,
   listColNewDropId,
-  stopDndPropagation,
   type MobileDropZone,
   type DropTarget,
 } from "./ImageDeckDnd";
@@ -233,12 +232,6 @@ export function DeckImageView({
           >
             {faceView[c.id] === "back" ? "Front" : "Back"}
           </button>
-        )}
-        {isOwner && (
-          <div className={styles.stackCardControls}>
-            <button type="button" className={styles.stackQtyBtn} onClick={(e) => { e.stopPropagation(); stopDndPropagation(e); void onQty(c, -1); }}>−</button>
-            <button type="button" className={styles.stackQtyBtn} onClick={(e) => { e.stopPropagation(); stopDndPropagation(e); void onQty(c, 1); }}>+</button>
-          </div>
         )}
       </DraggableStackCard>
     );
