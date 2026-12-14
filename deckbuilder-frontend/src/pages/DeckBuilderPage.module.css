@@ -425,12 +425,6 @@
   min-height: var(--control-h-primary);
   border-radius: 999px;
   padding: 0 1.1rem;
-  color: var(--color-on-accent);
-  background: linear-gradient(
-    135deg,
-    var(--color-accent),
-    var(--color-accent-soft)
-  );
   display: inline-flex;
   align-items: center;
   justify-content: center;

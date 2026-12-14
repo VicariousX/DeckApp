@@ -1,4 +1,5 @@
 import type { SimpleSlots, SlotChoice } from "./simple";
+import { inkOn } from "./contrast";
 
 export type ButtonShape = "app" | "soft" | "pill" | "sharp";
 export type ButtonFill = "app" | "none" | "c1" | "c2" | "c3" | "c4" | "c5";
@@ -251,14 +252,6 @@ function channels(hex: string): [number, number, number] {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
-function luminance(hex: string) {
-  const [r, g, b] = channels(hex).map((part) => {
-    const scaled = part / 255;
-    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 function mixHex(color: string, surface: string, depth: number) {
   const amount = depth / 100;
   const from = channels(color);
@@ -285,9 +278,10 @@ function inkFor(root: HTMLElement, fill: ButtonFill, depth: number, lift = false
   if (fill === "none" || fill === "app") return "var(--color-text)";
   const color = readVar(root, fillVariable(fill), "#6d5efc");
   const surface = readVar(root, "--color-surface", "#1c1c20");
+  const page = readVar(root, "--color-text", "#1c1a16");
   const mixed = mixHex(color, surface, depth);
-  const seen = lift ? mixHex("#ffffff", mixed, 42) : mixed;
-  return luminance(seen) > 0.4 ? "#1c1a16" : "#f6f4ef";
+  const seen = lift ? mixHex("#ffffff", mixed, 18) : mixed;
+  return inkOn(seen, page);
 }
 
 const WEIGHT_KEY: Record<ButtonWeight, string> = {
@@ -355,7 +349,7 @@ function radiusFor(shape: ButtonShape) {
 
 export function describePhase(state: ButtonStateStyle, weight: ButtonWeight = "primary") {
   const root = document.documentElement;
-  const lift = state.effect === "fade" && state.depth < 100;
+  const lift = state.effect === "fade";
   let fill = "var(--color-accent)";
   let toward = "var(--color-surface)";
   let line: "none" | "accent" | "border" = "none";

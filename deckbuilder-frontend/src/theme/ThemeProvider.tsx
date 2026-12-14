@@ -252,9 +252,17 @@ function writeFlow(colors: string[], text: string) {
   const gradient = `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`;
   const frames = Array.from({ length: n + 1 }, (_, step) => {
     const at = (step / n) * 100;
-    return `${at}%{color:${inkOn(tone(step), text)} !important}`;
+    const color = tone(step);
+    return `${at}%{color:${inkOn(color, text)} !important}`;
   });
-  tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}`;
+  const pair = Array.from({ length: n }, (_, step) => {
+    const start = (step / n) * 100;
+    const hold = step === n - 1 ? 100 : ((step + 1) / n) * 100 - 0.01;
+    const color = tone(step);
+    const ink = inkOn(color, text);
+    return `${start}%,${hold}%{background-color:${color} !important;color:${ink} !important;-webkit-text-fill-color:${ink} !important}`;
+  });
+  tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}@keyframes simple-pair{${pair.join("")}}`;
 }
 
 function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, surface: string, border: string, text: string, scope: ThemeScope) {
@@ -456,7 +464,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.style.setProperty("--nav-bg", "color-mix(in oklch, var(--color-accent) 18%, var(--color-surface))");
       root.style.setProperty("--nav-ink", "var(--color-text)");
     }
-  }, [theme, paints, buttons, simple]);
+  }, [theme, paints, buttons, simple, palette, stage, lampTint]);
 
   useEffect(() => {
     let cancel = false;
