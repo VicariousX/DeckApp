@@ -46,6 +46,7 @@
   border-bottom: 1px solid var(--role-line, var(--color-border));
   background: var(--role-bar, color-mix(in srgb, var(--color-surface) 80%, transparent));
   color: var(--role-bar-ink, var(--color-text));
+  color: contrast-color(var(--role-bar, var(--color-surface)));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   position: sticky;
