@@ -887,6 +887,27 @@ export function DeckBuilderPage() {
     ];
   }, [panel, boardSections, tokenCards, groupMode, detail?.tags, cardSort, sortDir]);
 
+  const scrollCards = useMemo(() => {
+    const columnsOf = (section: (typeof displaySections)[number]) => {
+      if (section.id === "commander" || panel === "tokens" || !detail) return section.cards;
+      if (groupMode === "none") {
+        const layout = listLayouts[section.id] ?? getListColumnLayout(detail.deck.id, section.id);
+        return layout.columns.flatMap((col, index) =>
+          cardsForListColumn(section.cards, section.id, col.id, index === 0)
+        );
+      }
+      if (groupMode === "type" || groupMode === "tag") return section.groups.flatMap((group) => group.cards);
+      return section.cards;
+    };
+    const commander = displaySections.find((section) => section.id === "commander");
+    const ordered = commander ? columnsOf(commander) : [];
+    for (const section of displaySections) {
+      if (section.id === "commander") continue;
+      ordered.push(...columnsOf(section));
+    }
+    return ordered;
+  }, [displaySections, detail, panel, groupMode, listLayouts]);
+
   /** Best-effort commander identity from commander-board cards (mana cost until full CI cached). */
   const deckQtyByOracle = useMemo(() => {
     const map: Record<string, number> = {};
@@ -2355,7 +2376,7 @@ export function DeckBuilderPage() {
       />
       {scrollId && (
         <DeckScrollStage
-          cards={displaySections.flatMap((section) => section.cards)}
+          cards={scrollCards}
           startId={scrollId}
           textMode={scrollText}
           isOwner={isOwner}
