@@ -101,7 +101,7 @@ function identityOf(value: string[] | null | undefined): string[] | null {
 }
 
 /** Drop the finished mark now, then recompute color after the burst of edits settles. */
-async function noteDeckEdit(deckId: string) {
+export async function noteDeckEdit(deckId: string) {
   await supabase.from("decks").update({ completed_at: null }).eq("id", deckId);
   const pending = COLOR_SYNC.get(deckId);
   if (pending) clearTimeout(pending);
@@ -241,7 +241,33 @@ export function rememberDeckImages(deckId: string, urls: Record<string, string>)
   deckImageCache.set(deckId, urls);
 }
 
+type DeckSaves = {
+  /** Resolves once the edits made on the deck page have been sent. */
+  settled: (deckId: string) => Promise<void>;
+  /** Another screen has written to this deck. */
+  changedElsewhere: (deckId: string) => void;
+  forget: (deckId: string) => void;
+};
+
+let deckSaves: DeckSaves | null = null;
+const SETTLE_LIMIT_MS = 4000;
+
+/** Lets the deck page's save queue hear about reads and writes made by other screens. */
+export function registerDeckSaves(saves: DeckSaves) {
+  deckSaves = saves;
+}
+
+/** Wait for the deck page's unsent edits, but never hold a screen up for long. */
+async function settleDeck(deckId: string) {
+  if (!deckSaves) return;
+  await Promise.race([
+    deckSaves.settled(deckId),
+    new Promise<void>((resolve) => setTimeout(resolve, SETTLE_LIMIT_MS)),
+  ]);
+}
+
 export function forgetDeckDetail(deckId: string) {
+  deckSaves?.forget(deckId);
   deckCache.delete(deckId);
   deckImageCache.delete(deckId);
 }
@@ -257,13 +283,24 @@ export async function fetchDeckIdentity(deckId: string): Promise<{ colors: strin
   return { colors: row.color_identity ?? [], known: row.colors_known === true || (row.color_identity?.length ?? 0) > 0 };
 }
 
-export async function fetchDeckDetail(
-  deckId: string
+/** The saved deck, including any edit the deck page is still sending. */
+export async function fetchDeckDetail(deckId: string) {
+  await settleDeck(deckId);
+  const result = await readDeckDetail(deckId);
+  if (result.detail) rememberDeckDetail(result.detail);
+  return result;
+}
+
+/** Pass `retry: false` to hear about a lost connection at once instead of after several tries. */
+export async function readDeckDetail(
+  deckId: string,
+  { retry = true } = {}
 ): Promise<{ detail: DeckDetail | null; error: string | null }> {
   const { data: deck, error: deckErr } = await supabase
     .from("decks")
     .select("*")
     .eq("id", deckId)
+    .retry(retry)
     .maybeSingle();
 
   if (deckErr) return { detail: null, error: deckErr.message };
@@ -325,11 +362,21 @@ export async function fetchDeckDetail(
     cards: enriched,
     tags: (tags ?? []) as DeckTag[],
   };
-  rememberDeckDetail(detail);
   return { detail, error: null };
 }
 
+/** Add a card from a screen other than the deck page, which has its own save queue. */
 export async function addCardToDeck(
+  deckId: string,
+  input: AddDeckCardInput
+): Promise<{ card: DeckCard | null; error: string | null }> {
+  await settleDeck(deckId);
+  const result = await insertOrRaise(deckId, input);
+  if (result.card) deckSaves?.changedElsewhere(deckId);
+  return result;
+}
+
+async function insertOrRaise(
   deckId: string,
   input: AddDeckCardInput
 ): Promise<{ card: DeckCard | null; error: string | null }> {
@@ -411,168 +458,6 @@ export async function addCardToDeck(
   };
 }
 
-/** Insert new rows and raise quantities for cards already in the deck. One edit mark. */
-export async function addCardsToDeck(
-  deckId: string,
-  inputs: AddDeckCardInput[]
-): Promise<{ cards: DeckCard[]; error: string | null }> {
-  const grouped = new Map<string, AddDeckCardInput & { quantity: number; oracle_id: string }>();
-  for (const input of inputs) {
-    const oracleId = (input.oracle_id ?? "").toLowerCase();
-    if (!oracleId) continue;
-    const board = input.board ?? "main";
-    const key = `${oracleId}:${board}`;
-    const hit = grouped.get(key);
-    const quantity = input.quantity ?? 1;
-    if (hit) hit.quantity += quantity;
-    else grouped.set(key, { ...input, oracle_id: oracleId, board, quantity });
-  }
-  const batch = [...grouped.values()];
-  if (!batch.length) return { cards: [], error: null };
-
-  const oracles = [...new Set(batch.map((row) => row.oracle_id))];
-  const { data: existingRows, error: readError } = await supabase
-    .from("deck_cards")
-    .select("*")
-    .eq("deck_id", deckId)
-    .in("oracle_id", oracles);
-  if (readError) return { cards: [], error: readError.message };
-
-  const existing = new Map<string, DeckCard>();
-  for (const row of (existingRows ?? []) as DeckCard[]) {
-    existing.set(`${row.oracle_id.toLowerCase()}:${row.board}`, row);
-  }
-  const { data: maxRow } = await supabase
-    .from("deck_cards")
-    .select("sort_order")
-    .eq("deck_id", deckId)
-    .order("sort_order", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  let nextSort = typeof maxRow?.sort_order === "number" ? maxRow.sort_order + 1 : 0;
-
-  const rows = batch.map((input) => {
-    const board = input.board ?? "main";
-    const hit = existing.get(`${input.oracle_id}:${board}`);
-    const known = identityOf(input.color_identity);
-    if (hit) {
-      return {
-        deck_id: deckId,
-        oracle_id: input.oracle_id,
-        scryfall_id: input.scryfall_id || hit.scryfall_id,
-        name: input.name || hit.name,
-        type_line: input.type_line || hit.type_line,
-        mana_cost: input.mana_cost ?? hit.mana_cost,
-        cmc: input.cmc ?? hit.cmc,
-        quantity: hit.quantity + input.quantity,
-        board: hit.board,
-        sort_order: hit.sort_order ?? 0,
-        color_identity: hit.color_identity ?? known,
-      };
-    }
-    const sort_order = nextSort;
-    nextSort += 1;
-    return {
-      deck_id: deckId,
-      oracle_id: input.oracle_id,
-      scryfall_id: input.scryfall_id,
-      name: input.name,
-      type_line: input.type_line ?? "",
-      mana_cost: input.mana_cost ?? null,
-      cmc: input.cmc ?? null,
-      quantity: input.quantity,
-      board,
-      sort_order,
-      color_identity: known,
-    };
-  });
-
-  const { data, error } = await supabase
-    .from("deck_cards")
-    .upsert(rows, { onConflict: "deck_id,oracle_id,board" })
-    .select("*");
-  if (error) return { cards: [], error: error.message };
-  await noteDeckEdit(deckId);
-  return {
-    cards: ((data ?? []) as DeckCard[]).map((card) => ({
-      ...card,
-      sort_order: card.sort_order ?? 0,
-      tag_ids: card.tag_ids ?? [],
-    })),
-    error: null,
-  };
-}
-
-/** Replace a deck's cards with this list. Quantities are totals, not additions. */
-export async function replaceDeckCards(
-  deckId: string,
-  inputs: AddDeckCardInput[]
-): Promise<{ cards: DeckCard[]; error: string | null }> {
-  const grouped = new Map<string, AddDeckCardInput & { quantity: number; oracle_id: string }>();
-  for (const input of inputs) {
-    const oracleId = (input.oracle_id ?? "").toLowerCase();
-    if (!oracleId || oracleId.startsWith("lookup:")) continue;
-    const board = input.board ?? "main";
-    const key = `${oracleId}:${board}`;
-    const hit = grouped.get(key);
-    const quantity = input.quantity ?? 1;
-    if (hit) hit.quantity += quantity;
-    else grouped.set(key, { ...input, oracle_id: oracleId, board, quantity });
-  }
-  const batch = [...grouped.values()];
-  const { data: existingRows, error: readError } = await supabase
-    .from("deck_cards")
-    .select("id, oracle_id, board, sort_order")
-    .eq("deck_id", deckId);
-  if (readError) return { cards: [], error: readError.message };
-  const existing = new Map<string, { id: string; sort_order: number }>();
-  for (const row of existingRows ?? []) {
-    existing.set(`${String(row.oracle_id).toLowerCase()}:${row.board}`, {
-      id: row.id as string,
-      sort_order: typeof row.sort_order === "number" ? row.sort_order : 0,
-    });
-  }
-  let nextSort = 0;
-  for (const row of existing.values()) nextSort = Math.max(nextSort, row.sort_order + 1);
-  const rows = batch.map((input) => {
-    const board = input.board ?? "main";
-    const hit = existing.get(`${input.oracle_id}:${board}`);
-    const sort_order = hit ? hit.sort_order : nextSort++;
-    return {
-      deck_id: deckId,
-      oracle_id: input.oracle_id,
-      scryfall_id: input.scryfall_id,
-      name: input.name,
-      type_line: input.type_line ?? "",
-      mana_cost: input.mana_cost ?? null,
-      cmc: input.cmc ?? null,
-      quantity: input.quantity,
-      board,
-      sort_order,
-      color_identity: identityOf(input.color_identity),
-    };
-  });
-  const saved = rows.length
-    ? await supabase.from("deck_cards").upsert(rows, { onConflict: "deck_id,oracle_id,board" }).select("*")
-    : { data: [] as DeckCard[], error: null };
-  if (saved.error) return { cards: [], error: saved.error.message };
-  const keep = new Set(((saved.data ?? []) as { id: string }[]).map((row) => row.id));
-  const drop = (existingRows ?? []).map((row) => row.id as string).filter((rowId) => !keep.has(rowId));
-  if (drop.length) {
-    const { error: delErr } = await supabase.from("deck_cards").delete().in("id", drop);
-    if (delErr) return { cards: [], error: delErr.message };
-  }
-  await noteDeckEdit(deckId);
-  return {
-    cards: ((saved.data ?? []) as DeckCard[]).map((card) => ({
-      ...card,
-      sort_order: card.sort_order ?? 0,
-      tag_ids: card.tag_ids ?? [],
-    })),
-    error: null,
-  };
-}
-
 export type DeckCardPresence = {
   deck: Deck;
   board: DeckBoard;
@@ -604,209 +489,21 @@ export async function listDecksContainingOracle(
   return { rows, error: null };
 }
 
-/** Move a card to another board (merges quantity if same oracle already there). */
-export async function setCardBoard(
-  card: DeckCard,
-  board: DeckBoard
-): Promise<{ card: DeckCard | null; removedId: string | null; error: string | null }> {
-  if (card.board === board) {
-    return { card, removedId: null, error: null };
-  }
-
-  const { data: existing } = await supabase
-    .from("deck_cards")
-    .select("*")
-    .eq("deck_id", card.deck_id)
-    .eq("oracle_id", card.oracle_id)
-    .eq("board", board)
-    .maybeSingle();
-
-  if (existing && existing.id !== card.id) {
-    // Merge into existing row on target board, delete source
-    const { data, error } = await supabase
-      .from("deck_cards")
-      .update({
-        quantity: (existing.quantity as number) + card.quantity,
-      })
-      .eq("id", existing.id)
-      .select("*")
-      .single();
-    if (error) return { card: null, removedId: null, error: error.message };
-    const { error: delErr } = await supabase
-      .from("deck_cards")
-      .delete()
-      .eq("id", card.id);
-    if (delErr) return { card: null, removedId: null, error: delErr.message };
-    await noteDeckEdit(card.deck_id);
-    return {
-      card: {
-        ...(data as DeckCard),
-        sort_order: (data as DeckCard).sort_order ?? 0,
-        tag_ids: card.tag_ids ?? [],
-      },
-      removedId: card.id,
-      error: null,
-    };
-  }
-
-  // Append to end of target board
-  const { data: maxRow } = await supabase
-    .from("deck_cards")
-    .select("sort_order")
-    .eq("deck_id", card.deck_id)
-    .eq("board", board)
-    .order("sort_order", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const nextSort =
-    typeof maxRow?.sort_order === "number" ? maxRow.sort_order + 1 : 0;
-
-  const { data, error } = await supabase
-    .from("deck_cards")
-    .update({ board, sort_order: nextSort })
-    .eq("id", card.id)
-    .select("*")
-    .single();
-  if (error) return { card: null, removedId: null, error: error.message };
-  await noteDeckEdit(card.deck_id);
-  return {
-    card: {
-      ...(data as DeckCard),
-      sort_order: nextSort,
-      tag_ids: card.tag_ids ?? [],
-    },
-    removedId: null,
-    error: null,
-  };
-}
-
-/** Persist a new sort order for cards on a board (ids in desired order). */
-export async function reorderBoardCards(
-  orderedIds: string[]
-): Promise<{ error: string | null }> {
-  // Sequential updates keep RLS simple; boards are rarely huge
-  for (let i = 0; i < orderedIds.length; i++) {
-    const { error } = await supabase
-      .from("deck_cards")
-      .update({ sort_order: i })
-      .eq("id", orderedIds[i]);
-    if (error) return { error: error.message };
-  }
-  return { error: null };
-}
-
-/**
- * Stack dragged onto target when they share the same oracle identity on a board.
- * Merges quantity into target and deletes the dragged row.
- */
-export async function stackDeckCards(
-  target: DeckCard,
-  dragged: DeckCard
-): Promise<{ card: DeckCard | null; error: string | null }> {
-  if (target.id === dragged.id) {
-    return { card: target, error: null };
-  }
-  if (
-    target.oracle_id.toLowerCase() !== dragged.oracle_id.toLowerCase() ||
-    target.board !== dragged.board
-  ) {
-    return { card: null, error: "Can only stack the same card (oracle) on the same board." };
-  }
-  const { data, error } = await supabase
-    .from("deck_cards")
-    .update({ quantity: target.quantity + dragged.quantity })
-    .eq("id", target.id)
-    .select("*")
-    .single();
-  if (error) return { card: null, error: error.message };
-  const { error: delErr } = await supabase
-    .from("deck_cards")
-    .delete()
-    .eq("id", dragged.id);
-  if (delErr) return { card: null, error: delErr.message };
-  await noteDeckEdit(target.deck_id);
-  return {
-    card: {
-      ...(data as DeckCard),
-      sort_order: (data as DeckCard).sort_order ?? target.sort_order,
-      tag_ids: target.tag_ids ?? [],
-    },
-    error: null,
-  };
-}
-
+/** Set a card's quantity from a screen other than the deck page. Zero removes it. */
 export async function setCardQuantity(
   cardId: string,
   quantity: number
 ): Promise<{ error: string | null }> {
   const { data: row } = await supabase.from("deck_cards").select("deck_id").eq("id", cardId).maybeSingle();
-  if (quantity <= 0) {
-    const { error } = await supabase.from("deck_cards").delete().eq("id", cardId);
-    if (!error && row?.deck_id) await noteDeckEdit(row.deck_id as string);
-    return { error: error?.message ?? null };
+  const deckId = row?.deck_id as string | undefined;
+  if (deckId) await settleDeck(deckId);
+  const { error } =
+    quantity <= 0
+      ? await supabase.from("deck_cards").delete().eq("id", cardId)
+      : await supabase.from("deck_cards").update({ quantity }).eq("id", cardId);
+  if (!error && deckId) {
+    await noteDeckEdit(deckId);
+    deckSaves?.changedElsewhere(deckId);
   }
-  const { error } = await supabase.from("deck_cards").update({ quantity }).eq("id", cardId);
-  if (!error && row?.deck_id) await noteDeckEdit(row.deck_id as string);
-  return { error: error?.message ?? null };
-}
-
-export async function removeCardFromDeck(
-  cardId: string
-): Promise<{ error: string | null }> {
-  const { data: row } = await supabase.from("deck_cards").select("deck_id").eq("id", cardId).maybeSingle();
-  const { error } = await supabase.from("deck_cards").delete().eq("id", cardId);
-  if (!error && row?.deck_id) await noteDeckEdit(row.deck_id as string);
-  return { error: error?.message ?? null };
-}
-
-export async function createDeckTag(
-  deckId: string,
-  name: string,
-  color = "#888888"
-): Promise<{ tag: DeckTag | null; error: string | null }> {
-  const n = name.trim();
-  if (!n) return { tag: null, error: "Tag name required." };
-  const { data, error } = await supabase
-    .from("deck_tags")
-    .insert({ deck_id: deckId, name: n, color })
-    .select("*")
-    .single();
-  if (error) return { tag: null, error: error.message };
-  return { tag: data as DeckTag, error: null };
-}
-
-export async function renameDeckTag(
-  tagId: string,
-  name: string
-): Promise<{ error: string | null }> {
-  const n = name.trim();
-  if (!n) return { error: "Tag name required." };
-  const { error } = await supabase.from("deck_tags").update({ name: n }).eq("id", tagId);
-  return { error: error?.message ?? null };
-}
-
-export async function deleteDeckTag(
-  tagId: string
-): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("deck_tags").delete().eq("id", tagId);
-  return { error: error?.message ?? null };
-}
-
-export async function setCardTag(
-  deckCardId: string,
-  tagId: string,
-  enabled: boolean
-): Promise<{ error: string | null }> {
-  if (enabled) {
-    const { error } = await supabase
-      .from("deck_card_tags")
-      .upsert({ deck_card_id: deckCardId, tag_id: tagId });
-    return { error: error?.message ?? null };
-  }
-  const { error } = await supabase
-    .from("deck_card_tags")
-    .delete()
-    .eq("deck_card_id", deckCardId)
-    .eq("tag_id", tagId);
   return { error: error?.message ?? null };
 }
