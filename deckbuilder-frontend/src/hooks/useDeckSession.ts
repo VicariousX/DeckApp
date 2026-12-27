@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { deckSession, type DeckSnapshotState } from "../services/deckSession";
 
-const EMPTY: DeckSnapshotState = { detail: null, loading: false, problem: null, canUndo: false, canRedo: false };
+const EMPTY: DeckSnapshotState = { detail: null, loading: false, problem: null, missing: false, canUndo: false, canRedo: false };
 const noSubscription = () => () => {};
 const emptySnapshot = () => EMPTY;
 

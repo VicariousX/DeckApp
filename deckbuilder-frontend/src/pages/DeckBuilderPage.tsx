@@ -9,7 +9,7 @@ import {
   type DragEvent as ReactDragEvent,
   type ReactNode,
 } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
@@ -113,6 +113,8 @@ import { DeckImageView } from "../components/DeckImageView";
 import { DeckTextView } from "../components/DeckTextView";
 import { DeckCardActions } from "../components/DeckCardActions";
 import { DeckTagsPanel } from "../components/DeckTagsPanel";
+import { canViewDeck } from "../lib/deck/deckAccess";
+import { DeckUnavailable } from "../components/DeckUnavailable";
 import { DeckTitleEditor } from "../components/DeckTitleEditor";
 import { DeckScrollStage } from "../components/DeckScrollStage";
 import { registerSettings } from "../components/SettingsDrawer";
@@ -158,12 +160,16 @@ export function DeckBuilderPage() {
 
   const {
     session,
-    detail: savedDetail,
-    loading: initialLoading,
+    detail: openDetail,
+    loading: deckLoading,
     problem,
+    missing,
     canUndo,
     canRedo,
   } = useDeckSession(id, user?.id ?? null, !authLoading);
+  // A deck opened before signing out is still in memory. Only show it to someone who may read it.
+  const savedDetail = openDetail && canViewDeck(openDetail.deck, user?.id ?? null) ? openDetail : null;
+  const initialLoading = deckLoading || Boolean(openDetail && !savedDetail);
   /** Cards typed by name that are still being looked up. They are shown, but are not part of the deck yet. */
   const [lookups, setLookups] = useState<DeckCard[]>([]);
   const detail = useMemo<DeckDetail | null>(
@@ -852,7 +858,7 @@ export function DeckBuilderPage() {
     detail?.cards.map((card) => `${card.oracle_id}:${card.board}:${card.quantity}`).join("|") ?? "";
   const seenList = useRef("");
   useEffect(() => {
-    if (!id || !detail) return;
+    if (!id || !detail || !isOwner) return;
     const key = `${id}:${listSig}`;
     const changed = seenList.current !== "" && seenList.current !== key && seenList.current.startsWith(`${id}:`);
     seenList.current = key;
@@ -869,7 +875,7 @@ export function DeckBuilderPage() {
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [id, listSig, session]);
+  }, [id, listSig, session, isOwner]);
 
   const exportSections = useMemo((): ExportSection[] => {
     if (!detail) return [];
@@ -1448,10 +1454,6 @@ export function DeckBuilderPage() {
     });
   });
 
-  if (!authLoading && !user) {
-    return <Navigate to="/login" replace />;
-  }
-
   function isExternalCardDrag(e: ReactDragEvent) {
     const types = [...e.dataTransfer.types];
     return (
@@ -1510,8 +1512,8 @@ export function DeckBuilderPage() {
         </div>
       )}
       <div className={styles.topBar}>
-        <Link to="/my-decks" className={styles.backLink}>
-          ← My decks
+        <Link to={user || authLoading ? "/my-decks" : "/decks"} className={styles.backLink}>
+          {user || authLoading ? "← My decks" : "← Public decks"}
         </Link>
         <div className={styles.topBarRight}>
           {legalityIssues.length > 0 && (
@@ -1527,7 +1529,7 @@ export function DeckBuilderPage() {
               </button>
             </div>
           )}
-          {id && (
+          {id && !missing && (
             <Button to={`/play/${id}`} level="primary" className={styles.primaryBtn}>
               Play
             </Button>
@@ -1545,7 +1547,8 @@ export function DeckBuilderPage() {
       {error && (
         <ErrorNotice message={error} onDismiss={() => setError(null)} />
       )}
-      {problem && <ErrorNotice message={problem} onDismiss={() => session?.dismissProblem()} />}
+      {problem && !missing && <ErrorNotice message={problem} onDismiss={() => session?.dismissProblem()} />}
+      {missing && <DeckUnavailable signedIn={Boolean(user)} />}
 
       {!initialLoading && detail && (
         <>

@@ -53,7 +53,7 @@ export function DeckTextView({
 
   return (
     <div className={styles.textBoardLayout}>
-      {parked.length > 0 && (
+      {isOwner && parked.length > 0 && (
         <div className={styles.emptyBoardRow}>
           {parked.map((board) => (
             <DroppableRegion
@@ -85,7 +85,9 @@ export function DeckTextView({
           )}
           {board.cards.length === 0 && (groupMode !== "none" || board.id === "commander") ? (
             <p className={styles.boardZoneEmpty}>
-              {board.id === "commander"
+              {!isOwner
+                ? board.id === "commander" ? "No commander." : "No cards on this board."
+                : board.id === "commander"
                 ? "Add or drop a commander here."
                 : board.id === "main"
                   ? "Add cards using the field above."
@@ -138,7 +140,7 @@ export function DeckTextView({
                       </h3>
                     ) : null}
                     {g.cards.length === 0 ? (
-                      <p className={styles.boardZoneEmpty}>{columnar ? "Drop cards here" : "Empty"}</p>
+                      <p className={styles.boardZoneEmpty}>{columnar && isOwner ? "Drop cards here" : "Empty"}</p>
                     ) : (
                       <ul className={styles.cardList}>
                         {g.cards.map((c) => (

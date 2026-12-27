@@ -45,7 +45,7 @@ type Props = {
 export function LibraryTool(props: Props) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("import");
+  const [tab, setTab] = useState<Tab>(props.isOwner ? "import" : "export");
   const { panelRef, anchorRef, panelStyle, onHandlePointerDown, onResizePointerDown } = useDraggablePanel(
     open && !isMobile,
     { w: 480, h: 640 }
@@ -53,7 +53,7 @@ export function LibraryTool(props: Props) {
 
   const tabs: [Tab, string][] = props.isOwner
     ? [["import", "Import"], ["export", "Export"], ["drawers", "Drawers"], ["combos", "Combos"]]
-    : [["import", "Import"], ["export", "Export"]];
+    : [["export", "Export"]];
 
   const body = (
     <div className={styles.shell}>
@@ -73,7 +73,7 @@ export function LibraryTool(props: Props) {
       </div>
       <div className={styles.pane}>
         <FlowPanel id={tab} order={tabs.map(([id]) => id)} kind="tab">
-        {tab === "import" && <ImportPane onImport={props.onBulkImport} />}
+        {tab === "import" && props.isOwner && <ImportPane onImport={props.onBulkImport} />}
         {tab === "export" && (
           <ExportPane
             deckName={props.deckName}
