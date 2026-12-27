@@ -307,7 +307,7 @@ export function DeckImageView({
           const visible = displaySections.filter((board) => !parked.some((item) => item.id === board.id));
           return (
             <>
-            {parked.length > 0 && (
+            {isOwner && parked.length > 0 && (
               <div className={styles.emptyBoardRow}>
                 {parked.map((board) => (
                   <DroppableRegion
@@ -343,7 +343,7 @@ export function DeckImageView({
                   </p>
                   {board.cards.slice(0, 3).map((c) => renderCard(c, undefined, "commander"))}
                   {board.cards.length === 0 && (
-                    <p className={styles.boardZoneEmpty}>Add or drop a commander here.</p>
+                    <p className={styles.boardZoneEmpty}>{isOwner ? "Add or drop a commander here." : "No commander."}</p>
                   )}
                 </div>
               </DroppableRegion>
@@ -400,7 +400,7 @@ export function DeckImageView({
                         ) : null}
                       </header>
                       {cards.length === 0 ? (
-                        <p className={styles.boardZoneEmpty}>Drop cards here</p>
+                        <p className={styles.boardZoneEmpty}>{isOwner ? "Drop cards here" : "Empty"}</p>
                       ) : (
                         <>
                         {stackOf(cards, cards.map((c, idx) => renderCard(c, idx, "stack")))}

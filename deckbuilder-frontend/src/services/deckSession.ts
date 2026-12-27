@@ -48,6 +48,8 @@ export type DeckSnapshotState = {
   detail: DeckDetail | null;
   loading: boolean;
   problem: string | null;
+  /** There is no such deck, or this player may not read it. The server does not say which. */
+  missing: boolean;
   canUndo: boolean;
   canRedo: boolean;
 };
@@ -181,19 +183,28 @@ export class DeckSession {
   refresh() {
     this.wantsLoad = true;
     this.blocked = false;
+    if (!this.deck) {
+      this.loading = true;
+      if (this.problem?.kind === "load") this.problem = null;
+      this.publish();
+    }
     this.wake();
   }
 
   private reset() {
     this.epoch += 1;
+    this.clear();
+    this.loading = true;
+    this.publish();
+  }
+
+  private clear() {
     this.deck = null;
     this.view = this.saved = { cards: [], tags: [] };
     this.attempted = null;
     this.undoSteps = [];
     this.redoSteps = [];
     this.listDirty = false;
-    this.loading = true;
-    this.publish();
   }
 
   // --- edits ---
@@ -339,6 +350,8 @@ export class DeckSession {
     this.loading = false;
     if (!detail) {
       this.blocked = error === NOT_FOUND;
+      // Someone else's deck that can no longer be read must not stay on screen.
+      if (this.blocked && this.deck?.user_id !== this.userId) this.clear();
       this.wantsLoad = !this.blocked;
       if (this.unsaved) return this.retryLater(error ?? "");
       this.report(error ?? "Could not load this deck.", "load");
@@ -425,6 +438,7 @@ export class DeckSession {
       detail: this.deck ? { deck: this.deck, ...this.view } : null,
       loading: this.loading,
       problem: this.problem?.text ?? null,
+      missing: this.blocked && !this.deck,
       canUndo: this.undoSteps.length > 0,
       canRedo: this.redoSteps.length > 0,
     };

@@ -81,6 +81,8 @@ function duplicate(columns: string[]): Reply {
 export class FakeSupabase {
   tables: Record<string, Row[]> = {};
   log: FakeRequest[] = [];
+  /** Who is asking, null for a signed-out visitor. Leave undefined to skip the read rules. */
+  viewer: string | null | undefined = undefined;
   /** Runs before each request is applied. Return a reply to answer in its place, or throw to drop the connection. */
   before: (request: FakeRequest) => Promise<Reply | void> | Reply | void = () => {};
   /** Runs after a request is applied and before its answer arrives. */
@@ -128,6 +130,19 @@ export class FakeSupabase {
     return null;
   }
 
+  /** The select policies in supabase/migrations/20260911_decks.sql. */
+  private readable(table: string, row: Row): boolean {
+    if (this.viewer === undefined) return true;
+    if (table === "decks") return row.is_public === true || (this.viewer !== null && row.user_id === this.viewer);
+    if (table === "deck_cards" || table === "deck_tags") {
+      return this.rows("decks").some((deck) => deck.id === row.deck_id && this.readable("decks", deck));
+    }
+    if (table === "deck_card_tags") {
+      return this.rows("deck_cards").some((card) => card.id === row.deck_card_id && this.readable("deck_cards", card));
+    }
+    return true;
+  }
+
   private missingParent(table: string, row: Row) {
     return CASCADES.some(
       (link) => link.to === table && !this.rows(link.from).some((parent) => parent.id === row[link.column])
@@ -137,7 +152,7 @@ export class FakeSupabase {
   private apply(request: FakeRequest, prefer: string): Reply {
     const { method, table, params, body } = request;
     if (method === "GET") {
-      let list = this.rows(table).filter((row) => matches(row, params));
+      let list = this.rows(table).filter((row) => matches(row, params) && this.readable(table, row));
       const order = (params.get("order") ?? "").split(",").filter(Boolean).reverse();
       for (const part of order) {
         const [column, dir] = part.split(".");
