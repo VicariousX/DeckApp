@@ -244,6 +244,7 @@ export function DeckBuilderPage() {
   }, [panel, detail?.deck.id]);
   const [addTargetBoard, setAddTargetBoard] = useState<DeckBoard>("main");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [extHover, setExtHover] = useState(false);
   const [deckSearch, setDeckSearch] = useState<{ q: string; n: number } | null>(null);
   const [fresh, setFresh] = useState<{ key: string; n: number } | null>(null);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>(() => (id ? peekDeckImages(id) : {}));
@@ -2040,8 +2041,6 @@ export function DeckBuilderPage() {
   if (!authLoading && !user) {
     return <Navigate to="/login" replace />;
   }
-
-  const [extHover, setExtHover] = useState(false);
 
   function isExternalCardDrag(e: ReactDragEvent) {
     const types = [...e.dataTransfer.types];
