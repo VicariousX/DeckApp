@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -9,7 +8,6 @@ import {
   type MouseEvent,
   type DragEvent as ReactDragEvent,
   type ReactNode,
-  type SetStateAction,
 } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/Button";
@@ -36,6 +34,7 @@ import { useDeckCardHover } from "../hooks/useDeckCardHover";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useListColumns } from "../hooks/useListColumns";
 import { useDeckCardActions } from "../hooks/useDeckCardActions";
+import { useDeckSession } from "../hooks/useDeckSession";
 import { CardHoverPreview } from "../components/CardHoverPreview";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { CardEnlargeOverlay } from "../components/CardImage";
@@ -81,6 +80,7 @@ import {
   type CardFilterFacts,
   type CardGroup,
 } from "../lib/deck/boardHelpers";
+import { addCards, cardKey, findCard, moveToBoard, placeBeside, restoreCards, toggleTag as toggleCardTag } from "../lib/deck/deckState";
 import type { ExportSection } from "../lib/cards/exportCardList";
 import type { DrawerCardView } from "../types/drawer";
 import {
@@ -89,29 +89,13 @@ import {
   type ColorLetter,
 } from "../lib/cards/cardSort";
 import {
-  addCardToDeck,
-  addCardsToDeck,
   cloneDeck,
-  createDeckTag,
-  deleteDeckTag,
-  renameDeckTag,
-  fetchDeckDetail,
-  peekDeckDetail,
   peekDeckImages,
-  rememberDeckDetail,
   rememberDeckImages,
-  removeCardFromDeck,
-  reorderBoardCards,
-  replaceDeckCards,
-  setCardBoard,
-  setCardQuantity,
-  setCardTag,
   setDeckComplete,
-  stackDeckCards,
   syncDeckColor,
   updateDeck,
 } from "../services/deckService";
-import { applyDrawerNameTags, ensureProfileTags } from "../services/profileTags";
 import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { branchTree, loadBranchParent, loadHistory, rememberBranchNode, rememberDeck, renameBranchLabel, saveBranchParent, type DeckSnapshot } from "../services/deckHistory";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
@@ -172,22 +156,25 @@ export function DeckBuilderPage() {
   } = useDeckCardHover();
   const { resolveImageUrl, artRevision } = useArtPreferences();
 
-  const [detail, setDetailState] = useState<DeckDetail | null>(() => (id ? peekDeckDetail(id) : null));
-  const detailRef = useRef<DeckDetail | null>(detail);
-  const setDetail = useCallback((value: SetStateAction<DeckDetail | null>) => {
-    setDetailState((prev) => {
-      const next = typeof value === "function" ? value(prev) : value;
-      detailRef.current = next;
-      if (next) rememberDeckDetail(next);
-      return next;
-    });
-  }, []);
+  const {
+    session,
+    detail: savedDetail,
+    loading: initialLoading,
+    problem,
+    canUndo,
+    canRedo,
+  } = useDeckSession(id, user?.id ?? null, !authLoading);
+  /** Cards typed by name that are still being looked up. They are shown, but are not part of the deck yet. */
+  const [lookups, setLookups] = useState<DeckCard[]>([]);
+  const detail = useMemo<DeckDetail | null>(
+    () =>
+      savedDetail && lookups.length
+        ? { ...savedDetail, cards: [...savedDetail.cards, ...lookups.filter((row) => row.deck_id === id)] }
+        : savedDetail,
+    [savedDetail, lookups, id]
+  );
   const [houseFormats, setHouseFormats] = useState<HouseFormat[]>([]);
   const [history, setHistory] = useState<DeckSnapshot[]>([]);
-  const undoStack = useRef<DeckCard[][]>([]);
-  const redoStack = useRef<DeckCard[][]>([]);
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
   const [branchManagerOpen, setBranchManagerOpen] = useState(false);
   const [parentId, setParentId] = useState<string | null>(null);
   const [copyAsk, setCopyAsk] = useState<null | "clone" | "branch">(null);
@@ -195,7 +182,6 @@ export function DeckBuilderPage() {
   const [copyBusy, setCopyBusy] = useState(false);
   const [legalityCards, setLegalityCards] = useState<Record<string, CardLegality>>({});
   const [filterFacts, setFilterFacts] = useState<Record<string, CardFilterFacts>>({});
-  const [initialLoading, setInitialLoading] = useState(() => !id || !peekDeckDetail(id));
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelTab>("deck");
   const [tabPrefs, setTabPrefs] = useState(() => ({
@@ -301,44 +287,10 @@ export function DeckBuilderPage() {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const lanes = useRef(new Map<string, Promise<void>>());
   const suggestionsRef = useRef<CardSuggestion[]>([]);
   suggestionsRef.current = suggestions;
 
   const [newTagName, setNewTagName] = useState("");
-
-  const loadDeck = useCallback(async (opts?: { silent?: boolean }) => {
-    if (!id) return;
-    const cached = peekDeckDetail(id);
-    if (!opts?.silent && !cached) setInitialLoading(true);
-    const { detail: d, error: err } = await fetchDeckDetail(id);
-    if (d && user && d.deck.user_id === user.id) {
-      const synced = await ensureProfileTags(d.deck.id, user.id);
-      if (synced) d.tags = synced;
-      const tagged = await applyDrawerNameTags(user.id, d.cards, d.tags);
-      if (tagged) {
-        d.cards = d.cards.map((card) =>
-          tagged.has(card.id) ? { ...card, tag_ids: tagged.get(card.id) } : card
-        );
-      }
-      rememberDeckDetail(d);
-    }
-    if (d) setDetail(d);
-    else if (!cached) setDetail(null);
-    setError(err);
-    setInitialLoading(false);
-  }, [id, user, setDetail]);
-
-  useEffect(() => {
-    const cached = id ? peekDeckDetail(id) : null;
-    if (cached) {
-      setDetail(cached);
-      setInitialLoading(false);
-    } else if (id) {
-      setInitialLoading(true);
-    }
-    void loadDeck({ silent: Boolean(cached) });
-  }, [loadDeck, id, setDetail]);
 
   useEffect(() => {
     function onDoc(e: globalThis.MouseEvent) {
@@ -530,122 +482,16 @@ export function DeckBuilderPage() {
   }, [detail]);
 
 
-  function rememberUndo() {
-    const current = detailRef.current;
-    if (!current) return;
-    undoStack.current.push(current.cards.map((card) => ({ ...card, tag_ids: [...(card.tag_ids ?? [])] })));
-    if (undoStack.current.length > 50) undoStack.current.shift();
-    redoStack.current = [];
-    setCanUndo(true);
-    setCanRedo(false);
-  }
-
   function snapshot(label: string) {
-    const current = detailRef.current;
-    if (!id || !current) return;
-    rememberUndo();
-    rememberDeck(id, current.cards, label);
+    if (!id || !session) return;
+    rememberDeck(id, session.cards, label);
     setHistory(loadHistory(id));
   }
 
-  async function writeCards(next: DeckCard[]) {
-    if (!id || !detailRef.current) return false;
-    const previous = detailRef.current.cards;
-    setDetail((prev) => (prev ? { ...prev, cards: next } : prev));
-    const { cards, error: err } = await replaceDeckCards(
-      id,
-      next.map((card) => ({
-        oracle_id: card.oracle_id,
-        scryfall_id: card.scryfall_id,
-        name: card.name,
-        type_line: card.type_line,
-        mana_cost: card.mana_cost,
-        cmc: card.cmc,
-        quantity: card.quantity,
-        board: card.board,
-        color_identity: card.color_identity,
-      }))
-    );
-    if (err) {
-      setError(err);
-      setDetail((prev) => (prev ? { ...prev, cards: previous } : prev));
-      return false;
-    }
-    const tags = new Map(next.map((card) => [`${card.oracle_id.toLowerCase()}:${card.board}`, card.tag_ids ?? []]));
-    setDetail((prev) =>
-      prev
-        ? {
-            ...prev,
-            cards: sortCards(cards.map((card) => ({
-              ...card,
-              tag_ids: tags.get(`${card.oracle_id.toLowerCase()}:${card.board}`) ?? [],
-            }))),
-          }
-        : prev
-    );
-    return true;
-  }
-
-  async function restoreSnapshot(snap: DeckSnapshot) {
-    if (!id || !detailRef.current || !isOwner) return;
+  function restoreSnapshot(snap: DeckSnapshot) {
+    if (!id || !session || !isOwner) return;
     snapshot("Before restore");
-    const nextCards: DeckCard[] = snap.cards.map((card, index) => ({
-      id: `pending:${card.oracle_id.toLowerCase()}:${card.board}:${index}`,
-      deck_id: id,
-      oracle_id: card.oracle_id,
-      scryfall_id: card.scryfall_id,
-      name: card.name,
-      type_line: card.type_line,
-      mana_cost: card.mana_cost,
-      cmc: card.cmc,
-      quantity: card.quantity,
-      board: card.board,
-      sort_order: index,
-      notes: null,
-      color_identity: null,
-      created_at: "",
-      updated_at: "",
-      tag_ids: [],
-    }));
-    await writeCards(nextCards);
-  }
-
-  async function undoDeck() {
-    const current = detailRef.current;
-    const previous = undoStack.current.pop();
-    if (!current || !previous || !isOwner) {
-      if (previous) undoStack.current.push(previous);
-      return;
-    }
-    redoStack.current.push(current.cards.map((card) => ({ ...card, tag_ids: [...(card.tag_ids ?? [])] })));
-    setCanUndo(undoStack.current.length > 0);
-    setCanRedo(true);
-    const ok = await writeCards(previous);
-    if (!ok) {
-      undoStack.current.push(previous);
-      redoStack.current.pop();
-      setCanUndo(true);
-      setCanRedo(redoStack.current.length > 0);
-    }
-  }
-
-  async function redoDeck() {
-    const current = detailRef.current;
-    const next = redoStack.current.pop();
-    if (!current || !next || !isOwner) {
-      if (next) redoStack.current.push(next);
-      return;
-    }
-    undoStack.current.push(current.cards.map((card) => ({ ...card, tag_ids: [...(card.tag_ids ?? [])] })));
-    setCanUndo(true);
-    setCanRedo(redoStack.current.length > 0);
-    const ok = await writeCards(next);
-    if (!ok) {
-      redoStack.current.push(next);
-      undoStack.current.pop();
-      setCanUndo(undoStack.current.length > 0);
-      setCanRedo(true);
-    }
+    session.edit((cards) => restoreCards(cards, id, snap.cards));
   }
 
   useEffect(() => {
@@ -654,8 +500,9 @@ export function DeckBuilderPage() {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       event.preventDefault();
-      if (event.shiftKey) void redoDeck();
-      else void undoDeck();
+      if (!isOwner) return;
+      if (event.shiftKey) session?.redo();
+      else session?.undo();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -683,8 +530,8 @@ export function DeckBuilderPage() {
     setCopyReady({ id: deck.id, name: deck.name, kind: branch ? "branch" : "clone" });
   }
 
-  async function onBulkImport(entries: BulkResolvedEntry[]) {
-    if (!id || !isOwner || !user || !entries.length) return;
+  function onBulkImport(entries: BulkResolvedEntry[]) {
+    if (!id || !session || !isOwner || !user || !entries.length) return;
     snapshot("Before bulk import");
     setError(null);
     const inputs = entries.map((entry) => ({
@@ -698,66 +545,10 @@ export function DeckBuilderPage() {
       board: entry.board ?? addTargetBoard,
       color_identity: entry.card.color_identity,
     }));
-    setDetail((prev) => {
-      if (!prev) return prev;
-      let cards = [...prev.cards];
-      for (const input of inputs) {
-        const hit = cards.find((card) => card.oracle_id.toLowerCase() === input.oracle_id && card.board === input.board);
-        if (hit) {
-          cards = cards.map((card) =>
-            card.id === hit.id ? { ...card, quantity: card.quantity + (input.quantity ?? 1) } : card
-          );
-          continue;
-        }
-        cards.push({
-          id: `pending:${input.oracle_id}:${input.board}`,
-          deck_id: id,
-          oracle_id: input.oracle_id,
-          scryfall_id: input.scryfall_id,
-          name: input.name,
-          type_line: input.type_line,
-          mana_cost: input.mana_cost ?? null,
-          cmc: input.cmc ?? null,
-          quantity: input.quantity ?? 1,
-          board: input.board ?? "main",
-          sort_order: 100000,
-          notes: null,
-          color_identity: input.color_identity ?? null,
-          created_at: "",
-          updated_at: "",
-          tag_ids: [],
-        });
-      }
-      return { ...prev, cards };
-    });
+    session.edit((cards) => addCards(cards, id, inputs, { usePrinting: true }));
     for (const entry of entries) {
       if (entry.card.set) void ensureUserCardFromScryfall(user.id, entry.card);
     }
-    const { cards: saved, error: addErr } = await addCardsToDeck(id, inputs);
-    if (addErr) {
-      setError(addErr);
-      void loadDeck({ silent: true });
-      return;
-    }
-    const savedKeys = new Set(saved.map((card) => `${card.oracle_id.toLowerCase()}:${card.board}`));
-    setDetail((prev) => {
-      if (!prev) return prev;
-      let cards = prev.cards.filter((card) => {
-        const key = `${card.oracle_id.toLowerCase()}:${card.board}`;
-        return !(card.id.startsWith("pending:") && savedKeys.has(key));
-      });
-      for (const card of saved) {
-        const index = cards.findIndex(
-          (row) => row.oracle_id.toLowerCase() === card.oracle_id.toLowerCase() && row.board === card.board
-        );
-        if (index >= 0) {
-          cards[index] = { ...cards[index], ...card, quantity: Math.max(cards[index].quantity, card.quantity), tag_ids: cards[index].tag_ids ?? [] };
-        } else {
-          cards.push({ ...card, tag_ids: card.tag_ids ?? [] });
-        }
-      }
-      return { ...prev, cards: sortCards(cards) };
-    });
   }
 
   const deckCards = useMemo(
@@ -1003,7 +794,7 @@ export function DeckBuilderPage() {
       }
       setLegalityCards(next);
       setFilterFacts(facts);
-      const rows = detailRef.current?.cards ?? [];
+      const rows = session?.cards ?? [];
       if (rows.length) {
         setOracleCache((prev) => {
           const seeded = { ...prev };
@@ -1065,19 +856,20 @@ export function DeckBuilderPage() {
     const key = `${id}:${listSig}`;
     const changed = seenList.current !== "" && seenList.current !== key && seenList.current.startsWith(`${id}:`);
     seenList.current = key;
-    if (changed) {
-      setDetail((prev) =>
-        prev?.deck.completed_at ? { ...prev, deck: { ...prev.deck, completed_at: null } } : prev
-      );
-    }
+    let cancelled = false;
     const handle = window.setTimeout(() => {
-      void syncDeckColor(id).then((next) => {
-        if (!next) return;
-        setDetail((prev) => (prev && prev.deck.id === id ? { ...prev, deck: { ...prev.deck, ...next } } : prev));
-      });
+      void (async () => {
+        await session?.settled();
+        if (cancelled || session?.unsaved) return;
+        const next = await syncDeckColor(id);
+        if (next && !cancelled) session?.patchDeck(next);
+      })();
     }, changed ? 500 : 0);
-    return () => window.clearTimeout(handle);
-  }, [id, listSig]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [id, listSig, session]);
 
   const exportSections = useMemo((): ExportSection[] => {
     if (!detail) return [];
@@ -1096,139 +888,32 @@ export function DeckBuilderPage() {
     }));
   }, [detail]);
 
-  function patchCard(cardId: string, patch: Partial<DeckCard> | null) {
-    setDetail((prev) => {
-      if (!prev) return prev;
-      if (patch === null) {
-        return {
-          ...prev,
-          cards: prev.cards.filter((c) => c.id !== cardId),
-        };
-      }
-      return {
-        ...prev,
-        cards: prev.cards.map((c) =>
-          c.id === cardId ? { ...c, ...patch } : c
-        ),
-      };
-    });
-  }
-
-  function enqueueLane(key: string, job: () => Promise<void>) {
-    const prev = lanes.current.get(key) ?? Promise.resolve();
-    const run = prev.then(job, job);
-    lanes.current.set(key, run);
-    void run.finally(() => {
-      if (lanes.current.get(key) === run) lanes.current.delete(key);
-    });
-  }
-
-  function rowOnBoard(oracle: string, board: DeckBoard) {
-    return detailRef.current?.cards.find(
-      (card) => card.oracle_id.toLowerCase() === oracle && card.board === board
-    );
-  }
-
-  const { applyQuantity, onQty, onQtyCommit, onRemove, moveCardToBoard } = useDeckCardActions({
+  const { applyQuantity, onQty, onRemove, moveCardToBoard } = useDeckCardActions({
+    session,
     isOwner,
     panel,
     deckTokens,
     setDeckTokens,
     deckId: id,
     saveDeckTokens,
-    patchCard,
-    setError,
-    loadDeck,
     snapshot,
-    setDetail,
-    onPendingSync: (card, _next) => {
-      const oracle = card.oracle_id.toLowerCase();
-      const key = `${id}:${oracle}:${card.board}`;
-      enqueueLane(key, async () => {
-        const row = rowOnBoard(oracle, card.board);
-        if (!row || row.id.startsWith("pending:")) return;
-        if (row.quantity <= 0) {
-          await removeCardFromDeck(row.id);
-          return;
-        }
-        const { error: err } = await setCardQuantity(row.id, row.quantity);
-        if (err) setError(err);
-      });
-    },
-    onPendingMove: (card, board) => {
-      const oracle = card.oracle_id.toLowerCase();
-      const key = `${id}:${oracle}:${board}`;
-      enqueueLane(key, async () => {
-        const { card: saved, error: addErr } = await addCardToDeck(id!, {
-          oracle_id: oracle,
-          scryfall_id: card.scryfall_id,
-          name: card.name,
-          type_line: card.type_line,
-          mana_cost: card.mana_cost,
-          cmc: card.cmc ?? undefined,
-          quantity: card.quantity,
-          board,
-          color_identity: card.color_identity,
-        });
-        if (addErr || !saved) {
-          setError(addErr ?? `Could not move ${card.name}.`);
-          return;
-        }
-        setDetail((prev) => {
-          if (!prev) return prev;
-          const row = prev.cards.find((item) => item.oracle_id.toLowerCase() === oracle && item.board === board);
-          if (!row) {
-            void removeCardFromDeck(saved.id);
-            return prev;
-          }
-          return {
-            ...prev,
-            cards: prev.cards.map((item) =>
-              item.oracle_id.toLowerCase() === oracle && item.board === board
-                ? { ...item, ...saved, quantity: item.quantity, tag_ids: item.tag_ids ?? [] }
-                : item
-            ),
-          };
-        });
-      });
-    },
   });
 
-  async function onCreateTag(e: FormEvent) {
+  function onCreateTag(e: FormEvent) {
     e.preventDefault();
-    if (!id || !isOwner || !newTagName.trim()) return;
-    const { tag, error: err } = await createDeckTag(id, newTagName.trim());
-    if (err || !tag) {
-      setError(err ?? "Could not create tag.");
-      return;
-    }
-    setNewTagName("");
-    setDetail((prev) =>
-      prev ? { ...prev, tags: [...prev.tags, tag].sort((a, b) => a.name.localeCompare(b.name)) } : prev
-    );
+    if (!isOwner) return;
+    if (session?.createTag(newTagName)) setNewTagName("");
   }
 
-  async function onRenameTag(tag: DeckTag, name: string) {
-    if (!isOwner) return;
-    const next = name.trim();
-    if (!next || next === tag.name) return;
-    const { error: err } = await renameDeckTag(tag.id, next);
-    if (err) {
-      setError(err);
-      return;
-    }
-    setDetail((prev) =>
-      prev
-        ? { ...prev, tags: prev.tags.map((t) => (t.id === tag.id ? { ...t, name: next } : t)).sort((a, b) => a.name.localeCompare(b.name)) }
-        : prev
-    );
+  function onRenameTag(tag: DeckTag, name: string) {
+    if (isOwner) session?.renameTag(tag.id, name);
   }
 
   async function onSaveIdentity(next: { name: string; description: string }) {
     if (!id) return "Missing deck.";
     const { deck, error: err } = await updateDeck(id, next);
     if (err || !deck) return err ?? "Could not update the deck.";
-    setDetail((prev) => (prev ? { ...prev, deck } : prev));
+    session?.patchDeck({ name: deck.name, description: deck.description, updated_at: deck.updated_at });
     renameBranchLabel(id, deck.name);
     if (user) {
       const targets = await loadSearchTargets(user.id);
@@ -1238,39 +923,15 @@ export function DeckBuilderPage() {
     return null;
   }
 
-  async function onDeleteTag(tag: DeckTag) {
+  function onDeleteTag(tag: DeckTag) {
     if (!isOwner) return;
     if (!confirm(`Delete tag “${tag.name}”?`)) return;
-    const { error: err } = await deleteDeckTag(tag.id);
-    if (err) {
-      setError(err);
-      return;
-    }
-    setDetail((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        tags: prev.tags.filter((t) => t.id !== tag.id),
-        cards: prev.cards.map((c) => ({
-          ...c,
-          tag_ids: (c.tag_ids ?? []).filter((tid) => tid !== tag.id),
-        })),
-      };
-    });
+    session?.deleteTag(tag.id);
   }
 
-  async function toggleTag(card: DeckCard, tag: DeckTag) {
-    if (!isOwner) return;
-    const has = (card.tag_ids ?? []).includes(tag.id);
-    const nextIds = has
-      ? (card.tag_ids ?? []).filter((t) => t !== tag.id)
-      : [...(card.tag_ids ?? []), tag.id];
-    patchCard(card.id, { tag_ids: nextIds });
-    const { error: err } = await setCardTag(card.id, tag.id, !has);
-    if (err) {
-      setError(err);
-      patchCard(card.id, { tag_ids: card.tag_ids });
-    }
+  function toggleTag(card: DeckCard, tag: DeckTag) {
+    const row = session && findCard(session.cards, card);
+    if (isOwner && row) session.edit((cards) => toggleCardTag(cards, row.id, tag.id));
   }
 
   function stageCard(card: {
@@ -1287,11 +948,8 @@ export function DeckBuilderPage() {
     card_faces?: { image_uris?: { normal?: string; small?: string } | null; oracle_text?: string }[] | null;
     set?: string;
   }, board: DeckBoard = addTargetBoard, qty = 1) {
-    if (!id || !isOwner || qty === 0) return;
-    rememberUndo();
+    if (!id || !session || !isOwner || qty <= 0) return;
     const oracle = (card.oracle_id || card.id).toLowerCase();
-    const key = `${id}:${oracle}:${board}`;
-    const pendingId = `pending:${oracle}:${board}`;
     const identity = card.color_identity?.length ? normalizeColorIdentity(card.color_identity) : null;
     const image =
       card.image ||
@@ -1303,93 +961,26 @@ export function DeckBuilderPage() {
       card.oracle_text ||
       card.card_faces?.map((face) => face.oracle_text).filter(Boolean).join("\n") ||
       "";
-    if (image) {
-      setImageUrls((prev) => (prev[pendingId] ? prev : { ...prev, [pendingId]: image }));
-    }
-    if (oracleText) {
-      setOracleCache((prev) => (prev[pendingId] ? prev : { ...prev, [pendingId]: oracleText }));
-    }
+    session.edit((cards) =>
+      addCards(cards, id, [
+        {
+          oracle_id: oracle,
+          scryfall_id: card.id,
+          name: card.name,
+          type_line: card.type_line ?? "",
+          mana_cost: card.mana_cost ?? null,
+          cmc: card.cmc ?? null,
+          quantity: qty,
+          board,
+          color_identity: identity,
+        },
+      ])
+    );
+    const row = session.cards.find((item) => cardKey(item) === cardKey({ oracle_id: oracle, board }));
+    if (row && image) setImageUrls((prev) => (prev[row.id] ? prev : { ...prev, [row.id]: image }));
+    if (row && oracleText) setOracleCache((prev) => (prev[row.id] ? prev : { ...prev, [row.id]: oracleText }));
     setFresh({ key: `${oracle}:${board}`, n: Date.now() });
-    setDetail((prev) => {
-      if (!prev) return prev;
-      const existing = prev.cards.find((row) => row.oracle_id.toLowerCase() === oracle && row.board === board);
-      if (existing) {
-        return {
-          ...prev,
-          cards: prev.cards.map((row) =>
-            row.id === existing.id
-              ? { ...row, quantity: row.quantity + qty, color_identity: row.color_identity ?? identity }
-              : row
-          ),
-        };
-      }
-      const pending: DeckCard = {
-        id: `pending:${oracle}:${board}`,
-        deck_id: id,
-        oracle_id: oracle,
-        scryfall_id: card.id,
-        name: card.name,
-        type_line: card.type_line ?? "",
-        mana_cost: card.mana_cost ?? null,
-        cmc: card.cmc ?? null,
-        quantity: qty,
-        board,
-        sort_order: 100000,
-        notes: null,
-        color_identity: identity,
-        created_at: "",
-        updated_at: "",
-        tag_ids: [],
-      };
-      return { ...prev, cards: [...prev.cards, pending] };
-    });
-    enqueueLane(key, async () => {
-      const { card: saved, error: addErr } = await addCardToDeck(id, {
-        oracle_id: oracle,
-        scryfall_id: card.id,
-        name: card.name,
-        type_line: card.type_line ?? "",
-        mana_cost: card.mana_cost,
-        cmc: card.cmc ?? undefined,
-        quantity: qty,
-        board,
-        color_identity: card.color_identity,
-      });
-      if (addErr || !saved) {
-        setError(addErr ?? `Could not add ${card.name}.`);
-        setDetail((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            cards: prev.cards.flatMap((row) => {
-              if (row.oracle_id.toLowerCase() !== oracle || row.board !== board) return [row];
-              const next = row.quantity - qty;
-              return next > 0 ? [{ ...row, quantity: next }] : [];
-            }),
-          };
-        });
-        return;
-      }
-      if (user && "set" in card && card.set) void ensureUserCardFromScryfall(user.id, card as ScryfallCard);
-      if (image) setImageUrls((prev) => (prev[saved.id] ? prev : { ...prev, [saved.id]: prev[pendingId] || image }));
-      if (oracleText) setOracleCache((prev) => (prev[saved.id] ? prev : { ...prev, [saved.id]: prev[pendingId] || oracleText }));
-      setDetail((prev) => {
-        if (!prev) return prev;
-        const row = prev.cards.find((item) => item.oracle_id.toLowerCase() === oracle && item.board === board);
-        if (!row) {
-          void removeCardFromDeck(saved.id);
-          return prev;
-        }
-        return {
-          ...prev,
-          cards: prev.cards.map((item) =>
-            item.oracle_id.toLowerCase() === oracle && item.board === board
-              ? { ...item, ...saved, quantity: item.quantity, tag_ids: item.tag_ids ?? [], color_identity: saved.color_identity ?? item.color_identity }
-              : item
-          ),
-        };
-      });
-    });
+    if (user && "set" in card && card.set) void ensureUserCardFromScryfall(user.id, card as ScryfallCard);
   }
 
   function addScryfallCard(card: ScryfallCard, board: DeckBoard = addTargetBoard) {
@@ -1452,8 +1043,8 @@ export function DeckBuilderPage() {
     }
     const hold = `lookup:${raw.toLowerCase()}:${board}`;
     setFresh({ key: hold, n: Date.now() });
-    setDetail((prev) => {
-      if (!prev || prev.cards.some((row) => row.id === hold)) return prev;
+    setLookups((prev) => {
+      if (prev.some((row) => row.id === hold)) return prev;
       const placeholder: DeckCard = {
         id: hold,
         deck_id: id,
@@ -1472,11 +1063,11 @@ export function DeckBuilderPage() {
         updated_at: "",
         tag_ids: [],
       };
-      return { ...prev, cards: [...prev.cards, placeholder] };
+      return [...prev, placeholder];
     });
     const looksId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
     const { card, error: fetchErr } = looksId ? await fetchCardById(raw) : await fetchNamedCard(raw);
-    setDetail((prev) => (prev ? { ...prev, cards: prev.cards.filter((row) => row.id !== hold) } : prev));
+    setLookups((prev) => prev.filter((row) => row.id !== hold));
     if (fetchErr || !card) {
       setError(fetchErr ?? "Card not found.");
       return;
@@ -1572,237 +1163,56 @@ export function DeckBuilderPage() {
     return layout.columns[0]?.id ?? null;
   }
 
-  async function ensureBoardThen(
-    source: DeckCard,
-    board: DeckBoard,
-    next: () => void
-  ) {
-    if (source.board === board) {
-      next();
-      return;
-    }
-    await moveCardToBoard(source, board);
-    next();
-  }
-
-  function reorderWithinBoard(
-    board: DeckBoard,
-    sourceId: string,
-    /** Place source in front of this card (after it in sort order / higher z-index). */
-    inFrontOfCardId: string | null
-  ) {
-    let orderedIds: string[] = [];
-    setDetail((prev) => {
-      if (!prev) return prev;
-      // Include source even if board field is briefly stale after a move
-      const boardList = sortCards(
-        prev.cards.filter(
-          (c) => c.board === board || c.id === sourceId
-        )
-      );
-      const source = boardList.find((c) => c.id === sourceId);
-      if (!source) return prev;
-      const without = boardList.filter((c) => c.id !== sourceId);
-      let insertAt = without.length;
-      if (inFrontOfCardId) {
-        const idx = without.findIndex((c) => c.id === inFrontOfCardId);
-        // After target → in front visually (later index = higher z-index)
-        if (idx >= 0) insertAt = idx + 1;
-      }
-      const nextOrder = [
-        ...without.slice(0, insertAt),
-        { ...source, board },
-        ...without.slice(insertAt),
-      ];
-      orderedIds = nextOrder.map((c) => c.id);
-      const orderMap = new Map(orderedIds.map((id, i) => [id, i]));
-      return {
-        ...prev,
-        cards: prev.cards.map((c) => {
-          if (c.id === sourceId) {
-            return {
-              ...c,
-              board,
-              sort_order: orderMap.get(c.id) ?? c.sort_order,
-            };
-          }
-          if (orderMap.has(c.id)) {
-            return { ...c, sort_order: orderMap.get(c.id)! };
-          }
-          return c;
-        }),
-      };
-    });
-    if (orderedIds.length) {
-      void reorderBoardCards(orderedIds).then(({ error: err }) => {
-        if (err) {
-          setError(err);
-          void loadDeck({ silent: true });
-        }
-      });
-    }
-  }
-
   function handleImageDrop(sourceCardId: string, target: DropTarget) {
-    if (!detail || !isOwner) return;
-    const source = detail.cards.find((c) => c.id === sourceCardId);
+    if (!detail || !session || !isOwner) return;
+    const source = session.cards.find((c) => c.id === sourceCardId);
     if (!source) return;
 
     if (target.kind === "card") {
       if (isMobile) return;
-      const dest = detail.cards.find((c) => c.id === target.cardId);
-      if (!dest) return;
-
-      // Same printing → stack (after ensuring same board)
-      if (source.scryfall_id === dest.scryfall_id && source.id !== dest.id) {
-        void (async () => {
-          if (source.board !== dest.board) {
-            await moveCardToBoard(source, dest.board);
-          }
-          // Refresh source after possible board move
-          const live =
-            // state may lag; stackDeckCards uses ids from args
-            source;
-          const { card: saved, error: err } = await stackDeckCards(dest, live);
-          if (err || !saved) {
-            setError(err ?? "Could not stack cards.");
-            void loadDeck({ silent: true });
-            return;
-          }
-          // Keep list-column assignment with the destination card
-          if (groupMode === "none") {
-            const col = listColumnOf(dest.board, dest.id);
-            if (col) placeCardInListColumn(dest.board, saved.id, col);
-          }
-          setDetail((prev) => {
-            if (!prev) return prev;
-            return {
-              ...prev,
-              cards: sortCards(
-                prev.cards
-                  .filter((c) => c.id !== source.id)
-                  .map((c) =>
-                    c.id === saved.id ? { ...c, quantity: saved.quantity } : c
-                  )
-              ),
-            };
-          });
-        })();
-        return;
+      const dest = session.cards.find((c) => c.id === target.cardId);
+      if (!dest || dest.id === source.id) return;
+      if (source.board !== dest.board) snapshot("Moved card");
+      // The same card on another board joins the copy it was dropped on.
+      session.edit((cards) => placeBeside(moveToBoard(cards, source.id, dest.board), source.id, dest.id, "after"));
+      if (groupMode === "none" && session.cards.some((c) => c.id === source.id)) {
+        const col = listColumnOf(dest.board, dest.id);
+        if (col) placeCardInListColumn(dest.board, source.id, col);
       }
-
-      void (async () => {
-        await ensureBoardThen(source, dest.board, () => {
-          // List mode: move into dest's column, then reorder before dest
-          if (groupMode === "none") {
-            const col = listColumnOf(dest.board, dest.id);
-            if (col) placeCardInListColumn(dest.board, source.id, col);
-          }
-          reorderWithinBoard(dest.board, source.id, dest.id);
-        });
-      })();
       return;
     }
 
     if (target.kind === "board") {
-      if (
-        groupMode === "none" &&
-        target.board !== "commander" &&
-        source.board === target.board
-      ) {
-        void (async () => {
-          await ensureBoardThen(source, target.board, () => {
-            createColumnAndPlace(target.board, source.id);
-          });
-        })();
-        return;
-      }
-      if (source.board !== target.board) {
-        void moveCardToBoard(source, target.board);
-      }
+      if (source.board !== target.board) moveCardToBoard(source, target.board);
+      else if (groupMode === "none" && target.board !== "commander") createColumnAndPlace(target.board, source.id);
       return;
     }
 
     if (target.kind === "listcol") {
-      void (async () => {
-        await ensureBoardThen(source, target.board, () => {
-          placeCardInListColumn(target.board, source.id, target.colId);
-          // Drop on column body (full height) → treat as frontmost card
-          const layout =
-            listLayouts[target.board] ??
-            getListColumnLayout(detail.deck.id, target.board);
-          const colCards = cardsForListColumn(
-            sortCards(detail.cards.filter((c) => c.board === target.board)),
-            target.board,
-            target.colId,
-            layout.columns[0]?.id === target.colId
-          ).filter((c) => c.id !== source.id);
-          if (colCards.length > 0) {
-            const first = colCards[0];
-            // Insert before first card in the column (front of stack)
-            const boardList = sortCards(
-              detail.cards.filter((c) => c.board === target.board)
-            );
-            const without = boardList.filter((c) => c.id !== source.id);
-            const firstIdx = without.findIndex((c) => c.id === first.id);
-            const insertAt = firstIdx < 0 ? 0 : firstIdx;
-            const src = boardList.find((c) => c.id === source.id) ?? source;
-            const nextOrder = [
-              ...without.slice(0, insertAt),
-              src,
-              ...without.slice(insertAt),
-            ];
-            const orderedIds = nextOrder.map((c) => c.id);
-            setDetail((prev) => {
-              if (!prev) return prev;
-              const orderMap = new Map(orderedIds.map((id, i) => [id, i]));
-              return {
-                ...prev,
-                cards: prev.cards.map((c) =>
-                  orderMap.has(c.id)
-                    ? { ...c, sort_order: orderMap.get(c.id)! }
-                    : c
-                ),
-              };
-            });
-            void reorderBoardCards(orderedIds);
-          } else {
-          }
-        });
-      })();
+      // Dropped on the column itself, so it goes to the front of that column.
+      const layout = listLayouts[target.board] ?? getListColumnLayout(detail.deck.id, target.board);
+      const first = cardsForListColumn(
+        sortCards(session.cards.filter((c) => c.board === target.board)),
+        target.board,
+        target.colId,
+        layout.columns[0]?.id === target.colId
+      ).find((c) => c.id !== source.id);
+      if (source.board !== target.board) snapshot("Moved card");
+      session.edit((cards) => {
+        const moved = moveToBoard(cards, source.id, target.board);
+        return first ? placeBeside(moved, source.id, first.id, "before") : moved;
+      });
+      placeCardInListColumn(target.board, source.id, target.colId);
       return;
     }
 
     if (target.kind === "listcol-new") {
-      void (async () => {
-        await ensureBoardThen(source, target.board, () => {
-          createColumnAndPlace(target.board, source.id);
-        });
-      })();
+      moveCardToBoard(source, target.board);
+      createColumnAndPlace(target.board, source.id);
       return;
     }
 
-    if (target.kind === "group") {
-      if (source.board !== target.board) {
-        void moveCardToBoard(source, target.board);
-      }
-      return;
-    }
-  }
-
-  async function toggleOracle(card: DeckCard) {
-    if (expandedOracleId === card.id) {
-      setExpandedOracleId(null);
-      return;
-    }
-    setExpandedOracleId(card.id);
-    if (oracleCache[card.id] != null) return;
-    const { card: sc } = await fetchCardById(card.scryfall_id);
-    const text = sc ? getOracleText(sc).trim() : "";
-    setOracleCache((prev) => ({
-      ...prev,
-      [card.id]: text || "No oracle text.",
-    }));
+    if (target.kind === "group") moveCardToBoard(source, target.board);
   }
 
   function openCardModal(card: DeckCard, jump: ModalJump = "deck") {
@@ -1926,7 +1336,7 @@ export function DeckBuilderPage() {
     }, "main", 1);
   }
 
-  async function onAdjustFromDrawer(dc: DrawerCardView, delta: number) {
+  function onAdjustFromDrawer(dc: DrawerCardView, delta: number) {
     if (!detail || !isOwner || !user) return;
     const oracle = dc.oracle_id.toLowerCase();
     // Prefer mainboard row; fall back to any board
@@ -1939,11 +1349,11 @@ export function DeckBuilderPage() {
     const target = onMain ?? any;
     if (delta < 0) {
       if (!target) return;
-      await onQty(target, delta);
+      onQty(target, delta);
       return;
     }
     // delta > 0 → same as add
-    void onAddFromDrawer(dc);
+    onAddFromDrawer(dc);
   }
 
   async function onApplyDrawer(cards: DrawerCardView[]) {
@@ -1952,7 +1362,7 @@ export function DeckBuilderPage() {
     if (!ready.length) {
       throw new Error("Those drawer cards are missing print ids.");
     }
-    await onBulkImport(ready.map((card) => ({
+    onBulkImport(ready.map((card) => ({
       name: card.name,
       card: {
         id: card.scryfall_id as string,
@@ -2001,7 +1411,7 @@ export function DeckBuilderPage() {
             setError(err ?? "Could not update format");
             return;
           }
-          setDetail((prev) => (prev ? { ...prev, deck } : prev));
+          session?.patchDeck({ format: deck.format, updated_at: deck.updated_at });
         });
       },
       canCopy: Boolean(user),
@@ -2013,16 +1423,16 @@ export function DeckBuilderPage() {
       onBranches: () => setBranchManagerOpen(true),
       onRestore: (at) => {
         const snap = history.find((item) => item.at === at);
-        if (snap) void restoreSnapshot(snap);
+        if (snap) restoreSnapshot(snap);
       },
       onToggleComplete: () => {
         const next = !detail.deck.completed_at;
-        void setDeckComplete(id, next).then(({ deck, error: err }) => {
+        void session?.afterSaving(() => setDeckComplete(id, next)).then(({ deck, error: err }) => {
           if (err || !deck) {
             setError(err ?? "Could not update the deck.");
             return;
           }
-          setDetail((prev) => (prev ? { ...prev, deck } : prev));
+          if (!session.unsaved) session.patchDeck({ completed_at: deck.completed_at, updated_at: deck.updated_at });
         });
       },
       onTogglePublic: () => {
@@ -2032,7 +1442,7 @@ export function DeckBuilderPage() {
             setError(err ?? "Could not update visibility");
             return;
           }
-          setDetail((prev) => (prev ? { ...prev, deck } : prev));
+          session?.patchDeck({ is_public: deck.is_public, updated_at: deck.updated_at });
         });
       },
     });
@@ -2109,10 +1519,10 @@ export function DeckBuilderPage() {
           )}
           {isOwner && (
             <div className={styles.historyBtns}>
-              <button type="button" className={styles.historyBtn} disabled={!canUndo} onClick={() => void undoDeck()}>
+              <button type="button" className={styles.historyBtn} disabled={!canUndo} onClick={() => session?.undo()}>
                 Undo
               </button>
-              <button type="button" className={styles.historyBtn} disabled={!canRedo} onClick={() => void redoDeck()}>
+              <button type="button" className={styles.historyBtn} disabled={!canRedo} onClick={() => session?.redo()}>
                 Redo
               </button>
             </div>
@@ -2135,6 +1545,7 @@ export function DeckBuilderPage() {
       {error && (
         <ErrorNotice message={error} onDismiss={() => setError(null)} />
       )}
+      {problem && <ErrorNotice message={problem} onDismiss={() => session?.dismissProblem()} />}
 
       {!initialLoading && detail && (
         <>
@@ -2210,8 +1621,8 @@ export function DeckBuilderPage() {
                       deckQtyByOracle={deckQtyByOracle}
                       exportSections={exportSections}
                       onBulkImport={onBulkImport}
-                      onAddFromDrawer={(c) => void onAddFromDrawer(c)}
-                      onAdjustFromDrawer={(c, d) => void onAdjustFromDrawer(c, d)}
+                      onAddFromDrawer={(c) => onAddFromDrawer(c)}
+                      onAdjustFromDrawer={(c, d) => onAdjustFromDrawer(c, d)}
                       onApplyDrawer={onApplyDrawer}
                       onAddCombo={(card) =>
                         stageCard({
@@ -2237,7 +1648,7 @@ export function DeckBuilderPage() {
                     const oracle = (c.oracle_id ?? c.id).toLowerCase();
                     const rows = detail?.cards.filter((x) => x.oracle_id.toLowerCase() === oracle) ?? [];
                     const live = rows.find((x) => x.board === addTargetBoard) ?? rows[0];
-                    if (live) void onQty(live, -1);
+                    if (live) onQty(live, -1);
                   }}
                   onClose={() => setSearchOpen(false)}
                   externalQuery={deckSearch}
@@ -2253,8 +1664,8 @@ export function DeckBuilderPage() {
               newTagName={newTagName}
               onNewTagName={setNewTagName}
               onCreate={onCreateTag}
-              onRename={(tag, name) => void onRenameTag(tag, name)}
-              onDelete={(t) => void onDeleteTag(t)}
+              onRename={onRenameTag}
+              onDelete={onDeleteTag}
             />
           )}
 
@@ -2288,11 +1699,11 @@ export function DeckBuilderPage() {
               stackImageSrc={stackImageSrc}
               looksMultiFace={looksMultiFace}
               onImageCardTap={onImageCardTap}
-              onBoard={(c, b) => void moveCardToBoard(c, b)}
-              onRemove={(c) => void onRemove(c)}
+              onBoard={(c, b) => moveCardToBoard(c, b)}
+              onRemove={(c) => onRemove(c)}
               onOpenScroll={(c) => openCardModal(c)}
               onCardContext={onCardContext}
-              onQty={(c, d) => void onQty(c, d)}
+              onQty={(c, d) => onQty(c, d)}
               toggleStackFace={toggleStackFace}
               handleImageDrop={handleImageDrop}
               faceView={faceView}
@@ -2332,7 +1743,7 @@ export function DeckBuilderPage() {
               imageFor={(c) => imageUrls[c.id]}
               onToggleOracle={(c) => openCardModal(c)}
               onCardContext={onCardContext}
-              onQty={(c, d) => void onQty(c, d)}
+              onQty={(c, d) => onQty(c, d)}
               onMore={(c, x, y) => setCtxMenu({ x, y, card: c })}
               dragList={groupMode === "none" && isOwner}
               onRenameColumn={renameListColumn}
@@ -2367,10 +1778,10 @@ export function DeckBuilderPage() {
         onEnhance={(c) => setEnhanceCard(c)}
         onCloseEnhance={() => setEnhanceCard(null)}
         onOpenModal={(c, jump) => openCardModal(c, jump as never)}
-        onQty={(c, d) => void onQty(c, d)}
-        onRemove={(c) => void onRemove(c)}
-        onApplyQuantity={(c, q) => void applyQuantity(c, q)}
-        moveCardToBoard={(c, b) => void moveCardToBoard(c, b)}
+        onQty={(c, d) => onQty(c, d)}
+        onRemove={(c) => onRemove(c)}
+        onApplyQuantity={(c, q) => applyQuantity(c, q)}
+        moveCardToBoard={(c, b) => moveCardToBoard(c, b)}
         placeCardInListColumn={placeCardInListColumn}
       />
       {scrollId && (
@@ -2385,16 +1796,12 @@ export function DeckBuilderPage() {
           jumpToken={scrollToken}
           imageFor={(c) => stackImageSrc(c)}
           onClose={() => setScrollId(null)}
-          onQty={(c, d) => void onQty(c, d)}
-          onBoard={(c, b) => void moveCardToBoard(c, b)}
-          onRemove={(c) => void onRemove(c)}
-          onToggleTag={(c, tag) => void toggleTag(c, tag)}
+          onQty={(c, d) => onQty(c, d)}
+          onBoard={(c, b) => moveCardToBoard(c, b)}
+          onRemove={(c) => onRemove(c)}
+          onToggleTag={(c, tag) => toggleTag(c, tag)}
           onCreateTag={async (name) => {
-            if (!id || !isOwner) return null;
-            const { tag, error: err } = await createDeckTag(id, name);
-            if (err || !tag) { setError(err ?? "Could not create tag."); return null; }
-            setDetail((prev) => prev ? { ...prev, tags: [...prev.tags, tag].sort((a, b) => a.name.localeCompare(b.name)) } : prev);
-            return tag;
+            return (isOwner && session?.createTag(name)) || null;
           }}
         />
       )}
