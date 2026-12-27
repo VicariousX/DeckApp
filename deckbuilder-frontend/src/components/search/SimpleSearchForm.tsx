@@ -1,11 +1,22 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { renderManaSymbol } from "../../utils/symbols";
-import { buildSimpleQuery, type Color, type IdLogic, type Logic, type StatChip, type StatField, type StatOp } from "../../lib/search/simpleQuery";
+import {
+  buildSimpleQuery,
+  type Color,
+  type IdLogic,
+  type Logic,
+  type SimpleState,
+  type StatChip,
+  type StatField,
+  type StatOp,
+} from "../../lib/search/simpleQuery";
 import { MechanicPicker } from "./MechanicPicker";
 import { Button } from "../Button";
-import styles from "../../pages/LoginPage.module.css";
+import form from "../../pages/LoginPage.module.css";
+import styles from "./SimpleSearchForm.module.css";
 
 const COLORS = ["W", "U", "B", "R", "G", "C"] as const;
+const COLOR_NAMES: Record<Color, string> = { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green", C: "Colorless" };
 
 const SUPERTYPES = ["Basic", "Legendary", "Ongoing", "Snow", "World", "Elite", "Host", "Token"];
 const CARD_TYPES = [
@@ -61,223 +72,411 @@ const SUBTYPES = [
 ];
 const TYPE_OPTIONS = [...SUPERTYPES, ...CARD_TYPES, ...SUBTYPES];
 
+
+const STAT_LABELS: Record<StatField, string> = { mv: "MV", edhrec: "EDHREC" };
+const statLabel = (s: StatChip) => `${STAT_LABELS[s.field]} ${s.op} ${s.value}`;
+
+/** Moves a value one step: off, included, excluded, off. */
+function cycle<T>(value: T, included: T[], excluded: T[]): [T[], T[]] {
+  if (included.includes(value)) return [included.filter((x) => x !== value), [...excluded, value]];
+  if (excluded.includes(value)) return [included, excluded.filter((x) => x !== value)];
+  return [[...included, value], excluded];
+}
+
+/** Moves a chip between included and excluded. */
+function flip<T>(value: T, included: T[], excluded: T[]): [T[], T[]] {
+  return included.includes(value)
+    ? [included.filter((x) => x !== value), [...excluded, value]]
+    : [[...included, value], excluded.filter((x) => x !== value)];
+}
+
+/** The Simple search filters, on the search page and (`compact`) in the deck builder. */
 export function SimpleSearchForm({
   onSearch,
+  initial,
   commanderIdentity,
+  compact = false,
 }: {
-  onSearch: (query: string) => void;
+  onSearch: (query: string, state: SimpleState) => void;
+  initial?: SimpleState | null;
   commanderIdentity?: string;
+  compact?: boolean;
 }) {
-  const [name, setName] = useState("");
-  const [idColors, setIdColors] = useState<Color[]>([]);
-  const [idLogic, setIdLogic] = useState<IdLogic>("or");
-  const [cardColors, setCardColors] = useState<Color[]>([]);
-  const [cardLogic, setCardLogic] = useState<Logic>("or");
-  const [typeQuery, setTypeQuery] = useState("");
-  const [types, setTypes] = useState<string[]>([]);
-  const [typeLogic, setTypeLogic] = useState<Logic>("or");
-  const [isCommander, setIsCommander] = useState(false);
+  const [name, setName] = useState(initial?.name ?? "");
+  const [nameNot, setNameNot] = useState(initial?.nameNot ?? false);
+  const [idColors, setIdColors] = useState<Color[]>(initial?.idColors ?? []);
+  const [idColorsNot, setIdColorsNot] = useState<Color[]>(initial?.idColorsNot ?? []);
+  const [idLogic, setIdLogic] = useState<IdLogic>(initial?.idLogic ?? "or");
   const [applyIdentity, setApplyIdentity] = useState(false);
+  const [cardColors, setCardColors] = useState<Color[]>(initial?.cardColors ?? []);
+  const [cardColorsNot, setCardColorsNot] = useState<Color[]>(initial?.cardColorsNot ?? []);
+  const [cardLogic, setCardLogic] = useState<Logic>(initial?.cardLogic ?? "or");
+  const [typeQuery, setTypeQuery] = useState("");
+  const [types, setTypes] = useState<string[]>(initial?.types ?? []);
+  const [typesNot, setTypesNot] = useState<string[]>(initial?.typesNot ?? []);
+  const [typeLogic, setTypeLogic] = useState<Logic>(initial?.typeLogic ?? "or");
+  const [commander, setCommander] = useState<"any" | "yes" | "no">(
+    initial?.isCommander ? "yes" : initial?.notCommander ? "no" : "any"
+  );
   const [oracleInput, setOracleInput] = useState("");
-  const [oracle, setOracle] = useState<string[]>([]);
-  const [oracleLogic, setOracleLogic] = useState<Logic>("or");
+  const [oracle, setOracle] = useState<string[]>(initial?.oracle ?? []);
+  const [oracleNot, setOracleNot] = useState<string[]>(initial?.oracleNot ?? []);
+  const [oracleLogic, setOracleLogic] = useState<Logic>(initial?.oracleLogic ?? "or");
   const [statField, setStatField] = useState<StatField>("mv");
   const [statOp, setStatOp] = useState<StatOp>("=");
   const [statValue, setStatValue] = useState("");
-  const [stats, setStats] = useState<StatChip[]>([]);
-  const [mechanics, setMechanics] = useState<string[]>([]);
+  const [stats, setStats] = useState<StatChip[]>(initial?.stats ?? []);
+  const [mechanics, setMechanics] = useState<string[]>(
+    initial?.mechanics?.length ? initial.mechanics : initial?.mechanic ? [initial.mechanic] : []
+  );
 
   const typeMatches = useMemo(() => {
     const q = typeQuery.trim().toLowerCase();
     if (!q) return [];
-    return TYPE_OPTIONS.filter((t) => t.toLowerCase().includes(q) && !types.includes(t)).slice(0, 10);
-  }, [typeQuery, types]);
+    return TYPE_OPTIONS.filter((t) => t.toLowerCase().includes(q) && !types.includes(t) && !typesNot.includes(t)).slice(0, 10);
+  }, [typeQuery, types, typesNot]);
 
-  function toggleColor(list: Color[], set: (next: Color[]) => void, c: Color) {
-    set(list.includes(c) ? list.filter((x) => x !== c) : [...list, c]);
-  }
-
-  function addType(n: string) {
-    if (!types.includes(n)) setTypes([...types, n]);
+  function addType(t: string) {
+    setTypes([...types, t]);
     setTypeQuery("");
   }
 
   function addOracle() {
     const t = oracleInput.trim();
-    if (!t || oracle.includes(t)) return;
+    if (!t || oracle.includes(t) || oracleNot.includes(t)) return;
     setOracle([...oracle, t]);
     setOracleInput("");
   }
 
   function addStat() {
-    const n = Number(statValue);
-    if (!Number.isFinite(n)) return;
-    setStats([...stats, { field: statField, op: statOp, value: n }]);
+    const value = Number(statValue);
+    if (!statValue.trim() || !Number.isFinite(value)) return;
+    const chip = { field: statField, op: statOp, value };
+    if (!stats.some((s) => statLabel(s) === statLabel(chip))) setStats([...stats, chip]);
     setStatValue("");
   }
 
-  function buildQuery(): string {
-    const q = buildSimpleQuery({
-      name, idColors, idLogic, cardColors, cardLogic, types, typeLogic,
-      isCommander, oracle, oracleLogic, stats, mechanic: mechanics[0] ?? "", mechanics,
-    });
-    const identity = applyIdentity && commanderIdentity ? commanderIdentity : "";
-    return [q, identity].filter(Boolean).join(" ");
-  }
-
-  function submit(e: React.FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
-    const q = buildQuery();
-    if (q) onSearch(q);
+    const state: SimpleState = {
+      name, nameNot, idColors, idColorsNot, idLogic, cardColors, cardColorsNot, cardLogic, types, typesNot, typeLogic,
+      isCommander: commander === "yes", notCommander: commander === "no",
+      oracle, oracleNot, oracleLogic, stats, mechanic: "", mechanics,
+    };
+    const identity = applyIdentity && commanderIdentity ? commanderIdentity : "";
+    const query = [buildSimpleQuery(state), identity].filter(Boolean).join(" ");
+    if (query) onSearch(query, state);
   }
 
   return (
-    <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-      <style>{`
-        .no-spin::-webkit-outer-spin-button,
-        .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        .no-spin { -moz-appearance: textfield; }
-      `}</style>
-      <input className={styles.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Card name…" />
+    <form onSubmit={submit} className={compact ? `${styles.form} ${styles.compact}` : styles.form}>
+      <p className={styles.hint}>Tap a color or a chip again to exclude it.</p>
+      <section>
+        <div className={styles.head}>
+          <span className={form.label}>Name</span>
+          <Segments label="Name match" value={nameNot ? "not" : "has"} onChange={(v) => setNameNot(v === "not")} options={["has", "not"]} />
+        </div>
+        <input
+          className={form.input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={nameNot ? "Leave out names with…" : "Card name…"}
+          aria-label="Card name"
+        />
+      </section>
+
       <ColorRow
-        label="Identity"
-        selected={idColors}
-        logic={idLogic}
-        onToggle={(c) => toggleColor(idColors, setIdColors, c)}
-        onLogic={setIdLogic}
-        options={["or", "and", "commander"]}
-        extra={commanderIdentity ? (
+        label="Color identity"
+        included={idColors}
+        excluded={idColorsNot}
+        onToggle={(c) => {
+          const [yes, no] = cycle(c, idColors, idColorsNot);
+          setIdColors(yes);
+          setIdColorsNot(no);
+        }}
+      >
+        <Segments
+          label="Color identity logic"
+          value={idLogic}
+          onChange={setIdLogic}
+          options={["or", "and", "commander"]}
+          labels={{ commander: compact ? "Cmd" : "Commander's" }}
+        />
+        {commanderIdentity ? (
           <button
             type="button"
             aria-pressed={applyIdentity}
+            className={applyIdentity ? styles.flagOn : styles.flag}
             onClick={() => setApplyIdentity((v) => !v)}
-            style={{
-              padding: "2px 8px",
-              borderRadius: 6,
-              border: applyIdentity ? "1px solid var(--color-accent)" : "1px solid var(--color-border)",
-              background: applyIdentity ? "var(--color-accent)" : "transparent",
-              color: applyIdentity ? "#000" : "inherit",
-              fontSize: "0.7rem",
-              fontWeight: 650,
-              cursor: "pointer",
-            }}
           >
             Apply commander ID
           </button>
         ) : null}
-      />
-      <ColorRow label="Color" selected={cardColors} logic={cardLogic} onToggle={(c) => toggleColor(cardColors, setCardColors, c)} onLogic={setCardLogic} options={["or", "and"]} />
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span className={styles.label}>Type</span>
-        <LogicToggle value={typeLogic} onChange={setTypeLogic} options={["or", "and"]} />
-        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
-          <span className={styles.label}>Is a commander</span>
-          <PillToggle on={isCommander} onChange={setIsCommander} />
-        </span>
-      </div>
-      <div style={{ position: "relative" }}>
-        <input className={styles.input} value={typeQuery} onChange={(e) => setTypeQuery(e.target.value)} placeholder="Type…" autoComplete="off" />
-        {typeMatches.length > 0 && (
-          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: 4, border: "1px solid var(--color-border)", borderRadius: 6, overflow: "hidden", background: "var(--color-surface)" }}>
-            {typeMatches.map((t) => (
-              <Button key={t} type="button" level="plain" className={styles.typeHit} onClick={() => addType(t)}>{t}</Button>
-            ))}
-          </div>
-        )}
-      </div>
-      <ChipRow items={types} onRemove={(t) => setTypes(types.filter((x) => x !== t))} />
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span className={styles.label}>Oracle</span>
-        <LogicToggle value={oracleLogic} onChange={setOracleLogic} options={["or", "and"]} />
-      </div>
-      <div style={{ display: "flex", alignItems: "stretch" }}>
-        <textarea className={styles.input} value={oracleInput} onChange={(e) => { setOracleInput(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }} placeholder="Oracle text…" rows={1} style={{ resize: "none", overflow: "hidden", minHeight: 36, borderTopRightRadius: 0, borderBottomRightRadius: 0, flex: 1 }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addOracle(); } }} />
-        <button type="button" onClick={addOracle} aria-label="Add" style={{ width: 36, border: "1px solid var(--color-border)", borderLeft: "none", borderRadius: "0 8px 8px 0", background: "var(--color-surface)", color: "inherit", fontSize: "1.1rem", fontWeight: 650, cursor: "pointer" }}>+</button>
-      </div>
-      <ChipRow items={oracle} onRemove={(t) => setOracle(oracle.filter((x) => x !== t))} />
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        <CycleBtn value={statField} options={["mv", "edhrec"] as const} labels={{ mv: "MV", edhrec: "EDH" }} onChange={setStatField} />
-        <CycleBtn value={statOp} options={["=", "<=", ">=", "<", ">", "!="] as const} onChange={setStatOp} />
-        <div style={{ display: "flex", alignItems: "stretch" }}>
-          <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--color-border)", borderRadius: "8px 0 0 8px", background: "var(--color-surface)", height: 36 }}>
-            <button type="button" onClick={() => setStatValue(String(Math.max(0, Number(statValue || 0) - 1)))} style={{ width: 28, height: "100%", border: "none", background: "transparent", color: "inherit", cursor: "pointer" }}>−</button>
-            <input type="number" value={statValue} onChange={(e) => setStatValue(e.target.value)} placeholder="0" className="no-spin" style={{ width: 48, border: "none", background: "transparent", color: "inherit", textAlign: "center", font: "inherit", outline: "none" }} />
-            <button type="button" onClick={() => setStatValue(String(Number(statValue || 0) + 1))} style={{ width: 28, height: "100%", border: "none", background: "transparent", color: "inherit", cursor: "pointer" }}>+</button>
-          </div>
-          <button type="button" onClick={addStat} style={{ width: 36, height: 36, border: "1px solid var(--color-border)", borderLeft: "none", borderRadius: "0 8px 8px 0", background: "var(--color-surface)", color: "inherit", fontSize: "1.1rem", fontWeight: 650, cursor: "pointer" }}>+</button>
+      </ColorRow>
+
+      <ColorRow
+        label="Card color"
+        included={cardColors}
+        excluded={cardColorsNot}
+        onToggle={(c) => {
+          const [yes, no] = cycle(c, cardColors, cardColorsNot);
+          setCardColors(yes);
+          setCardColorsNot(no);
+        }}
+      >
+        <Segments label="Card color logic" value={cardLogic} onChange={setCardLogic} options={["or", "and"]} />
+      </ColorRow>
+
+      <section>
+        <div className={styles.head}>
+          <span className={form.label}>Type</span>
+          <Segments label="Type logic" value={typeLogic} onChange={setTypeLogic} options={["or", "and"]} />
+          <span className={styles.aside}>
+            <span className={form.label}>Commander</span>
+            <Segments
+              label="Can be a commander"
+              value={commander}
+              onChange={setCommander}
+              options={["any", "yes", "no"]}
+            />
+          </span>
         </div>
-      </div>
-      <ChipRow items={stats.map((s) => `${s.field === "mv" ? "MV" : "EDH"} ${s.op} ${s.value}`)} onRemove={(label) => { const idx = stats.findIndex((s) => `${s.field === "mv" ? "MV" : "EDH"} ${s.op} ${s.value}` === label); if (idx >= 0) setStats(stats.filter((_, i) => i !== idx)); }} />
-      <div>
-        <span className={styles.label}>Mechanic</span>
+        <div className={styles.typeBox}>
+          <input
+            className={form.input}
+            value={typeQuery}
+            onChange={(e) => setTypeQuery(e.target.value)}
+            placeholder={compact ? "Type…" : "Add a type, supertype, or subtype…"}
+            aria-label="Add a type"
+            autoComplete="off"
+          />
+          {typeMatches.length > 0 && (
+            <div className={styles.menu}>
+              {typeMatches.map((t) => (
+                <Button key={t} type="button" level="plain" className={form.typeHit} onClick={() => addType(t)}>
+                  {t}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+        <ChipRow
+          included={types}
+          excluded={typesNot}
+          onChange={(yes, no) => {
+            setTypes(yes);
+            setTypesNot(no);
+          }}
+        />
+      </section>
+
+      <section>
+        <div className={styles.head}>
+          <span className={form.label}>Oracle text</span>
+          <Segments label="Oracle text logic" value={oracleLogic} onChange={setOracleLogic} options={["or", "and"]} />
+        </div>
+        <div className={styles.joined}>
+          <textarea
+            className={form.input}
+            value={oracleInput}
+            onChange={(e) => {
+              setOracleInput(e.target.value);
+              e.target.style.height = "auto";
+              e.target.style.height = `${e.target.scrollHeight}px`;
+            }}
+            placeholder={compact ? "Oracle text…" : "Add a text phrase…"}
+            aria-label="Add an oracle phrase"
+            rows={1}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                addOracle();
+              }
+            }}
+          />
+          <button type="button" className={styles.add} onClick={addOracle} aria-label="Add oracle phrase">
+            +
+          </button>
+        </div>
+        <ChipRow
+          included={oracle}
+          excluded={oracleNot}
+          onChange={(yes, no) => {
+            setOracle(yes);
+            setOracleNot(no);
+          }}
+        />
+      </section>
+
+      <section>
+        <div className={styles.head}>
+          <span className={form.label}>Value</span>
+          <CycleBtn value={statField} options={["mv", "edhrec"]} labels={STAT_LABELS} onChange={setStatField} />
+          <CycleBtn value={statOp} options={["=", "<=", ">=", "<", ">", "!="]} onChange={setStatOp} />
+          <div className={styles.joined}>
+            <div className={styles.stepper}>
+              <button type="button" aria-label="Decrease" onClick={() => setStatValue(String(Math.max(0, Number(statValue || 0) - 1)))}>
+                −
+              </button>
+              <input type="number" value={statValue} onChange={(e) => setStatValue(e.target.value)} placeholder="0" aria-label="Value" />
+              <button type="button" aria-label="Increase" onClick={() => setStatValue(String(Number(statValue || 0) + 1))}>
+                +
+              </button>
+            </div>
+            <button type="button" className={styles.add} onClick={addStat} aria-label="Add value">
+              +
+            </button>
+          </div>
+        </div>
+        <ChipRow
+          included={stats.filter((s) => !s.not).map(statLabel)}
+          excluded={stats.filter((s) => s.not).map(statLabel)}
+          onChange={(yes, no) =>
+            setStats(
+              stats
+                .filter((s) => yes.includes(statLabel(s)) || no.includes(statLabel(s)))
+                .map((s) => ({ ...s, not: no.includes(statLabel(s)) }))
+            )
+          }
+        />
+      </section>
+
+      <section>
+        <div className={styles.head}>
+          <span className={form.label}>Mechanic</span>
+        </div>
         <MechanicPicker value={mechanics} onChange={setMechanics} />
-      </div>
-      <Button type="submit" level="primary" className={styles.primaryBtn}>Search</Button>
+      </section>
+
+      <Button type="submit" level="primary" className={form.primaryBtn}>
+        Search
+      </Button>
     </form>
   );
 }
 
-function ColorRow<L extends string>({ label, selected, logic, onToggle, onLogic, options, extra }: { label: string; selected: Color[]; logic: L; onToggle: (c: Color) => void; onLogic: (v: L) => void; options: readonly L[]; extra?: ReactNode }) {
+function ColorRow({
+  label,
+  included,
+  excluded,
+  onToggle,
+  children,
+}: {
+  label: string;
+  included: Color[];
+  excluded: Color[];
+  onToggle: (c: Color) => void;
+  children: ReactNode;
+}) {
   return (
-    <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-        <span className={styles.label}>{label}</span>
-        <LogicToggle value={logic} onChange={onLogic} options={options} />
-        {extra}
+    <section role="group" aria-label={label}>
+      <div className={styles.head}>
+        <span className={form.label}>{label}</span>
+        {children}
       </div>
-      <div style={{ display: "flex", gap: 6 }}>
+      <div className={styles.colors}>
         {COLORS.map((c) => {
-          const on = selected.includes(c);
+          const state = included.includes(c) ? "included" : excluded.includes(c) ? "excluded" : "off";
           return (
-            <button key={c} type="button" onClick={() => onToggle(c)} aria-pressed={on} style={{ width: 32, height: 32, borderRadius: 6, border: on ? "2px solid var(--color-accent)" : "1px solid var(--color-border)", background: on ? "color-mix(in srgb, var(--color-accent) 20%, transparent)" : "transparent", display: "grid", placeItems: "center", cursor: "pointer", padding: 0 }}>
-              {renderManaSymbol(`{${c}}`, 18)}
+            <button
+              key={c}
+              type="button"
+              data-state={state}
+              className={styles.color}
+              onClick={() => onToggle(c)}
+              aria-label={state === "off" ? COLOR_NAMES[c] : `${COLOR_NAMES[c]}, ${state}`}
+              aria-pressed={state !== "off"}
+            >
+              {renderManaSymbol(`{${c}}`, 20)}
             </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 
-function LogicToggle<L extends string>({ value, onChange, options }: { value: L; onChange: (v: L) => void; options: readonly L[] }) {
+function Segments<L extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  labels,
+}: {
+  label: string;
+  value: L;
+  onChange: (v: L) => void;
+  options: readonly L[];
+  labels?: Partial<Record<L, string>>;
+}) {
   return (
-    <span style={{ display: "inline-flex", borderRadius: 6, overflow: "hidden", border: "1px solid var(--color-border)" }}>
+    <span className={styles.segments} role="group" aria-label={label}>
       {options.map((v) => (
-        <button key={v} type="button" onClick={() => onChange(v)} style={{ padding: "2px 6px", border: "none", background: value === v ? "var(--color-accent)" : "transparent", color: value === v ? "var(--color-on-accent)" : "inherit", fontSize: "0.7rem", fontWeight: 650, cursor: "pointer", textTransform: "uppercase" }}>
-          {v === "commander" ? "Cmd" : v}
+        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>
+          {labels?.[v] ?? v}
         </button>
       ))}
     </span>
   );
 }
 
-function CycleBtn<T extends string>({ value, options, labels, onChange }: { value: T; options: readonly T[]; labels?: Record<string, string>; onChange: (v: T) => void }) {
-  function cycle() { const i = options.indexOf(value); onChange(options[(i + 1) % options.length]); }
+function CycleBtn<T extends string>({
+  value,
+  options,
+  labels,
+  onChange,
+}: {
+  value: T;
+  options: readonly T[];
+  labels?: Record<T, string>;
+  onChange: (v: T) => void;
+}) {
   return (
-    <button type="button" onClick={cycle} style={{ height: 36, padding: "0 10px", borderRadius: 8, border: "1px solid var(--color-border)", background: "transparent", color: "inherit", fontSize: "0.75rem", fontWeight: 650, cursor: "pointer", minWidth: 44 }}>
+    <button
+      type="button"
+      className={styles.cycle}
+      onClick={() => onChange(options[(options.indexOf(value) + 1) % options.length])}
+    >
       {labels?.[value] ?? value}
     </button>
   );
 }
 
-function PillToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" onClick={() => onChange(!on)} aria-pressed={on} style={{ width: 40, height: 22, borderRadius: 11, border: "none", background: on ? "var(--color-accent)" : "var(--color-border)", position: "relative", cursor: "pointer", padding: 0 }}>
-      <span style={{ position: "absolute", top: 2, left: on ? 20 : 2, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left 120ms ease" }} />
-    </button>
-  );
-}
-
-function ChipRow({ items, onRemove }: { items: string[]; onRemove: (item: string) => void }) {
+function ChipRow({
+  included,
+  excluded,
+  onChange,
+}: {
+  included: string[];
+  excluded: string[];
+  onChange: (included: string[], excluded: string[]) => void;
+}) {
+  const items = [...included, ...excluded];
   if (!items.length) return null;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-      {items.map((t) => (
-        <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, border: "1px solid var(--color-border)", fontSize: "0.75rem" }}>
-          {t}
-          <button type="button" onClick={() => onRemove(t)} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0 }}>×</button>
-        </span>
-      ))}
+    <div className={styles.chips}>
+      {items.map((item) => {
+        const not = excluded.includes(item);
+        return (
+          <span key={item} className={styles.chip} data-state={not ? "excluded" : "included"}>
+            <button
+              type="button"
+              aria-label={`${item}, ${not ? "excluded" : "included"}`}
+              title={not ? "Include" : "Exclude"}
+              onClick={() => onChange(...flip(item, included, excluded))}
+            >
+              {not ? `Not ${item}` : item}
+            </button>
+            <button
+              type="button"
+              aria-label={`Remove ${item}`}
+              onClick={() => onChange(included.filter((x) => x !== item), excluded.filter((x) => x !== item))}
+            >
+              ×
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }

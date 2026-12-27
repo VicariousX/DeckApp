@@ -223,6 +223,7 @@ export function DeckSearchDock({
         />
       ) : (
         <SimpleSearchForm
+          compact
           commanderIdentity={seedQuery}
           onSearch={(q) => runQuery(q, "simple")}
         />

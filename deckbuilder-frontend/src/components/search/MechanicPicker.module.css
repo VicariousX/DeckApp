@@ -63,6 +63,11 @@
   font-size: 0.75rem;
 }
 
+.chipNot {
+  border-color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 14%, transparent);
+}
+
 .chip button {
   background: none;
   border: none;

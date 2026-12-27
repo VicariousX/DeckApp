@@ -29,16 +29,18 @@ function tokenize(q: string): Tok[] {
       i = j + 1;
       continue;
     }
+    if (c === "-" && i + 1 < q.length && !/\s/.test(q[i + 1])) {
+      out.push({ kind: "not", text: "-" });
+      i += 1;
+      continue;
+    }
     let j = i;
     while (j < q.length && !/[\s()"]/.test(q[j])) j += 1;
     const text = q.slice(i, j);
     const low = text.toLowerCase();
     if (low === "or") out.push({ kind: "or", text });
     else if (low === "and") out.push({ kind: "and", text });
-    else if (text.startsWith("-") && text.length > 1) {
-      out.push({ kind: "not", text: "-" });
-      out.push({ kind: "word", text: text.slice(1) });
-    } else out.push({ kind: "word", text });
+    else out.push({ kind: "word", text });
     i = j;
   }
   return out;
@@ -59,16 +61,19 @@ function colorList(card: ScryfallCard, identity: boolean): string[] {
   return [...new Set(raw.map((c) => c.toUpperCase()))];
 }
 
-function colorPred(have: string[], op: string, raw: string): boolean | null {
+/** A plain ":" means "at least" for a card's colors and "at most" for its identity, as on Scryfall. */
+function colorPred(have: string[], sign: string, raw: string, identity: boolean): boolean | null {
+  const op = sign === ":" ? (identity ? "<=" : ">=") : sign;
   const want = raw.toUpperCase();
   if (want === "C") {
-    if (op === ":" || op === "=") return have.length === 0;
+    if (sign === ":" || sign === "=") return have.length === 0;
     return null;
   }
+  // Names such as "green" or "esper" are left to Scryfall.
+  if (!/^[WUBRG]+$/.test(want)) return null;
   const need = letters(want);
-  if (!need.length) return null;
   if (op === "=") return same(have, need);
-  if (op === ":" || op === "<=") return have.every((c) => need.includes(c));
+  if (op === "<=") return have.every((c) => need.includes(c));
   if (op === "<") return have.every((c) => need.includes(c)) && have.length < need.length;
   if (op === ">=") return need.every((c) => have.includes(c));
   if (op === ">") return need.every((c) => have.includes(c)) && have.length > need.length;
@@ -108,6 +113,8 @@ function typeOf(card: ScryfallCard): string {
 }
 
 function predicate(text: string): Pred | null {
+  // Exact names, patterns, and "~" for the card's own name need Scryfall.
+  if (/^!|[:=]\/|~/.test(text)) return null;
   const op = text.match(/^(.*?)(:|<=|>=|!=|=|<|>)([\s\S]*)$/);
   if (!op) {
     const needle = text.toLowerCase();
@@ -118,8 +125,9 @@ function predicate(text: string): Pred | null {
   const sign = op[2];
   const value = op[3];
   if (key === "id" || key === "c") {
-    if (colorPred([], sign, value) === null && colorPred(["W"], sign, value) === null) return null;
-    return (card) => colorPred(colorList(card, key === "id"), sign, value) === true;
+    const identity = key === "id";
+    if (colorPred([], sign, value, identity) === null) return null;
+    return (card) => colorPred(colorList(card, identity), sign, value, identity) === true;
   }
   if (key === "t") {
     const needle = value.toLowerCase();

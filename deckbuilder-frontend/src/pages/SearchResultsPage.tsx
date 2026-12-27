@@ -211,8 +211,10 @@ export function SearchResultsPage() {
 
   const apiOrder = SCRYFALL_ORDER.has(sortKey) ? sortKey : "";
   const {
-    mechParsed,
+    collected,
     mechCards,
+    mechPartial,
+    totalIsLimit,
     mechLoading,
     mechError,
     stream,
@@ -229,7 +231,7 @@ export function SearchResultsPage() {
   } = useSearchStream(q, apiOrder, sortDir);
 
   const sorted = useMemo(() => {
-    const source = mechParsed.terms.length ? mechCards : cards;
+    const source = collected ? mechCards : cards;
     const copy = [...source];
     copy.sort((a, b) => {
       const av = attr(a, sortKey);
@@ -242,7 +244,7 @@ export function SearchResultsPage() {
       return sortDir === "desc" ? -cmp : cmp;
     });
     return copy;
-  }, [cards, mechCards, mechParsed.terms.length, sortDir, sortKey]);
+  }, [cards, mechCards, collected, sortDir, sortKey]);
 
   const searching = isLoading || mechLoading;
   const failed = isError || Boolean(mechError);
@@ -284,13 +286,13 @@ export function SearchResultsPage() {
     mode === "advanced"
       ? `/search?mode=advanced&q=${encodeURIComponent(q)}`
       : mode === "simple"
-        ? `/search?mode=simple&ss=${params.get("ss") || ""}`
+        ? `/search?mode=simple&ss=${encodeURIComponent(params.get("ss") || "")}`
         : `/search?mode=standard`;
 
-  const canPrev = mechParsed.terms.length ? safePage > 1 : safePage > 1 || apiPage > 1;
-  const canNext = mechParsed.terms.length ? safePage < pagesHere : safePage < pagesHere || hasMoreApi;
+  const canPrev = collected ? safePage > 1 : safePage > 1 || apiPage > 1;
+  const canNext = collected ? safePage < pagesHere : safePage < pagesHere || hasMoreApi;
 
-  const resultCards = mechParsed.terms.length
+  const resultCards = collected
     ? browseMode === "scroll"
       ? sorted
       : visible
@@ -351,7 +353,7 @@ export function SearchResultsPage() {
               ? "Searching…"
               : failed
                 ? "Search failed."
-                : `${start}–${end} of ${mechParsed.terms.length ? sorted.length : total || sorted.length}`}
+                : `${start}–${end} of ${collected ? sorted.length : `${totalIsLimit && total ? "up to " : ""}${total || sorted.length}`}`}
           </p>
           {showTargetChip && (
             <span className={resultStyles.targetChip}>
@@ -383,6 +385,9 @@ export function SearchResultsPage() {
       {!searching && !failed && sorted.length === 0 && (
         <p className={resultStyles.query}>No cards matched. <Link to={editTo}>Edit search</Link></p>
       )}
+      {mechPartial && !searching && (
+        <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
+      )}
       <CardResult
         cards={resultCards}
         cardSize={cardSize}
@@ -392,12 +397,12 @@ export function SearchResultsPage() {
         onEnterScroll={() => setBrowseMode("scroll")}
         onExitScroll={() => setBrowseMode(lastMode.current)}
         onReachEnd={
-          !mechParsed.terms.length && browseMode === "scroll" && hasMoreApi && !searching
+          !collected && browseMode === "scroll" && hasMoreApi && !searching
             ? () => void goApiPage((stream.at(-1)?.page ?? apiPage) + 1)
             : undefined
         }
         onReachStart={
-          !mechParsed.terms.length && browseMode === "scroll" && (stream[0]?.page ?? apiPage) > 1 && !searching
+          !collected && browseMode === "scroll" && (stream[0]?.page ?? apiPage) > 1 && !searching
             ? () => void goApiPage((stream[0]?.page ?? apiPage) - 1)
             : undefined
         }
