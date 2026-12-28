@@ -1,5 +1,5 @@
 import { readButtonWeights, type ButtonWeights } from "./buttons";
-import type { ColorPaint } from "./paint";
+import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
 import { readSimpleDesign, readSimpleSlots, readThemeScope, type SimpleDesign, type SimpleSlots, type ThemeScope } from "./simple";
 import { readLampTint, type LampTintId } from "./stages";
 
@@ -13,9 +13,9 @@ export type PaintPreset = {
   mode: "standard" | "sky";
   stage: number;
   lampTint?: LampTintId;
-  recipe: ColorPaint[];
-  balanced: boolean;
-  rotation: number;
+  scene: Scene;
+  /** What `scene` was before December 2026. Kept, as versions of the app from then drop a preset without it. */
+  recipe: unknown[];
   peek: boolean;
   buttons: ButtonWeights;
   /** Set on a look saved in Simple. Applying it leaves the Studio settings alone. */
@@ -41,15 +41,15 @@ export function readPresets(value: unknown): PaintPreset[] {
     .filter((item): item is PaintPreset => {
       if (!item || typeof item !== "object") return false;
       const preset = item as PaintPreset;
-      return typeof preset.id === "string" && typeof preset.name === "string" && Array.isArray(preset.recipe);
+      return typeof preset.id === "string" && typeof preset.name === "string" && (Array.isArray(preset.recipe) || !!readScene(preset.scene));
     })
     .slice(0, PRESET_LIMIT)
     .map((preset) => ({
       ...preset,
       kind: readKind(preset.kind),
       buttons: readButtonWeights(preset.buttons),
-      balanced: preset.balanced === true,
-      rotation: typeof preset.rotation === "number" ? preset.rotation : 0,
+      scene: readScene(preset.scene) ?? sceneFromRecipe(preset.recipe) ?? DEFAULT_SCENE,
+      recipe: preset.recipe ?? [],
       peek: preset.peek !== false,
       mode: preset.mode === "sky" ? "sky" : "standard",
       stage: Number.isFinite(preset.stage) ? preset.stage : 0,
