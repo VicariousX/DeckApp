@@ -55,13 +55,17 @@ export const DEFAULT_LOOK: Look = {
   presets: [],
   buttonLabels: {},
   labelMode: false,
-  simple: false,
+  simple: true,
   simpleDesign: "blank",
   simpleMotion: "static",
-  simpleSlots: autoSlots(5),
+  // The slots Arcane gets when it is picked, so the name stays readable on its own bar.
+  simpleSlots: autoSlots(themeById(STARTER_THEME).colors.length),
   themeScope: "both",
   deckOverride: false,
 };
+
+/** The starting slots until December 2026. Saved copies still count as untouched. */
+const OLD_DEFAULT_SLOTS = autoSlots(5);
 
 export const LOOK_KEYS = Object.keys(DEFAULT_LOOK) as LookKey[];
 
@@ -116,7 +120,7 @@ export function changeTheme(look: Look, theme: AppThemeId): Partial<Look> {
   const before = autoSlots(themeById(look.theme).colors.length);
   const count = themeById(theme).colors.length;
   const after = autoSlots(count);
-  const slotsUntouched = same(look.simpleSlots, before) || isDefault(look, "simpleSlots");
+  const slotsUntouched = same(look.simpleSlots, before) || same(look.simpleSlots, OLD_DEFAULT_SLOTS) || isDefault(look, "simpleSlots");
   const buttonsUntouched = same(look.buttons, curatedWeights(before)) || isDefault(look, "buttons");
   return {
     theme,

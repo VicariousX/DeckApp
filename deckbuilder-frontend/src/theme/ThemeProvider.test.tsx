@@ -159,6 +159,40 @@ describe("a look on the account", () => {
   });
 });
 
+describe("the starting mode", () => {
+  it("is Simple, with the name readable on the bar", async () => {
+    open();
+    await pass(1_000);
+    expect(ui.simple).toBe(true);
+    expect(ui.simpleSlots).toEqual(autoSlots(1));
+    expect(document.documentElement.dataset.simple).toBe("on");
+    expect(world.writes).toBe(0);
+  });
+
+  it("leaves Studio alone where it is saved, on the account or in the browser", async () => {
+    world.studio = { simple: false };
+    const signedIn = open();
+    await pass(1_000);
+    expect(ui.simple).toBe(false);
+    signedIn.unmount();
+
+    world.user = null;
+    localStorage.clear();
+    localStorage.setItem("deckapp-simple", "off");
+    open();
+    await pass(1_000);
+    expect(ui.simple).toBe(false);
+  });
+
+  it("saves a switch to Studio", async () => {
+    open();
+    await pass(200);
+    act(() => ui.setSimple(false));
+    await pass(1_000);
+    expect(world.studio).toMatchObject({ simple: false });
+  });
+});
+
 describe("the theme on screen", () => {
   it("starts as the saved theme, before the account answers", () => {
     inBrowser({ theme: "ember" });
@@ -194,6 +228,14 @@ describe("picking a theme", () => {
     act(() => ui.setTheme("ember"));
     expect(ui.theme).toBe("ember");
     expect(ui.buttons.primary.rest.shape).toBe("pill");
+  });
+
+  it("refits the old starting slots", async () => {
+    inBrowser({ simpleSlots: autoSlots(5) });
+    open();
+    await pass(200);
+    act(() => ui.setTheme("arcane"));
+    expect(ui.simpleSlots).toEqual(autoSlots(1));
   });
 
   it("refits buttons that were not", async () => {
