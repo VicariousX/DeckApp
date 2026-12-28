@@ -123,6 +123,7 @@ export async function updateMark(
   return { error: error?.message ?? null };
 }
 
+/** Saves the vote. The database updates the mark's totals and status (20261229_mark_votes.sql). */
 export async function voteMark(
   userId: string,
   markId: string,
@@ -133,30 +134,7 @@ export async function voteMark(
     user_id: userId,
     kind,
   });
-  if (error) return { error: error.message };
-  const { data: votes } = await supabase
-    .from("card_mechanic_votes")
-    .select("kind")
-    .eq("mark_id", markId);
-  const endorse = (votes ?? []).filter((v: { kind: string }) => v.kind === "endorse").length;
-  const flag = (votes ?? []).filter((v: { kind: string }) => v.kind === "flag").length;
-  let status: MarkStatus = flag > 0 ? "flagged" : endorse >= 3 ? "accepted" : "proposed";
-  const { data: row } = await supabase
-    .from("card_mechanic_marks")
-    .select("status")
-    .eq("id", markId)
-    .maybeSingle();
-  if ((row as { status?: string } | null)?.status === "locked") status = "locked";
-  await supabase
-    .from("card_mechanic_marks")
-    .update({
-      endorse_count: endorse,
-      flag_count: flag,
-      status,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", markId);
-  return { error: null };
+  return { error: error?.message ?? null };
 }
 
 export async function lockMark(
