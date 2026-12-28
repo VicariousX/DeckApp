@@ -26,6 +26,7 @@ Never put the service role key in the frontend.
 
 - **Scryfall** = rules text, names, default art. Do not copy the card corpus into Postgres.
 - **`card_mechanic_marks`** keyed by `oracle_id`. Community rows and bot rows (`source = 'bot'`, `status = 'locked'`) share this table.
+- **`card_mechanic_votes`** holds one endorse or flag per person per mark. A trigger keeps the mark's totals and status in step: any flag means flagged, three endorsements mean accepted. A locked mark counts votes but only the owner (`user_prefs.is_admin`) changes its status. Check with `supabase/tests/mark_votes.sql`.
 - **`bot_set_jobs`** tracks which sets the mechanic bot has queued. The bot pages cards through the DeckApp API, not the UI.
 - **`oracle_id`** (uuid) groups printings of the same card
 - **`user_card_art`** per user + oracle:
