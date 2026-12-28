@@ -1,5 +1,7 @@
 /** Accent catalogs. Surfaces come from the mode, not the theme. */
 
+import { normalizeColorIdentity, type ColorLetter } from "../lib/cards/cardSort";
+
 export type ThemeGroup = "house" | "color" | "guild" | "shard" | "wedge" | "four" | "five";
 
 export type ThemeMeta = {
@@ -9,6 +11,10 @@ export type ThemeMeta = {
   blurb: string;
   colors: string[];
   swatch: string;
+  /** A deck in exactly these colors unlocks the theme. Null for House themes. */
+  identity: ColorLetter[] | null;
+  /** How many color themes have to be unlocked first. Null for the rest, and for Arcane. */
+  milestone: number | null;
 };
 
 export type AppThemeId = string;
@@ -46,7 +52,9 @@ function theme(
   blurb: string,
   colors: string[],
 ): ThemeMeta {
-  return { id, label, group, blurb, colors, swatch: accentStripe(colors) };
+  const mana = (Object.keys(MANA) as ColorLetter[]).filter((letter) => colors.includes(MANA[letter]));
+  const identity = group === "house" ? null : mana;
+  return { id, label, group, blurb, colors, swatch: accentStripe(colors), identity, milestone: null };
 }
 
 const HOUSE: ThemeMeta[] = [
@@ -104,7 +112,17 @@ const MANA_THEMES: ThemeMeta[] = [
   theme("wubrg", "WUBRG", "five", "All five colors", [MANA.W, MANA.U, MANA.B, MANA.R, MANA.G]),
 ];
 
-export const THEMES: ThemeMeta[] = [...HOUSE, ...MANA_THEMES];
+/** Color combinations to complete for each House theme, in the order they are listed. */
+const MILESTONE_STEP = 3;
+
+export const THEMES: ThemeMeta[] = [
+  // Arcane is first and free. The last step is shorter, because the combinations run out.
+  ...HOUSE.map((item, index) => ({
+    ...item,
+    milestone: index === 0 ? null : Math.min(index * MILESTONE_STEP, MANA_THEMES.length),
+  })),
+  ...MANA_THEMES,
+];
 export const THEME_IDS: AppThemeId[] = THEMES.map((item) => item.id);
 const THEME_SET = new Set(THEME_IDS);
 
@@ -114,6 +132,22 @@ export function isAppTheme(value: string | null | undefined): value is AppThemeI
 
 export function themeById(id: string | null | undefined): ThemeMeta {
   return THEMES.find((item) => item.id === id) ?? THEMES.find((item) => item.id === STARTER_THEME)!;
+}
+
+/** How many color combinations have been completed. */
+export function combinationsDone(unlocked: AppThemeId[]): number {
+  return MANA_THEMES.filter((item) => unlocked.includes(item.id)).length;
+}
+
+/** House themes that this many color combinations have earned. */
+export function themesForMilestones(done: number): ThemeMeta[] {
+  return THEMES.filter((item) => item.milestone !== null && item.milestone <= done);
+}
+
+/** The theme a deck with this color identity unlocks. */
+export function themesForIdentity(letters: string[]): ThemeMeta[] {
+  const wanted = normalizeColorIdentity(letters).join("");
+  return THEMES.filter((item) => item.identity?.join("") === wanted);
 }
 
 export function paletteFromIdentity(letters: string[] | null | undefined, known = true): string[] | null {

@@ -2,9 +2,10 @@ import { applyAccent, writeAccent, type AccentTone } from "./accent";
 import { applyButtonWeights, clearButtonStates } from "./buttons";
 import { adjustStage, contrast, inkOn, mix, standOut } from "./contrast";
 import type { AppMode, Look } from "./look";
+import { litStage, ribbonOf, washOf } from "./cast";
 import type { ColorPaint } from "./paint";
 import type { SimpleSlots, ThemeScope } from "./simple";
-import { STAGES, withLampTint, type LampTintId, type Stage } from "./stages";
+import type { Stage } from "./stages";
 import { themeById, THEME_IDS, type AppThemeId } from "./themes";
 
 /**
@@ -18,8 +19,12 @@ export function applyLook(
   paints: ColorPaint[]
 ) {
   const root = document.documentElement;
-  applyStage(look.simple ? "standard" : look.mode, look.stage, theme, look.lampTint, colors);
-  const lit = withLampTint(STAGES[look.stage] ?? STAGES[0], look.lampTint);
+  const onPage = look.themeScope === "background" || look.themeScope === "both";
+  const onButtons = look.themeScope === "buttons" || look.themeScope === "both";
+  const lit = litStage(look.stage, look.lampTint, onPage ? colors : undefined);
+  applyStage(look.simple ? "standard" : look.mode, lit, theme, colors);
+  root.style.setProperty("--theme-wash", washOf(colors, lit));
+  root.style.setProperty("--theme-ribbon", onButtons ? ribbonOf(colors, look.simple ? look.simpleSlots[2] : "standard") : "none");
   const tuned = adjustStage(lit);
   applySimpleSlots(look.simple, colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
   root.dataset.simple = look.simple ? "on" : "off";
@@ -45,9 +50,8 @@ function fillEdge(look: Pick<Look, "simple" | "simpleSlots" | "buttons">, colors
   return contrast(painted, bg) >= 3 ? "transparent" : standOut(painted, text, [bg], 3);
 }
 
-function applyStage(mode: AppMode, index: number, theme: AppThemeId, tint: LampTintId, colors?: string[] | null) {
+function applyStage(mode: AppMode, stage: Stage, theme: AppThemeId, colors?: string[] | null) {
   const root = document.documentElement;
-  const stage = withLampTint(STAGES[index] ?? STAGES[0], tint);
   const tone: AccentTone = stage.tone;
   root.dataset.mode = mode;
   root.dataset.stage = stage.id;
@@ -112,7 +116,7 @@ function writeFlow(colors: string[], text: string) {
 
 /** A color that would vanish behind the name gives way to plain ink. */
 function nameOn(background: string, color: string | undefined, text: string) {
-  return color && contrast(color, background) >= 3 ? color : inkOn(background, text);
+  return color && contrast(color, background) >= 4.5 ? color : inkOn(background, text);
 }
 
 function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope) {
@@ -159,6 +163,7 @@ function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots
   const strong = mix(border, button, 0.58);
   const page = [stage.bg, mix(surface, bar, 0.14)];
   writeAccent(button, text, page);
+  root.style.setProperty("--color-text-accent", standOut(hover, text, page, 4.5));
   root.style.setProperty("--color-accent-2", hover);
   root.style.setProperty("--color-accent-soft", hover);
   root.style.setProperty("--color-accent-glow-2", `color-mix(in oklab, ${hover} 22%, transparent)`);

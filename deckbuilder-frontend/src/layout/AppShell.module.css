@@ -54,6 +54,16 @@
   z-index: 20;
 }
 
+/* The rest of the theme's colors, so two themes that share a bar color still differ. */
+.header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background-image: var(--theme-ribbon, none);
+  pointer-events: none;
+}
+
 :global(html[data-adjusting="1"]) .header {
   background: color-mix(in srgb, var(--color-surface) 18%, transparent);
   border-bottom-color: transparent;

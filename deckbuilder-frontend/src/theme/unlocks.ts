@@ -5,8 +5,6 @@ import { ensureProfile } from "../services/socialService";
 import { getDisplayName } from "../auth/userDisplay";
 import { isAppTheme, STARTER_THEME, THEME_IDS, type AppThemeId } from "./themes";
 
-const STARTER: AppThemeId[] = [STARTER_THEME];
-
 function cleaned(ids: unknown): AppThemeId[] {
   const list = Array.isArray(ids) ? ids : [];
   return [...new Set(list.filter((id): id is AppThemeId => typeof id === "string" && isAppTheme(id)))];
@@ -15,15 +13,15 @@ function cleaned(ids: unknown): AppThemeId[] {
 async function writeUnlocks(userId: string, displayName: string, ids: AppThemeId[]) {
   await ensureProfile(userId, displayName);
   const { error } = await supabase.from("profiles").update({ unlocked_themes: ids }).eq("id", userId);
-  if (error) return;
+  return error;
 }
 
 /**
- * Arcane is always unlocked. VicariousX is granted the full catalog.
+ * Arcane is always unlocked. The rest come from completed decks. VicariousX is granted the full catalog.
  * Null means the account could not be read, which says nothing about what is unlocked.
  */
 export async function syncUnlockedThemes(user: User | null | undefined): Promise<AppThemeId[] | null> {
-  if (!user) return STARTER;
+  if (!user) return [STARTER_THEME];
   if (isProxyAdmin(user)) {
     await writeUnlocks(user.id, getDisplayName(user), THEME_IDS);
     return THEME_IDS;
@@ -36,4 +34,14 @@ export async function syncUnlockedThemes(user: User | null | undefined): Promise
     await writeUnlocks(user.id, getDisplayName(user), next);
   }
   return next;
+}
+
+/** Adds themes to the account. Null means they were not saved. */
+export async function grantThemes(user: User, ids: AppThemeId[]): Promise<AppThemeId[] | null> {
+  const have = await syncUnlockedThemes(user);
+  if (!have) return null;
+  const next = [...new Set([...have, ...ids])];
+  if (next.length === have.length) return have;
+  const error = await writeUnlocks(user.id, getDisplayName(user), next);
+  return error ? null : next;
 }

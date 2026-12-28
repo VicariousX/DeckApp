@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { ColorPips } from "../components/ColorPips";
 import { Button } from "../components/Button";
+import { useThemeUnlocks } from "../components/ThemeUnlockNotice";
 import { colorIdentitySortKey } from "../lib/cards/cardSort";
 import { scryfallCdnImage } from "../utils/scryfall";
 import {
@@ -126,6 +127,7 @@ function flattenFolders(folders: DeckFolder[], parentId: string | null, depth: n
 
 export function MyDecksPage() {
   const { user, loading: authLoading } = useAuth();
+  const themeUnlocks = useThemeUnlocks();
   const navigate = useNavigate();
   const [decks, setDecks] = useState<Deck[]>(() => librarySnap?.decks ?? []);
   const [covers, setCovers] = useState<Record<string, DeckCover[]>>(() => librarySnap?.covers ?? {});
@@ -360,6 +362,8 @@ export function MyDecksPage() {
     }
     setDecks((prev) => prev.map((item) => (item.id === deck.id ? updated : item)));
     setMenuId(null);
+    if (updated.completed_at) void themeUnlocks.check(updated);
+    else themeUnlocks.dismiss();
   }
 
   async function onDelete(id: string, deckName: string) {
@@ -747,6 +751,7 @@ export function MyDecksPage() {
           })}
         </ul>
       )}
+      {themeUnlocks.notice}
     </div>
   );
 }

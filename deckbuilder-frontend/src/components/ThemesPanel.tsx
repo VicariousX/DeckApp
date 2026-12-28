@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { MapOverviewContext } from "../layout/RouteStage";
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
@@ -13,9 +13,14 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode, simple, setSimple, themeScope, saveError } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, claimFrom, buttons, setButtons, labelMode, setLabelMode, simple, setSimple, themeScope, saveError } = useTheme();
   const { user } = useAuth();
   const map = useContext(MapOverviewContext);
+
+  // Decks finished before themes could be earned, or while the check could not run, count from here.
+  useEffect(() => {
+    void claimFrom();
+  }, [claimFrom]);
 
   return (
     <div className={styles.page} data-paint-controls>
