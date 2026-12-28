@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { Button } from "../components/Button";
 import { SettingsButton, SettingsDrawer } from "../components/SettingsDrawer";
 import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
+import { placeKey } from "./siteMap";
 import styles from "./AppShell.module.css";
 
-const LAST_SEARCH = "deckapp.lastSearch";
 const LAST_RESULTS = "deckapp.lastResults";
-const LAST_LIBRARY = "deckapp.lastLibrary";
-const LAST_COMMUNITY = "deckapp.lastCommunity";
 
 function readStored(key: string, fallback: string) {
   try {
@@ -25,7 +23,6 @@ export function AppShell() {
   const { user } = useAuth();
   const name = getDisplayName(user);
   const location = useLocation();
-  const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [myOpen, setMyOpen] = useState(false);
   const [communityOpen, setCommunityOpen] = useState(false);
@@ -71,27 +68,9 @@ export function AppShell() {
     setLastDeck(getLastViewedDeck());
     const path = `${location.pathname}${location.search}`;
     try {
-      if (location.pathname === "/search" || location.pathname.startsWith("/search/simple") || location.search.includes("mode=explore")) {
-        localStorage.setItem(LAST_SEARCH, path);
-      }
       if (location.pathname.startsWith("/search/results")) {
         localStorage.setItem(LAST_RESULTS, path);
         setLastResults(path);
-      }
-      if (
-        location.pathname.startsWith("/my-decks") ||
-        location.pathname.startsWith("/drawers") ||
-        location.pathname.startsWith("/collections") ||
-        location.pathname.startsWith("/combos")
-      ) {
-        localStorage.setItem(LAST_LIBRARY, location.pathname);
-      }
-      if (
-        location.pathname.startsWith("/social") ||
-        location.pathname.startsWith("/decks") ||
-        location.pathname.startsWith("/formats")
-      ) {
-        localStorage.setItem(LAST_COMMUNITY, path);
       }
     } catch {
       /* ignore */
@@ -188,6 +167,23 @@ export function AppShell() {
     setSearchOpen(false);
     setMyOpen(false);
     setCommunityOpen(false);
+  }
+
+  const here = placeKey(location.pathname, location.search);
+
+  function sheetLink(to: string, label: string) {
+    const current = to === lastResults ? location.pathname === "/search/results" : here === to;
+    return (
+      <Link
+        to={to}
+        role="menuitem"
+        aria-current={current ? "page" : undefined}
+        className={`${styles.decksItem} ${current ? styles.decksItemActive : ""}`}
+        onClick={closeSheets}
+      >
+        {label}
+      </Link>
+    );
   }
 
   return (
@@ -342,28 +338,26 @@ export function AppShell() {
             <div className={styles.tabSheet} role="menu">
               {searchOpen && (
                 <>
-                  <NavLink to="/search?mode=explore" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Explore</NavLink>
-                  <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Simple</NavLink>
-                  <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Standard</NavLink>
-                  <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Advanced</NavLink>
-                  {lastResults && (
-                    <NavLink to={lastResults} role="menuitem" className={styles.decksItem} onClick={closeSheets}>Results</NavLink>
-                  )}
+                  {sheetLink("/search?mode=explore", "Explore")}
+                  {sheetLink("/search?mode=simple", "Simple")}
+                  {sheetLink("/search?mode=standard", "Standard")}
+                  {sheetLink("/search?mode=advanced", "Advanced")}
+                  {lastResults && sheetLink(lastResults, "Results")}
                 </>
               )}
               {myOpen && (
                 <>
-                  <NavLink to="/my-decks" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Decks</NavLink>
-                  <NavLink to="/drawers" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Drawers</NavLink>
-                  <NavLink to="/collections" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Collections</NavLink>
-                  <NavLink to="/combos" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Combos</NavLink>
+                  {sheetLink("/my-decks", "Decks")}
+                  {sheetLink("/drawers", "Drawers")}
+                  {sheetLink("/collections", "Collections")}
+                  {sheetLink("/combos", "Combos")}
                 </>
               )}
               {communityOpen && (
                 <>
-                  <NavLink to="/social" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Social</NavLink>
-                  <NavLink to="/decks" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Decks</NavLink>
-                  <NavLink to="/formats" role="menuitem" className={styles.decksItem} onClick={closeSheets}>Formats</NavLink>
+                  {sheetLink("/social", "Social")}
+                  {sheetLink("/decks", "Decks")}
+                  {sheetLink("/formats", "Formats")}
                 </>
               )}
             </div>
@@ -380,98 +374,65 @@ export function AppShell() {
               </TabIcon>
               Home
             </NavLink>
-            <div className={styles.tabSlot}>
+            <button
+              type="button"
+              className={`${styles.tabItem} ${searchMode || location.pathname.startsWith("/search") ? styles.tabItemOn : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={searchOpen}
+              onClick={() => {
+                setSearchOpen((v) => !v);
+                setMyOpen(false);
+                setCommunityOpen(false);
+              }}
+            >
+              <TabIcon>
+                <circle cx="11" cy="11" r="6" />
+                <path d="m20 20-3.5-3.5" />
+              </TabIcon>
+              Search
+              <span className={`${styles.tabMore} ${searchOpen ? styles.tabMoreOn : ""}`} aria-hidden>▾</span>
+            </button>
+            {user && (
               <button
                 type="button"
-                className={`${styles.tabItem} ${searchMode || location.pathname.startsWith("/search") ? styles.tabItemOn : ""}`}
+                className={`${styles.tabItem} ${myActive ? styles.tabItemOn : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={myOpen}
                 onClick={() => {
-                  closeSheets();
-                  navigate(readStored(LAST_SEARCH, "/search?mode=simple"));
-                }}
-              >
-                <TabIcon>
-                  <circle cx="11" cy="11" r="6" />
-                  <path d="m20 20-3.5-3.5" />
-                </TabIcon>
-                Search
-              </button>
-              <button
-                type="button"
-                className={`${styles.tabMore} ${searchOpen ? styles.tabMoreOn : ""}`}
-                aria-label="Search pages"
-                aria-expanded={searchOpen}
-                onClick={() => {
-                  setSearchOpen((v) => !v);
-                  setMyOpen(false);
+                  setMyOpen((v) => !v);
+                  setSearchOpen(false);
                   setCommunityOpen(false);
                 }}
               >
-                ▾
-              </button>
-            </div>
-            {user && (
-              <div className={styles.tabSlot}>
-                <button
-                  type="button"
-                  className={`${styles.tabItem} ${myActive ? styles.tabItemOn : ""}`}
-                  onClick={() => {
-                    closeSheets();
-                    navigate(readStored(LAST_LIBRARY, "/my-decks"));
-                  }}
-                >
-                  <TabIcon>
-                    <path d="m12 3-9 5 9 5 9-5-9-5z" />
-                    <path d="m3 12 9 5 9-5" />
-                    <path d="m3 16 9 5 9-5" />
-                  </TabIcon>
-                  My
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.tabMore} ${myOpen ? styles.tabMoreOn : ""}`}
-                  aria-label="My pages"
-                  aria-expanded={myOpen}
-                  onClick={() => {
-                    setMyOpen((v) => !v);
-                    setSearchOpen(false);
-                    setCommunityOpen(false);
-                  }}
-                >
-                  ▾
-                </button>
-              </div>
-            )}
-            <div className={styles.tabSlot}>
-              <button
-                type="button"
-                className={`${styles.tabItem} ${communityActive ? styles.tabItemOn : ""}`}
-                onClick={() => {
-                  closeSheets();
-                  navigate(readStored(LAST_COMMUNITY, "/social"));
-                }}
-              >
                 <TabIcon>
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="3" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a3 3 0 0 1 0 5.75" />
+                  <path d="m12 3-9 5 9 5 9-5-9-5z" />
+                  <path d="m3 12 9 5 9-5" />
+                  <path d="m3 16 9 5 9-5" />
                 </TabIcon>
-                Community
+                My
+                <span className={`${styles.tabMore} ${myOpen ? styles.tabMoreOn : ""}`} aria-hidden>▾</span>
               </button>
-              <button
-                type="button"
-                className={`${styles.tabMore} ${communityOpen ? styles.tabMoreOn : ""}`}
-                aria-label="Community pages"
-                aria-expanded={communityOpen}
-                onClick={() => {
-                  setCommunityOpen((v) => !v);
-                  setSearchOpen(false);
-                  setMyOpen(false);
-                }}
-              >
-                ▾
-              </button>
-            </div>
+            )}
+            <button
+              type="button"
+              className={`${styles.tabItem} ${communityActive ? styles.tabItemOn : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={communityOpen}
+              onClick={() => {
+                setCommunityOpen((v) => !v);
+                setSearchOpen(false);
+                setMyOpen(false);
+              }}
+            >
+              <TabIcon>
+                <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="3" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a3 3 0 0 1 0 5.75" />
+              </TabIcon>
+              Community
+              <span className={`${styles.tabMore} ${communityOpen ? styles.tabMoreOn : ""}`} aria-hidden>▾</span>
+            </button>
             <NavLink
               to="/login"
               className={`${styles.tabItem} ${youActive ? styles.tabItemOn : ""}`}

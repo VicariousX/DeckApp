@@ -460,6 +460,9 @@ button.decksTrigger.navLinkActive {
   font-size: 0.68rem;
   font-weight: 650;
   min-height: 3.25rem;
+  min-width: 0;
+  padding: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -468,31 +471,17 @@ button.decksTrigger.navLinkActive {
   cursor: pointer;
 }
 
-.tabSlot {
-  position: relative;
-  display: flex;
-  min-width: 0;
-}
-
-.tabSlot .tabItem {
-  flex: 1;
-  width: 100%;
-  padding-right: 0.7rem;
-}
-
 .tabMore {
   position: absolute;
-  top: 0.2rem;
-  right: 0.15rem;
+  top: 0.55rem;
+  left: calc(50% + 0.75rem);
   width: 1.15rem;
   height: 1.15rem;
-  border: none;
+  display: grid;
+  place-items: center;
   border-radius: 999px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.72rem;
   line-height: 1;
-  cursor: pointer;
 }
 
 .tabItemOn,
@@ -502,6 +491,7 @@ button.decksTrigger.navLinkActive {
 
 .tabMoreOn {
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  transform: rotate(180deg);
 }
 
 .tabSheet {
