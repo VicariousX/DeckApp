@@ -253,40 +253,6 @@ export async function fetchUserCardsMap(
   return { map, error: null };
 }
 
-
-/** Effective color identity: imposed override wins when set. */
-export function effectiveUserColorIdentity(card: {
-  color_identity?: string[] | null;
-  imposed_color_identity?: string[] | null;
-  mana_cost?: string | null;
-}): string[] {
-  if (card.imposed_color_identity !== null && card.imposed_color_identity !== undefined) {
-    return card.imposed_color_identity.map((c) => c.toUpperCase());
-  }
-  if (card.color_identity && card.color_identity.length > 0) {
-    return card.color_identity.map((c) => c.toUpperCase());
-  }
-  return [];
-}
-
-/** Set or clear user-imposed color identity for drawer filtering. */
-export async function setImposedColorIdentity(
-  userId: string,
-  oracleId: string,
-  identity: string[] | null
-): Promise<{ error: string | null }> {
-  // null = clear (use printed); [] = force colorless; non-empty = override colors
-  const value =
-    identity === null ? null : identity.map((c) => c.toUpperCase());
-  const { error } = await supabase
-    .from("user_cards")
-    .update({ imposed_color_identity: value })
-    .eq("user_id", userId)
-    .eq("oracle_id", oracleId.toLowerCase());
-  return { error: error?.message ?? null };
-}
-
-
 /** Persist "Useful in" tags for drawer filtering. */
 export async function setUsefulInTags(
   userId: string,

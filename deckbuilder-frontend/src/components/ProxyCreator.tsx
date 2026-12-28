@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchAutocomplete, fetchNamedCard } from "../lib/scryfallApi";
+import { useCardNames } from "../hooks/useCardNames";
+import { fetchNamedCard } from "../lib/scryfallApi";
 import { isDrivePickerConfigured, pickDriveImage } from "../lib/googleDrivePicker";
 import {
   averageColor,
@@ -78,7 +79,7 @@ export function ProxyCreator({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestions = useCardNames(query, 8);
   const [card, setCard] = useState<ScryfallCard | null>(null);
   const [fields, setFields] = useState<ProxyFields>({
     name: "",
@@ -152,18 +153,6 @@ export function ProxyCreator({
 
   const template = templates.find((t) => t.id === templateId) ?? templates[0] ?? null;
 
-  useEffect(() => {
-    const name = query.trim();
-    if (name.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    const t = window.setTimeout(() => {
-      void fetchAutocomplete(name).then(({ names }) => setSuggestions(names.slice(0, 8)));
-    }, 180);
-    return () => window.clearTimeout(t);
-  }, [query]);
-
   async function loadCard(name: string) {
     setError(null);
     const { card: c, error: err } = await fetchNamedCard(name);
@@ -179,7 +168,6 @@ export function ProxyCreator({
     setArtScale(1);
     setArtHistory([]);
     setQuery("");
-    setSuggestions([]);
     remember(c.name);
   }
 

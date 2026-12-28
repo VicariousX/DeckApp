@@ -16,10 +16,12 @@ import {
 } from "../services/drawerService";
 import type { Drawer, DrawerCardView } from "../types/drawer";
 import { ManaCost } from "../components/ManaCost";
-import { fetchAutocomplete, fetchNamedCard } from "../lib/scryfallApi";
+import { fetchNamedCard } from "../lib/scryfallApi";
 import { parseExternalCardDrop } from "../lib/cardDrag";
 import { ensureUserCardFromScryfall } from "../services/userCardService";
-import { BulkCardImport, type BulkResolvedEntry } from "../components/BulkCardImport";
+import { useCardNames } from "../hooks/useCardNames";
+import { BulkCardImport } from "../components/BulkCardImport";
+import type { BulkResolvedEntry } from "../lib/cards/importList";
 import { TextExportMenu } from "../components/TextExportMenu";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PillSwitch } from "../components/PillSwitch";
@@ -93,7 +95,7 @@ export function DrawersPage() {
     return (CARD_SORT_OPTIONS.some((o) => o.id === k) ? k : "name") as CardSortKey;
   });
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestions = useCardNames(query, 10);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [addBusy, setAddBusy] = useState(false);
   const [lightbox, setLightbox] = useState<{ src: string; name: string } | null>(null);
@@ -104,7 +106,6 @@ export function DrawersPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [deleteTarget, setDeleteTarget] = useState<Drawer | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadDrawers = useCallback(async () => {
     if (!user) return;
@@ -222,25 +223,7 @@ export function DrawersPage() {
   }, []);
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    const q = query.trim();
-    if (q.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    debounceRef.current = setTimeout(async () => {
-      const { names } = await fetchAutocomplete(q);
-      setSuggestions(names.slice(0, 10));
-      setSuggestOpen(names.length > 0);
-    }, 200);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [query]);
-
-  useEffect(() => {
     setQuery("");
-    setSuggestions([]);
     setSuggestOpen(false);
   }, [selectedId]);
 
@@ -550,16 +533,17 @@ export function DrawersPage() {
                     <input
                       className={styles.input}
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setSuggestOpen(true);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
                           void addByName(query.trim());
                         }
                       }}
-                      onFocus={() => {
-                        if (suggestions.length > 0) setSuggestOpen(true);
-                      }}
+                      onFocus={() => setSuggestOpen(true)}
                       placeholder="Quick add card…"
                       autoComplete="off"
                       disabled={addBusy}

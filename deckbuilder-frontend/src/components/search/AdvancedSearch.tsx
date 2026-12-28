@@ -28,14 +28,10 @@ import {
 import { renderManaSymbol } from "../../utils/symbols";
 import { useAuth } from "../../auth/AuthProvider";
 import {
-  loadSearchCatalog,
-  loadSearchTokens,
-  saveSearchCatalog,
-  saveSearchTokens,
   type SavedSearch,
   type SavedToken,
 } from "../../services/searchTokenService";
-import { loadRemotePins, saveRemotePins } from "../../services/comboService";
+import { useAccountPref } from "../../hooks/useAccountPref";
 import { PillSwitch } from "../PillSwitch";
 import { CommanderQueryFlags } from "./CommanderQueryFlags";
 import styles from "./AdvancedSearch.module.css";
@@ -356,6 +352,27 @@ function commanderClause(): Clause {
   };
 }
 
+function keepLocal(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** This browser's list, then the account's items it lacks. */
+function withMissing<T>(local: T[], remote: unknown, keyOf: (item: T) => string): T[] {
+  const seen = new Set(local.map(keyOf));
+  const out = [...local];
+  for (const item of Array.isArray(remote) ? (remote as T[]) : []) {
+    const key = keyOf(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
 export function AdvancedSearch({
   initialQuery = "",
   onSearch,
@@ -424,22 +441,31 @@ export function AdvancedSearch({
     });
   }
 
-  useEffect(() => {
-    if (!user) return;
-    void loadRemotePins(user.id).then((remote) => {
-      if (remote && remote.length) {
-        setPins(remote);
-        localStorage.setItem(PIN_STORE, JSON.stringify(remote));
-      } else {
-        void saveRemotePins(user.id, loadPins());
-      }
-    });
-  }, [user]);
+  const userId = user?.id ?? null;
+  const syncPins = useAccountPref<Pin[]>(userId, "search_pins", (remote, changedHere) => {
+    const saved = Array.isArray(remote) ? (remote as Pin[]) : [];
+    if (changedHere || !saved.length) return pins;
+    setPins(saved);
+    keepLocal(PIN_STORE, saved);
+    return undefined;
+  });
+  const syncDrawer = useAccountPref<SavedToken[]>(userId, "search_tokens", (remote, changedHere) => {
+    const merged = withMissing(drawer, remote, (token) => tokenKey(token.clause));
+    setDrawer(merged);
+    keepLocal(DRAWER_STORE, merged);
+    return changedHere ? merged : undefined;
+  });
+  const syncCatalog = useAccountPref<SavedSearch[]>(userId, "search_catalog", (remote, changedHere) => {
+    const merged = withMissing(catalog, remote, (search) => search.query);
+    setCatalog(merged);
+    keepLocal(CATALOG_STORE, merged);
+    return changedHere ? merged : undefined;
+  });
 
   function savePins(next: Pin[]) {
     setPins(next);
-    localStorage.setItem(PIN_STORE, JSON.stringify(next));
-    void saveRemotePins(user?.id ?? null, next);
+    keepLocal(PIN_STORE, next);
+    syncPins(next);
   }
 
   function savePinLayout(next: PinLayout) {
@@ -449,12 +475,8 @@ export function AdvancedSearch({
 
   function persistDrawer(next: SavedToken[]) {
     setDrawer(next);
-    try {
-      localStorage.setItem(DRAWER_STORE, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
-    void saveSearchTokens(user?.id ?? null, next);
+    keepLocal(DRAWER_STORE, next);
+    syncDrawer(next);
   }
 
   function addTokenToDrawer(clause: Clause) {
@@ -467,72 +489,9 @@ export function AdvancedSearch({
 
   function persistCatalog(next: SavedSearch[]) {
     setCatalog(next);
-    try {
-      localStorage.setItem(CATALOG_STORE, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
-    void saveSearchCatalog(user?.id ?? null, next);
+    keepLocal(CATALOG_STORE, next);
+    syncCatalog(next);
   }
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const remote = await loadSearchTokens(user?.id ?? null);
-      if (cancelled || remote.length === 0) return;
-      setDrawer((local) => {
-        if (local.length === 0) {
-          try {
-            localStorage.setItem(DRAWER_STORE, JSON.stringify(remote));
-          } catch {
-            /* ignore */
-          }
-          return remote;
-        }
-        const seen = new Set(local.map((t) => tokenKey(t.clause)));
-        const merged = [...local];
-        for (const t of remote) {
-          const k = tokenKey(t.clause);
-          if (!k || seen.has(k)) continue;
-          seen.add(k);
-          merged.push(t);
-        }
-        try {
-          localStorage.setItem(DRAWER_STORE, JSON.stringify(merged));
-        } catch {
-          /* ignore */
-        }
-        return merged;
-      });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const remote = await loadSearchCatalog(user?.id ?? null);
-      if (cancelled || remote.length === 0) return;
-      setCatalog((local) => {
-        const seen = new Set(local.map((s) => s.query));
-        const merged = [...local];
-        for (const s of remote) {
-          if (!seen.has(s.query)) merged.push(s);
-        }
-        try {
-          localStorage.setItem(CATALOG_STORE, JSON.stringify(merged));
-        } catch {
-          /* ignore */
-        }
-        return merged;
-      });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
 
   const serialized = useMemo(() => serializeQuery(root), [root]);
 

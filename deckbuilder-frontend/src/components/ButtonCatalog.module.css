@@ -5,17 +5,8 @@
   width: 100%;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 .catalog > h2,
-.head h2,
 .groupHead span,
-.motion > span,
 .speed span {
   margin: 0;
   font-size: 0.62rem;
@@ -117,13 +108,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.motion .list {
-  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
-}
-
 .list button,
-.pair button,
-.rest {
+.pair button {
   min-height: 1.9rem;
   padding: 0 0.4rem;
   border-radius: 8px;
@@ -137,18 +123,10 @@
 }
 
 .list button.on,
-.pair button.on,
-.rest.on {
+.pair button.on {
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
   color: var(--color-text);
-}
-
-.motion {
-  display: grid;
-  grid-template-columns: 4.2rem minmax(0, 1fr);
-  gap: 0.4rem;
-  align-items: center;
 }
 
 .speed span {

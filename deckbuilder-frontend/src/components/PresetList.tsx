@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTheme } from "../theme/ThemeProvider";
-import type { PresetKind } from "../theme/paintStudio";
+import type { PresetKind } from "../theme/presets";
 import styles from "./PresetList.module.css";
 
 const KINDS: { id: PresetKind; label: string }[] = [

@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 
 import styles from "./CardSearch.module.css";
 import { useAuth } from "../auth/AuthProvider";
-import { fetchAutocomplete, fetchRandomCard } from "../lib/scryfallApi";
+import { useCardNames } from "../hooks/useCardNames";
+import { fetchRandomCard } from "../lib/scryfallApi";
 import { pushRandomHistory } from "../lib/randomCardHistory";
 import { CardInspectorModal } from "./CardInspectorModal";
 import { CommanderQueryFlags } from "./search/CommanderQueryFlags";
@@ -48,9 +49,10 @@ export function CardSearch({
   const { user } = useAuth();
   const [inputValue, setInputValue] = useState(initialQuery);
   const [submitted, setSubmitted] = useState(false);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  /** The text last searched for. Suggestions for it would only cover its results. */
+  const [searched, setSearched] = useState(initialQuery.trim());
+  const suggestions = useCardNames(inputValue.trim() === searched ? "" : inputValue);
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [suggestLoading, setSuggestLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [applyId, setApplyId] = useState(false);
   const [isCommander, setIsCommander] = useState(false);
@@ -59,13 +61,10 @@ export function CardSearch({
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const revealing = useRef(new Set<string>());
-  /** The text last searched for. Suggestions for it would only cover its results. */
-  const searched = useRef(initialQuery.trim());
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!initialQuery) return;
-    searched.current = initialQuery.trim();
+    setSearched(initialQuery.trim());
     setInputValue(initialQuery);
   }, [initialQuery]);
 
@@ -79,28 +78,6 @@ export function CardSearch({
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    const q = inputValue.trim();
-    if (q.length < 2 || q === searched.current) {
-      setSuggestions([]);
-      setSuggestOpen(false);
-      return;
-    }
-    debounceRef.current = setTimeout(async () => {
-      setSuggestLoading(true);
-      const { names } = await fetchAutocomplete(q);
-      setSuggestions(names.slice(0, 12));
-      setSuggestLoading(false);
-      if (q === searched.current) return;
-      setActiveIndex(-1);
-      setSuggestOpen(names.length > 0);
-    }, 200);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [inputValue]);
-
   function runSearch(term: string) {
     const t = term.trim();
     const bits: string[] = [];
@@ -110,7 +87,7 @@ export function CardSearch({
     if (inDeck && isCommander) bits.push("is:commander");
     if (!bits.length) return;
     const full = bits.join(" ");
-    searched.current = t;
+    setSearched(t);
     setInputValue(t);
     setSubmitted(true);
     setSuggestOpen(false);
@@ -178,7 +155,11 @@ export function CardSearch({
         <div className={styles.inputWrap}>
           <input
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              setSuggestOpen(true);
+              setActiveIndex(-1);
+            }}
             onKeyDown={onKeyDown}
             onFocus={() => suggestions.length > 0 && setSuggestOpen(true)}
             placeholder={
@@ -190,13 +171,10 @@ export function CardSearch({
             autoComplete="off"
             spellCheck={false}
             role="combobox"
-            aria-expanded={suggestOpen}
+            aria-expanded={suggestOpen && suggestions.length > 0}
             aria-autocomplete="list"
             aria-controls="search-suggest-list"
           />
-          {suggestLoading && (
-            <span className={styles.spinner} aria-hidden />
-          )}
           {suggestOpen && suggestions.length > 0 && (
             <ul
               id="search-suggest-list"

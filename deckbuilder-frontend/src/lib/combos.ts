@@ -105,6 +105,18 @@ export function pruneLinks(combo: ComboLock): ComboLock {
   return { ...combo, links };
 }
 
+/** Takes one card out of one column. The next card in the column comes to the front. */
+export function removeCard(combo: ComboLock, columnId: string, cardId: string): ComboLock {
+  return pruneLinks({
+    ...combo,
+    columns: combo.columns.map((column) => {
+      if (column.id !== columnId) return column;
+      const cards = column.cards.filter((card) => card.id !== cardId);
+      return { ...column, cards, face: cards.length ? Math.min(column.face, cards.length - 1) : 0 };
+    }),
+  });
+}
+
 const PREFIX = "deckapp.combos.";
 
 function key(userId: string | null): string {
@@ -129,12 +141,22 @@ export function newCombo(name = "New combo"): ComboLock {
   };
 }
 
+/** A saved list from this browser or the account. Anything that is not a combo is skipped. */
+export function readComboList(value: unknown): ComboLock[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is ComboLock => Boolean(item) && typeof item === "object" && typeof (item as ComboLock).id === "string")
+    .map((combo) => ({
+      ...combo,
+      name: combo.name ?? "",
+      columns: Array.isArray(combo.columns) ? combo.columns.map((column) => ({ ...column, cards: column.cards ?? [] })) : [],
+    }));
+}
+
 export function loadCombos(userId: string | null): ComboLock[] {
   try {
     const raw = localStorage.getItem(key(userId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as ComboLock[];
-    return Array.isArray(parsed) ? parsed : [];
+    return raw ? readComboList(JSON.parse(raw)) : [];
   } catch {
     return [];
   }

@@ -136,18 +136,6 @@ export async function upsertUserCardArt(
   };
 }
 
-export async function deleteUserCardArt(
-  userId: string,
-  oracleId: string
-): Promise<{ error: string | null }> {
-  const { error } = await supabase
-    .from("user_card_art")
-    .delete()
-    .eq("user_id", userId)
-    .eq("oracle_id", oracleId);
-  return { error: error?.message ?? null };
-}
-
 export type CardFaceSide = "front" | "back";
 
 function extensionForMime(mime: string): string {

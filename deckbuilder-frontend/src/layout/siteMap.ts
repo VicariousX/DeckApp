@@ -79,10 +79,6 @@ export function zoneHref(id: string, deckId?: string | null): string | null {
   }
 }
 
-export function zoneAt(col: number, row: number): Zone | undefined {
-  return Object.values(ZONES).find((zone) => zone.col === col && zone.row === row);
-}
-
 export function placeKey(pathname: string, search: string) {
   if (pathname === "/search") {
     const mode = new URLSearchParams(search).get("mode");

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
+import { rememberCards } from "../lib/scryfallApi";
 import { fetchProxiedScryfall } from "../lib/scryfallProxy";
-import { isScryfallPaused, tripScryfallPause } from "../lib/scryfallPause";
 import type { ScryfallCard } from "../types/scryfallCard";
 
 type SearchJson = {
@@ -40,12 +40,6 @@ export function useScryfallSearch() {
         setErrorMessage(null);
         return;
       }
-      if (isScryfallPaused()) {
-        setIsError(true);
-        setErrorMessage("Scryfall paused");
-        setIsLoading(false);
-        return;
-      }
       setIsLoading(true);
       setIsError(false);
       setErrorMessage(null);
@@ -59,15 +53,15 @@ export function useScryfallSearch() {
           qs.set("dir", direction);
         }
         const response = await fetchProxiedScryfall(`/api/scryfall?${qs.toString()}`);
-        if (response.status === 429) tripScryfallPause();
         // Scryfall answers 404 when nothing matches.
         const none = response.status === 404;
         if (!response.ok && !none) {
-          const text = await response.text().catch(() => "");
-          throw new Error(`HTTP ${response.status}${text ? `: ${text.slice(0, 120)}` : ""}`);
+          const body = (await response.json().catch(() => null)) as { details?: string; error?: string } | null;
+          throw new Error(body?.details || body?.error || `Search failed (${response.status}).`);
         }
         const json: SearchJson = none ? {} : await response.json();
         if (request !== latest.current) return;
+        rememberCards(json.data ?? []);
         setCards(json.data ?? []);
         setCardsQuery(trimmed);
         setTotal(json.total_cards ?? json.data?.length ?? 0);

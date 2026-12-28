@@ -336,8 +336,14 @@ export function applyButtonWeights(weights: ButtonWeights) {
   applyPlain(root, weights.plain);
 }
 
-export function applyButtonLook(look: ButtonLook) {
-  applyButtonWeights(readButtonWeights(look));
+/** Hands the buttons and the bar back to the stylesheet's defaults. */
+export function clearButtonStates() {
+  const root = document.documentElement;
+  for (const key of Object.keys(root.dataset)) {
+    if (/^w(Primary|Support|Quiet)/.test(key)) delete root.dataset[key];
+  }
+  root.style.removeProperty("--nav-bg");
+  root.style.removeProperty("--nav-ink");
 }
 
 function radiusFor(shape: ButtonShape) {

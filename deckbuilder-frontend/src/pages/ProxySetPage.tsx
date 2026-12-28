@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
-import { fetchAutocomplete, fetchNamedCard } from "../lib/scryfallApi";
+import { useCardNames } from "../hooks/useCardNames";
+import { fetchNamedCard } from "../lib/scryfallApi";
 import {
   deleteProxyCard,
   ensureDefaultProxySet,
@@ -23,7 +24,7 @@ export function ProxySetPage() {
   const [cards, setCards] = useState<ProxySetCard[]>([]);
   const [tab, setTab] = useState<"upload" | "create" | "templates">("upload");
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestions = useCardNames(query, 8);
   const [imageUrl, setImageUrl] = useState("");
   const [backUrl, setBackUrl] = useState("");
   const [frontFile, setFrontFile] = useState<File | null>(null);
@@ -51,18 +52,6 @@ export function ProxySetPage() {
       setCards(rows);
     }
   }
-
-  useEffect(() => {
-    const name = query.trim();
-    if (name.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    const t = window.setTimeout(() => {
-      void fetchAutocomplete(name).then(({ names }) => setSuggestions(names.slice(0, 8)));
-    }, 180);
-    return () => window.clearTimeout(t);
-  }, [query]);
 
   async function refresh(setId: string) {
     const { cards: rows } = await listProxyCards(setId);
@@ -167,7 +156,6 @@ export function ProxySetPage() {
       setBackUrl("");
       setFrontFile(null);
       setBackFile(null);
-      setSuggestions([]);
       setInfo(`${card.name} added to the proxy set.`);
       await refresh(set.id);
     } catch (err) {

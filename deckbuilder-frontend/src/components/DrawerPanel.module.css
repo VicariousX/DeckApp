@@ -206,23 +206,6 @@
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
 
-.thumb {
-  width: 28px;
-  height: 40px;
-  border-radius: 3px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: var(--color-bg);
-}
-
-.thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  display: block;
-}
-
 .meta {
   flex: 1;
   min-width: 0;
@@ -288,16 +271,6 @@
   gap: 0.5rem;
   padding: 0.4rem 0.65rem;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
-}
-
-.applyCheck {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 .applyBtn {
@@ -476,16 +449,6 @@
 
 .subCollapseBtn:hover {
   color: var(--color-accent);
-}
-
-.filterLabel {
-  display: block;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
-  margin-bottom: 0.2rem;
 }
 
 .clearFilters {

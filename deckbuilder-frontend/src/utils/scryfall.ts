@@ -81,23 +81,7 @@ export function getOracleText(card: ScryfallCard): string {
     .join("\n\n");
 }
 
-/* -------------------------------------------------------------------------- */
-/* DeckAppCard helpers (resolved images already applied)                      */
-/* -------------------------------------------------------------------------- */
-
-export function isDeckAppCard(card: ScryfallCard | DeckAppCard): card is DeckAppCard {
-  return Array.isArray((card as DeckAppCard).faces);
-}
-
 export function getDeckAppFaceImage(card: DeckAppCard, faceIndex = 0): string {
   const face = card.faces[faceIndex] ?? card.faces[0];
   return face?.image_url ?? "";
-}
-
-export function getDeckAppImage(card: DeckAppCard): string {
-  return getDeckAppFaceImage(card, 0);
-}
-
-export function isMultiDeckAppCard(card: DeckAppCard): boolean {
-  return card.faces.length > 1;
 }

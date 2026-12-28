@@ -18,7 +18,8 @@ import {
   type ProxyFields,
 } from "../lib/overlayTemplates";
 import { deleteTemplateRemote, loadTemplatesRemote, upsertTemplateRemote } from "../lib/overlayTemplateService";
-import { fetchAutocomplete, fetchNamedCard } from "../lib/scryfallApi";
+import { useCardNames } from "../hooks/useCardNames";
+import { fetchNamedCard } from "../lib/scryfallApi";
 
 const PREVIEW_W = 420;
 const SCALE = PREVIEW_W / CARD_W;
@@ -41,7 +42,7 @@ export function OverlayTemplateEditor() {
   const [showSample, setShowSample] = useState(true);
   const [sampleUrl, setSampleUrl] = useState<string | null>("/highlights/sample-clouds.png");
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestions = useCardNames(query, 8);
   const [previewFields, setPreviewFields] = useState<ProxyFields>({ name: "", mana: "", typeLine: "", rules: "", pt: "" });
   const [previewCardName, setPreviewCardName] = useState("");
   const [view, setView] = useState<"edit" | "preview">("edit");
@@ -76,18 +77,6 @@ export function OverlayTemplateEditor() {
     })();
   }, []);
 
-  useEffect(() => {
-    const nameQ = query.trim();
-    if (nameQ.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    const t = window.setTimeout(() => {
-      void fetchAutocomplete(nameQ).then(({ names }) => setSuggestions(names.slice(0, 8)));
-    }, 180);
-    return () => window.clearTimeout(t);
-  }, [query]);
-
   async function loadCard(cardName: string) {
     const { card, error } = await fetchNamedCard(cardName);
     if (error || !card) {
@@ -103,7 +92,6 @@ export function OverlayTemplateEditor() {
     });
     setPreviewCardName(card.name);
     setQuery("");
-    setSuggestions([]);
     setView("preview");
     setInfo(`Previewing ${card.name}.`);
   }

@@ -179,10 +179,6 @@ function storedFeed(bundle: FeedBundle) {
   };
 }
 
-export function readLocalFeed(): FeedTune {
-  return readLocalBundle().tune;
-}
-
 export function readLocalBundle(): FeedBundle {
   try {
     return readFeedBundle(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"));
@@ -191,20 +187,12 @@ export function readLocalBundle(): FeedBundle {
   }
 }
 
-export function writeLocalFeed(tune: FeedTune) {
-  writeLocalBundle({ ...readLocalBundle(), tune });
-}
-
 export function writeLocalBundle(bundle: FeedBundle) {
   try {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(storedFeed(bundle)));
   } catch {
     /* ignore */
   }
-}
-
-export async function loadFeedTune(userId: string | null): Promise<FeedTune> {
-  return (await loadFeedBundle(userId)).tune;
 }
 
 export async function loadFeedBundle(userId: string | null): Promise<FeedBundle> {
@@ -225,11 +213,6 @@ export async function loadFeedBundle(userId: string | null): Promise<FeedBundle>
   const bundle = readFeedBundle(remote);
   writeLocalBundle(bundle);
   return bundle;
-}
-
-export async function saveFeedTune(userId: string | null, tune: FeedTune): Promise<boolean> {
-  const current = readLocalBundle();
-  return saveFeedBundle(userId, { ...current, tune });
 }
 
 export async function saveFeedBundle(userId: string | null, bundle: FeedBundle): Promise<boolean> {

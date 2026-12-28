@@ -1,7 +1,6 @@
 import { fetchProxiedScryfall } from "../scryfallProxy";
-import { isScryfallPaused, tripScryfallPause } from "../scryfallPause";
+import { scryfallPauseLeft } from "../scryfallPause";
 import {
-  catalogReady,
   clearCatalog,
   readMeta,
   setCatalogReadyCache,
@@ -15,8 +14,6 @@ import {
   type CatalogProgress,
   type CatalogTier,
 } from "./types";
-
-/** Temporary kill switch while Scryfall rate-limits the backend IP. */
 
 type Listener = (p: CatalogProgress) => void;
 
@@ -64,9 +61,7 @@ async function fetchBulkMeta(type: CatalogFileKind): Promise<BulkMeta> {
     try {
       const res = await fetchProxiedScryfall(`/api/scryfall/bulk-data/${type}`);
       if (res.status === 429) {
-        tripScryfallPause();
-        const wait = 35000 * (attempt + 1);
-        await new Promise((r) => setTimeout(r, wait));
+        await new Promise((r) => setTimeout(r, (scryfallPauseLeft() + 1) * 1000));
         continue;
       }
       const data = (await res.json()) as BulkMeta & { error?: string };
@@ -230,20 +225,12 @@ function runWorker(
 }
 
 export async function bootCatalog(): Promise<void> {
-  if (isScryfallPaused()) {
-    emit({ phase: "idle", loaded: 0, total: 0, message: "Scryfall paused." });
-    return;
-  }
   const tier = readCatalogTier();
   if (tier === "live") {
-    const ready = await catalogReady();
-    if (ready) {
-      /* leftover from a previous choice — leave data, stay live */
-    }
     emit({ phase: "idle", loaded: 0, total: 0, message: "Live throttled mode." });
     return;
   }
   void applyCatalogTier(tier);
 }
 
-export { readCatalogTier, writeCatalogTier };
+export { readCatalogTier };

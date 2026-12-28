@@ -55,58 +55,9 @@
   display: none;
 }
 
-.collapsible {
-  margin: 0;
-}
-
-.collapseHeader {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 0.9rem;
-  font-weight: 700;
-  cursor: pointer;
-  text-align: left;
-}
-
-.collapseHeader:hover {
-  border-color: var(--color-accent);
-}
-
 .chevron {
   color: var(--color-text-muted);
   font-size: 0.85rem;
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  padding: 1.25rem;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-md);
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0;
 }
 
 .hint {
@@ -126,26 +77,11 @@
   text-decoration: underline;
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
 .sectionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.sectionTitle {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  margin: 0;
 }
 
 .printGrid {
@@ -202,13 +138,6 @@
   background: var(--color-bg);
 }
 
-.printPlaceholder {
-  width: 100%;
-  aspect-ratio: 5 / 7;
-  border-radius: calc(var(--radius-sm) - 1px);
-  background: var(--color-surface-highlight);
-}
-
 .printMeta {
   display: block;
   width: 100%;
@@ -218,22 +147,6 @@
   line-height: 1.25;
   color: var(--color-text-muted);
   letter-spacing: 0.02em;
-}
-
-.printSet {
-  color: var(--color-accent);
-}
-
-.printNum {
-  color: var(--color-text-muted);
-}
-
-.printArtist {
-  font-size: 0.68rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .uploadRow {

@@ -28,29 +28,13 @@ import { registerSettings } from "../components/SettingsDrawer";
 import { SearchPageSettings } from "../components/SearchPageSettings";
 import { useCardSize } from "../components/CardSizeSlider";
 import { publishSearchPageControls } from "../lib/searchPageControls";
-import { useSearchStream } from "../hooks/useSearchStream";
+import { LAST_PAGE, useResultPages } from "../hooks/useResultPages";
 import type { ScryfallCard } from "../types/scryfallCard";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./SearchPage.module.css";
 import resultStyles from "./SearchResultsPage.module.css";
 
 const PAGE_SIZES = [15, 30, 50];
-
-const SCRYFALL_ORDER = new Set([
-  "name",
-  "set",
-  "released",
-  "rarity",
-  "color",
-  "usd",
-  "tix",
-  "eur",
-  "cmc",
-  "power",
-  "toughness",
-  "artist",
-  "edhrec",
-]);
 
 const SORT_OPTIONS: { key: string; label: string }[] = [
   { key: "name", label: "Name" },
@@ -79,35 +63,6 @@ const SORT_OPTIONS: { key: string; label: string }[] = [
   { key: "tix", label: "TIX" },
   { key: "keywords", label: "Keywords" },
 ];
-
-function attr(card: ScryfallCard, key: string): string | number {
-  switch (key) {
-    case "released":
-      return card.released_at ?? "";
-    case "edhrec":
-      return card.edhrec_rank ?? 999999;
-    case "usd":
-      return parseFloat(card.prices?.usd ?? "NaN");
-    case "eur":
-      return parseFloat(card.prices?.eur ?? "NaN");
-    case "tix":
-      return parseFloat(card.prices?.tix ?? "NaN");
-    case "colors":
-      return (card.colors ?? []).join("");
-    case "color_identity":
-      return (card.color_identity ?? []).join("");
-    case "keywords":
-      return (card.keywords ?? []).join(" ");
-    case "color":
-      return (card.colors ?? []).join("");
-    default: {
-      const v = (card as unknown as Record<string, unknown>)[key];
-      if (typeof v === "number") return v;
-      if (Array.isArray(v)) return v.join(" ");
-      return v == null ? "" : String(v);
-    }
-  }
-}
 
 export function SearchResultsPage() {
   const { user } = useAuth();
@@ -206,53 +161,9 @@ export function SearchResultsPage() {
   const pageSize = PAGE_SIZES.includes(nParam) ? nParam : 30;
   const sortKey = params.get("sort") || "name";
   const sortDir = params.get("dir") === "desc" ? "desc" : "asc";
-  const viewPage = Math.max(1, parseInt(params.get("page") ?? "1", 10) || 1);
+  const pageParam = params.get("page") ?? "1";
+  const viewPage = pageParam === "last" ? LAST_PAGE : Math.max(1, parseInt(pageParam, 10) || 1);
   const cardSize = useCardSize("search");
-
-  const apiOrder = SCRYFALL_ORDER.has(sortKey) ? sortKey : "";
-  const {
-    collected,
-    mechCards,
-    mechPartial,
-    totalIsLimit,
-    mechLoading,
-    mechError,
-    stream,
-    cards,
-    total,
-    hasMoreApi,
-    apiPage,
-    isLoading,
-    isError,
-    errorMessage,
-    goApiPage,
-    scrollCards,
-    scrollStartIndexFor,
-  } = useSearchStream(q, apiOrder, sortDir);
-
-  const sorted = useMemo(() => {
-    const source = collected ? mechCards : cards;
-    const copy = [...source];
-    copy.sort((a, b) => {
-      const av = attr(a, sortKey);
-      const bv = attr(b, sortKey);
-      const an = typeof av === "number" && !Number.isNaN(av);
-      const bn = typeof bv === "number" && !Number.isNaN(bv);
-      let cmp = 0;
-      if (an && bn) cmp = (av as number) - (bv as number);
-      else cmp = String(av).localeCompare(String(bv), undefined, { numeric: true });
-      return sortDir === "desc" ? -cmp : cmp;
-    });
-    return copy;
-  }, [cards, mechCards, collected, sortDir, sortKey]);
-
-  const searching = isLoading || mechLoading;
-  const failed = isError || Boolean(mechError);
-  const pagesHere = Math.max(1, Math.ceil(sorted.length / pageSize) || 1);
-  const safePage = Math.min(viewPage, pagesHere);
-  const visible = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const start = sorted.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const end = Math.min(safePage * pageSize, sorted.length);
 
   function patch(next: Record<string, string>) {
     const p = new URLSearchParams(params);
@@ -260,27 +171,31 @@ export function SearchResultsPage() {
     setParams(p, { replace: true });
   }
 
-  async function nextPage() {
-    if (safePage < pagesHere) {
-      patch({ page: String(safePage + 1) });
-      return;
-    }
-    if (hasMoreApi) {
-      await goApiPage(apiPage + 1);
-      patch({ page: "1" });
-    }
-  }
-
-  async function prevPage() {
-    if (safePage > 1) {
-      patch({ page: String(safePage - 1) });
-      return;
-    }
-    if (apiPage > 1) {
-      await goApiPage(apiPage - 1);
-      patch({ page: "1" });
-    }
-  }
+  const {
+    sorted,
+    searching,
+    failed,
+    errorMessage,
+    partial,
+    countLabel,
+    resultCards,
+    scrollStartIndex,
+    onReachEnd,
+    onReachStart,
+    canPrev,
+    canNext,
+    prevPage,
+    nextPage,
+    page,
+  } = useResultPages({
+    query: q,
+    sortKey,
+    sortDir,
+    pageSize,
+    viewPage,
+    setViewPage: (next) => patch({ page: next === LAST_PAGE ? "last" : String(next) }),
+    scrolling: browseMode === "scroll",
+  });
 
   const editTo =
     mode === "advanced"
@@ -288,22 +203,6 @@ export function SearchResultsPage() {
       : mode === "simple"
         ? `/search?mode=simple&ss=${encodeURIComponent(params.get("ss") || "")}`
         : `/search?mode=standard`;
-
-  const canPrev = collected ? safePage > 1 : safePage > 1 || apiPage > 1;
-  const canNext = collected ? safePage < pagesHere : safePage < pagesHere || hasMoreApi;
-
-  const resultCards = collected
-    ? browseMode === "scroll"
-      ? sorted
-      : visible
-    : browseMode === "scroll" && scrollCards.length
-      ? scrollCards
-      : visible;
-
-  const scrollStartIndex = useMemo(
-    () => (browseMode === "scroll" ? scrollStartIndexFor(visible) : 0),
-    [browseMode, scrollCards, visible]
-  );
 
   useEffect(() => {
     publishSearchPageControls({
@@ -349,11 +248,7 @@ export function SearchResultsPage() {
             ← Edit {mode} search
           </Link>
           <p className={resultStyles.count}>
-            {searching
-              ? "Searching…"
-              : failed
-                ? "Search failed."
-                : `${start}–${end} of ${collected ? sorted.length : `${totalIsLimit && total ? "up to " : ""}${total || sorted.length}`}`}
+            {countLabel}
           </p>
           {showTargetChip && (
             <span className={resultStyles.targetChip}>
@@ -379,13 +274,11 @@ export function SearchResultsPage() {
           </Button>
         </p>
       )}
-      {(isError || mechError) && (
-        <ErrorNotice message={mechError || errorMessage || "Search failed. Edit the query and try again."} />
-      )}
+      {failed && <ErrorNotice message={errorMessage} />}
       {!searching && !failed && sorted.length === 0 && (
         <p className={resultStyles.query}>No cards matched. <Link to={editTo}>Edit search</Link></p>
       )}
-      {mechPartial && !searching && (
+      {partial && (
         <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
       )}
       <CardResult
@@ -396,16 +289,8 @@ export function SearchResultsPage() {
         scrollStartIndex={scrollStartIndex}
         onEnterScroll={() => setBrowseMode("scroll")}
         onExitScroll={() => setBrowseMode(lastMode.current)}
-        onReachEnd={
-          !collected && browseMode === "scroll" && hasMoreApi && !searching
-            ? () => void goApiPage((stream.at(-1)?.page ?? apiPage) + 1)
-            : undefined
-        }
-        onReachStart={
-          !collected && browseMode === "scroll" && (stream[0]?.page ?? apiPage) > 1 && !searching
-            ? () => void goApiPage((stream[0]?.page ?? apiPage) - 1)
-            : undefined
-        }
+        onReachEnd={onReachEnd}
+        onReachStart={onReachStart}
         presenceOnly={presenceOnly}
         countInDeck={(card) => {
           const key = card.oracle_id || card.id;
@@ -550,7 +435,7 @@ export function SearchResultsPage() {
         >
           Previous
         </Button>
-        <span className={resultStyles.pageLabel}>Page {safePage}</span>
+        <span className={resultStyles.pageLabel}>Page {page}</span>
         <Button
           type="button"
           level="support"

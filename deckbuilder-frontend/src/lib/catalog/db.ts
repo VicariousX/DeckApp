@@ -97,20 +97,41 @@ export async function getCardById(id: string): Promise<ScryfallCard | null> {
   }
 }
 
+const EXTRA_LAYOUTS = new Set(["token", "double_faced_token", "emblem", "art_series"]);
+
+/** A token or art card can share its name with a real card. The real one is meant. */
+function preferPlayable(cards: ScryfallCard[]): ScryfallCard | null {
+  return cards.find((card) => !EXTRA_LAYOUTS.has(card.layout ?? "")) ?? cards[0] ?? null;
+}
+
 export async function getCardByName(name: string): Promise<ScryfallCard | null> {
-  const key = name.trim().toLowerCase();
-  if (!key) return null;
+  return (await getCardsByNames([name]))[0] ?? null;
+}
+
+/** One card for each name the catalog knows, read in a single transaction. */
+export async function getCardsByNames(names: string[]): Promise<ScryfallCard[]> {
+  const keys = [...new Set(names.map((name) => name.trim().toLowerCase()).filter(Boolean))];
+  if (!keys.length) return [];
   const db = await openCatalogDb();
   try {
-    return await new Promise((resolve, reject) => {
-      const idx = db
-        .transaction("cards")
-        .objectStore("cards")
-        .index("name_lc");
-      const req = idx.get(key);
-      req.onsuccess = () => resolve((req.result as ScryfallCard) ?? null);
-      req.onerror = () => reject(req.error);
-    });
+    const idx = db.transaction("cards").objectStore("cards").index("name_lc");
+    const found = await Promise.all(
+      keys.map(
+        (key) =>
+          new Promise<ScryfallCard | null>((resolve, reject) => {
+            const exact = idx.getAll(key);
+            exact.onerror = () => reject(exact.error);
+            exact.onsuccess = () => {
+              if (exact.result.length) return resolve(preferPlayable(exact.result as ScryfallCard[]));
+              // "Fire" is filed under "fire // ice".
+              const faces = idx.getAll(IDBKeyRange.bound(`${key} // `, `${key} // \uffff`));
+              faces.onerror = () => reject(faces.error);
+              faces.onsuccess = () => resolve(preferPlayable(faces.result as ScryfallCard[]));
+            };
+          })
+      )
+    );
+    return found.filter((card) => card !== null);
   } finally {
     db.close();
   }

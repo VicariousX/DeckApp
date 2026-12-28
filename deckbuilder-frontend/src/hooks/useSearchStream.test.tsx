@@ -15,6 +15,7 @@ vi.mock("../services/mechanicMarkService", () => ({
   oracleIdsForMechanic: async (id: string) => ({ ids: world.marks[id] ?? [], error: null }),
 }));
 vi.mock("../lib/scryfallApi", () => ({
+  rememberCards: () => {},
   fetchCardsByOracleIds: async (ids: string[]) => ({ cards: world.cards.filter((c) => ids.includes(c.oracle_id!)), error: null }),
 }));
 vi.mock("../lib/scryfallProxy", () => ({

@@ -39,7 +39,19 @@ export async function listMarksForOracle(
 export async function listMarksForOracles(
   oracleIds: string[]
 ): Promise<{ marks: MechanicMark[]; error: string | null }> {
-  if (!oracleIds.length) return { marks: [], error: null };
+  const marks: MechanicMark[] = [];
+  for (let from = 0; from < oracleIds.length; from += MARK_CHUNK) {
+    const page = await marksForChunk(oracleIds.slice(from, from + MARK_CHUNK));
+    if (page.error) return page;
+    marks.push(...page.marks);
+  }
+  return { marks, error: null };
+}
+
+/** Keeps the request address short, and the answer under the 1,000 rows Supabase returns at once. */
+const MARK_CHUNK = 40;
+
+async function marksForChunk(oracleIds: string[]): Promise<{ marks: MechanicMark[]; error: string | null }> {
   const { data, error } = await supabase
     .from("card_mechanic_marks")
     .select(

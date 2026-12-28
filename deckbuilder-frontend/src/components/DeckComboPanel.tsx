@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { fitsColorIdentity } from "../lib/cards/cardSort";
 import { getPreferredPrintsByOracle } from "../lib/catalog/db";
-import { loadCombos, type ComboCard, type ComboLock } from "../lib/combos";
-import { loadRemoteCombos } from "../services/comboService";
+import type { ComboCard, ComboLock } from "../lib/combos";
+import { comboStore, useCombos } from "../services/comboStore";
 import type { DeckCard } from "../types/deck";
 import styles from "./DeckComboPanel.module.css";
 
@@ -51,22 +51,13 @@ function columnFilled(combo: ComboLock, inDeck: Set<string>): { filled: number; 
 
 export function DeckComboPanel({ cards, commanderIdentity, onAdd }: Props) {
   const { user } = useAuth();
-  const [combos, setCombos] = useState<ComboLock[]>([]);
+  const userId = user?.id ?? null;
+  const { combos, loaded, error } = useCombos(userId);
   const [colors, setColors] = useState<Record<string, string[] | null>>({});
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancel = false;
-    setLoading(true);
-    void loadRemoteCombos(user?.id ?? null).then((remote) => {
-      if (cancel) return;
-      setCombos(remote ?? loadCombos(user?.id ?? null));
-      setLoading(false);
-    });
-    return () => {
-      cancel = true;
-    };
-  }, [user?.id]);
+    comboStore(userId).refresh();
+  }, [userId]);
 
   const oracleIds = useMemo(
     () => [...new Set(combos.flatMap((combo) => combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase()))))],
@@ -124,7 +115,10 @@ export function DeckComboPanel({ cards, commanderIdentity, onAdd }: Props) {
   const present = rows.filter((row) => row.present);
   const started = rows.filter((row) => !row.present);
 
-  if (loading) return <p className={styles.note}>Loading your combos…</p>;
+  if (!combos.length && error) {
+    return <p className={styles.note}>Your combos could not be loaded. Check your connection. This will try again.</p>;
+  }
+  if (!combos.length && !loaded) return <p className={styles.note}>Loading your combos…</p>;
   if (!combos.length) {
     return (
       <p className={styles.note}>

@@ -1,21 +1,18 @@
 import type { ScryfallCard } from "../types/scryfallCard";
 import { normalizeMtgName } from "./cards/parseCardList";
 import { fetchProxiedScryfall } from "./scryfallProxy";
-import { enqueue, noteRateLimit } from "./requestQueue";
-import { isScryfallPaused, tripScryfallPause } from "./scryfallPause";
+import { enqueue } from "./requestQueue";
 import {
   autocompleteLocal,
   catalogReady,
   getCardById as catalogCardById,
   getCardByName as catalogCardByName,
+  getCardsByNames as catalogCardsByNames,
   getPreferredPrintsByOracle,
   getPrintsByOracle,
   getRulingsByOracle,
   suggestLocal,
 } from "./catalog/db";
-import { readCatalogTier } from "./catalog/preference";
-
-/** Temporary kill switch while Scryfall rate-limits the backend IP. */
 
 /** Client-side card cache (by scryfall id) — cuts repeat modal/search traffic. */
 const cardCache = new Map<string, ScryfallCard>();
@@ -34,11 +31,56 @@ function normId(id: string): string {
   return id.trim().toLowerCase();
 }
 
+/** Keeps cards that arrived in a list, so a tile or the inspector needn't ask for each one again. */
+export function rememberCards(cards: ScryfallCard[]) {
+  for (const card of cards) if (card.id) cardCache.set(normId(card.id), card);
+}
+
+type CardAnswer = { card: ScryfallCard | null; error: string | null };
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const GATHER_MS = 20;
+let waitingForCards = new Map<string, (answer: CardAnswer) => void>();
+
+/** A page of tiles asks for its cards one by one. Those asked for together go out as one request. */
+function askForCard(id: string): Promise<CardAnswer> {
+  if (!UUID.test(id)) return askForOneCard(id);
+  return new Promise((resolve) => {
+    if (!waitingForCards.size) setTimeout(() => void sendWaiting(), GATHER_MS);
+    waitingForCards.set(id, resolve);
+  });
+}
+
+async function sendWaiting() {
+  const batch = waitingForCards;
+  waitingForCards = new Map();
+  if (batch.size === 1) {
+    const [[id, resolve]] = batch;
+    resolve(await askForOneCard(id));
+    return;
+  }
+  const { cards, error } = await fetchLiveByIds([...batch.keys()]);
+  const found = new Map(cards.map((card) => [normId(card.id), card]));
+  for (const [id, resolve] of batch) {
+    const card = found.get(id) ?? null;
+    resolve({ card, error: card ? null : error ?? "Card not found" });
+  }
+}
+
+async function askForOneCard(id: string): Promise<CardAnswer> {
+  try {
+    const res = await enqueue(() => fetchProxiedScryfall(`/api/scryfall/card/${encodeURIComponent(id)}`));
+    const data = await res.json();
+    if (!res.ok) return { card: null, error: data?.details ?? data?.error ?? "Card not found" };
+    return { card: data as ScryfallCard, error: null };
+  } catch {
+    return { card: null, error: "Network error loading card" };
+  }
+}
+
 export async function fetchRandomCard(): Promise<{
   card: ScryfallCard | null;
   error: string | null;
 }> {
-  if (isScryfallPaused()) return { card: null, error: "Scryfall paused" };
   try {
     const res = await fetchProxiedScryfall(`/api/scryfall/random?n=${Date.now()}-${Math.random().toString(36).slice(2)}`, { cache: "no-store" });
     const data = await res.json();
@@ -67,7 +109,6 @@ export async function fetchCardById(
 
   const pending = cardInflight.get(key);
   if (pending) return pending;
-  if (isScryfallPaused()) return { card: null, error: "Scryfall paused" };
 
   const promise = (async () => {
     try {
@@ -78,21 +119,12 @@ export async function fetchCardById(
           return { card: local, error: null };
         }
       }
-      const res = await enqueue(() =>
-        fetchProxiedScryfall(`/api/scryfall/card/${encodeURIComponent(id)}`)
-      );
-      if (res.status === 429) { noteRateLimit(); tripScryfallPause(); }
-      const data = await res.json();
-      if (!res.ok) {
-        return {
-          card: null,
-          error: data?.details ?? data?.error ?? "Card not found",
-        };
+      const answer = await askForCard(key);
+      if (answer.card) {
+        cardCache.set(key, answer.card);
+        rememberCards([answer.card]);
       }
-      const card = data as ScryfallCard;
-      cardCache.set(key, card);
-      if (card.id) cardCache.set(normId(card.id), card);
-      return { card, error: null };
+      return answer;
     } catch {
       return { card: null, error: "Network error loading card" };
     } finally {
@@ -132,9 +164,13 @@ export async function fetchRulings(
   const promise = (async () => {
     try {
       if (await catalogReady()) {
-        const local = await getRulingsByOracle(key);
-        rulingsCache.set(key, local);
-        return { rulings: local, error: null };
+        // The catalog files rulings by oracle id only.
+        const oracle = oracleId || (await catalogCardById(scryfallId))?.oracle_id;
+        if (oracle) {
+          const local = await getRulingsByOracle(oracle);
+          rulingsCache.set(key, local);
+          return { rulings: local, error: null };
+        }
       }
       const q = oracleId ? `?oracle=${encodeURIComponent(oracleId)}` : "";
       const res = await fetchProxiedScryfall(
@@ -257,7 +293,6 @@ export async function fetchNamedCard(
   name: string,
   mode: "exact" | "fuzzy" = "exact"
 ): Promise<{ card: ScryfallCard | null; error: string | null }> {
-  if (isScryfallPaused()) return { card: null, error: "Scryfall paused" };
   const param = mode === "exact" ? "exact" : "fuzzy";
   try {
     if (await catalogReady()) {
@@ -337,7 +372,6 @@ export async function fetchPrintings(
 export async function fetchCollectionByIds(
   ids: string[]
 ): Promise<{ cards: ScryfallCard[]; error: string | null }> {
-  if (isScryfallPaused()) return { cards: [], error: "Scryfall paused" };
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return { cards: [], error: null };
   const out: ScryfallCard[] = [];
@@ -353,6 +387,13 @@ export async function fetchCollectionByIds(
       } else missing.push(id);
     } else missing.push(id);
   }
+  const live = await fetchLiveByIds(missing);
+  return { cards: [...out, ...live.cards], error: live.error };
+}
+
+async function fetchLiveByIds(ids: string[]): Promise<{ cards: ScryfallCard[]; error: string | null }> {
+  const missing = [...new Set(ids.filter(Boolean))];
+  const out: ScryfallCard[] = [];
   for (let i = 0; i < missing.length; i += 75) {
     if (i > 0) await new Promise((r) => setTimeout(r, 600));
     const chunk = missing.slice(i, i + 75);
@@ -376,6 +417,31 @@ export async function fetchCollectionByIds(
     }
   }
   return { cards: out, error: null };
+}
+
+/**
+ * Rules text, legality and colors for a deck. They are the same on every
+ * printing, so the downloaded catalog can answer with whichever one it keeps.
+ * Prices differ by printing and are not in the catalog: ask for those only when
+ * the deck's format has a price limit.
+ */
+export async function fetchDeckFacts(
+  cards: { scryfall_id: string; oracle_id: string }[],
+  withPrices: boolean
+): Promise<{ cards: ScryfallCard[]; error: string | null }> {
+  if (withPrices) {
+    const priced = cards.map((card) => cardCache.get(normId(card.scryfall_id))).filter((card) => card?.prices);
+    const have = new Set(priced.map((card) => normId(card!.id)));
+    const live = await fetchLiveByIds(cards.map((card) => card.scryfall_id).filter((id) => !have.has(normId(id))));
+    return { cards: [...(priced as ScryfallCard[]), ...live.cards], error: live.error };
+  }
+  let local = new Map<string, ScryfallCard>();
+  if (await catalogReady()) {
+    local = await getPreferredPrintsByOracle(cards.map((card) => card.oracle_id)).catch(() => local);
+  }
+  const rest = cards.filter((card) => !local.has(card.oracle_id.toLowerCase()));
+  const found = await fetchCollectionByIds(rest.map((card) => card.scryfall_id));
+  return { cards: [...local.values(), ...found.cards], error: found.error };
 }
 
 /** Resolve marks-table oracle ids to one card each. */
@@ -423,16 +489,23 @@ export async function fetchCardsByOracleIds(
   return { cards: out, error: null };
 }
 
+/** Cards already found by name, so asking again about the same deck costs nothing. */
+const nameCache = new Map<string, ScryfallCard>();
+
+/** The names a card answers to: its full name, tidied, and its front face. */
+function nameKeys(card: ScryfallCard): string[] {
+  const keys = [card.name, normalizeMtgName(card.name), card.card_faces?.[0]?.name ?? ""];
+  return [...new Set(keys.map((name) => name.toLowerCase()).filter(Boolean))];
+}
+
 /** Resolve up to 75 card names via Scryfall /cards/collection (batched by caller). */
-export async function fetchCollectionByNames(
+async function fetchCollectionByNames(
   names: string[]
 ): Promise<{
   cards: ScryfallCard[];
   notFound: string[];
   error: string | null;
 }> {
-  if (isScryfallPaused()) return { cards: [], notFound: names, error: "Scryfall paused" };
-  if (names.length === 0) return { cards: [], notFound: [], error: null };
   try {
     const identifiers = names.map((name) => ({ name }));
     const res = await fetchProxiedScryfall("/api/scryfall/collection", {
@@ -444,24 +517,29 @@ export async function fetchCollectionByNames(
     if (!res.ok) {
       return {
         cards: [],
-        notFound: names,
+        notFound: [],
         error: data?.details ?? data?.error ?? "Collection lookup failed",
       };
     }
     const cards = (data.data as ScryfallCard[]) ?? [];
     for (const c of cards) {
       if (c.id) cardCache.set(normId(c.id), c);
+      for (const key of nameKeys(c)) nameCache.set(key, c);
     }
     const notFound = ((data.not_found as { name?: string }[]) ?? [])
       .map((n) => n.name)
       .filter((n): n is string => Boolean(n));
     return { cards, notFound, error: null };
   } catch {
-    return { cards: [], notFound: names, error: "Network error" };
+    return { cards: [], notFound: [], error: "Network error" };
   }
 }
 
-/** Batch resolve names (chunks of 75) with spacing for collection rate limit. */
+/**
+ * Finds cards by name: first the ones already seen, then the downloaded
+ * catalog, then Scryfall in batches of 75. If a batch fails, `error` is set and
+ * the cards found so far are still returned.
+ */
 export async function fetchCardsByNames(
   names: string[]
 ): Promise<{
@@ -471,23 +549,37 @@ export async function fetchCardsByNames(
 }> {
   const byName = new Map<string, ScryfallCard>();
   const notFound: string[] = [];
-  const unique = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
-  for (let i = 0; i < unique.length; i += 75) {
+  const add = (card: ScryfallCard) => {
+    for (const key of nameKeys(card)) byName.set(key, card);
+  };
+  const missing = (list: string[]) => list.filter((name) => !byName.has(name.toLowerCase()));
+
+  let wanted = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
+  for (const name of wanted) {
+    const seen = nameCache.get(name.toLowerCase());
+    if (seen) add(seen);
+  }
+  wanted = missing(wanted);
+  if (wanted.length && (await catalogReady())) {
+    try {
+      for (const card of await catalogCardsByNames(wanted)) {
+        for (const key of nameKeys(card)) nameCache.set(key, card);
+        add(card);
+      }
+      wanted = missing(wanted);
+    } catch {
+      /* a catalog that can't be read falls through to Scryfall */
+    }
+  }
+
+  for (let i = 0; i < wanted.length; i += 75) {
     if (i > 0) {
       // Collection endpoint is limited to 2/sec — space client batches too
       await new Promise((r) => setTimeout(r, 600));
     }
-    const chunk = unique.slice(i, i + 75);
-    const { cards, notFound: nf, error } = await fetchCollectionByNames(chunk);
-    if (error && cards.length === 0) {
-      return { byName, notFound: [...notFound, ...chunk], error };
-    }
-    for (const c of cards) {
-      byName.set(c.name.toLowerCase(), c);
-      byName.set(normalizeMtgName(c.name).toLowerCase(), c);
-      const face0 = c.card_faces?.[0]?.name;
-      if (face0) byName.set(face0.toLowerCase(), c);
-    }
+    const { cards, notFound: nf, error } = await fetchCollectionByNames(wanted.slice(i, i + 75));
+    if (error) return { byName, notFound: [...notFound, ...wanted.slice(i)], error };
+    cards.forEach(add);
     notFound.push(...nf);
   }
   const unresolved = notFound.filter((name) => name.includes("/"));

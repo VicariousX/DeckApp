@@ -1,13 +1,14 @@
 /**
- * Scryfall upstream client with hard rate limiting, 429 backoff, and short TTL cache.
+ * Scryfall upstream client: request spacing, one shared pause after a 429, and
+ * a short-lived cache with a size limit.
  *
  * Official limits (https://scryfall.com/docs/api/rate-limits):
- * - /cards/search, /cards/named, /cards/random, /cards/collection → 2/sec (500ms)
- * - /cards/manifest → 10/min
- * - everything else → 10/sec (100ms)
+ * - /cards/search, /cards/named, /cards/random, /cards/collection → 2/sec
+ * - everything else → 10/sec
+ * - a 429 limits access for 30 seconds, and asking again during that time can
+ *   lead to a longer ban
  *
- * We serialize all upstream traffic through one queue and space calls accordingly.
- * Cache reduces repeat hits (card-by-id, autocomplete, printings).
+ * Each class has its own line, so autocomplete does not wait behind searches.
  */
 
 const SCRYFALL_HEADERS: Record<string, string> = {
@@ -15,216 +16,168 @@ const SCRYFALL_HEADERS: Record<string, string> = {
   Accept: "application/json",
 };
 
-type QueueJob = {
-  run: () => Promise<void>;
-};
+type Answer = { status: number; data: unknown };
 
-type CacheEntry = {
-  status: number;
-  data: unknown;
+type CacheEntry = Answer & {
+  size: number;
   expires: number;
 };
 
+type Lane = { gap: number; last: number; chain: Promise<unknown> };
+
+// Together these stay under 10 requests a second.
+const slowLane: Lane = { gap: 550, last: 0, chain: Promise.resolve() };
+const fastLane: Lane = { gap: 130, last: 0, chain: Promise.resolve() };
+
+const DEFAULT_PAUSE_S = 30;
+const LONGEST_PAUSE_S = 120;
+/** No request goes out before this time. */
+let pausedUntil = 0;
+
+/** About 40 MB of JSON text. The server has 512 MB for everything. */
+const CACHE_LIMIT = 40_000_000;
+let cacheSize = 0;
+/** Oldest use first. */
 const cache = new Map<string, CacheEntry>();
-const inflight = new Map<string, Promise<{ status: number; data: unknown }>>();
+const inflight = new Map<string, Promise<Answer>>();
 
-let chain: Promise<void> = Promise.resolve();
-let lastRequestAt = 0;
-
-/** Min spacing between upstream calls by path class (ms). */
-function minIntervalMs(path: string): number {
-  if (
-    path.startsWith("/cards/search") ||
-    path.startsWith("/cards/named") ||
-    path.startsWith("/cards/random") ||
-    path.startsWith("/cards/collection")
-  ) {
-    return 550; // under 2/sec hard limit
-  }
-  if (path.startsWith("/cards/manifest")) {
-    return 6000;
-  }
-  return 110; // under 10/sec
+function laneFor(path: string): Lane {
+  return /^\/cards\/(search|named|random|collection)/.test(path) ? slowLane : fastLane;
 }
+
+const MINUTE = 60_000;
 
 function cacheTtlMs(path: string): number {
   if (path.startsWith("/cards/random")) return 0;
-  if (path.startsWith("/cards/") && path.length > 40) {
-    // card by UUID — stable for a session
-    return 1000 * 60 * 60; // 1h
-  }
-  if (path.startsWith("/cards/autocomplete")) {
-    return 1000 * 60 * 10; // 10m
-  }
-  if (path.includes("prints") || path.includes("unique=prints")) {
-    return 1000 * 60 * 30; // 30m
-  }
-  if (path.startsWith("/cards/collection")) {
-    return 1000 * 60 * 5;
-  }
-  if (path.startsWith("/cards/named") || path.startsWith("/cards/search")) {
-    return 1000 * 60 * 5;
-  }
-  return 1000 * 60 * 2;
+  if (path.startsWith("/cards/autocomplete")) return 10 * MINUTE;
+  if (path.startsWith("/cards/collection")) return 5 * MINUTE;
+  // Cards, searches, printings and rulings change at most once a day.
+  if (path.startsWith("/cards/")) return 60 * MINUTE;
+  return 2 * MINUTE;
 }
 
-function cacheKey(method: string, pathOrUrl: string, body?: string): string {
-  return `${method}:${pathOrUrl}:${body ?? ""}`;
+function forget(key: string) {
+  const entry = cache.get(key);
+  if (!entry) return;
+  cache.delete(key);
+  cacheSize -= entry.size;
 }
 
-function getCached(key: string): { status: number; data: unknown } | null {
+function getCached(key: string): Answer | null {
   const hit = cache.get(key);
   if (!hit) return null;
   if (Date.now() > hit.expires) {
-    cache.delete(key);
+    forget(key);
     return null;
   }
+  cache.delete(key);
+  cache.set(key, hit);
   return { status: hit.status, data: hit.data };
 }
 
-function setCache(
-  key: string,
-  path: string,
-  status: number,
-  data: unknown
-): void {
+function setCache(key: string, path: string, answer: Answer, size: number): void {
+  const ttl = cacheTtlMs(path);
   // Don't cache rate-limit or server errors
-  if (status === 429 || status >= 500 || cacheTtlMs(path) <= 0) return;
-  cache.set(key, {
-    status,
-    data,
-    expires: Date.now() + cacheTtlMs(path),
-  });
-}
-
-async function waitForSlot(path: string): Promise<void> {
-  const gap = minIntervalMs(path);
-  const now = Date.now();
-  const wait = Math.max(0, lastRequestAt + gap - now);
-  if (wait > 0) {
-    await new Promise((r) => setTimeout(r, wait));
+  if (answer.status === 429 || answer.status >= 500 || ttl <= 0 || size > CACHE_LIMIT / 4) return;
+  forget(key);
+  cache.set(key, { ...answer, size, expires: Date.now() + ttl });
+  cacheSize += size;
+  for (const oldest of cache.keys()) {
+    if (cacheSize <= CACHE_LIMIT) break;
+    forget(oldest);
   }
-  lastRequestAt = Date.now();
 }
 
-function enqueue<T>(fn: () => Promise<T>): Promise<T> {
-  const job = chain.then(fn, fn);
-  // Keep chain alive even if job fails
-  chain = job.then(
-    () => undefined,
-    () => undefined
-  );
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of cache) if (now > entry.expires) forget(key);
+}, 60_000).unref();
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function pausedAnswer(): Answer | null {
+  const left = Math.ceil((pausedUntil - Date.now()) / 1000);
+  if (left <= 0) return null;
+  const error = `Scryfall is busy. Try again in ${left} seconds.`;
+  return { status: 429, data: { error, details: error, retry_after: left } };
+}
+
+/** Runs one request at a time per lane. During a pause it answers at once instead of holding the line. */
+function send(method: "GET" | "POST", path: string, key: string, body?: string): Promise<Answer> {
+  const lane = laneFor(path);
+  const job = lane.chain.then(async (): Promise<Answer> => {
+    const early = pausedAnswer();
+    if (early) return early;
+    const wait = lane.last + lane.gap - Date.now();
+    if (wait > 0) await sleep(wait);
+    // The other lane may have been refused while this one waited.
+    const late = pausedAnswer();
+    if (late) return late;
+    lane.last = Date.now();
+
+    const res = await fetch(`https://api.scryfall.com${path}`, {
+      method,
+      headers: { ...SCRYFALL_HEADERS, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body,
+      // A request that never answers would hold up the whole line.
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.status === 429) {
+      const asked = Number(res.headers.get("retry-after"));
+      const seconds = Math.min(LONGEST_PAUSE_S, Math.max(DEFAULT_PAUSE_S, Number.isFinite(asked) ? asked : 0));
+      pausedUntil = Math.max(pausedUntil, Date.now() + seconds * 1000);
+      console.warn(`[scryfall] 429 on ${path.split("?")[0]}; no requests for ${seconds}s`);
+      return pausedAnswer()!;
+    }
+    const text = await res.text();
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return { status: res.ok ? 502 : res.status, data: { error: "Invalid JSON from Scryfall" } };
+    }
+    const answer = { status: res.status, data };
+    setCache(key, path, answer, text.length);
+    return answer;
+  });
+  lane.chain = job.catch(() => undefined);
   return job;
 }
 
-async function upstreamFetch(
-  method: "GET" | "POST",
-  path: string,
-  body?: string
-): Promise<{ status: number; data: unknown; headers: Headers }> {
-  const url = path.startsWith("http")
-    ? path
-    : `https://api.scryfall.com${path}`;
-
-  await waitForSlot(path);
-
-  const res = await fetch(url, {
-    method,
-    headers: {
-      ...SCRYFALL_HEADERS,
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    body,
-  });
-
-  // Respect 429 — wait Retry-After then one automatic retry
-  if (res.status === 429) {
-    const retryAfter = Number(res.headers.get("retry-after") || "60");
-    const ms = Math.min(120_000, Math.max(5_000, retryAfter * 1000));
-    console.warn(
-      `[scryfall] 429 rate limited on ${path}; backing off ${ms}ms`
-    );
-    await new Promise((r) => setTimeout(r, ms));
-    await waitForSlot(path);
-    const retry = await fetch(url, {
-      method,
-      headers: {
-        ...SCRYFALL_HEADERS,
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
-      body,
-    });
-    let data: unknown;
-    try {
-      data = await retry.json();
-    } catch {
-      data = { error: "Invalid JSON from Scryfall" };
-    }
-    return { status: retry.status, data, headers: retry.headers };
-  }
-
-  let data: unknown;
-  try {
-    data = await res.json();
-  } catch {
-    data = { error: "Invalid JSON from Scryfall" };
-  }
-  return { status: res.status, data, headers: res.headers };
-}
-
-export async function scryfallGet(
-  pathAndQuery: string
-): Promise<{ status: number; data: unknown }> {
-  const key = cacheKey("GET", pathAndQuery);
-  const fresh = !pathAndQuery.startsWith("/cards/random");
-  if (fresh) {
-    const cached = getCached(key);
-    if (cached) return cached;
-    const existing = inflight.get(key);
-    if (existing) return existing;
-  }
-
-  const promise = enqueue(async () => {
-    // re-check cache inside queue
-    const again = getCached(key);
-    if (again) return again;
-    const { status, data } = await upstreamFetch("GET", pathAndQuery);
-    setCache(key, pathAndQuery, status, data);
-    return { status, data };
-  }).finally(() => {
-    inflight.delete(key);
-  });
-
-  inflight.set(key, promise);
-  return promise;
-}
-
-export async function scryfallPost(
-  path: string,
-  body: unknown
-): Promise<{ status: number; data: unknown }> {
-  const bodyStr = JSON.stringify(body);
-  const key = cacheKey("POST", path, bodyStr);
+/** Shares one request between callers asking the same thing at once. */
+function request(method: "GET" | "POST", path: string, body?: string): Promise<Answer> {
+  const key = `${method}:${path}:${body ?? ""}`;
   const cached = getCached(key);
-  if (cached) return cached;
-
-  const existing = inflight.get(key);
+  if (cached) return Promise.resolve(cached);
+  // Two people asking for a random card should not get the same one.
+  const shared = !path.startsWith("/cards/random");
+  const existing = shared ? inflight.get(key) : undefined;
   if (existing) return existing;
-
-  const promise = enqueue(async () => {
-    const again = getCached(key);
-    if (again) return again;
-    const { status, data } = await upstreamFetch("POST", path, bodyStr);
-    setCache(key, path, status, data);
-    return { status, data };
-  }).finally(() => {
-    inflight.delete(key);
-  });
-
-  inflight.set(key, promise);
+  const promise = send(method, path, key, body).finally(() => inflight.delete(key));
+  if (shared) inflight.set(key, promise);
   return promise;
 }
 
-export function scryfallCacheStats(): { size: number } {
-  return { size: cache.size };
+/**
+ * For work that nobody can retry by hand, such as a Tabletop Simulator import:
+ * waits out a pause and asks once more.
+ */
+async function patiently(ask: () => Promise<Answer>): Promise<Answer> {
+  const first = await ask();
+  if (first.status !== 429) return first;
+  await sleep(Math.max(0, pausedUntil - Date.now()) + 250);
+  return ask();
+}
+
+type Options = { waitOutPause?: boolean };
+
+export function scryfallGet(pathAndQuery: string, options: Options = {}): Promise<Answer> {
+  const ask = () => request("GET", pathAndQuery);
+  return options.waitOutPause ? patiently(ask) : ask();
+}
+
+export function scryfallPost(path: string, body: unknown, options: Options = {}): Promise<Answer> {
+  const text = JSON.stringify(body);
+  const ask = () => request("POST", path, text);
+  return options.waitOutPause ? patiently(ask) : ask();
 }

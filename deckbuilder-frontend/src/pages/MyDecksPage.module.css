@@ -27,27 +27,6 @@
   color: var(--color-text-muted);
 }
 
-.createCard {
-  padding: 1.1rem 1.15rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  box-shadow: var(--shadow-sm);
-}
-
-.createTitle {
-  margin: 0 0 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.createRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
 .input,
 .select {
   flex: 1 1 10rem;
@@ -104,12 +83,6 @@
   font-size: 0.92rem;
 }
 
-.forms {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
 .list {
   list-style: none;
   margin: 0;
@@ -119,8 +92,7 @@
   gap: 0.65rem;
 }
 
-.tabs,
-.subTabs {
+.tabs {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -135,13 +107,7 @@
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
-.subTabs {
-  margin-left: 0;
-  padding-left: 2px;
-}
-
-.tab,
-.subTab {
+.tab {
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -155,8 +121,7 @@
   cursor: pointer;
 }
 
-.tabOn,
-.subTabOn {
+.tabOn {
   color: var(--color-text);
   border-color: transparent;
   background: color-mix(in srgb, var(--color-accent) 18%, transparent);
@@ -194,8 +159,7 @@
   cursor: pointer;
 }
 
-.menu,
-.popout {
+.menu {
   position: absolute;
   z-index: var(--z-menu);
   min-width: 11rem;
@@ -212,39 +176,14 @@
   top: calc(100% + 0.3rem);
 }
 
-.menuItem {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.45rem 0.55rem;
-  border-radius: 6px;
-  color: var(--color-text);
-}
-
-.menuItem:hover,
 .menuLink:hover,
 .menuDanger:hover {
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
-.menuItem:hover > .popout {
-  display: flex;
-}
-
-.popout {
-  display: none;
-  right: 100%;
-  left: auto;
-  top: 0;
-  flex-direction: column;
-}
-
 .menu button,
 .menuLink,
-.menuDanger,
-.popout button {
+.menuDanger {
   width: 100%;
   min-height: var(--control-h);
   border: none;
@@ -317,11 +256,6 @@
   text-transform: capitalize;
 }
 
-.deckWhen {
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-}
-
 .menuWrap {
   position: absolute;
   top: 0.35rem;
@@ -331,24 +265,6 @@
 .menuBtn {
   width: var(--control-h);
   height: var(--control-h);
-}
-
-.deleteBtn {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  border-radius: var(--radius-control);
-  min-height: var(--control-h);
-  padding: 0 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.deleteBtn:hover {
-  color: var(--color-error-text, #ffb4b4);
-  border-color: var(--color-error-border, rgba(232, 93, 93, 0.35));
 }
 
 .headerActions {
@@ -667,9 +583,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
-  }
-  .forms {
-    grid-template-columns: 1fr;
   }
   .list {
     grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));

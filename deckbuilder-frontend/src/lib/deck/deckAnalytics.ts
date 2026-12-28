@@ -149,10 +149,6 @@ export function drawAtLeast(N: number, K: number, seen: number, need: number): n
   return Math.min(1, Math.max(0, p));
 }
 
-export function drawAtLeastOne(N: number, K: number, n: number): number {
-  return drawAtLeast(N, K, n, 1);
-}
-
 export function loadColumns(deckId: string): StatColumn[] {
   try {
     const raw = localStorage.getItem(COL_STORE + deckId);

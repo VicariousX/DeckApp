@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { fetchCardsByNames } from "../lib/scryfallApi";
+import { useMemo, useState } from "react";
+import { useSynergyData } from "../hooks/useSynergyData";
 import { scryfallCdnImage } from "../utils/scryfall";
 import {
   CARD_TYPES,
@@ -23,8 +23,7 @@ import {
 } from "../lib/deck/deckAnalytics";
 import type { DeckCard, DeckTag } from "../types/deck";
 import { SynergyMap } from "./SynergyMap";
-import type { CommunityMark, SynergyCard } from "../lib/synergy/engine";
-import { listMarksForOracles } from "../services/mechanicMarkService";
+import type { SynergyCard } from "../lib/synergy/engine";
 import styles from "./DeckStatsPanel.module.css";
 
 type Props = {
@@ -66,9 +65,7 @@ export function DeckStatsPanel({
   const [drawValue, setDrawValue] = useState("Creature");
   const [drawNeed, setDrawNeed] = useState(1);
   const [drawN, setDrawN] = useState(7);
-  const [oracleByName, setOracleByName] = useState<Record<string, string>>({});
-  const [kwByName, setKwByName] = useState<Record<string, string[]>>({});
-  const [community, setCommunity] = useState<CommunityMark[]>([]);
+  const { text: oracleByName, keywords: kwByName, marks: community } = useSynergyData(cards);
   const synergyCards: SynergyCard[] = useMemo(
     () =>
       mainboard(cards).map((c) => ({
@@ -80,49 +77,6 @@ export function DeckStatsPanel({
       })),
     [cards, oracleByName, kwByName]
   );
-
-  useEffect(() => {
-    const names = [...new Set(cards.map((c) => c.name))];
-    if (!names.length) return;
-    let cancelled = false;
-    void fetchCardsByNames(names).then(({ byName }) => {
-      if (cancelled) return;
-      const map: Record<string, string> = {};
-      const kw: Record<string, string[]> = {};
-      for (const [k, card] of byName) {
-        map[k] = [card.oracle_text ?? "", ...(card.card_faces ?? []).map((f) => f.oracle_text ?? "")].join(" ");
-        kw[k] = card.keywords ?? [];
-      }
-      setOracleByName(map);
-      setKwByName(kw);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [cards]);
-
-  useEffect(() => {
-    const ids = [
-      ...new Set(mainboard(cards).map((c) => c.oracle_id).filter(Boolean)),
-    ];
-    if (!ids.length) return;
-    let cancel = false;
-    void listMarksForOracles(ids).then(({ marks }) => {
-      if (cancel) return;
-      setCommunity(
-        marks
-          .filter((m) => m.status === "accepted" || m.status === "locked")
-          .map((m) => ({
-            key: m.oracle_id,
-            mechanic: m.mechanic_id,
-            relation: m.relation,
-          }))
-      );
-    });
-    return () => {
-      cancel = true;
-    };
-  }, [cards]);
 
   const subtypeOpts = useMemo(() => {
     const set = new Set<string>();

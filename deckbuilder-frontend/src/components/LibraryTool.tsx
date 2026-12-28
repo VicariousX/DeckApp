@@ -5,7 +5,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { BottomSheet } from "./BottomSheet";
 import { DrawerPanel } from "./DrawerPanel";
 import { namesFromTtsJson } from "../lib/cards/ttsDeck";
-import { mergeParsedEntries, normalizeMtgName, parseCardList } from "../lib/cards/parseCardList";
+import { mergeParsedEntries, parseCardList } from "../lib/cards/parseCardList";
 import {
   copyTextToClipboard,
   downloadTextFile,
@@ -13,9 +13,7 @@ import {
   formatTextExport,
 } from "../lib/cards/exportCardList";
 import { buildTtsSavedObject } from "../lib/cards/ttsDeck";
-import { fetchCardsByNames } from "../lib/scryfallApi";
-import { apiUrl } from "../lib/apiBase";
-import type { BulkResolvedEntry } from "./BulkCardImport";
+import { readDeckLink, resolveCardList, type BulkResolvedEntry } from "../lib/cards/importList";
 import type { DeckCard } from "../types/deck";
 import type { DeckToken } from "../lib/deck/deckTokens";
 import type { DrawerCardView } from "../types/drawer";
@@ -125,71 +123,26 @@ function ImportPane({ onImport }: { onImport: (entries: BulkResolvedEntry[]) => 
     setBusy(true);
     setError(null);
     setNote("Fetching deck…");
-    try {
-      const res = await fetch(apiUrl(`/api/import/deck?url=${encodeURIComponent(url)}`));
-      const data = (await res.json()) as {
-        error?: string;
-        name?: string;
-        cards?: { name: string; quantity: number; board: string }[];
-      };
-      if (!res.ok || !data.cards) {
-        setError(data.error || "Could not read that link.");
-        setNote(null);
-        return;
-      }
-      const blocks: Record<string, string[]> = { commander: [], main: [], side: [], maybe: [] };
-      for (const card of data.cards) {
-        const board = blocks[card.board] ? card.board : "main";
-        blocks[board].push(`${card.quantity} ${card.name}`);
-      }
-      const textBlocks = [
-        blocks.commander.length ? `Commander\n${blocks.commander.join("\n")}` : "",
-        blocks.main.length ? `Deck\n${blocks.main.join("\n")}` : "",
-        blocks.side.length ? `Sideboard\n${blocks.side.join("\n")}` : "",
-        blocks.maybe.length ? `Maybeboard\n${blocks.maybe.join("\n")}` : "",
-      ].filter(Boolean);
-      setText(textBlocks.join("\n\n"));
-      setPreview(null);
-      setNote(data.name ? `Loaded ${data.name}` : "List loaded");
-    } catch {
-      setError("Could not reach the import service.");
-      setNote(null);
-    } finally {
-      setBusy(false);
-    }
+    const deck = await readDeckLink(url);
+    setBusy(false);
+    setError(deck.error);
+    setNote(null);
+    if (deck.error !== null) return;
+    setText(deck.text);
+    setPreview(null);
+    setNote(deck.name ? `Loaded ${deck.name}` : "List loaded");
   }
 
   async function resolve() {
-    if (!parsed.length) {
-      setError("No card lines found.");
-      return;
-    }
     setBusy(true);
     setError(null);
     setNote(`Looking up ${parsed.length} names…`);
-    const { byName, error: err } = await fetchCardsByNames(parsed.map((e) => e.name));
+    const { resolved, missing: absent, error: err } = await resolveCardList(parsed);
     setBusy(false);
-    if (err && byName.size === 0) {
-      setError(err);
-      setNote(null);
-      return;
-    }
-    const resolved: BulkResolvedEntry[] = [];
-    const absent: string[] = [];
-    for (const entry of parsed) {
-      const card =
-        byName.get(entry.name.toLowerCase()) ??
-        byName.get(normalizeMtgName(entry.name).toLowerCase());
-      if (!card) {
-        if (!absent.includes(entry.name)) absent.push(entry.name);
-        continue;
-      }
-      resolved.push({ name: card.name, quantity: entry.quantity, card, board: entry.board });
-    }
-    setMissing(absent);
-    setPreview(resolved);
     setNote(null);
-    if (!resolved.length) setError("None of those names matched.");
+    setError(err);
+    setMissing(absent);
+    if (resolved.length) setPreview(resolved);
   }
 
   async function confirm() {
