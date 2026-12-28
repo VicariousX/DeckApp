@@ -121,20 +121,26 @@ export function slotsFor(look: Look, colors: number): SimpleSlots {
   return slotsUntouched(look) ? autoSlots(colors) : look.simpleSlots;
 }
 
+const buttonsUntouched = (look: Look) =>
+  same(look.buttons, curatedWeights(autoSlots(themeById(look.theme).colors.length))) || isDefault(look, "buttons");
+
+/** Studio's buttons. Until they are edited, they are the ones the Simple look has. */
+export function buttonsFor(look: Look, slots: SimpleSlots): ButtonWeights {
+  return buttonsUntouched(look) ? curatedWeights(slots) : look.buttons;
+}
+
 /**
  * What changes when another theme is picked. Color slots and buttons follow the
  * new theme only while they still are what the old theme set. Once customised,
  * they stay.
  */
 export function changeTheme(look: Look, theme: AppThemeId): Partial<Look> {
-  const before = autoSlots(themeById(look.theme).colors.length);
   const count = themeById(theme).colors.length;
   const after = autoSlots(count);
-  const buttonsUntouched = same(look.buttons, curatedWeights(before)) || isDefault(look, "buttons");
   return {
     theme,
     simpleSlots: slotsUntouched(look) ? after : readSimpleSlots(look.simpleSlots, count),
-    ...(buttonsUntouched ? { buttons: curatedWeights(after) } : {}),
+    ...(buttonsUntouched(look) ? { buttons: curatedWeights(after) } : {}),
   };
 }
 

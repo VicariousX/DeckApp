@@ -11,7 +11,7 @@
 }
 
 .note a {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .section {
@@ -75,7 +75,7 @@
   font-style: normal;
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .missing {

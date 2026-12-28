@@ -77,12 +77,12 @@
 }
 
 .viewBtn:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .viewBtnActive {
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .layout {
@@ -124,7 +124,7 @@
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   margin-bottom: 0.55rem;
 }
 
@@ -240,7 +240,7 @@
 .drawerCount {
   font-size: 0.78rem;
   font-weight: 750;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .main {
@@ -334,13 +334,13 @@
 .toolBtn:hover,
 .toolSelect:hover {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .toolBtnOn {
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .toolRow :global(button) {
@@ -421,7 +421,7 @@
   padding-top: 0.18rem;
   padding-bottom: 0.18rem;
   line-height: 1;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .sortDot {
@@ -549,7 +549,7 @@
 }
 
 .cardName:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .cardType {

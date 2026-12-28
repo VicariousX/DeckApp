@@ -18,7 +18,7 @@
 
 .trigger:hover:not(:disabled) {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
 }
 
@@ -102,7 +102,7 @@
 .status {
   margin: 0.4rem 0 0;
   font-size: 0.75rem;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .dragHandle {

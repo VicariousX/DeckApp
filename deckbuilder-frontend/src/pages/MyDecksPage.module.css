@@ -488,7 +488,7 @@
   font-weight: 750;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .rows {

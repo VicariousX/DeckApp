@@ -1,22 +1,22 @@
 export const SIMPLE_DESIGNS = [
-  { id: "blank", label: "Blank", hint: "Only the light stage." },
-  { id: "still", label: "Still", hint: "A fixed horizon. One color in the sky, one along the ground." },
-  { id: "flow", label: "Flow", hint: "The horizon drifts sideways through a blend of the theme colors." },
+  { id: "blank", label: "Blank", hint: "A plain page." },
+  { id: "still", label: "Still", hint: "One color fades in from the top and one from the bottom." },
+  { id: "flow", label: "Flow", hint: "The theme colors drift slowly across the top and bottom." },
 ] as const;
 
 export const SIMPLE_SLOTS = [
-  { id: "deck", label: "Deck" },
-  { id: "app", label: "App" },
-  { id: "bar", label: "Bar" },
+  { id: "deck", label: "Name: Deck" },
+  { id: "app", label: "Name: App" },
+  { id: "bar", label: "Top bar" },
   { id: "button", label: "Buttons" },
   { id: "hover", label: "Hover" },
 ] as const;
 
 export const THEME_SCOPES = [
-  { id: "buttons", label: "Buttons", hint: "Theme colors stay on the controls. The field is only the light stage." },
-  { id: "background", label: "Background", hint: "Theme colors stay on the field. Controls use the stage." },
-  { id: "both", label: "Both", hint: "Theme colors are on the controls and the field." },
-  { id: "neither", label: "Neither", hint: "Only the light stage. Theme colors stay off the controls and the field." },
+  { id: "buttons", label: "Buttons", hint: "Theme colors are on the bar and buttons. The page behind stays plain." },
+  { id: "background", label: "Background", hint: "Theme colors are behind the page. The bar and buttons stay plain." },
+  { id: "both", label: "Both", hint: "Theme colors are on the bar, the buttons and behind the page." },
+  { id: "neither", label: "Neither", hint: "Only the light level shows. Theme colors are off." },
 ] as const;
 
 export type ThemeScope = (typeof THEME_SCOPES)[number]["id"];

@@ -4,6 +4,9 @@ import { curatedWeights } from "./buttons";
 import { DEFAULT_LOOK, type Look } from "./look";
 import type { PaintPreset } from "./presets";
 import { autoSlots } from "./simple";
+import { contrast } from "./contrast";
+import { STAGES } from "./stages";
+import { THEMES } from "./themes";
 
 const world = vi.hoisted(() => ({
   user: { id: "me", email: "me@example.com" } as { id: string; email: string } | null,
@@ -215,6 +218,85 @@ describe("the theme on screen", () => {
     await pass(1_000);
     expect(ui.theme).toBe("arcane");
     expect(JSON.parse(localStorage.getItem("deckapp-look")!).theme).toBe("relic");
+  });
+});
+
+describe("every theme at every light level", () => {
+  const css = (name: string) => document.documentElement.style.getPropertyValue(name);
+
+  it.each([true, false])("keeps accents, labels, lines and the name visible (Simple: %s)", async (simple) => {
+    world.unlocked = THEMES.map((item) => item.id);
+    open();
+    await pass(200);
+    act(() => ui.setSimple(simple));
+    const faint: string[] = [];
+    for (const theme of THEMES) {
+      act(() => ui.setTheme(theme.id));
+      STAGES.forEach((stage, index) => {
+        act(() => ui.setStage(index));
+        const bg = css("--color-bg");
+        const check = (what: string, color: string, on: string, least: number) => {
+          if (contrast(color, on) < least) faint.push(`${theme.id} ${stage.id} ${what}`);
+        };
+        check("text", css("--color-text-accent"), bg, 4.5);
+        check("accent", css("--color-accent"), bg, 3);
+        check("label", css("--color-on-accent"), css("--color-accent"), 4.5);
+        check("line", css("--color-border-strong"), bg, 3);
+        if (css("--fill-edge") !== "transparent") check("edge", css("--fill-edge"), bg, 3);
+        if (!simple) return;
+        for (const part of ["deck", "app"]) {
+          check(`${part} on the bar`, css(`--role-${part}`), css("--role-bar"), 3);
+          check(`${part} on the page`, css(`--page-${part}`), bg, 3);
+        }
+      });
+    }
+    expect(faint).toEqual([]);
+  });
+});
+
+describe("Studio and Simple together", () => {
+  it("starts Studio's buttons from the Simple slots until they are edited", async () => {
+    open();
+    await pass(200);
+    act(() => ui.setTheme("ember"));
+    act(() => ui.setSimpleSlot(3, 0));
+    expect(ui.buttons.primary.rest.fill).toBe("c1");
+
+    const mine = structuredClone(ui.buttons);
+    mine.primary.rest.shape = "pill";
+    act(() => ui.setButtons(mine));
+    act(() => ui.setSimpleSlot(3, 1));
+    expect(ui.buttons).toEqual(mine);
+  });
+
+  it("saves a Simple look as a preset and leaves Studio alone when it is applied", async () => {
+    open();
+    await pass(200);
+    act(() => ui.setTheme("ember"));
+    act(() => ui.setSimpleDesign("still"));
+    act(() => ui.setSimpleSlot(2, 0));
+    act(() => ui.savePreset("Calm", "combined"));
+    const slots = ui.simpleSlots;
+    const id = ui.presets[0].id;
+    act(() => ui.setSimple(false));
+    act(() => ui.setTheme("tide"));
+    act(() => ui.setSimpleDesign("blank"));
+    act(() => ui.setAllWeight(33));
+    const paints = ui.paints.map((paint) => paint.weight);
+    act(() => ui.applyPreset(id));
+    expect(ui).toMatchObject({ simple: true, theme: "ember", simpleDesign: "still", simpleSlots: slots });
+    expect(ui.paints.map((paint) => paint.weight)).toEqual(paints);
+    await pass(1_000);
+    expect((world.studio!.presets as PaintPreset[])[0].simple).toEqual({ design: "still", slots, scope: "both" });
+  });
+
+  it("returns to Studio for a preset saved there", async () => {
+    world.studio = { presets: [preset("a")] };
+    open();
+    await pass(1_000);
+    expect(ui.simple).toBe(true);
+    act(() => ui.applyPreset("a"));
+    expect(ui.simple).toBe(false);
   });
 });
 

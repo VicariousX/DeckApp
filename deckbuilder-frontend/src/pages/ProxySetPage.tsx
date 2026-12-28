@@ -213,7 +213,7 @@ export function ProxySetPage() {
             style={{
               appearance: "none",
               background: tab === t ? "color-mix(in srgb, var(--color-accent) 16%, transparent)" : "transparent",
-              color: tab === t ? "var(--color-accent)" : "var(--color-text-muted)",
+              color: tab === t ? "var(--color-text-accent)" : "var(--color-text-muted)",
               border: "none",
               borderBottom: tab === t ? "2px solid var(--color-accent)" : "2px solid transparent",
               padding: "0.45rem 0.9rem",

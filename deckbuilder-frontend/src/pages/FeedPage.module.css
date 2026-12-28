@@ -203,7 +203,7 @@
 }
 
 .history button:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .weightMatches {

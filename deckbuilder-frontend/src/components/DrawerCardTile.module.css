@@ -121,7 +121,7 @@
 }
 
 .nameSlide:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .tierSlide {
@@ -167,7 +167,7 @@
 .tierVal {
   font-size: 0.78rem;
   font-weight: 750;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .tinyBtn {

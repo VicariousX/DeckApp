@@ -155,6 +155,8 @@ export function ColorStack() {
         <span>All</span>
         <StyleSelect value={sharedStyle} unlocked={unlockedStyles} label="Set every style" onChange={setAllStyle} />
       </div>
+      <details className={styles.fine}>
+        <summary>Adjust all colors</summary>
       <Scale
         label="Distance"
         min={0}
@@ -187,6 +189,7 @@ export function ColorStack() {
         text={sharedOpacity === undefined ? "Mixed" : String(sharedOpacity)}
         onChange={setAllOpacity}
       />
+      </details>
       <div className={styles.balance}>
         <button
           type="button"
@@ -228,6 +231,8 @@ export function ColorStack() {
                 label="Style"
                 onChange={(style) => setPaintStyle(index, style)}
               />
+              <details className={styles.fine}>
+                <summary>Position, size and strength</summary>
               <Scale
                 label="Aim"
                 min={0}
@@ -269,6 +274,7 @@ export function ColorStack() {
                 text={String(paint.opacity)}
                 onChange={(value) => setPaintOpacity(index, value)}
               />
+              </details>
             </div>
           </article>
         );
