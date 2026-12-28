@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTheme } from "../theme/ThemeProvider";
 import { Button } from "./Button";
 import {
   BUTTON_ALIVES,
@@ -79,6 +80,10 @@ export function ButtonCatalog({
 }) {
   const [weight, setWeight] = useState<ButtonWeight | "plain">("primary");
   const [phase, setPhase] = useState<ButtonPhase>("rest");
+  const { activeColors } = useTheme();
+  /** A shorter theme repeats its last color, so only its own are offered. */
+  const fillsFor = (current: ButtonFill) =>
+    BUTTON_FILLS.filter((item) => item.id === current || !/^c\d$/.test(item.id) || Number(item.id[1]) <= activeColors.length);
   const plain = weight === "plain";
   const look = plain ? weights.primary : weights[weight];
   const state = look[phase];
@@ -130,7 +135,7 @@ export function ButtonCatalog({
               <span>Fill</span>
             </div>
             <div className={styles.swatches} role="listbox" aria-label="Selected fill">
-              {BUTTON_FILLS.map((item) => (
+              {fillsFor(weights.plain.fill).map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -213,7 +218,7 @@ export function ButtonCatalog({
           <span>Fill</span>
         </div>
         <div className={styles.swatches} role="listbox" aria-label="Fill">
-          {BUTTON_FILLS.map((item) => (
+          {fillsFor(state.fill).map((item) => (
             <button
               key={item.id}
               type="button"

@@ -25,7 +25,7 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-function mix(from: string, to: string, amount: number): string {
+export function mix(from: string, to: string, amount: number): string {
   const a = channels(from);
   const b = channels(to);
   const mixed = a.map((channel, index) => Math.round(channel + (b[index] - channel) * amount));
@@ -46,7 +46,9 @@ function ink(background: string, preferred: string, minimum: number): string {
   if (contrast(preferred, background) >= minimum) return preferred;
   const dark = contrast(DARK_INK, background);
   const light = contrast(LIGHT_INK, background);
-  return dark >= light ? DARK_INK : LIGHT_INK;
+  if (Math.max(dark, light) >= minimum) return dark >= light ? DARK_INK : LIGHT_INK;
+  // On a mid tone the soft inks fall short. Black or white always reaches 4.5.
+  return contrast("#000000", background) >= contrast("#ffffff", background) ? "#000000" : "#ffffff";
 }
 
 /**
@@ -60,6 +62,11 @@ export function adjustStage(stage: Stage): { text: string; muted: string; border
     muted: liftUntil(stage.muted, text, stage.surface, 4.5, 0.4),
     border: liftUntil(stage.border, text, stage.surface, 3, 0.55),
   };
+}
+
+/** The color itself, or the nearest shade toward the ink that stands out from every one of the backgrounds. */
+export function standOut(color: string, ink: string, backgrounds: string[], minimum: number): string {
+  return backgrounds.reduce((best, background) => liftUntil(best, ink, background, minimum, 1), color);
 }
 
 /** Ink that stays readable on an accent fill. The theme color itself is never replaced. */

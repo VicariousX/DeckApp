@@ -27,7 +27,7 @@
   padding: 0 0.25rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-size: 0.7rem;
   font-weight: 700;
   display: inline-grid;
@@ -98,7 +98,7 @@
 
 .check {
   width: 1rem;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-weight: 700;
 }
 
@@ -113,7 +113,7 @@
 .itemCount {
   font-size: 0.78rem;
   font-weight: 750;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .createRow {
@@ -238,7 +238,7 @@
   margin-left: 0;
   font-size: 0.78rem;
   font-weight: 750;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 .tierBtn {
   width: 1.35rem;

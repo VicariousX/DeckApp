@@ -1,5 +1,5 @@
 :root {
-  --nav-bg: color-mix(in oklch, var(--color-accent) 18%, var(--color-surface));
+  --nav-bg: color-mix(in oklab, var(--color-accent) 18%, var(--color-surface));
   --nav-ink: var(--color-text);
 }
 
@@ -50,28 +50,13 @@ html[data-simple="on"][data-slot-bar="active"] [data-chrome-bar] {
   animation: simple-pan var(--simple-speed, 12s) linear infinite, simple-ink var(--simple-speed, 12s) linear infinite;
 }
 
-html[data-simple="on"][data-slot-deck="color"] [data-logo="deck"],
-html[data-simple="on"][data-slot-deck="guard"] [data-logo="deck"] {
-  color: var(--role-deck);
-  -webkit-text-fill-color: var(--role-deck);
-  background-image: none;
-  animation: none;
+/* The bar's links are text on the bar. Main buttons belong to the page. */
+html[data-simple="on"] [data-chrome-bar] .weight-quiet,
+html[data-simple="on"] [data-chrome-bar] .weight-quiet:is(:hover, :focus-visible, :active, [data-phase]) {
+  color: inherit !important;
 }
-
-html[data-simple="on"][data-slot-app="color"] [data-logo="app"],
-html[data-simple="on"][data-slot-app="guard"] [data-logo="app"] {
-  color: var(--role-app);
-  -webkit-text-fill-color: var(--role-app);
-  background-image: none;
-  animation: none;
-}
-
-html[data-simple="on"][data-slot-deck="guard"] [data-logo="deck"] {
-  -webkit-text-stroke: 0.55px var(--role-deck-ink);
-}
-
-html[data-simple="on"][data-slot-app="guard"] [data-logo="app"] {
-  -webkit-text-stroke: 0.55px var(--role-app-ink);
+html[data-simple="on"] [data-chrome-bar] .weight-quiet:is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, currentColor 14%, transparent) !important;
 }
 
 html[data-simple="on"][data-slot-deck="active"] [data-logo="deck"],
@@ -145,8 +130,7 @@ button,
     border-color 0.2s ease,
     box-shadow 0.2s ease,
     border-radius 0.2s ease;
-  --btn-paint: color-mix(
-    in oklch,
+  --btn-paint: color-mix(in oklab,
     var(--btn-fill, transparent) var(--btn-d, 100%),
     var(--btn-toward, transparent) calc(100% - var(--btn-d, 100%))
   );
@@ -161,7 +145,7 @@ button,
   color: var(--btn-primary-ink, var(--color-text));
   color: contrast-color(var(--btn-seat));
   -webkit-text-fill-color: currentColor;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--fill-edge, transparent) !important;
   box-shadow: none !important;
   --btn-d: var(--btn-primary-d, 100%);
   --btn-speed: var(--btn-primary-speed, 10s);
@@ -176,7 +160,7 @@ button,
   --btn-fill: var(--btn-primary-fill-h, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-h, var(--btn-primary-toward));
   --btn-d: var(--btn-primary-d-h, var(--btn-primary-d, 100%));
-  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
   border-radius: var(--btn-primary-radius-h, var(--btn-primary-radius, 10px)) !important;
   background: var(--btn-paint) !important;
   --btn-seat: var(--btn-paint);
@@ -195,7 +179,7 @@ button,
   --btn-fill: var(--btn-primary-fill-p, var(--btn-primary-fill));
   --btn-toward: var(--btn-primary-toward-p, var(--btn-primary-toward));
   --btn-d: var(--btn-primary-d-p, var(--btn-primary-d, 100%));
-  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
   border-radius: var(--btn-primary-radius-p, var(--btn-primary-radius, 10px)) !important;
   background: var(--btn-paint) !important;
   --btn-seat: var(--btn-paint);
@@ -272,7 +256,7 @@ html[data-w-primary-p="static"] .weight-primary:is(:active, [data-phase="press"]
   --btn-fill: var(--btn-support-fill-h, var(--btn-support-fill));
   --btn-toward: var(--btn-support-toward-h, var(--btn-support-toward));
   --btn-d: var(--btn-support-d-h, var(--btn-support-d, 100%));
-  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
   border-radius: var(--btn-support-radius-h, var(--btn-support-radius, 10px)) !important;
   background: var(--btn-paint) !important;
   color: var(--btn-support-ink-h, var(--btn-support-ink, var(--color-text))) !important;
@@ -288,7 +272,7 @@ html[data-w-primary-p="static"] .weight-primary:is(:active, [data-phase="press"]
   --btn-fill: var(--btn-support-fill-p, var(--btn-support-fill));
   --btn-toward: var(--btn-support-toward-p, var(--btn-support-toward));
   --btn-d: var(--btn-support-d-p, var(--btn-support-d, 100%));
-  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
   border-radius: var(--btn-support-radius-p, var(--btn-support-radius, 10px)) !important;
   background: var(--btn-paint) !important;
   color: var(--btn-support-ink-p, var(--btn-support-ink, var(--color-text))) !important;
@@ -362,7 +346,7 @@ html[data-w-support-p="static"] .weight-support:is(:active, [data-phase="press"]
   --btn-fill: var(--btn-quiet-fill-h, var(--btn-quiet-fill));
   --btn-toward: var(--btn-quiet-toward-h, var(--btn-quiet-toward));
   --btn-d: var(--btn-quiet-d-h, var(--btn-quiet-d, 100%));
-  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
   border-radius: var(--btn-quiet-radius-h, var(--btn-quiet-radius, 10px)) !important;
   background: var(--btn-paint) !important;
   color: var(--btn-quiet-ink-h, var(--btn-quiet-ink, var(--color-text))) !important;
@@ -378,7 +362,7 @@ html[data-w-support-p="static"] .weight-support:is(:active, [data-phase="press"]
   --btn-fill: var(--btn-quiet-fill-p, var(--btn-quiet-fill));
   --btn-toward: var(--btn-quiet-toward-p, var(--btn-quiet-toward));
   --btn-d: var(--btn-quiet-d-p, var(--btn-quiet-d, 100%));
-  --btn-paint: color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d)));
   border-radius: var(--btn-quiet-radius-p, var(--btn-quiet-radius, 10px)) !important;
   background: var(--btn-paint) !important;
   color: var(--btn-quiet-ink-p, var(--btn-quiet-ink, var(--color-text))) !important;
@@ -461,17 +445,17 @@ html[data-w-quiet-line-p="border"] .weight-quiet:is(:active, [data-phase="press"
 html[data-w-primary-fx="fade"] .weight-primary,
 html[data-w-support-fx="fade"] .weight-support,
 html[data-w-quiet-fx="fade"] .weight-quiet {
-  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+  --btn-paint: oklch(from color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 html[data-w-primary-fx-h="fade"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]),
 html[data-w-support-fx-h="fade"] .weight-support:is(:hover, :focus-visible, [data-phase="hover"]),
 html[data-w-quiet-fx-h="fade"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
-  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+  --btn-paint: oklch(from color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 html[data-w-primary-fx-p="fade"] .weight-primary:is(:active, [data-phase="press"]),
 html[data-w-support-fx-p="fade"] .weight-support:is(:active, [data-phase="press"]),
 html[data-w-quiet-fx-p="fade"] .weight-quiet:is(:active, [data-phase="press"]) {
-  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+  --btn-paint: oklch(from color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 html[data-w-primary-fx="glow"] .weight-primary,
 html[data-w-support-fx="glow"] .weight-support,
@@ -519,7 +503,7 @@ html[data-w-quiet-fx-p="raised"] .weight-quiet:is(:active, [data-phase="press"])
 
 
 button[data-sample] {
-  --btn-paint: color-mix(in oklch, var(--btn-fill, transparent) var(--btn-d, 100%), var(--btn-toward, transparent) calc(100% - var(--btn-d, 100%)));
+  --btn-paint: color-mix(in oklab, var(--btn-fill, transparent) var(--btn-d, 100%), var(--btn-toward, transparent) calc(100% - var(--btn-d, 100%)));
   background: var(--btn-paint) !important;
   color: var(--btn-ink, var(--color-text)) !important;
   border-color: transparent !important;
@@ -532,7 +516,7 @@ button[data-sample][data-line="border"] {
   border-color: var(--color-border) !important;
 }
 button[data-sample][data-fx="fade"] {
-  --btn-paint: oklch(from color-mix(in oklch, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
+  --btn-paint: oklch(from color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward) calc(100% - var(--btn-d))) calc(l + 0.1) c h);
 }
 button[data-sample][data-fx="glow"] {
   outline: 3px solid color-mix(in oklab, var(--btn-fill) 50%, transparent) !important;
@@ -607,6 +591,20 @@ button[data-sample][data-drift] {
   font-size: 0.72rem;
 }
 
+/* A page may size and place a main button, but its label is always chosen from its own fill. */
+html[data-tone] .weight-primary {
+  color: var(--btn-primary-ink, var(--color-text));
+  color: contrast-color(var(--btn-seat));
+}
+html[data-tone] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
+  color: var(--btn-primary-ink-h, var(--btn-primary-ink, var(--color-text)));
+  color: contrast-color(var(--btn-seat));
+}
+html[data-tone] .weight-primary:is(:active, [data-phase="press"]) {
+  color: var(--btn-primary-ink-p, var(--btn-primary-ink, var(--color-text)));
+  color: contrast-color(var(--btn-seat));
+}
+
 html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet),
 html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet):is(:hover, :focus-visible, :active, [data-phase]) {
   animation: none !important;
@@ -627,7 +625,7 @@ html[data-simple="on"] .weight-primary {
   color: var(--role-button-ink, var(--color-on-accent));
   color: contrast-color(var(--btn-seat));
   -webkit-text-fill-color: currentColor;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--fill-edge, transparent) !important;
   border-radius: 10px !important;
 }
 
@@ -643,7 +641,9 @@ html[data-simple="on"][data-slot-button="active"] .weight-primary:not(:hover):no
   position: relative;
   isolation: isolate;
   overflow: hidden !important;
-  animation: simple-pair var(--simple-speed, 12s) linear infinite !important;
+  animation: var(--simple-shift, simple-pair var(--simple-speed, 12s) linear infinite) !important;
+  background: var(--live-fill, var(--color-accent)) !important;
+  color: var(--live-ink, var(--color-on-accent)) !important;
 }
 
 html[data-simple="on"][data-slot-button="active"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"]))::before {
@@ -655,7 +655,9 @@ html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :foc
   position: relative;
   isolation: isolate;
   overflow: hidden !important;
-  animation: simple-pair var(--simple-speed, 12s) linear infinite !important;
+  animation: var(--simple-shift, simple-pair var(--simple-speed, 12s) linear infinite) !important;
+  background: var(--live-fill, var(--color-accent)) !important;
+  color: var(--live-ink, var(--color-on-accent)) !important;
 }
 
 html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before {
@@ -732,4 +734,30 @@ html[data-theme-scope="background"] :is(.weight-primary, .weight-support, .weigh
 html[data-theme-scope="neither"] :is(.weight-primary, .weight-support, .weight-quiet)::before {
   content: none !important;
   animation: none !important;
+}
+
+/* Every button shows where the keyboard is, whatever its theme does on hover. */
+html[data-tone][data-stage] :is(.weight-primary, .weight-support, .weight-quiet, .weight-plain):focus-visible:focus-visible {
+  outline: 2px solid var(--color-text) !important;
+  outline-offset: 2px !important;
+}
+html[data-tone][data-stage] [data-chrome-bar] :is(a, button):focus-visible:focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-simple-field="flow"]::before,
+  html[data-simple="on"] [data-chrome-bar],
+  html[data-simple="on"] [data-logo] {
+    animation: none !important;
+  }
+  html {
+    --simple-shift: none;
+  }
+  /* A still bar takes one color, so its text can be chosen for it. */
+  html[data-simple="on"][data-slot-bar="active"] [data-chrome-bar] {
+    background: var(--theme-c1);
+    color: contrast-color(var(--theme-c1));
+  }
 }

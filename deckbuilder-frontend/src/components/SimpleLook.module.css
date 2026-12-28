@@ -1,12 +1,29 @@
-.scope {
+.look {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 1.35rem;
+  width: 100%;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.part h3 {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .override,
 .overrideOn {
-  justify-self: start;
+  align-self: flex-start;
   min-height: 1.9rem;
   padding: 0 0.85rem;
   border-radius: 999px;
@@ -36,11 +53,11 @@
 }
 
 .pill {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .pill4 {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .thumb,
@@ -95,15 +112,14 @@
 }
 
 .slots {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
   gap: 0.5rem;
 }
 
 .slot {
   position: relative;
   display: flex;
-  flex: 1 1 4.6rem;
   flex-direction: column;
   gap: 0.28rem;
   min-width: 0;

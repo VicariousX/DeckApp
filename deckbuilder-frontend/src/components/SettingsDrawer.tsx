@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
 import { useTheme } from "../theme/ThemeProvider";
 import { type AppThemeId } from "../theme/themes";
 import { applyCatalogTier, readCatalogTier } from "../lib/catalog/manager";
@@ -8,7 +9,7 @@ import styles from "./SettingsDrawer.module.css";
 import { Button } from "./Button";
 import { HapticToggle } from "./HapticToggle";
 import { ThemeCatalog } from "./ThemeCatalog";
-import { SimpleLook, ThemeScopePill } from "./SimpleLook";
+import { DeckColorsToggle, SimpleLook, ThemeScopePill } from "./SimpleLook";
 import { StageControl } from "./StageControl";
 
 type SettingsSection = {
@@ -40,7 +41,7 @@ function subscribeCoarse(onChange: () => void) {
 
 export function SettingsButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button level="primary" className={styles.trigger} onClick={onClick} aria-label="Settings">
+    <Button level="quiet" className={styles.trigger} onClick={onClick} aria-label="Settings">
       <svg className={styles.cog} viewBox="0 0 24 24" aria-hidden="true">
         <path
           fill="currentColor"
@@ -53,6 +54,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const location = useLocation();
+  const { user } = useAuth();
   const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, simple, setSimple } = useTheme();
   const [catalogTier, setCatalogTier] = useState<CatalogTier>(() => readCatalogTier());
   const [appChoice, setAppChoice] = useState<boolean | null>(null);
@@ -103,7 +105,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
       {simple ? <SimpleLook /> : (
         <>
       <ThemeScopePill />
-      <div className={styles.sectionTitle}>Standard</div>
+      <div className={styles.sectionTitle}>Light</div>
       <div className={styles.seg} role="group" aria-label="Base">
         <button
           type="button"
@@ -123,7 +125,13 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
         </button>
       </div>
       <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
+      <DeckColorsToggle />
         </>
+      )}
+      {user && (
+        <Link to="/login?tab=themes" className={styles.action} onClick={onClose}>
+          {simple ? "Presets" : "Background art, buttons and presets"} →
+        </Link>
       )}
       <div className={styles.sectionTitle}>Accent</div>
       <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={(id: AppThemeId) => setTheme(id)} />

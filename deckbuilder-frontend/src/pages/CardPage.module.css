@@ -31,7 +31,7 @@
 }
 
 .backLink:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .imageFrame {
@@ -142,5 +142,5 @@
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }

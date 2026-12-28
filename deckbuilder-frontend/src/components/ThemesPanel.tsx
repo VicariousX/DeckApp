@@ -3,7 +3,7 @@ import { MapOverviewContext } from "../layout/RouteStage";
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { useTheme } from "../theme/ThemeProvider";
-import { SimpleLook, ThemeScopePill } from "./SimpleLook";
+import { DeckColorsToggle, SimpleLook, ThemeScopePill } from "./SimpleLook";
 import { StageControl } from "./StageControl";
 import { ColorStack } from "./ColorStack";
 import { ButtonCatalog } from "./ButtonCatalog";
@@ -28,8 +28,8 @@ export function ThemesPanel() {
         <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>
           {simple
-            ? "Simple is a curated look. The light slider, the field, and five slots are the controls. Borders, panels, links, fields, and focus follow those colors on their own."
-            : "Studio starts from that same curated baseline when you pick a theme. From there you can tune each button, the paint, and the light without losing the palette."}
+            ? "Pick a theme and a light level, and the rest of the app follows."
+            : "Studio starts from your Simple look. From there you can tune each button, the background art and the light."}
         </p>
         {saveError && (
           <p className={styles.note} role="status">
@@ -50,6 +50,7 @@ export function ThemesPanel() {
       {simple ? (
         <>
           <SimpleLook />
+          <PresetList />
           <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
         </>
       ) : (
@@ -88,6 +89,7 @@ export function ThemesPanel() {
           )}
 
           {(themeScope === "background" || themeScope === "both") && <ColorStack />}
+          <DeckColorsToggle />
         </div>
 
         <div className={styles.side}>

@@ -119,7 +119,7 @@
   flex-shrink: 0;
   font-style: normal;
   font-size: 1rem;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   opacity: 0.4;
 }
 
@@ -172,11 +172,11 @@
 }
 
 .deck {
-  color: var(--role-deck, var(--color-accent));
+  color: var(--page-deck, var(--color-accent));
 }
 
 .app {
-  color: var(--role-app, var(--color-accent));
+  color: var(--page-app, var(--color-accent));
 }
 
 .title {
@@ -189,7 +189,7 @@
 }
 
 .titleAccent {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-weight: 750;
   text-decoration: none;
 }
@@ -221,7 +221,7 @@ a.titleAccent:hover {
   font-weight: 750;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   margin: 0;
 }
 
@@ -293,7 +293,7 @@ a.titleAccent:hover {
 }
 
 .inlineLink {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-weight: 650;
   text-decoration: none;
 }

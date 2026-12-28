@@ -44,7 +44,7 @@
 }
 
 .chipOn span {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .viewer {
@@ -184,7 +184,7 @@
 }
 
 .link span {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .link em {
@@ -275,7 +275,7 @@
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .cardOn {

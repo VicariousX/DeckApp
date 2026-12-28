@@ -16,7 +16,7 @@
 
 .cycleBtn:hover {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .searchOpenBtn {

@@ -22,7 +22,7 @@
   border: 1px solid var(--color-border);
   border-top: none;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   border-radius: 0 0 8px 8px;
   padding: 0.12rem 0.55rem 0.2rem;
   font: inherit;
@@ -107,7 +107,7 @@
 
 .returnChip:hover {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .nav {
@@ -182,11 +182,11 @@
 
 .searchMenuItem:hover {
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .searchMenuOn {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
@@ -252,7 +252,7 @@
   place-items: center;
   font-size: 0.62rem;
   font-weight: 750;
-  color: var(--color-on-accent);
+  color: var(--color-text);
   background: var(--accent-gradient);
   overflow: hidden;
   flex-shrink: 0;
@@ -343,7 +343,7 @@
 }
 
 .decksItemActive {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
 }
 
@@ -387,7 +387,7 @@ button.decksTrigger.navLinkActive {
 }
 
 .decksTrigger.navLinkActive .chevron {
-  color: var(--color-text);
+  color: inherit;
   opacity: 0.9;
 }
 
@@ -486,7 +486,7 @@ button.decksTrigger.navLinkActive {
 
 .tabItemOn,
 .tabMoreOn {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .tabMoreOn {

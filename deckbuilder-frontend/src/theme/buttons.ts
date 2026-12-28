@@ -321,7 +321,7 @@ function applyPlain(root: HTMLElement, plain: PlainStyle) {
   );
   const background = plain.fill === "none"
     ? "transparent"
-    : `color-mix(in oklch, ${painted.fill} ${painted.depth}, ${painted.toward} calc(100% - ${painted.depth}))`;
+    : `color-mix(in oklab, ${painted.fill} ${painted.depth}, ${painted.toward} calc(100% - ${painted.depth}))`;
   root.style.setProperty("--nav-bg", background);
   root.style.setProperty("--nav-ink", plain.ink === "page" ? "var(--color-text)" : painted.color);
 }
@@ -413,7 +413,7 @@ export function applyDriftTrack(count: number) {
   root.style.setProperty("--btn-n", String(n));
   root.style.removeProperty("--btn-drift");
   const tone = (slot: number) =>
-    `color-mix(in oklch, var(--theme-c${slot}) var(--btn-d, 100%), var(--color-surface) calc(100% - var(--btn-d, 100%)))`;
+    `color-mix(in oklab, var(--theme-c${slot}) var(--btn-d, 100%), var(--color-surface) calc(100% - var(--btn-d, 100%)))`;
   const stops: string[] = [];
   for (let step = 0; step <= n * 2; step += 1) {
     const at = (step / (n * 2)) * 100;

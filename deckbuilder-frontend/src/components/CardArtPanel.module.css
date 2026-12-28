@@ -24,7 +24,7 @@
 
 .strip:hover,
 .stripOn {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   border-bottom-color: var(--color-accent);
 }
 
@@ -68,7 +68,7 @@
 }
 
 .link {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-weight: 650;
   text-decoration: none;
 }
@@ -216,7 +216,7 @@
 
 .secondaryBtn:hover:not(:disabled) {
   border-color: var(--color-accent-glow);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .secondaryBtn:disabled {
@@ -228,7 +228,7 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
@@ -295,7 +295,7 @@
 }
 
 .innerHead:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .innerBody {
