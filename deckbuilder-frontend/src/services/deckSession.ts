@@ -161,9 +161,12 @@ export class DeckSession {
     return this.listeners.size > 0;
   }
 
-  /** True while the screen shows something the server does not have. */
+  /** True while the screen shows something the server does not have, or may not have after a failed write. */
   get unsaved() {
-    return !this.blocked && (this.jobs.length > 0 || planWrites(this.saved, this.view).length > 0);
+    return (
+      !this.blocked &&
+      (this.jobs.length > 0 || this.attempted !== null || planWrites(this.saved, this.view).length > 0)
+    );
   }
 
   dismissProblem() {
