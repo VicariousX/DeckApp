@@ -106,22 +106,22 @@ export function SimpleSearchForm({
   const [nameNot, setNameNot] = useState(initial?.nameNot ?? false);
   const [idColors, setIdColors] = useState<Color[]>(initial?.idColors ?? []);
   const [idColorsNot, setIdColorsNot] = useState<Color[]>(initial?.idColorsNot ?? []);
-  const [idLogic, setIdLogic] = useState<IdLogic>(initial?.idLogic ?? "or");
+  const [idLogic, setIdLogic] = useState<IdLogic>(initial?.idLogic ?? "and");
   const [applyIdentity, setApplyIdentity] = useState(false);
   const [cardColors, setCardColors] = useState<Color[]>(initial?.cardColors ?? []);
   const [cardColorsNot, setCardColorsNot] = useState<Color[]>(initial?.cardColorsNot ?? []);
-  const [cardLogic, setCardLogic] = useState<Logic>(initial?.cardLogic ?? "or");
+  const [cardLogic, setCardLogic] = useState<Logic>(initial?.cardLogic ?? "and");
   const [typeQuery, setTypeQuery] = useState("");
   const [types, setTypes] = useState<string[]>(initial?.types ?? []);
   const [typesNot, setTypesNot] = useState<string[]>(initial?.typesNot ?? []);
-  const [typeLogic, setTypeLogic] = useState<Logic>(initial?.typeLogic ?? "or");
+  const [typeLogic, setTypeLogic] = useState<Logic>(initial?.typeLogic ?? "and");
   const [commander, setCommander] = useState<"any" | "yes" | "no">(
     initial?.isCommander ? "yes" : initial?.notCommander ? "no" : "any"
   );
   const [oracleInput, setOracleInput] = useState("");
   const [oracle, setOracle] = useState<string[]>(initial?.oracle ?? []);
   const [oracleNot, setOracleNot] = useState<string[]>(initial?.oracleNot ?? []);
-  const [oracleLogic, setOracleLogic] = useState<Logic>(initial?.oracleLogic ?? "or");
+  const [oracleLogic, setOracleLogic] = useState<Logic>(initial?.oracleLogic ?? "and");
   const [statField, setStatField] = useState<StatField>("mv");
   const [statOp, setStatOp] = useState<StatOp>("=");
   const [statValue, setStatValue] = useState("");
@@ -199,7 +199,7 @@ export function SimpleSearchForm({
           label="Color identity logic"
           value={idLogic}
           onChange={setIdLogic}
-          options={["or", "and", "commander"]}
+          options={["and", "or", "commander"]}
           labels={{ commander: compact ? "Cmd" : "Commander's" }}
         />
         {commanderIdentity ? (
@@ -224,13 +224,13 @@ export function SimpleSearchForm({
           setCardColorsNot(no);
         }}
       >
-        <Segments label="Card color logic" value={cardLogic} onChange={setCardLogic} options={["or", "and"]} />
+        <Segments label="Card color logic" value={cardLogic} onChange={setCardLogic} options={["and", "or"]} />
       </ColorRow>
 
       <section>
         <div className={styles.head}>
           <span className={form.label}>Type</span>
-          <Segments label="Type logic" value={typeLogic} onChange={setTypeLogic} options={["or", "and"]} />
+          <Segments label="Type logic" value={typeLogic} onChange={setTypeLogic} options={["and", "or"]} />
           <span className={styles.aside}>
             <span className={form.label}>Commander</span>
             <Segments
@@ -273,7 +273,7 @@ export function SimpleSearchForm({
       <section>
         <div className={styles.head}>
           <span className={form.label}>Oracle text</span>
-          <Segments label="Oracle text logic" value={oracleLogic} onChange={setOracleLogic} options={["or", "and"]} />
+          <Segments label="Oracle text logic" value={oracleLogic} onChange={setOracleLogic} options={["and", "or"]} />
         </div>
         <div className={styles.joined}>
           <textarea

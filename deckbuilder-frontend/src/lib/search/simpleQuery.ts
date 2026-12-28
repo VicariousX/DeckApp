@@ -30,29 +30,20 @@ export type SimpleState = {
   oracleNot?: string[];
 };
 
-const COLOR_ORDER: Color[] = ["W", "U", "B", "R", "G"];
+const COLOR_ORDER: Color[] = ["W", "U", "B", "R", "G", "C"];
 
-function colorLetters(selected: Color[]): string {
-  return COLOR_ORDER.filter((c) => selected.includes(c)).join("");
+function inOrder(selected: Color[]): Color[] {
+  return COLOR_ORDER.filter((c) => selected.includes(c));
 }
 
+const idTerm = (c: Color) => (c === "C" ? "id:c" : `id>=${c}`);
+const colorTerm = (c: Color) => (c === "C" ? "c:c" : `c:${c}`);
+
+/** AND has all of the colors and OR has any of them; other colors may be there too. COMMANDER fits inside them. */
 function identityClause(selected: Color[], logic: IdLogic): string {
+  if (logic !== "commander") return joined(inOrder(selected).map(idTerm), logic);
   if (!selected.length) return "";
-  const letters = colorLetters(selected);
-  if (!letters) return "id:c";
-  if (logic === "commander") return `id:${letters}`;
-  if (logic === "and") return `id=${letters}`;
-  if (selected.includes("C")) return `id:${letters}`;
-  return `(id:${letters} and -id:c)`;
-}
-
-/** OR is any of the colors, each asked for separately because `c:WU` means both. AND is exactly these colors. */
-function cardColorClause(selected: Color[], logic: Logic): string {
-  if (!selected.length) return "";
-  const letters = colorLetters(selected);
-  if (!letters) return "c:c";
-  if (logic === "and") return `c=${letters}`;
-  return joined([...letters, ...(selected.includes("C") ? ["c"] : [])].map((c) => `c:${c}`), "or");
+  return `id:${inOrder(selected).filter((c) => c !== "C").join("") || "c"}`;
 }
 
 function joined(parts: string[], logic: Logic): string {
@@ -74,9 +65,9 @@ export function buildSimpleQuery(s: SimpleState): string {
   return [
     nameClause(s.name, Boolean(s.nameNot)),
     identityClause(s.idColors, s.idLogic),
-    ...(s.idColorsNot ?? []).map((c) => (c === "C" ? "-id:c" : `-id>=${c}`)),
-    cardColorClause(s.cardColors, s.cardLogic),
-    ...(s.cardColorsNot ?? []).map((c) => `-c:${c === "C" ? "c" : c}`),
+    ...(s.idColorsNot ?? []).map((c) => `-${idTerm(c)}`),
+    joined(inOrder(s.cardColors).map(colorTerm), s.cardLogic),
+    ...(s.cardColorsNot ?? []).map((c) => `-${colorTerm(c)}`),
     joined(s.types.map(typeTerm), s.typeLogic),
     ...(s.typesNot ?? []).map((t) => `-${typeTerm(t)}`),
     s.isCommander ? "is:commander" : s.notCommander ? "-is:commander" : "",
