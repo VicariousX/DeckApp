@@ -84,19 +84,19 @@
   overflow: hidden;
 }
 
+.rel {
+  composes: weight-choice from global;
+}
+
+.relOn {
+  composes: weight-choice is-selected from global;
+}
+
 .rel,
 .relOn {
   padding: 0.12rem 0.4rem;
-  border: none;
-  background: transparent;
-  color: inherit;
   font: inherit;
   font-size: 0.68rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.relOn {
-  background: var(--color-accent);
-  color: #000;
 }

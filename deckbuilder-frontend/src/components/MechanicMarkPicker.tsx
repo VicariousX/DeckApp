@@ -540,7 +540,7 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
               <button
                 key={id}
                 type="button"
-                className={relation === id ? styles.segOn : undefined}
+                className="weight-choice"
                 aria-pressed={relation === id}
                 onClick={() => setRelation(id)}
               >

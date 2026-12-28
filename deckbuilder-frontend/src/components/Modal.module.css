@@ -34,24 +34,16 @@
 }
 
 .closeButton {
+  composes: weight-quiet from global;
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
   z-index: 5;
   width: 2rem;
   height: 2rem;
-  border: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-surface-alt) 90%, transparent);
-  color: var(--color-text-muted);
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
-}
-
-.closeButton:hover {
-  color: var(--color-text);
-  background: var(--color-surface-highlight);
 }
 
 .overlayDock {

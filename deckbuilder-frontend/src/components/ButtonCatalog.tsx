@@ -45,7 +45,7 @@ function ChoiceRow<T extends string>({
             data-choice
             role="option"
             aria-selected={item.id === value}
-            className={item.id === value ? styles.on : undefined}
+            className="weight-choice"
             onClick={() => onChange(item.id)}
           >
             {item.label}

@@ -93,10 +93,19 @@
   justify-content: flex-end;
 }
 
-.primaryBtn,
 .deleteBtn {
-  border: none;
-  border-radius: var(--radius-control);
+  composes: weight-quiet from global;
+}
+
+.addBtn {
+  composes: weight-support from global;
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.primaryBtn,
+.addBtn,
+.deleteBtn {
   min-height: var(--control-h);
   padding: 0 0.85rem;
   font: inherit;
@@ -105,15 +114,8 @@
 }
 
 .primaryBtn {
+  composes: weight-primary from global;
   min-height: var(--control-h-primary);
-  border-radius: 999px;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-}
-
-.deleteBtn {
-  color: var(--color-text-muted);
-  background: transparent;
 }
 
 .list {

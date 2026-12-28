@@ -552,10 +552,10 @@ export function MyDecksPage() {
           <option value="color">Color</option>
         </select>
         <div className={styles.viewToggle} role="group" aria-label="Library density">
-          <Button type="button" level="plain" data-selected={view === "covers" ? "" : undefined} className={view === "covers" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "covers"} onClick={() => rememberView("covers")}>
+          <Button type="button" level="choice" className={styles.viewBtn} aria-pressed={view === "covers"} onClick={() => rememberView("covers")}>
             Covers
           </Button>
-          <Button type="button" level="plain" data-selected={view === "rows" ? "" : undefined} className={view === "rows" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "rows"} onClick={() => rememberView("rows")}>
+          <Button type="button" level="choice" className={styles.viewBtn} aria-pressed={view === "rows"} onClick={() => rememberView("rows")}>
             Rows
           </Button>
         </div>
@@ -630,10 +630,10 @@ export function MyDecksPage() {
       <div className={styles.filters} role="group" aria-label="Folders">
         {!inside && (
           <>
-            <Button type="button" level="plain" data-selected={activeFolder === "all" ? "" : undefined} className={activeFolder === "all" ? styles.chipOn : styles.chip} aria-pressed={activeFolder === "all"} onClick={() => setActiveFolder("all")}>
+            <Button type="button" level="choice" className={styles.chip} aria-pressed={activeFolder === "all"} onClick={() => setActiveFolder("all")}>
               All <span className={styles.count}>{decks.length}</span>
             </Button>
-            <Button type="button" level="plain" data-selected={activeFolder === "unfiled" ? "" : undefined} className={activeFolder === "unfiled" ? styles.chipOn : styles.chip} aria-pressed={activeFolder === "unfiled"} onClick={() => setActiveFolder("unfiled")}>
+            <Button type="button" level="choice" className={styles.chip} aria-pressed={activeFolder === "unfiled"} onClick={() => setActiveFolder("unfiled")}>
               Unfiled <span className={styles.count}>{unfiledCount}</span>
             </Button>
           </>
@@ -642,9 +642,8 @@ export function MyDecksPage() {
           <Button
             key={folder.id}
             type="button"
-            level="plain"
-            data-selected={activeFolder === folder.id ? "" : undefined}
-            className={activeFolder === folder.id ? styles.chipOn : styles.chip}
+            level="choice"
+            className={styles.chip}
             aria-pressed={activeFolder === folder.id}
             onClick={() => setActiveFolder(folder.id)}
           >

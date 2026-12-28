@@ -47,10 +47,10 @@ export function StudioStyles() {
         onChange={(size) => setScene({ ...scene, size })}
       />
       <div className={styles.actions}>
-        <button type="button" data-choice onClick={() => setScene(shuffled(scene))}>
+        <button type="button" className="weight-support" data-choice onClick={() => setScene(shuffled(scene))}>
           Shuffle
         </button>
-        <button type="button" data-choice aria-pressed={peek} onClick={() => setPeek(!peek)}>
+        <button type="button" className="weight-choice" data-choice aria-pressed={peek} onClick={() => setPeek(!peek)}>
           Peek while adjusting
         </button>
       </div>

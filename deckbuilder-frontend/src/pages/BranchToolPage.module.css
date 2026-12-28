@@ -46,16 +46,13 @@
   color: var(--color-text-muted);
 }
 
-.back,
-.empty a {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+.back {
+  composes: weight-support from global;
   min-height: var(--control-h);
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   padding: 0 0.8rem;
-  color: var(--color-text);
   text-decoration: none;
   font-weight: 700;
 }
@@ -65,15 +62,23 @@
   margin-bottom: 1rem;
 }
 
+.swap {
+  composes: weight-support from global;
+}
+
 .slot,
 .swap,
 .filters button,
+.node {
+  font: inherit;
+}
+
+.slot,
 .node {
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   color: inherit;
-  font: inherit;
 }
 
 .slot {
@@ -244,16 +249,22 @@
 }
 
 .filters { gap: 0.4rem; margin: 0.9rem 0; flex-wrap: wrap; }
+
+.filterOn {
+  composes: is-selected from global;
+}
 .filters input,
 .filterOn {
+  font: inherit;
+}
+
+.filters input {
   border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: inherit;
-  font: inherit;
 }
 .filters input { flex: 1; min-width: 10rem; padding: 0.5rem 0.65rem; }
-.filterOn { border-color: var(--color-accent); color: var(--color-text); }
 
 .diff { display: flex; flex-direction: column; gap: 0.35rem; }
 .diff li {

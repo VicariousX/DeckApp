@@ -211,7 +211,7 @@ export function BranchToolPage() {
         <div className={styles.empty}>
           <h2>No branches yet</h2>
           <p>Branch this deck from the header. The new copy stays linked so it can be compared here.</p>
-          <Link to={`/deck/${id}`}>Return to deck</Link>
+          <Link className={styles.back} to={`/deck/${id}`}>Return to deck</Link>
         </div>
       )}
 
@@ -283,7 +283,7 @@ export function BranchToolPage() {
 
               <div className={styles.filters}>
                 {(["all", "added", "removed", "changed"] as Filter[]).map((item) => (
-                  <button key={item} type="button" className={filter === item ? styles.filterOn : ""} onClick={() => setFilter(item)}>
+                  <button key={item} type="button" className={`weight-choice${filter === item ? ` ${styles.filterOn}` : ""}`} onClick={() => setFilter(item)}>
                     {item} {item === "all" ? diff.length : counts[item]}
                   </button>
                 ))}

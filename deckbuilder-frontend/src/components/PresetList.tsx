@@ -32,7 +32,7 @@ export function PresetList() {
           aria-label="Preset name"
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" data-choice disabled={!name.trim()}>
+        <button type="submit" className="weight-primary" data-choice disabled={!name.trim()}>
           Save
         </button>
       </form>
@@ -44,7 +44,7 @@ export function PresetList() {
             data-choice
             role="option"
             aria-selected={kind === item.id}
-            className={kind === item.id ? styles.on : undefined}
+            className="weight-choice"
             onClick={() => setKind(item.id)}
           >
             {item.label}
@@ -57,11 +57,11 @@ export function PresetList() {
         <ul>
           {presets.map((preset) => (
             <li key={preset.id}>
-              <button type="button" data-choice onClick={() => applyPreset(preset.id)}>
+              <button type="button" className="weight-support" data-choice onClick={() => applyPreset(preset.id)}>
                 <b>{preset.name}</b>
                 <span>{preset.simple ? "Simple" : KINDS.find((item) => item.id === preset.kind)?.label ?? "Combined"}</span>
               </button>
-              <button type="button" data-choice aria-label={`Remove ${preset.name}`} onClick={() => removePreset(preset.id)}>
+              <button type="button" className="weight-support" data-choice aria-label={`Remove ${preset.name}`} onClick={() => removePreset(preset.id)}>
                 Remove
               </button>
             </li>

@@ -446,7 +446,7 @@ export function DrawersPage() {
                     </Button>
                     <button
                       type="button"
-                      className={(styles.ghostBtn + " weight-quiet")}
+                      className={styles.ghostBtn}
                       onClick={() => setRenamingId(null)}
                     >
                       Cancel
@@ -500,7 +500,7 @@ export function DrawersPage() {
                       <div className={styles.menuBlock}>
                         <button
                           type="button"
-                          className={(styles.ghostBtn + " weight-quiet")}
+                          className={styles.ghostBtn}
                           onClick={() => {
                             setRenamingId(selected.id);
                             setRenameValue(selected.name);
@@ -744,7 +744,7 @@ export function DrawersPage() {
                       filterMaxTier !== "") && (
                       <button
                         type="button"
-                        className={(styles.ghostBtn + " weight-quiet")}
+                        className={styles.ghostBtn}
                         onClick={() => {
                           setFilterUseful([]);
                           setFilterIdentity([]);

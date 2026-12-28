@@ -39,10 +39,10 @@ export function ThemesPanel() {
       </header>
 
       <div className={styles.modes} role="group" aria-label="Theme mode">
-        <button type="button" data-chrome className={simple ? styles.modeOn : undefined} aria-pressed={simple} onClick={() => setSimple(true)}>
+        <button type="button" data-chrome className="weight-choice" aria-pressed={simple} onClick={() => setSimple(true)}>
           Simple
         </button>
-        <button type="button" data-chrome className={!simple ? styles.modeOn : undefined} aria-pressed={!simple} onClick={() => setSimple(false)}>
+        <button type="button" data-chrome className="weight-choice" aria-pressed={!simple} onClick={() => setSimple(false)}>
           Studio
         </button>
       </div>
@@ -62,7 +62,7 @@ export function ThemesPanel() {
             <button
               type="button"
               data-chrome
-              className={mode === "standard" ? styles.modeOn : undefined}
+              className="weight-choice"
               aria-pressed={mode === "standard"}
               onClick={() => setMode("standard")}
             >
@@ -71,7 +71,7 @@ export function ThemesPanel() {
             <button
               type="button"
               data-chrome
-              className={mode === "sky" ? styles.modeOn : undefined}
+              className="weight-choice"
               aria-pressed={mode === "sky"}
               onClick={() => setMode("sky")}
             >

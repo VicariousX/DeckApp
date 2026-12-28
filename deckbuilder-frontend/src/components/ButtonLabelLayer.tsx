@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import type { ButtonLevel } from "./Button";
-import { BUTTON_LABELS, buttonKeyFromElement } from "../theme/buttonLabels";
+import { BUTTON_LABELS, buttonKeyFromElement, type ButtonLabelMap } from "../theme/buttonLabels";
 import { useButtonLabels } from "../theme/ThemeProvider";
 
-const WEIGHTS: ButtonLevel[] = ["primary", "support", "quiet", "plain"];
+const WEIGHTS: ButtonLevel[] = ["primary", "support", "quiet", "choice", "plain"];
 
 type Mark = {
   key: string;
@@ -31,9 +31,48 @@ function paint(el: HTMLElement, level: ButtonLevel | null) {
   }
 }
 
+function labelable(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>("a[href], button, [role='button']")].filter(
+    (el) =>
+      el.dataset.choice == null &&
+      el.dataset.chrome == null &&
+      !el.classList.contains("button-label-badge") &&
+      !el.closest(".button-label-menu"),
+  );
+}
+
+/** Keeps the chosen levels on buttons that aren't a <Button>, which reads its own. */
+function useLabelsOnPage(on: boolean, labels: ButtonLabelMap, pathname: string) {
+  useEffect(() => {
+    if (!on || !Object.keys(labels).length) return;
+    let frame = 0;
+    const run = () => {
+      frame = 0;
+      for (const el of labelable()) {
+        if (el.dataset.buttonKey) continue;
+        const chosen = labels[buttonKeyFromElement(el, pathname)];
+        if (!chosen) continue;
+        codedLevel(el);
+        paint(el, chosen);
+      }
+    };
+    const soon = () => {
+      frame ||= requestAnimationFrame(run);
+    };
+    run();
+    const observer = new MutationObserver(soon);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [on, labels, pathname]);
+}
+
 export function ButtonLabelLayer() {
   const { labelMode, labels, setButtonLabel } = useButtonLabels();
   const { pathname } = useLocation();
+  useLabelsOnPage(!labelMode, labels, pathname);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [open, setOpen] = useState<number | null>(null);
   const menuId = useId();
@@ -50,10 +89,7 @@ export function ButtonLabelLayer() {
     const scan = () => {
       if (stopped) return;
       const next: Mark[] = [];
-      document.querySelectorAll<HTMLElement>("a[href], button, [role='button']").forEach((el) => {
-        if (el.dataset.choice != null || el.dataset.chrome != null) return;
-        if (el.classList.contains("button-label-badge")) return;
-        if (el.closest(".button-label-menu")) return;
+      labelable().forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (rect.width < 2 || rect.height < 2) return;
         const key = buttonKeyFromElement(el, pathname);

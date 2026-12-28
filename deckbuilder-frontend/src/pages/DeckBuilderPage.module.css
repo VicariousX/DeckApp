@@ -405,23 +405,23 @@
   overflow: hidden;
 }
 
+.boardPill {
+  composes: weight-choice from global;
+}
+
+.boardPillOn {
+  composes: weight-choice is-selected from global;
+}
+
 .boardPill,
 .boardPillOn {
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   min-height: var(--control-h);
   padding: 0 0.5rem;
   cursor: pointer;
-}
-
-.boardPillOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text);
 }
 
 .primaryBtn,
@@ -601,7 +601,7 @@
   gap: 2px;
   height: var(--control-h);
   padding: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   background: color-mix(in srgb, var(--color-bg) 70%, transparent);
   border: 1px solid var(--color-border);
   width: fit-content;
@@ -610,16 +610,13 @@
 }
 
 .boardTab {
+  composes: weight-choice from global;
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.82rem;
   font-weight: 650;
   height: 100%;
   min-height: 0;
   padding: 0 0.7rem;
-  border-radius: 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -627,15 +624,6 @@
   transition:
     background var(--hover-transition),
     color var(--hover-transition);
-}
-
-.boardTab:hover {
-  color: var(--color-text);
-}
-
-.boardTabActive {
-  color: var(--color-text);
-  background: var(--color-surface-highlight);
 }
 
 .boardTabCount {
@@ -848,10 +836,8 @@
 }
 
 .listColRemove {
+  composes: weight-quiet from global;
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   opacity: 0;
   cursor: pointer;
   font-size: 0.95rem;
@@ -1047,22 +1033,14 @@
 }
 
 .qtyBtn {
+  composes: weight-support from global;
   appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   width: var(--control-h);
   height: var(--control-h);
-  border-radius: var(--radius-control);
   font-weight: 700;
   font-size: 1rem;
   cursor: pointer;
   line-height: 1;
-}
-
-.qtyBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
 }
 
 .cardTagRow {
@@ -1103,7 +1081,6 @@
 .removeBtn:hover {
   color: var(--color-error-text, #ffb4b4);
 }
-
 
 .qtyControl {
   display: inline-flex;
@@ -1227,11 +1204,9 @@
 }
 
 .expandToggle {
+  composes: weight-quiet from global;
   appearance: none;
   margin-left: auto;
-  border: none;
-  background: transparent;
-  color: var(--color-text-accent);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
@@ -1850,21 +1825,13 @@
 }
 
 .tagPickerBtn {
+  composes: weight-support from global;
   appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 650;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.tagPickerBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
 }
 
 .tagPickerMenu {
@@ -2284,20 +2251,12 @@
 }
 
 .removeColumnBtn {
+  composes: weight-quiet from global;
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
   padding: 0.1rem 0.25rem;
-  border-radius: 4px;
-}
-
-.removeColumnBtn:hover {
-  color: var(--color-error-text, #ffb4b4);
-  background: color-mix(in srgb, #ff6b6b 12%, transparent);
 }
 
 .stackFlipBtn {
@@ -2408,9 +2367,6 @@
   overflow-y: hidden;
 }
 
-
-
-
 /*
  * Droppable body is a normal flex child (not absolute) so dnd-kit measures
  * the full column height — same pattern as .newColumnDrop.
@@ -2466,6 +2422,14 @@
   flex: 0 0 1.65rem;
 }
 
+.peekRemove {
+  composes: weight-support is-danger from global;
+}
+
+.peekOpen {
+  composes: weight-primary from global;
+}
+
 .peekRemove,
 .peekTabStack,
 .peekOpen {
@@ -2478,10 +2442,6 @@
   gap: 0.28rem;
 }
 
-.peekRemove {
-  color: var(--color-error, #e07a7a);
-}
-
 .peekRight {
   align-items: stretch;
 }
@@ -2492,14 +2452,10 @@
 
 .peekSides button {
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.64rem;
   font-weight: 750;
   line-height: 1.1;
-  border-radius: 8px;
   min-height: 1.65rem;
   max-width: 100%;
   padding: 0.1rem 0.25rem;
@@ -2523,17 +2479,6 @@
   width: 1.65rem;
   min-height: 1.65rem;
   padding: 0;
-}
-
-.peekOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface));
-}
-
-.peekOpen {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border-color: transparent;
 }
 
 .cardSheet {
@@ -2575,9 +2520,6 @@
 
 .cardSheet .peekRemove {
   min-height: var(--control-h);
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-error, #e07a7a) 45%, var(--color-border));
-  background: transparent;
   font-weight: 700;
 }
 
@@ -2662,23 +2604,14 @@
 }
 
 .moreBtn {
+  composes: weight-plain from global;
   flex-shrink: 0;
   width: var(--control-h);
   height: var(--control-h);
-  border: none;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-}
-
-.moreBtn:hover,
-.moreBtn[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-text-accent);
 }
 
 .moreMenu {
@@ -3164,4 +3097,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.boardTabActive {
+  composes: is-selected from global;
+}
+
+.peekOn {
+  composes: is-selected from global;
 }

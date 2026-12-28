@@ -55,18 +55,15 @@
 }
 
 .stepper button {
+  border: none;
+  border-radius: var(--choice-radius);
+  background: transparent;
+  color: inherit;
   flex: 1;
   height: 100%;
   padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   cursor: pointer;
-}
-
-.stepper button:hover {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
 .stepper span {
@@ -121,6 +118,7 @@
 }
 
 .catalogLine button {
+  padding: 0.1rem 0.5rem;
   cursor: pointer;
 }
 
@@ -135,7 +133,7 @@
   gap: 2px;
   height: var(--control-h);
   padding: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
@@ -151,12 +149,6 @@
   cursor: pointer;
 }
 
-.viewOn {
-  border: none;
-  color: var(--nav-ink);
-  background: var(--nav-bg);
-}
-
 .targetChip {
   display: inline-flex;
   align-items: center;
@@ -170,15 +162,14 @@
 }
 
 .targetChip button {
+  border: none;
+  border-radius: var(--choice-radius);
+  background: transparent;
+  color: inherit;
   all: unset;
   cursor: pointer;
   font-size: 0.85rem;
   line-height: 1;
-  color: var(--color-text-muted);
-}
-
-.targetChip button:hover {
-  color: var(--color-text);
 }
 
 .moreRow {

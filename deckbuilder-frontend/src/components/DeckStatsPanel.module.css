@@ -224,10 +224,6 @@
   height: var(--control-h);
   min-height: var(--control-h);
   box-sizing: border-box;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface-alt, var(--color-surface)) 90%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 650;
@@ -235,16 +231,20 @@
 }
 
 .control {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-alt, var(--color-surface)) 90%, transparent);
+  color: var(--color-text);
+}
+
+.control {
   width: 100%;
 }
 
 .btn {
+  composes: weight-support from global;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.btn:hover {
-  border-color: var(--color-accent);
 }
 
 .record {
@@ -284,10 +284,6 @@
 .step button {
   width: var(--control-h);
   height: var(--control-h);
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 1rem;
   cursor: pointer;
@@ -318,9 +314,6 @@
 }
 
 .count header button {
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   cursor: pointer;
   font: inherit;
   font-size: 1rem;

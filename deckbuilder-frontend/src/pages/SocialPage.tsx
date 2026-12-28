@@ -174,18 +174,18 @@ export function SocialPage() {
         <section className={styles.panel}>
           <form className={styles.row} onSubmit={onLookup}>
             <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Look up a player" />
-            <button type="submit">Search</button>
+            <button type="submit" className="weight-primary">Search</button>
           </form>
           {profiles.length === 0 && <p className={styles.muted}>Search for a player to add them.</p>}
           <ul>
             {profiles.map((p) => (
               <li key={p.id}>
                 <span>{p.display_name}</span>
-                <button type="button" onClick={() => user && void requestFriend(user.id, p.id).then((res) => {
+                <button type="button" className="weight-support" onClick={() => user && void requestFriend(user.id, p.id).then((res) => {
                   setError(res.error?.message ?? null);
                   void refresh();
                 })}>Add friend</button>
-                <button type="button" onClick={() => user && void startDm(user.id, p.id, p.display_name).then(refresh)}>Message</button>
+                <button type="button" className="weight-support" onClick={() => user && void startDm(user.id, p.id, p.display_name).then(refresh)}>Message</button>
               </li>
             ))}
           </ul>
@@ -196,7 +196,7 @@ export function SocialPage() {
               <li key={f.id}>
                 <span>{f.status === "accepted" ? "Friend" : f.addressee_id === user?.id ? "Request" : "Pending"}</span>
                 {f.status === "pending" && f.addressee_id === user?.id && (
-                  <button type="button" onClick={() => void acceptFriend(f.id).then(refresh)}>Accept</button>
+                  <button type="button" className="weight-primary" onClick={() => void acceptFriend(f.id).then(refresh)}>Accept</button>
                 )}
               </li>
             ))}
@@ -218,7 +218,7 @@ export function SocialPage() {
             {showFinder && (
               <form className={styles.stack} onSubmit={onCreateGroup}>
                 <input value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="New play group" />
-                <button type="submit">Create</button>
+                <button type="submit" className="weight-primary">Create</button>
               </form>
             )}
           </aside>
@@ -240,10 +240,10 @@ export function SocialPage() {
                       <p>{group?.is_public === false ? "Private group" : "Public group"}</p>
                     </div>
                     <div className={styles.row}>
-                      <button type="button" onClick={() => user && void joinGroup(user.id, selectedGroup, group?.is_public === false)}>
+                      <button type="button" className="weight-support" onClick={() => user && void joinGroup(user.id, selectedGroup, group?.is_public === false)}>
                         {group?.is_public === false ? "Request to join" : "Join group"}
                       </button>
-                      <button type="button" onClick={() => group && user && void joinGroupChat(user.id, group).then(() => setParams({ tab: "messages" }))}>Join Group Chat</button>
+                      <button type="button" className="weight-support" onClick={() => group && user && void joinGroupChat(user.id, group).then(() => setParams({ tab: "messages" }))}>Join Group Chat</button>
                     </div>
                   </div>
                   <div className={styles.tabs}>
@@ -334,7 +334,7 @@ export function SocialPage() {
                     <form className={styles.stack} onSubmit={onPropose}>
                       <input value={proposalTitle} onChange={(e) => setProposalTitle(e.target.value)} placeholder="Group rule" />
                       <textarea value={proposalBody} onChange={(e) => setProposalBody(e.target.value)} placeholder="What should the group vote on?" />
-                      <button type="submit">Propose group rule</button>
+                      <button type="submit" className="weight-primary">Propose group rule</button>
                     </form>
                   )}
                   {groupTab === "submissions" && (
@@ -391,8 +391,8 @@ export function SocialPage() {
                           )}
                           <p className={styles.muted}>{tally(review.id).filter((v) => v.vote === "yes").length} yes / {tally(review.id).filter((v) => v.vote === "no").length} no</p>
                           <div className={styles.row}>
-                            <button type="button" className={tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? styles.voteOn : ""} onClick={() => user && void vote(review.id, user.id, "yes").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote yes</button>
-                            <button type="button" className={tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? styles.voteOn : ""} onClick={() => user && void vote(review.id, user.id, "no").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote no</button>
+                            <button type="button" className={`weight-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? ` ${styles.voteOn}` : ""}`} onClick={() => user && void vote(review.id, user.id, "yes").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote yes</button>
+                            <button type="button" className={`weight-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? ` ${styles.voteOn}` : ""}`} onClick={() => user && void vote(review.id, user.id, "no").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote no</button>
                           </div>
                         </article>
                       )}
@@ -401,7 +401,7 @@ export function SocialPage() {
                   {groupTab === "members" && (
                     <>
                       {isStaff && (
-                        <button type="button" onClick={() => void setGroupPublic(selectedGroup, group?.is_public === false)}>
+                        <button type="button" className="weight-support" onClick={() => void setGroupPublic(selectedGroup, group?.is_public === false)}>
                           Make {group?.is_public === false ? "public" : "private"}
                         </button>
                       )}
@@ -411,10 +411,10 @@ export function SocialPage() {
                             <span>{names[m.user_id] || "Player"}</span>
                             <span className={styles.muted}>{m.role}</span>
                             {isStaff && m.role === "pending" && (
-                              <button type="button" onClick={() => void setMemberRole(selectedGroup, m.user_id, "member").then(() => listMembers(selectedGroup).then(setMembers))}>Approve</button>
+                              <button type="button" className="weight-primary" onClick={() => void setMemberRole(selectedGroup, m.user_id, "member").then(() => listMembers(selectedGroup).then(setMembers))}>Approve</button>
                             )}
                             {isStaff && m.role === "member" && (
-                              <button type="button" onClick={() => void setMemberRole(selectedGroup, m.user_id, "admin").then(() => listMembers(selectedGroup).then(setMembers))}>Make admin</button>
+                              <button type="button" className="weight-support" onClick={() => void setMemberRole(selectedGroup, m.user_id, "admin").then(() => listMembers(selectedGroup).then(setMembers))}>Make admin</button>
                             )}
                           </li>
                         ))}
@@ -448,7 +448,7 @@ export function SocialPage() {
             </ul>
             <form className={styles.row} onSubmit={onSend}>
               <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message" />
-              <button type="submit">Send</button>
+              <button type="submit" className="weight-primary">Send</button>
             </form>
           </div>
         </section>

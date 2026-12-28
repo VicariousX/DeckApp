@@ -6,6 +6,7 @@ export const BUTTON_LABELS: { id: ButtonLevel; label: string; mark: string }[] =
   { id: "primary", label: "Primary", mark: "P" },
   { id: "support", label: "Support", mark: "S" },
   { id: "quiet", label: "Quiet", mark: "Q" },
+  { id: "choice", label: "Choice", mark: "C" },
   { id: "plain", label: "Plain", mark: "·" },
 ];
 

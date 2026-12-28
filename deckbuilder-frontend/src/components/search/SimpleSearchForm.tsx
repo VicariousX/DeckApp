@@ -398,7 +398,7 @@ function Segments<L extends string>({
   return (
     <span className={styles.segments} role="group" aria-label={label}>
       {options.map((v) => (
-        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>
+        <button key={v} type="button" className="weight-choice" aria-pressed={value === v} onClick={() => onChange(v)}>
           {labels?.[v] ?? v}
         </button>
       ))}

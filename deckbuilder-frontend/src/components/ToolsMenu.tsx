@@ -112,7 +112,7 @@ export function ToolsMenu({
                   <button
                     key={mode}
                     type="button"
-                    className={browseMode === mode ? styles.segOn : undefined}
+                    className="weight-choice"
                     aria-pressed={browseMode === mode}
                     onClick={() => onBrowseMode(mode)}
                   >
@@ -137,7 +137,7 @@ export function ToolsMenu({
               </select>
               <div className={styles.seg}>
                 {onSortDir && (
-                  <button type="button" onClick={onSortDir}>
+                  <button type="button" className="weight-choice" onClick={onSortDir}>
                     {sortDir === "desc" ? "Z → A" : "A → Z"}
                   </button>
                 )}
@@ -145,7 +145,7 @@ export function ToolsMenu({
                   <button
                     key={n}
                     type="button"
-                    className={pageSize === n ? styles.segOn : undefined}
+                    className="weight-choice"
                     aria-pressed={pageSize === n}
                     onClick={() => onPageSize(n)}
                   >

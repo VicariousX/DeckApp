@@ -33,29 +33,28 @@
   height: var(--control-h);
   box-sizing: border-box;
   padding: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
   gap: 2px;
   justify-content: flex-end;
 }
 
+.viewBtn {
+  composes: weight-choice from global;
+}
+
+.viewBtnActive {
+  composes: weight-choice is-selected from global;
+}
+
 .viewBtn,
 .viewBtnActive {
   height: 100%;
   padding: 0 0.7rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.viewBtnActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .layout {
@@ -89,15 +88,15 @@
   gap: 0.28rem;
 }
 
+.comboItemActive {
+  composes: is-selected from global;
+}
+
 .comboItem,
 .comboItemActive {
   width: 100%;
   text-align: left;
   appearance: none;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: inherit;
   padding: 0.45rem 0.55rem;
   cursor: pointer;
   display: flex;
@@ -105,15 +104,17 @@
   gap: 0.1rem;
 }
 
+.comboItem {
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  color: inherit;
+}
+
 .comboItem small,
 .comboItemActive small {
   color: var(--color-text-muted);
   font-size: 0.72rem;
-}
-
-.comboItemActive {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
 }
 
 .stage {
@@ -267,15 +268,14 @@
 }
 
 .textBtn {
+  composes: weight-quiet from global;
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   cursor: pointer;
   font: inherit;
 }
 
 .textBtn {
+  padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
 }
 
@@ -481,11 +481,8 @@
 }
 
 .primaryBtn {
+  composes: weight-primary from global;
   appearance: none;
-  border: none;
-  background: var(--accent-gradient);
-  color: var(--color-text);
-  border-radius: 999px;
   min-height: var(--control-h-primary);
   padding: 0 0.9rem;
   font: inherit;

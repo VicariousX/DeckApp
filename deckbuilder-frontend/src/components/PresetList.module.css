@@ -41,10 +41,6 @@
 .presets li button {
   min-height: 2rem;
   padding: 0 0.7rem;
-  border-radius: 8px;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -94,13 +90,6 @@
   font-size: 0.75rem;
 }
 
-.kinds button.on,
-.presets li button.on {
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
-  border-color: transparent;
-}
-
 .presets li button:first-child b {
   font-weight: 750;
 }
@@ -111,4 +100,8 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-muted);
+}
+
+.on {
+  composes: is-selected from global;
 }

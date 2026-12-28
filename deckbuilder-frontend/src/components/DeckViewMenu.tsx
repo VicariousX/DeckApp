@@ -56,7 +56,7 @@ function Choices<T extends string>({
         <button
           key={id}
           type="button"
-          className={value === id ? styles.segOn : undefined}
+          className="weight-choice"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
         >

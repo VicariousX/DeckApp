@@ -1,7 +1,23 @@
 :root {
   --nav-bg: color-mix(in oklab, var(--color-accent) 18%, var(--color-surface));
   --nav-ink: var(--color-text);
+  /* Tabs, chips and switches, and the frame around a row of them. */
+  --choice-radius: 8px;
+  --choice-frame: 10px;
 }
+
+/*
+ * How a button gets its look: every button has one role, and the theme styles the role.
+ *   weight-primary  the main action
+ *   weight-support  any other action
+ *   weight-quiet    close, cancel and small text actions
+ *   weight-choice   one of several to pick from, such as a tab, chip or switch
+ *   weight-plain    a row in a list or menu
+ *   is-selected     the chosen one. Pressed, selected and checked choices get it by themselves.
+ *   is-danger       removes something
+ * Use <Button level>, or "composes: weight-support from global" in a CSS module.
+ * A module sets size and place only. Buttons on top of card art keep their own dark glass.
+ */
 
 .weight-plain {
   background: transparent;
@@ -116,6 +132,7 @@ button,
 .weight-primary,
 .weight-support,
 .weight-quiet,
+.weight-choice,
 .weight-plain {
   appearance: none;
   -webkit-appearance: none;
@@ -737,7 +754,7 @@ html[data-theme-scope="neither"] :is(.weight-primary, .weight-support, .weight-q
 }
 
 /* Every button shows where the keyboard is, whatever its theme does on hover. */
-html[data-tone][data-stage] :is(.weight-primary, .weight-support, .weight-quiet, .weight-plain):focus-visible:focus-visible {
+html[data-tone][data-stage] :is(.weight-primary, .weight-support, .weight-quiet, .weight-choice, .weight-plain):focus-visible:focus-visible {
   outline: 2px solid var(--color-text) !important;
   outline-offset: 2px !important;
 }
@@ -760,4 +777,65 @@ html[data-tone][data-stage] [data-chrome-bar] :is(a, button):focus-visible:focus
     background: var(--theme-c1);
     color: contrast-color(var(--theme-c1));
   }
+}
+
+.weight-choice {
+  border: 1px solid var(--choice-line, transparent);
+  border-radius: var(--choice-radius);
+  background: transparent;
+  color: color-mix(in srgb, var(--color-text) 45%, var(--color-text-muted));
+}
+
+.weight-choice:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  color: var(--color-text);
+}
+
+html[data-tone][data-stage] :is(
+  .is-selected,
+  .weight-choice[aria-pressed="true"],
+  .weight-choice[aria-selected="true"],
+  .weight-choice[aria-checked="true"],
+  .weight-choice[data-selected],
+  .weight-choice[data-on="true"]
+) {
+  border-color: color-mix(in srgb, var(--nav-ink) 30%, transparent) !important;
+  background: var(--nav-bg) !important;
+  color: var(--nav-ink) !important;
+}
+
+/* An action whose panel is open keeps its own fill, and shows it with its line. */
+html[data-tone][data-stage] .weight-support:is(.is-selected, [aria-expanded="true"], [aria-pressed="true"]) {
+  border-color: var(--color-text-accent) !important;
+}
+
+/* Red has to stay readable whatever the theme fills other buttons with. */
+html[data-tone][data-stage] .is-danger:is(.weight-support, .weight-quiet, .weight-choice) {
+  --danger-ink: color-mix(in srgb, var(--color-error) 32%, var(--color-text));
+  border-color: transparent !important;
+  background: color-mix(in srgb, var(--color-error) 10%, var(--color-surface)) !important;
+  color: var(--danger-ink) !important;
+  animation: none !important;
+}
+html[data-tone="light"][data-stage] .is-danger.is-danger:is(.weight-support, .weight-quiet, .weight-choice) {
+  --danger-ink: color-mix(in srgb, var(--color-error) 45%, #400);
+}
+html[data-tone][data-stage] .weight-support.is-danger {
+  border-color: color-mix(in srgb, var(--color-error) 50%, transparent) !important;
+}
+html[data-tone][data-stage] .is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 20%, var(--color-surface)) !important;
+}
+html[data-tone][data-stage] .is-danger::before {
+  content: none !important;
+}
+
+:where(.weight-primary, .weight-support, .weight-quiet, .weight-choice):disabled {
+  opacity: 0.5;
+}
+
+/* With theme colors off the buttons, the chosen one is marked in gray. */
+html:is([data-theme-scope="background"], [data-theme-scope="neither"]) {
+  --nav-bg: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)) !important;
+  --nav-ink: var(--color-text) !important;
 }

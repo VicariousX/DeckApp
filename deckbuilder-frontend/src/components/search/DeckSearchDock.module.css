@@ -1,9 +1,6 @@
 .cycleBtn {
+  composes: weight-support from global;
   appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
-  border-radius: var(--radius-control);
   height: var(--control-h);
   min-height: var(--control-h);
   padding: 0 0.75rem;
@@ -12,11 +9,6 @@
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.cycleBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
 }
 
 .searchOpenBtn {
@@ -111,17 +103,9 @@
   width: var(--control-h);
   height: var(--control-h);
   padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
-}
-
-.head button:hover {
-  color: var(--color-text);
 }
 
 .sheetBody {
@@ -153,34 +137,23 @@
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
 }
 
 .modes button {
   padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.modes button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
-  color: var(--color-text);
-}
-
 .tabAdd {
+  composes: weight-support from global;
   flex-shrink: 0;
   width: var(--control-h);
   height: var(--control-h);
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text);
   font-size: 1.05rem;
   cursor: pointer;
 }
@@ -258,13 +231,10 @@
 }
 
 .edit {
+  composes: weight-support from global;
   flex-shrink: 0;
   height: var(--control-h);
   padding: 0 0.7rem;
-  border: none;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 650;

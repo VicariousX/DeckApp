@@ -73,36 +73,36 @@ export function SearchResultsPanel({
         <div className={resultStyles.toggles}>
           <Button
             type="button"
-            level="plain"
-            data-selected={viewMode === "text" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${viewMode === "text" ? ` ${resultStyles.viewOn}` : ""}`}
+            level="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={viewMode === "text"}
             onClick={() => setViewMode("text")}
           >
             Text
           </Button>
           <Button
             type="button"
-            level="plain"
-            data-selected={viewMode === "image" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${viewMode === "image" ? ` ${resultStyles.viewOn}` : ""}`}
+            level="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={viewMode === "image"}
             onClick={() => setViewMode("image")}
           >
             Images
           </Button>
           <Button
             type="button"
-            level="plain"
-            data-selected={browseMode === "catalog" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${browseMode === "catalog" ? ` ${resultStyles.viewOn}` : ""}`}
+            level="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={browseMode === "catalog"}
             onClick={() => setBrowseMode("catalog")}
           >
             Catalog
           </Button>
           <Button
             type="button"
-            level="plain"
-            data-selected={browseMode === "scroll" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${browseMode === "scroll" ? ` ${resultStyles.viewOn}` : ""}`}
+            level="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={browseMode === "scroll"}
             onClick={() => setBrowseMode("scroll")}
           >
             Scroll

@@ -265,8 +265,8 @@ export function DeckStatsPanel({
                 <span>{k}</span>
                 <strong>{rec[k]}</strong>
                 <div>
-                  <button type="button" aria-label={`Decrease ${k}`} onClick={() => persistRec({ ...rec, [k]: Math.max(0, rec[k] - 1) })}>−</button>
-                  <button type="button" aria-label={`Increase ${k}`} onClick={() => persistRec({ ...rec, [k]: rec[k] + 1 })}>+</button>
+                  <button type="button" className="weight-support" aria-label={`Decrease ${k}`} onClick={() => persistRec({ ...rec, [k]: Math.max(0, rec[k] - 1) })}>−</button>
+                  <button type="button" className="weight-support" aria-label={`Increase ${k}`} onClick={() => persistRec({ ...rec, [k]: rec[k] + 1 })}>+</button>
                 </div>
               </div>
             ))}
@@ -314,7 +314,7 @@ export function DeckStatsPanel({
             <div key={c.id} className={styles.count}>
               <header>
                 {c.label}
-                <button type="button" aria-label={`Remove ${c.label}`} onClick={() => persistCols(cols.filter((x) => x.id !== c.id))}>×</button>
+                <button type="button" className="weight-quiet" aria-label={`Remove ${c.label}`} onClick={() => persistCols(cols.filter((x) => x.id !== c.id))}>×</button>
               </header>
               <strong>{columnCount(cards, c, tags, oracleByName)}</strong>
               <small>

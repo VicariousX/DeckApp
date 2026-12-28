@@ -388,7 +388,7 @@ export function CombosPage() {
         <aside className={styles.sidebar}>
           <button
             type="button"
-            className={(styles.primaryBtn + " weight-primary")}
+            className={styles.primaryBtn}
             onClick={() => {
               const combo = newCombo(`Combo ${combos.length + 1}`);
               store.add(combo);

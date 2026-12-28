@@ -152,7 +152,7 @@ export function HouseFormatEditor({
             </button>
           </div>
         ))}
-        <button type="button" className={styles.deleteBtn} onClick={() => setDraft({ ...draft, rules: [...(draft.rules ?? []), { kind: "copyException", value: 4, target: "" }] })}>
+        <button type="button" className={styles.addBtn} onClick={() => setDraft({ ...draft, rules: [...(draft.rules ?? []), { kind: "copyException", value: 4, target: "" }] })}>
           Add rule
         </button>
       </div>
@@ -161,7 +161,7 @@ export function HouseFormatEditor({
         <textarea className={styles.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
       </label>
       <div className={styles.actions}>
-        <button className={(styles.primaryBtn + " weight-primary")} type="submit">{saveLabel}</button>
+        <button className={styles.primaryBtn} type="submit">{saveLabel}</button>
       </div>
     </form>
   );

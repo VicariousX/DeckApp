@@ -95,10 +95,10 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
     <div className={styles.appBody}>
       <div className={styles.sectionTitle}>Look</div>
       <div className={styles.seg} role="group" aria-label="Theme mode">
-        <button type="button" className={simple ? styles.segOn : undefined} aria-pressed={simple} onClick={() => setSimple(true)}>
+        <button type="button" className="weight-choice" aria-pressed={simple} onClick={() => setSimple(true)}>
           Simple
         </button>
-        <button type="button" className={!simple ? styles.segOn : undefined} aria-pressed={!simple} onClick={() => setSimple(false)}>
+        <button type="button" className="weight-choice" aria-pressed={!simple} onClick={() => setSimple(false)}>
           Studio
         </button>
       </div>
@@ -109,7 +109,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
       <div className={styles.seg} role="group" aria-label="Base">
         <button
           type="button"
-          className={mode === "standard" ? styles.segOn : undefined}
+          className="weight-choice"
           aria-pressed={mode === "standard"}
           onClick={() => setMode("standard")}
         >
@@ -117,7 +117,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
         </button>
         <button
           type="button"
-          className={mode === "sky" ? styles.segOn : undefined}
+          className="weight-choice"
           aria-pressed={mode === "sky"}
           onClick={() => setMode("sky")}
         >
@@ -141,7 +141,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           <button
             key={tier}
             type="button"
-            className={catalogTier === tier ? styles.segOn : undefined}
+            className="weight-choice"
             aria-pressed={catalogTier === tier}
             onClick={() => setTier(tier)}
           >

@@ -11,6 +11,15 @@
   gap: 0.35rem;
 }
 
+.chip {
+  composes: weight-choice from global;
+  --choice-line: var(--color-border);
+}
+
+.chipOn {
+  composes: weight-choice is-selected from global;
+}
+
 .chip,
 .chipOn,
 .clear {
@@ -20,10 +29,6 @@
   gap: 0.35rem;
   min-height: 2.5rem;
   padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
@@ -35,12 +40,6 @@
   font-size: 0.68rem;
   font-weight: 750;
   color: var(--color-text-muted);
-}
-
-.chipOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text);
 }
 
 .chipOn span {
@@ -121,30 +120,29 @@
   font-weight: 700;
 }
 
+.verdict {
+  composes: weight-choice from global;
+  --choice-line: var(--color-border);
+}
+
+.verdictOn {
+  composes: weight-choice is-selected from global;
+}
+
+.verdictOff {
+  composes: weight-choice is-danger from global;
+}
+
 .verdict,
 .verdictOn,
 .verdictOff {
   appearance: none;
   height: var(--control-h);
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 750;
   cursor: pointer;
-}
-
-.verdictOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-
-.verdictOff {
-  border-color: var(--color-error, #c45);
-  color: var(--color-error, #c45);
 }
 
 @media (max-width: 700px) {
@@ -157,6 +155,7 @@
 }
 
 .clear {
+  composes: weight-quiet from global;
   margin-left: auto;
 }
 

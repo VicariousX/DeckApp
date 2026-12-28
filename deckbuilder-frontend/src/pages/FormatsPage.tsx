@@ -59,7 +59,7 @@ export function FormatsPage() {
         </div>
       </header>
 
-      <button type="button" className={styles.deleteBtn} onClick={() => setDraft(blankHouseFormat())}>
+      <button type="button" className={styles.addBtn} onClick={() => setDraft(blankHouseFormat())}>
         New format
       </button>
 

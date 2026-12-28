@@ -125,7 +125,7 @@ export function DeckImageView({
                   key={board.id}
                   type="button"
                   aria-pressed={livePeek.board === board.id}
-                  className={livePeek.board === board.id ? styles.peekOn : undefined}
+                  className={`weight-choice${livePeek.board === board.id ? ` ${styles.peekOn}` : ""}`}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => onBoard?.(livePeek, board.id)}
                 >
@@ -149,9 +149,9 @@ export function DeckImageView({
               <span className={styles.peekInset} />
               {isOwner ? (
                 <div className={styles.peekQty}>
-                  <button type="button" aria-label="Decrease quantity" onPointerDown={(e) => e.stopPropagation()} onClick={() => onQty(livePeek, -1)}>−</button>
+                  <button type="button" className="weight-support" aria-label="Decrease quantity" onPointerDown={(e) => e.stopPropagation()} onClick={() => onQty(livePeek, -1)}>−</button>
                   <span>×{livePeek.quantity}</span>
-                  <button type="button" aria-label="Increase quantity" onPointerDown={(e) => e.stopPropagation()} onClick={() => onQty(livePeek, 1)}>+</button>
+                  <button type="button" className="weight-support" aria-label="Increase quantity" onPointerDown={(e) => e.stopPropagation()} onClick={() => onQty(livePeek, 1)}>+</button>
                 </div>
               ) : (
                 <span className={styles.peekQty}>×{livePeek.quantity}</span>

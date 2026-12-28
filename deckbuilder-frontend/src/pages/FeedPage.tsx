@@ -120,7 +120,7 @@ function ExploreSettings() {
             <button
               key={mode}
               type="button"
-              className={controls.view === mode ? settingsStyles.segOn : undefined}
+              className="weight-choice"
               aria-pressed={controls.view === mode}
               onClick={() => controls.setView(mode)}
             >
@@ -150,11 +150,11 @@ function ExploreSettings() {
             aria-label="Exploration profile name"
             onChange={(event) => setProfileName(event.target.value)}
           />
-          <button type="button" onClick={() => controls.saveProfile(profileName)}>Save</button>
+          <button type="button" className="weight-primary" onClick={() => controls.saveProfile(profileName)}>Save</button>
           {controls.activeId ? (
             <>
-              <button type="button" onClick={() => controls.renameProfile(profileName)}>Rename</button>
-              <button type="button" onClick={() => controls.deleteProfile()}>Delete</button>
+              <button type="button" className="weight-support" onClick={() => controls.renameProfile(profileName)}>Rename</button>
+              <button type="button" className="weight-support is-danger" onClick={() => controls.deleteProfile()}>Delete</button>
             </>
           ) : null}
         </div>
@@ -183,7 +183,7 @@ function ExploreSettings() {
                 key={color}
                 type="button"
                 aria-pressed={on}
-                className={on ? styles.colorOn : undefined}
+                className={`weight-choice${on ? ` ${styles.colorOn}` : ""}`}
                 onClick={() => controls.toggleColor(color)}
               >
                 {renderManaSymbol(`{${color}}`, 16)}
@@ -281,8 +281,8 @@ function ExploreSettings() {
           <>
             <p className={styles.hint}>{controls.art.label}</p>
             <div className={settingsStyles.seg} role="group" aria-label="Artwork">
-              <button type="button" onClick={() => controls.art?.step(-1)}>Previous</button>
-              <button type="button" onClick={() => controls.art?.step(1)}>Next</button>
+              <button type="button" className="weight-choice" onClick={() => controls.art?.step(-1)}>Previous</button>
+              <button type="button" className="weight-choice" onClick={() => controls.art?.step(1)}>Next</button>
             </div>
             <button
               type="button"

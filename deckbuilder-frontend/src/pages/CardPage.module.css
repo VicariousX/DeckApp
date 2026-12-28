@@ -17,21 +17,15 @@
 }
 
 .backLink {
+  composes: weight-quiet from global;
   appearance: none;
-  border: none;
-  background: transparent;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 650;
-  color: var(--color-text-muted);
   text-decoration: none;
-  padding: 0.35rem 0;
+  padding: 0.35rem 0.7rem;
   cursor: pointer;
   transition: color var(--hover-transition);
-}
-
-.backLink:hover {
-  color: var(--color-text-accent);
 }
 
 .imageFrame {
@@ -99,30 +93,21 @@
   box-sizing: border-box;
   padding: 2px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .tabPill {
+  composes: weight-choice from global;
   appearance: none;
   height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0 0.7rem;
-  border-radius: 6px;
   cursor: pointer;
-}
-
-.tabPillOn,
-.tabPill:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .section {
@@ -143,4 +128,8 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-accent);
+}
+
+.tabPillOn {
+  composes: is-selected from global;
 }

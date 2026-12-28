@@ -102,16 +102,13 @@
   height: var(--control-h);
   padding: 2px;
   box-sizing: border-box;
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .tab {
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: weight-choice from global;
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
@@ -119,12 +116,6 @@
   min-height: 0;
   padding: 0 0.75rem;
   cursor: pointer;
-}
-
-.tabOn {
-  color: var(--color-text);
-  border-color: transparent;
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .folderHead {
@@ -149,12 +140,9 @@
 }
 
 .menuBtn {
+  composes: weight-support from global;
   width: var(--control-h);
   height: var(--control-h);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
   font-size: 1.1rem;
   cursor: pointer;
 }
@@ -317,29 +305,18 @@
 .viewToggle {
   display: inline-flex;
   padding: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
-.viewBtn,
-.viewOn {
-  border: none;
+.viewBtn {
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
   min-height: calc(var(--control-h) - 6px);
   padding: 0 0.7rem;
   cursor: pointer;
-}
-
-.viewBtn {
-  color: var(--color-text-muted);
-}
-
-.viewOn {
-  color: var(--nav-ink);
-  background: var(--nav-bg);
 }
 
 .crumb {
@@ -387,34 +364,23 @@
   gap: 0.4rem;
 }
 
-.chip,
-.chipOn {
-  appearance: none;
+.chip {
+  --choice-line: var(--color-border);
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   min-height: var(--control-h);
   padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.chipOn {
-  color: var(--nav-ink);
-  border-color: transparent;
-  background: var(--nav-bg);
-}
-
 .count {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--color-text-muted);
+  opacity: 0.8;
 }
 
 .shelf {
@@ -540,14 +506,11 @@
 }
 
 .iconBtn {
+  composes: weight-support from global;
   width: var(--control-h);
   height: var(--control-h);
   min-width: 24px;
   min-height: 24px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  color: var(--color-text);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -599,4 +562,8 @@
     overflow-x: auto;
     flex-wrap: nowrap;
   }
+}
+
+.tabOn {
+  composes: is-selected from global;
 }

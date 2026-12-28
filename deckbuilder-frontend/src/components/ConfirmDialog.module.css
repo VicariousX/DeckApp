@@ -28,37 +28,23 @@
   margin-top: 0.35rem;
 }
 
+.cancel {
+  composes: weight-support from global;
+}
+
 .cancel,
 .confirm {
   appearance: none;
   min-height: var(--control-h);
-  border-radius: var(--radius-control);
   font-size: 0.82rem;
   font-weight: 700;
   padding: 0 0.95rem;
   cursor: pointer;
 }
 
-.cancel {
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
-}
-
-.cancel:hover {
-  border-color: var(--color-accent);
-}
-
 .confirm {
+  composes: weight-primary from global;
   min-height: var(--control-h-primary);
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: linear-gradient(
-    135deg,
-    var(--color-accent),
-    var(--color-accent-soft)
-  );
-  color: var(--color-on-accent);
 }
 
 .confirm:hover {

@@ -70,24 +70,16 @@
 }
 
 .closeBtn {
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: weight-quiet from global;
   font-size: 1.5rem;
   line-height: 1;
   padding: 0.35rem 0.55rem;
-  border-radius: 8px;
   cursor: pointer;
   min-width: 44px;
   min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.closeBtn:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-surface-alt) 80%, transparent);
 }
 
 .body {

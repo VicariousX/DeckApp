@@ -136,6 +136,7 @@
 }
 
 .more {
+  composes: weight-quiet from global;
   appearance: none;
   flex-shrink: 0;
   align-self: center;
@@ -143,20 +144,10 @@
   height: 1.4rem;
   margin-left: 0.05rem;
   padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
-}
-
-.more:hover,
-.more[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--color-text) 10%, transparent);
-  color: var(--color-text);
 }
 
 .moreMenu {
@@ -444,17 +435,14 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--choice-frame);
   overflow: hidden;
 }
 
 .seg button {
   appearance: none;
   min-height: 2.15rem;
-  border: none;
   border-right: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
@@ -465,24 +453,16 @@
   border-right: none;
 }
 
-.segOn {
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  color: var(--color-text-accent);
-}
-
 .actions {
   display: flex;
   gap: 0.45rem;
 }
 
 .cancel {
+  composes: weight-support from global;
   appearance: none;
   min-height: 2.4rem;
   padding: 0 0.9rem;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
@@ -490,14 +470,11 @@
 }
 
 .submit {
+  composes: weight-primary from global;
   appearance: none;
   align-self: stretch;
   flex: 1;
   min-height: 2.4rem;
-  border-radius: 10px;
-  border: 1px solid var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text-accent);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 750;
@@ -527,4 +504,8 @@
   .axisLabel small {
     text-align: left;
   }
+}
+
+.segOn {
+  composes: is-selected from global;
 }

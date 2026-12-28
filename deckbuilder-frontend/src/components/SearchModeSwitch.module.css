@@ -7,7 +7,7 @@
   height: var(--control-h);
   padding: 2px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
@@ -17,8 +17,8 @@
   bottom: 2px;
   left: calc(2px + (100% - 4px) * var(--i) / 4);
   width: calc((100% - 4px) / 4);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  border-radius: var(--choice-radius);
+  background: var(--nav-bg);
   transition: left 180ms ease;
 }
 
@@ -47,5 +47,5 @@
 }
 
 .on {
-  color: var(--color-text);
+  color: var(--nav-ink);
 }

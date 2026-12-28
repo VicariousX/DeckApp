@@ -58,31 +58,19 @@
   height: var(--control-h);
   box-sizing: border-box;
   padding: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
   gap: 2px;
 }
 
 .viewBtn {
+  composes: weight-choice from global;
   height: 100%;
   padding: 0 0.7rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.viewBtn:hover {
-  color: var(--color-text-accent);
-}
-
-.viewBtnActive {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text-accent);
 }
 
 .layout {
@@ -164,23 +152,25 @@
   cursor: not-allowed;
 }
 
+.ghostBtn {
+  composes: weight-support from global;
+}
+
+.dangerBtn {
+  composes: weight-support is-danger from global;
+}
+
+.removeBtn {
+  composes: weight-support is-danger from global;
+}
+
 .ghostBtn,
 .dangerBtn,
 .removeBtn {
   min-height: var(--control-h);
   padding: 0 0.65rem;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.8rem;
   cursor: pointer;
-}
-
-.dangerBtn,
-.removeBtn {
-  border-color: color-mix(in srgb, var(--color-error) 50%, transparent);
-  color: var(--color-error);
 }
 
 .drawerList {
@@ -205,12 +195,12 @@
   cursor: pointer;
 }
 
-.drawerItem:hover,
-.drawerItemActive {
+.drawerItem:hover {
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .drawerItemActive {
+  composes: is-selected from global;
   font-weight: 650;
 }
 
@@ -315,15 +305,15 @@
   gap: 0.4rem;
 }
 
+.toolBtn {
+  composes: weight-support from global;
+}
+
 .toolBtn,
 .toolSelect {
   min-height: var(--control-h);
   box-sizing: border-box;
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
-  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent) 8%);
-  color: var(--color-text);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
@@ -331,14 +321,14 @@
   white-space: nowrap;
 }
 
-.toolBtn:hover,
-.toolSelect:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
+.toolSelect {
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent) 8%);
+  color: var(--color-text);
 }
 
-.toolBtnOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+.toolSelect:hover {
   border-color: var(--color-accent);
   color: var(--color-text-accent);
 }
@@ -449,20 +439,12 @@
 }
 
 .filterChip {
+  composes: weight-choice from global;
+  --choice-line: var(--color-border);
   padding: 0.18rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.filterChipOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text);
-  border-color: transparent;
 }
 
 .cardList {
@@ -679,12 +661,9 @@ button.thumb {
 }
 
 .tierBtn {
+  composes: weight-support from global;
   width: 1.4rem;
   height: 1.4rem;
-  border-radius: 5px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-weight: 700;
   cursor: pointer;
   line-height: 1;
@@ -713,4 +692,16 @@ button.thumb {
 .tierInput::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.viewBtnActive {
+  composes: is-selected from global;
+}
+
+.toolBtnOn {
+  composes: is-selected from global;
+}
+
+.filterChipOn {
+  composes: is-selected from global;
 }

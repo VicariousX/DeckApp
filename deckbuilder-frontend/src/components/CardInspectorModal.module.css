@@ -30,14 +30,11 @@
 }
 
 .closeText {
+  composes: weight-support from global;
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 750;
-  border-radius: var(--radius-control);
   padding: 0;
   cursor: pointer;
 }
@@ -51,13 +48,10 @@
 }
 
 .navBtn {
+  composes: weight-support from global;
   height: var(--control-h);
   min-width: 5.5rem;
   padding: 0 0.75rem;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: var(--color-surface);
-  color: var(--color-text);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
@@ -182,19 +176,16 @@
 }
 
 .collapseChip {
+  composes: weight-support from global;
   appearance: none;
   align-self: center;
   margin: 0 0 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -214,11 +205,11 @@
 }
 
 .sideRemove {
+  composes: is-danger from global;
   min-height: 4.5rem;
   padding: 0.4rem 0.35rem;
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  color: var(--color-error);
 }
 
 .quickQty {
@@ -230,20 +221,13 @@
 }
 
 .quickBtn {
+  composes: weight-support from global;
   min-width: var(--control-h);
   min-height: var(--control-h);
   padding: 0 0.55rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-}
-
-.quickRemove {
-  color: var(--color-error);
 }
 
 .body {
@@ -264,7 +248,7 @@
   padding: 2px;
   overflow-x: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
   scrollbar-width: none;
 }
@@ -273,26 +257,25 @@
   display: none;
 }
 
+.tabBtn {
+  composes: weight-choice from global;
+}
+
+.tabBtnOn {
+  composes: weight-choice is-selected from global;
+}
+
 .tabBtn,
 .tabBtnOn {
   appearance: none;
   flex: 0 0 auto;
   height: 100%;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0 0.7rem;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.tabBtnOn {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .tabPanel {
@@ -389,8 +372,16 @@
   margin: 0.45rem 0.55rem 0;
   padding: 2px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--choice-frame);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+
+.subTab {
+  composes: weight-choice from global;
+}
+
+.subTabActive {
+  composes: is-selected from global;
 }
 
 .subTab,
@@ -398,20 +389,11 @@
   appearance: none;
   flex: 1;
   height: 100%;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0 0.55rem;
   cursor: pointer;
-}
-
-.subTabActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .error {
@@ -477,24 +459,22 @@
   transition: transform 180ms ease;
 }
 
+.boardOpt {
+  composes: weight-choice from global;
+}
+
+.boardOptOn {
+  composes: weight-choice is-selected from global;
+}
+
 .boardOpt,
 .boardOptOn {
   position: relative;
   z-index: 1;
-  border: none;
-  background: none;
   padding: 0 0.1rem;
   font-size: 0.68rem;
   font-weight: 750;
   cursor: pointer;
-}
-
-.boardOpt {
-  color: var(--color-text-muted);
-}
-
-.boardOptOn {
-  color: var(--color-text);
 }
 
 .boardOpt:disabled,
@@ -550,13 +530,10 @@
 }
 
 .quietRemove {
+  composes: weight-quiet is-danger from global;
   align-self: stretch;
   margin-top: 0.2rem;
-  padding: 0.45rem 0 0.05rem;
-  border: none;
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  background: none;
-  color: color-mix(in srgb, var(--color-error) 85%, var(--color-text));
+  padding: 0.35rem 0.6rem;
   font: inherit;
   font-size: 0.78rem;
   text-align: left;
@@ -688,23 +665,17 @@ button.memberRow:disabled {
 }
 
 .qtyBtn {
+  composes: weight-support from global;
   width: 1.6rem;
   height: 1.6rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-weight: 700;
   cursor: pointer;
 }
 
 .pillBtn {
+  composes: weight-support from global;
   min-height: 1.6rem;
   padding: 0 0.55rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
@@ -784,12 +755,9 @@ button.memberRow:disabled {
 }
 
 .tagCreateBtn {
+  composes: weight-primary from global;
   min-height: var(--control-h);
   padding: 0 0.7rem;
-  border: none;
-  border-radius: var(--radius-control);
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
@@ -899,9 +867,6 @@ button.memberRow:disabled {
   border-bottom-right-radius: 8px;
 }
 
-
-
-
 .overscrollDots {
   position: fixed;
   z-index: var(--z-inspector);
@@ -944,7 +909,6 @@ button.memberRow:disabled {
   mask-image: none;
   border-bottom: none;
 }
-
 
 .rulingsList {
   display: flex;
@@ -1159,13 +1123,7 @@ button.memberRow:disabled {
   .subTab,
   .subTabActive {
     min-height: 0;
-    border: none;
-    border-radius: 6px;
     font-size: 0.75rem;
-  }
-  .subTabActive {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
   }
   .resizeHandle {
     display: none;
@@ -1234,4 +1192,8 @@ button.memberRow:disabled {
     flex-direction: column-reverse;
     gap: 0.45rem;
   }
+}
+
+.quickRemove {
+  composes: is-danger from global;
 }

@@ -159,6 +159,7 @@ export function DeckSearchDock({
             <button
               key={m.id}
               type="button"
+              className="weight-choice"
               aria-pressed={active.mode === m.id}
               onClick={() => patchActive({ mode: m.id, editing: true })}
             >
@@ -259,7 +260,7 @@ export function DeckSearchDock({
       <div className={styles.resizer} {...resizer} />
       <header className={styles.head}>
         <h2>Search</h2>
-        <button type="button" onClick={onClose} aria-label="Close search">
+        <button type="button" className="weight-quiet" onClick={onClose} aria-label="Close search">
           ×
         </button>
       </header>

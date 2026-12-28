@@ -64,37 +64,19 @@
 }
 
 .controlBtn {
+  composes: weight-choice from global;
+  --choice-line: var(--color-border);
   appearance: none;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   padding: 0.4rem 0.75rem;
-  border-radius: 999px;
   cursor: pointer;
   transition:
     background var(--hover-transition),
     border-color var(--hover-transition),
     color var(--hover-transition);
-}
-
-.controlBtn:hover {
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.controlBtnActive {
-  background: var(--accent-gradient);
-  color: var(--color-text);
-  border-color: transparent;
-}
-
-.controlBtnActive:hover {
-  color: var(--color-on-accent);
-  border-color: transparent;
 }
 
 .faceBadge {
@@ -480,4 +462,8 @@
   height: min(94cqh, calc(94cqw * 7 / 5));
   width: auto;
   max-width: 100%;
+}
+
+.controlBtnActive {
+  composes: is-selected from global;
 }

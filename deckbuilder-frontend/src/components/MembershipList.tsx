@@ -36,7 +36,7 @@ export function MembershipList({
           </span>
           <span className={measureClassName}>{m.label}</span>
           {onRemove && (
-            <button type="button" onClick={() => onRemove(m)} style={{ marginLeft: 8 }}>
+            <button type="button" className="weight-quiet is-danger" onClick={() => onRemove(m)} style={{ marginLeft: 8 }}>
               Remove
             </button>
           )}

@@ -25,7 +25,7 @@ export function SearchPageSettings() {
             <button
               key={mode}
               type="button"
-              className={controls.browseMode === mode ? styles.segOn : undefined}
+              className="weight-choice"
               aria-pressed={controls.browseMode === mode}
               onClick={() => controls.setBrowseMode(mode)}
             >
@@ -52,7 +52,7 @@ export function SearchPageSettings() {
             <button
               key={dir}
               type="button"
-              className={controls.sortDir === dir ? styles.segOn : undefined}
+              className="weight-choice"
               aria-pressed={controls.sortDir === dir}
               onClick={() => {
                 if (controls.sortDir !== dir) controls.toggleDir();
@@ -67,7 +67,7 @@ export function SearchPageSettings() {
             <button
               key={size}
               type="button"
-              className={controls.pageSize === size ? styles.segOn : undefined}
+              className="weight-choice"
               aria-pressed={controls.pageSize === size}
               onClick={() => controls.setPageSize(size)}
             >

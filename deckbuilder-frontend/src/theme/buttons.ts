@@ -334,7 +334,18 @@ export function applyButtonWeights(weights: ButtonWeights) {
     writePhase(root, weight, "press", weights[weight]);
   });
   applyPlain(root, weights.plain);
+  const [choice, frame] = CHOICE_SHAPES[weights.support.rest.shape];
+  root.style.setProperty("--choice-radius", choice);
+  root.style.setProperty("--choice-frame", frame);
 }
+
+/** Tabs, chips and switches take the shape of the support buttons they sit beside. */
+const CHOICE_SHAPES: Record<ButtonShape, [choice: string, frame: string]> = {
+  app: ["8px", "10px"],
+  soft: ["10px", "12px"],
+  pill: ["999px", "999px"],
+  sharp: ["2px", "4px"],
+};
 
 /** Hands the buttons and the bar back to the stylesheet's defaults. */
 export function clearButtonStates() {
@@ -344,6 +355,8 @@ export function clearButtonStates() {
   }
   root.style.removeProperty("--nav-bg");
   root.style.removeProperty("--nav-ink");
+  root.style.removeProperty("--choice-radius");
+  root.style.removeProperty("--choice-frame");
 }
 
 function radiusFor(shape: ButtonShape) {

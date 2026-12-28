@@ -4,23 +4,13 @@
 }
 
 .toggleBtn {
+  composes: weight-support from global;
   padding: 0.4rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
   font-size: 0.82rem;
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
   line-height: 1.2;
-}
-
-.toggleBtn:hover,
-.toggleBtnOpen {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
 }
 
 .embedded {
@@ -77,9 +67,7 @@
 }
 
 .closeBtn {
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: weight-quiet from global;
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
@@ -94,23 +82,14 @@
 }
 
 .tab {
+  composes: weight-choice from global;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   padding: 0.25rem 0.55rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.tabActive {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text);
 }
 
 .tabCount {
@@ -149,7 +128,7 @@
 .viewToggle {
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: var(--choice-frame);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   gap: 1px;
@@ -157,20 +136,11 @@
 }
 
 .viewBtn {
+  composes: weight-choice from global;
   padding: 0.22rem 0.4rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.7rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.viewBtnActive {
-  background: var(--color-surface);
-  color: var(--color-text-accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
 .cardList {
@@ -234,22 +204,14 @@
 }
 
 .addBtn {
+  composes: weight-support from global;
   width: 1.6rem;
   height: 1.6rem;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, transparent);
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-text-accent);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
-}
-
-.addBtn:hover {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast, #fff);
 }
 
 .muted {
@@ -274,11 +236,8 @@
 }
 
 .applyBtn {
+  composes: weight-primary from global;
   padding: 0.3rem 0.6rem;
-  border: none;
-  border-radius: 8px;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast, #fff);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
@@ -327,20 +286,12 @@
 }
 
 .idChip {
+  composes: weight-choice from global;
+  --choice-line: var(--color-border);
   padding: 0.15rem 0.4rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.68rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.idChipOn {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .thumbBtn {
@@ -371,12 +322,9 @@
 }
 
 .qtyBtn {
+  composes: weight-support from global;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1;
@@ -452,10 +400,8 @@
 }
 
 .clearFilters {
+  composes: weight-quiet from global;
   padding: 0.15rem 0.4rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.68rem;
   cursor: pointer;
   text-decoration: underline;
@@ -547,14 +493,12 @@
 }
 
 .toggle {
+  composes: weight-choice from global;
+  --choice-line: var(--color-border);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.45rem 0.2rem 0.25rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: var(--color-bg);
-  color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 650;
   cursor: pointer;
@@ -579,11 +523,6 @@
   border-radius: 50%;
   background: var(--color-surface);
   transition: transform 0.15s ease;
-}
-
-.toggleOn {
-  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
-  color: var(--color-text);
 }
 
 .toggleOn .toggleKnob {
@@ -660,4 +599,24 @@
     min-height: 40px;
     font-size: 0.9rem;
   }
+}
+
+.tabActive {
+  composes: is-selected from global;
+}
+
+.viewBtnActive {
+  composes: is-selected from global;
+}
+
+.idChipOn {
+  composes: is-selected from global;
+}
+
+.toggleOn {
+  composes: is-selected from global;
+}
+
+.toggleBtnOpen {
+  composes: is-selected from global;
 }

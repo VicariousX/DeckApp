@@ -5,16 +5,13 @@
 }
 
 .strip {
+  composes: weight-choice from global;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   padding: 0.5rem 0.15rem;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 750;
   letter-spacing: 0.06em;
@@ -22,9 +19,12 @@
   cursor: pointer;
 }
 
+.stripOn {
+  composes: is-selected from global;
+}
+
 .strip:hover,
 .stripOn {
-  color: var(--color-text-accent);
   border-bottom-color: var(--color-accent);
 }
 
@@ -198,25 +198,17 @@
 }
 
 .secondaryBtn {
+  composes: weight-support from global;
   appearance: none;
   align-self: flex-start;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.85rem;
   font-weight: 650;
   padding: 0.45rem 0.85rem;
-  border-radius: 999px;
   cursor: pointer;
   transition:
     border-color var(--hover-transition),
     color var(--hover-transition),
     background var(--hover-transition);
-}
-
-.secondaryBtn:hover:not(:disabled) {
-  border-color: var(--color-accent-glow);
-  color: var(--color-text-accent);
 }
 
 .secondaryBtn:disabled {
@@ -225,18 +217,12 @@
 }
 
 .textBtn {
+  composes: weight-quiet from global;
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-accent);
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
-  padding: 0;
-}
-
-.textBtn:hover:not(:disabled) {
-  text-decoration: underline;
+  padding: 0.15rem 0.5rem;
 }
 
 .textBtn:disabled {

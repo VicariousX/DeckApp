@@ -103,7 +103,7 @@
   max-width: 9.5rem;
   min-height: var(--control-h);
   padding: 0 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--choice-radius);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   color: var(--color-text);

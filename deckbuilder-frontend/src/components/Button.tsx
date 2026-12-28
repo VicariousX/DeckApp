@@ -4,7 +4,7 @@ import type { ButtonPhase } from "../theme/buttons";
 import { buttonKey, buttonName } from "../theme/buttonLabels";
 import { useButtonLabels } from "../theme/ThemeProvider";
 
-export type ButtonLevel = "primary" | "support" | "quiet" | "plain";
+export type ButtonLevel = "primary" | "support" | "quiet" | "choice" | "plain";
 
 type Shared = {
   level?: ButtonLevel;

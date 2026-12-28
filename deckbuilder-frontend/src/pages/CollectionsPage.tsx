@@ -213,7 +213,7 @@ export function CollectionsPage() {
                   label="Search target"
                 />
                 <Button type="button" level="primary" className={styles.primaryBtn} onClick={() => void saveSettings()}>Save</Button>
-                <button type="button" className={(styles.ghostBtn + " weight-quiet")} onClick={() => void remove()}>Delete</button>
+                <button type="button" className={styles.ghostBtn} onClick={() => void remove()}>Delete</button>
               </div>
             </ToolsMenu>
           </div>
