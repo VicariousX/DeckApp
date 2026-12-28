@@ -1655,6 +1655,9 @@ export function DeckBuilderPage() {
                   }}
                   onClose={() => setSearchOpen(false)}
                   externalQuery={deckSearch}
+                  boards={BOARDS}
+                  board={addTargetBoard}
+                  onBoard={setAddTargetBoard}
                 />
               )}
             </>

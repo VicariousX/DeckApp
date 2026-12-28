@@ -30,6 +30,8 @@
   /* --- Layers ---
      Menus sit over the page. Modals start where overlayManager starts.
      Pickers and enlarges stay above that stack. */
+  /** Search docked beside the deck. */
+  --deck-search-w: min(440px, 44vw);
   --z-nav: 30;
   --z-menu: 50;
   --z-tool: 80;

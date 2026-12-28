@@ -2571,6 +2571,10 @@
     background: transparent;
     overflow-x: auto;
   }
+  /* With search beside the deck, one row is too narrow for every control. */
+  :global(body.deck-search-dock) .composer {
+    flex-wrap: wrap;
+  }
   .composer .addSection,
   .composer .addRow,
   .composer .toolbar {
@@ -2589,6 +2593,12 @@
     width: auto;
     max-width: none;
     min-width: 6rem;
+  }
+  :global(body.deck-search-dock) .composer .toolbarFilterWrap {
+    min-width: 12rem;
+  }
+  :global(body.deck-search-dock) .composer .toolbarFilter {
+    width: 100%;
   }
   .composer .barRule {
     display: none;

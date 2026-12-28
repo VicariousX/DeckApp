@@ -203,6 +203,9 @@
 }
 
 @media (min-width: 901px) {
+  :global(body.deck-search-dock) .main {
+    padding-right: var(--deck-search-w);
+  }
   :global(body.deck-inspector-dock) .main {
     padding-right: min(456px, 44vw);
   }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { renderManaSymbol } from "../../utils/symbols";
 import {
   buildSimpleQuery,
@@ -90,11 +90,14 @@ function flip<T>(value: T, included: T[], excluded: T[]): [T[], T[]] {
 /** The Simple search filters, on the search page and (`compact`) in the deck builder. */
 export function SimpleSearchForm({
   onSearch,
+  onDraft,
   initial,
   commanderIdentity,
   compact = false,
 }: {
   onSearch: (query: string, state: SimpleState) => void;
+  /** Every change, so the filters can be put back after the form unmounts. */
+  onDraft?: (state: SimpleState) => void;
   initial?: SimpleState | null;
   commanderIdentity?: string;
   compact?: boolean;
@@ -103,7 +106,7 @@ export function SimpleSearchForm({
   const [nameNot, setNameNot] = useState(initial?.nameNot ?? false);
   const [idColors, setIdColors] = useState<Color[]>(initial?.idColors ?? []);
   const [idLogic, setIdLogic] = useState<IdLogic>(initial?.idLogic ?? "and");
-  const [applyIdentity, setApplyIdentity] = useState(false);
+  const [applyIdentity, setApplyIdentity] = useState(initial?.applyIdentity ?? false);
   const [cardColors, setCardColors] = useState<Color[]>(initial?.cardColors ?? []);
   const [cardLogic, setCardLogic] = useState<Logic>(initial?.cardLogic ?? "and");
   const [typeQuery, setTypeQuery] = useState("");
@@ -151,13 +154,17 @@ export function SimpleSearchForm({
     setStatValue("");
   }
 
+  const state: SimpleState = {
+    name, nameNot, idColors, idLogic, cardColors, cardLogic, types, typesNot, typeLogic,
+    isCommander: commander === "yes", notCommander: commander === "no",
+    oracle, oracleNot, oracleLogic, stats, mechanic: "", mechanics, applyIdentity,
+  };
+  useEffect(() => {
+    onDraft?.(state);
+  });
+
   function submit(e: FormEvent) {
     e.preventDefault();
-    const state: SimpleState = {
-      name, nameNot, idColors, idLogic, cardColors, cardLogic, types, typesNot, typeLogic,
-      isCommander: commander === "yes", notCommander: commander === "no",
-      oracle, oracleNot, oracleLogic, stats, mechanic: "", mechanics,
-    };
     const identity = applyIdentity && commanderIdentity ? commanderIdentity : "";
     const query = [buildSimpleQuery(state), identity].filter(Boolean).join(" ");
     if (query) onSearch(query, state);

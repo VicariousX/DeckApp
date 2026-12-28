@@ -26,6 +26,8 @@ export type SimpleState = {
   typesNot?: string[];
   notCommander?: boolean;
   oracleNot?: string[];
+  /** Deck builder only: also stay inside the deck's commander identity. */
+  applyIdentity?: boolean;
 };
 
 const COLOR_ORDER: Color[] = ["W", "U", "B", "R", "G", "C"];

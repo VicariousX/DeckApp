@@ -360,14 +360,12 @@ export function AdvancedSearch({
   initialQuery = "",
   onSearch,
   compact = false,
-  pinHost = null,
   inDeck = false,
   commanderIdentity,
 }: {
   initialQuery?: string;
   onSearch?: (query: string) => void;
   compact?: boolean;
-  pinHost?: HTMLElement | null;
   inDeck?: boolean;
   commanderIdentity?: string;
 }) {

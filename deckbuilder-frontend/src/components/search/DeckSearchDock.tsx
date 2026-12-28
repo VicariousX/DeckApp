@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CardSearch } from "../CardSearch";
 import { AdvancedSearch } from "./AdvancedSearch";
 import { SimpleSearchForm } from "./SimpleSearchForm";
 import { SearchResultsPanel } from "./SearchResultsPanel";
+import { BoardPills } from "../BoardPills";
 import type { ScryfallCard } from "../../types/scryfallCard";
+import type { DeckBoard } from "../../types/deck";
+import type { SimpleState } from "../../lib/search/simpleQuery";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { BottomSheet } from "../BottomSheet";
 import { FlowPanel } from "../../layout/FlowPanel";
@@ -11,20 +15,25 @@ import styles from "./DeckSearchDock.module.css";
 
 export type SearchKind = "simple" | "standard" | "advanced";
 
+const MODES: { id: SearchKind; label: string }[] = [
+  { id: "simple", label: "Simple" },
+  { id: "standard", label: "Standard" },
+  { id: "advanced", label: "Advanced" },
+];
+
+/** At this width and below there is no room beside the deck, so search fills the screen. */
+const SHEET_WIDTH = 900;
+
 type Tab = {
   id: string;
   mode: SearchKind;
   query: string;
-  title: string;
+  /** Filters are showing. A search folds them away to make room for its results. */
+  editing: boolean;
 };
 
-function newTab(mode: SearchKind, query = ""): Tab {
-  return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    mode,
-    query,
-    title: query || (mode === "advanced" ? "Advanced" : mode === "standard" ? "Standard" : "Simple"),
-  };
+function newTab(mode: SearchKind): Tab {
+  return { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, mode, query: "", editing: true };
 }
 
 export function DeckSearchToggle({
@@ -45,6 +54,26 @@ export function DeckSearchToggle({
   );
 }
 
+/** Keeps a fixed panel under the page header, which scrolls away with the page. */
+function useBelowHeader(on: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!on) return;
+    function place() {
+      const top = document.querySelector("main")?.getBoundingClientRect().top ?? 0;
+      if (ref.current) ref.current.style.top = `${Math.max(0, top)}px`;
+    }
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [on]);
+  return ref;
+}
+
 export function DeckSearchDock({
   open,
   onAddCard,
@@ -53,224 +82,186 @@ export function DeckSearchDock({
   onUndoAdd,
   seedQuery,
   externalQuery,
+  target,
 }: {
   open: boolean;
-  onAddCard?: (card: ScryfallCard) => void;
-  /** Called when the user closes the dock (required for mobile bottom sheet). */
-  onClose?: () => void;
+  onAddCard: (card: ScryfallCard) => void;
+  onClose: () => void;
   countInDeck?: (card: ScryfallCard) => number;
   onUndoAdd?: (card: ScryfallCard) => void;
   /** Prefill for formats that care about color identity. */
   seedQuery?: string;
   /** A search started from the deck's name field. */
   externalQuery?: { q: string; n: number } | null;
+  /** Where added cards go. Left out where there is only one place, such as a drawer. */
+  target?: { boards: { id: DeckBoard }[]; board: DeckBoard; onBoard: (board: DeckBoard) => void };
 }) {
-  const isMobile = useIsMobile();
-  const [pinHost, setPinHost] = useState<HTMLDivElement | null>(null);
-  const [tabs, setTabs] = useState<Tab[]>([newTab("simple")]);
-  const [pinOpen, setPinOpen] = useState(true);
+  const asSheet = useIsMobile(SHEET_WIDTH);
+  const [tabs, setTabs] = useState<Tab[]>(() => [newTab("simple")]);
   const [activeId, setActiveId] = useState(tabs[0].id);
-  const [modeFor, setModeFor] = useState<string | null>(null);
+  /** Simple filters by tab, so they survive switching tabs or modes and closing the dock. */
+  const [drafts] = useState(() => new Map<string, SimpleState>());
   const active = tabs.find((t) => t.id === activeId) ?? tabs[0];
-  const resultsRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const beside = open && !asSheet;
+  const dock = useBelowHeader(beside);
 
   useEffect(() => {
-    if (!modeFor) return;
-    function onDoc(e: PointerEvent) {
-      if (!tabsRef.current?.contains(e.target as Node)) setModeFor(null);
-    }
-    document.addEventListener("pointerdown", onDoc);
-    return () => document.removeEventListener("pointerdown", onDoc);
-  }, [modeFor]);
+    if (!beside) return;
+    document.body.classList.add("deck-search-dock");
+    return () => document.body.classList.remove("deck-search-dock");
+  }, [beside]);
+
+  function patchActive(next: Partial<Tab>) {
+    setTabs((list) => list.map((t) => (t.id === active.id ? { ...t, ...next } : t)));
+  }
 
   useEffect(() => {
-    if (!externalQuery?.q) return;
-    setTabs((list) =>
-      list.map((tab) =>
-        tab.id === activeId
-          ? { ...tab, mode: "standard", query: externalQuery.q, title: externalQuery.q.slice(0, 28) }
-          : tab
-      )
-    );
+    if (externalQuery?.q) patchActive({ mode: "standard", query: externalQuery.q, editing: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalQuery?.n]);
 
   useEffect(() => {
-    if (!active.query) return;
-    const t = window.setTimeout(() => {
-      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 80);
-    return () => window.clearTimeout(t);
-  }, [active.query]);
+    scroller.current?.scrollTo({ top: 0 });
+  }, [active.id, active.query, active.editing]);
 
   if (!open) return null;
 
-  function setActiveMode(mode: SearchKind) {
-    setTabs((list) =>
-      list.map((t) =>
-        t.id === active.id
-          ? {
-              ...t,
-              mode,
-              title: t.query ? t.title : mode === "advanced" ? "Advanced" : mode === "standard" ? "Standard" : "Simple",
-            }
-          : t
-      )
-    );
-    setModeFor(null);
+  function runQuery(q: string) {
+    const query = q.trim();
+    if (query) patchActive({ query, editing: false });
   }
 
-  function runQuery(q: string, tabMode: SearchKind) {
-    const trimmed = q.trim();
-    if (!trimmed) return;
-    setTabs((list) =>
-      list.map((t) =>
-        t.id === active.id
-          ? { ...t, query: trimmed, mode: tabMode, title: trimmed.slice(0, 28) }
-          : t
-      )
-    );
+  function addTab() {
+    const tab = newTab(active.mode);
+    setTabs((list) => [...list, tab]);
+    setActiveId(tab.id);
   }
 
-  const tabBar = (
-      <div className={`${styles.tabs} ${isMobile ? styles.tabsSticky : ""}`} ref={tabsRef}>
-        {tabs.map((t) => (
-          <div key={t.id} className={styles.tabWrap}>
+  function closeTab(id: string) {
+    const at = tabs.findIndex((t) => t.id === id);
+    const next = tabs.filter((t) => t.id !== id);
+    drafts.delete(id);
+    setTabs(next);
+    if (id === active.id) setActiveId(next[Math.max(0, at - 1)].id);
+  }
+
+  // The name field is one line, so it never needs folding away.
+  const folded = Boolean(active.query) && !active.editing && active.mode !== "standard";
+
+  const content = (
+    <div className={styles.column}>
+      <div className={styles.bar}>
+        <div className={styles.modes} role="group" aria-label="Search mode">
+          {MODES.map((m) => (
             <button
+              key={m.id}
               type="button"
-              className={`${styles.tab}${t.id === active.id ? ` ${styles.tabOn}` : ""}`}
-              onClick={() => {
-                if (t.id !== active.id) {
-                  setActiveId(t.id);
-                  setModeFor(null);
-                  return;
-                }
-                setModeFor((cur) => (cur === t.id ? null : t.id));
-              }}
+              aria-pressed={active.mode === m.id}
+              onClick={() => patchActive({ mode: m.id, editing: true })}
             >
-              {t.title}
-              {tabs.length > 1 && (
-                <span
-                  className={styles.tabClose}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setTabs((list) => {
-                      const next = list.filter((x) => x.id !== t.id);
-                      if (activeId === t.id) setActiveId(next[0]?.id ?? "");
-                      return next.length ? next : [newTab("simple")];
-                    });
-                    setModeFor(null);
-                  }}
-                >
-                  ×
-                </span>
-              )}
+              {m.label}
             </button>
-            {modeFor === t.id && (
-              <ul className={`${styles.menu} ${styles.tabMenu}`} role="menu">
-                {(["simple", "standard", "advanced"] as const).map((m) => (
-                  <li key={m}>
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={m === t.mode}
-                      className={m === t.mode ? styles.menuOn : undefined}
-                      onClick={() => setActiveMode(m)}
-                    >
-                      {m === "advanced" ? "Advanced" : m === "standard" ? "Standard" : "Simple"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-        <button
-          type="button"
-          className={styles.tabAdd}
-          onClick={() => {
-            const t = newTab(active.mode);
-            setTabs((list) => [...list, t]);
-            setActiveId(t.id);
-            setModeFor(null);
-          }}
-        >
+          ))}
+        </div>
+        <button type="button" className={styles.tabAdd} onClick={addTab} aria-label="New search tab" title="New search tab">
           +
         </button>
       </div>
-  );
-
-  const searchBody = (
-    <>
-      <FlowPanel id={active.mode} order={["simple", "standard", "advanced"]} kind="mode">
-      {active.mode === "advanced" ? (
-        <AdvancedSearch
-          compact
-          initialQuery={active.query}
-          pinHost={isMobile ? pinHost : null}
-          inDeck
-          commanderIdentity={seedQuery}
-          onSearch={(q) => runQuery(q, "advanced")}
-        />
-      ) : active.mode === "standard" ? (
-        <CardSearch
-          compact
-          mode="standard"
-          inDeck
-          initialQuery={active.query}
-          commanderIdentity={seedQuery}
-          onSearch={(q) => runQuery(q, "standard")}
-        />
-      ) : (
-        <SimpleSearchForm
-          compact
-          commanderIdentity={seedQuery}
-          onSearch={(q) => runQuery(q, "simple")}
-        />
-      )}
-      </FlowPanel>
-      {active.query && (
-        <div ref={resultsRef}>
-          <SearchResultsPanel
-            query={active.query}
-            onAddToDeck={onAddCard}
-            countInDeck={countInDeck}
-            onUndoAdd={onUndoAdd}
-          />
+      {tabs.length > 1 && (
+        <div className={styles.tabs} role="group" aria-label="Search tabs">
+          {tabs.map((t, i) => (
+            <span key={t.id} className={t.id === active.id ? `${styles.tab} ${styles.tabOn}` : styles.tab}>
+              <button type="button" aria-pressed={t.id === active.id} onClick={() => setActiveId(t.id)}>
+                {t.query || `Search ${i + 1}`}
+              </button>
+              <button type="button" aria-label={`Close ${t.query || `search ${i + 1}`}`} onClick={() => closeTab(t.id)}>
+                ×
+              </button>
+            </span>
+          ))}
         </div>
       )}
-    </>
-  );
-
-  const content = isMobile ? (
-    <div className={styles.sheetCol}>
-      <div className={styles.sheetPinned}>
-        <button type="button" className={styles.pinToggle} onClick={() => setPinOpen((v) => !v)}>
-          {pinOpen ? "Hide search" : "Show search"}
-        </button>
-        {pinOpen && (
+      <div className={styles.scroll} ref={scroller}>
+        {folded ? (
+          <div className={styles.summary}>
+            <code>{active.query}</code>
+            <button type="button" className={styles.edit} onClick={() => patchActive({ editing: true })}>
+              Edit search
+            </button>
+          </div>
+        ) : (
+          <FlowPanel id={active.mode} order={["simple", "standard", "advanced"]} kind="mode">
+            {active.mode === "advanced" ? (
+              <AdvancedSearch
+                key={active.id}
+                compact
+                initialQuery={active.query}
+                inDeck
+                commanderIdentity={seedQuery}
+                onSearch={runQuery}
+              />
+            ) : active.mode === "standard" ? (
+              <CardSearch
+                key={active.id}
+                compact
+                mode="standard"
+                inDeck
+                initialQuery={active.query}
+                commanderIdentity={seedQuery}
+                onSearch={runQuery}
+              />
+            ) : (
+              <SimpleSearchForm
+                key={active.id}
+                compact
+                initial={drafts.get(active.id)}
+                onDraft={(state) => drafts.set(active.id, state)}
+                commanderIdentity={seedQuery}
+                onSearch={runQuery}
+              />
+            )}
+          </FlowPanel>
+        )}
+        {active.query && (folded || active.mode === "standard") && (
           <>
-            {tabBar}
-            <div ref={setPinHost} />
+            {target && (
+              <div className={styles.target}>
+                <span>Add to</span>
+                <BoardPills boards={target.boards} value={target.board} onChange={target.onBoard} />
+              </div>
+            )}
+            <SearchResultsPanel
+              key={active.id}
+              query={active.query}
+              onAddToDeck={onAddCard}
+              countInDeck={countInDeck}
+              onUndoAdd={onUndoAdd}
+            />
           </>
         )}
       </div>
-      <div className={styles.sheetScroll}>{searchBody}</div>
     </div>
-  ) : (
-    <>
-      {tabBar}
-      {searchBody}
-    </>
   );
 
-  if (isMobile) {
+  if (asSheet) {
     return (
-      <BottomSheet open peek onClose={() => onClose?.()} title="Search" bodyClassName={styles.sheetBody}>
+      <BottomSheet open full onClose={onClose} title="Search" bodyClassName={styles.sheetBody}>
         {content}
       </BottomSheet>
     );
   }
 
-  return <div className={styles.dock}>{content}</div>;
+  return createPortal(
+    <aside className={styles.dock} ref={dock} aria-label="Card search">
+      <header className={styles.head}>
+        <h2>Search</h2>
+        <button type="button" onClick={onClose} aria-label="Close search">
+          ×
+        </button>
+      </header>
+      {content}
+    </aside>,
+    document.body
+  );
 }

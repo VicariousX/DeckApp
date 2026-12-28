@@ -59,10 +59,14 @@ export function CardSearch({
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const revealing = useRef(new Set<string>());
+  /** The text last searched for. Suggestions for it would only cover its results. */
+  const searched = useRef(initialQuery.trim());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (initialQuery) setInputValue(initialQuery);
+    if (!initialQuery) return;
+    searched.current = initialQuery.trim();
+    setInputValue(initialQuery);
   }, [initialQuery]);
 
   useEffect(() => {
@@ -78,7 +82,7 @@ export function CardSearch({
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const q = inputValue.trim();
-    if (q.length < 2) {
+    if (q.length < 2 || q === searched.current) {
       setSuggestions([]);
       setSuggestOpen(false);
       return;
@@ -88,6 +92,7 @@ export function CardSearch({
       const { names } = await fetchAutocomplete(q);
       setSuggestions(names.slice(0, 12));
       setSuggestLoading(false);
+      if (q === searched.current) return;
       setActiveIndex(-1);
       setSuggestOpen(names.length > 0);
     }, 200);
@@ -105,6 +110,7 @@ export function CardSearch({
     if (inDeck && isCommander) bits.push("is:commander");
     if (!bits.length) return;
     const full = bits.join(" ");
+    searched.current = t;
     setInputValue(t);
     setSubmitted(true);
     setSuggestOpen(false);

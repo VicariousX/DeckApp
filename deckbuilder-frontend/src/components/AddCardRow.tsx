@@ -1,20 +1,12 @@
 import type { RefObject } from "react";
 import { DeckSearchToggle } from "./search/DeckSearchDock";
+import { BoardPills } from "./BoardPills";
 import { Button } from "./Button";
 import { ManaCost } from "./ManaCost";
 import type { DeckBoard } from "../types/deck";
 import type { CardSuggestion } from "../lib/scryfallApi";
 import type { PanelTab } from "./PanelTabs";
 import styles from "../pages/DeckBuilderPage.module.css";
-
-const BOARD_SHORT: Record<DeckBoard, string> = {
-  commander: "Cmd",
-  main: "Main",
-  side: "Side",
-  maybe: "Maybe",
-};
-
-const BOARD_ORDER: DeckBoard[] = ["main", "side", "maybe", "commander"];
 
 type Board = { id: DeckBoard; label: string };
 
@@ -42,29 +34,13 @@ export function AddCardRow({
   boards, addTargetBoard, searchOpen, wrapRef,
   onQuery, onAdd, onPick, onSearch, onSelectBoard, onToggleSearch, onRefreshTokens,
 }: Props) {
-  const choices = BOARD_ORDER.filter((id) => boards.some((board) => board.id === id));
   return (
     <div className={styles.addRow} ref={wrapRef}>
       {panel === "deck" && (
         <DeckSearchToggle open={searchOpen} onToggle={onToggleSearch} />
       )}
       {panel === "deck" && <span className={styles.barRule} aria-hidden="true" />}
-      {panel === "deck" && (
-        <div className={styles.boardPills} role="radiogroup" aria-label="Add to">
-          {choices.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={addTargetBoard === id}
-              className={addTargetBoard === id ? styles.boardPillOn : styles.boardPill}
-              onClick={() => onSelectBoard(id)}
-            >
-              {BOARD_SHORT[id]}
-            </button>
-          ))}
-        </div>
-      )}
+      {panel === "deck" && <BoardPills boards={boards} value={addTargetBoard} onChange={onSelectBoard} />}
       {panel === "deck" && <span className={styles.barRule} aria-hidden="true" />}
       <div className={styles.inputWrap}>
         <input
