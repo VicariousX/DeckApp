@@ -18,27 +18,13 @@ import type { ButtonLabelMap } from "./buttonLabels";
 import { readButtonWeights } from "./buttons";
 import { buttonsFor, changeTheme, slotsFor, type AppMode, type Look } from "./look";
 import { LookStore } from "./lookStore";
-import {
-  composeArtwork,
-  PAINT_STYLES,
-  reconcile,
-  sameLength,
-  sameOpacity,
-  sameWeight,
-  starterStyles,
-  withWeight,
-  type Artwork,
-  type ColorPaint,
-  type PaintStyle,
-} from "./paint";
 import { PRESET_LIMIT, type PaintPreset, type PresetKind } from "./presets";
+import type { Scene } from "./scene";
 import type { SimpleSlots, SlotChoice } from "./simple";
 import { readLampTint, STAGES } from "./stages";
 import { isAppTheme, STARTER_THEME, themeById, type AppThemeId } from "./themes";
 import { claimThemes, type ClaimResult, type ClaimableDeck } from "./deckUnlocks";
 import { syncUnlockedThemes } from "./unlocks";
-
-const turn = (degrees: number) => ((degrees % 360) + 360) % 360;
 
 type Setters = {
   setTheme: (theme: AppThemeId) => void;
@@ -46,7 +32,7 @@ type Setters = {
   setStage: (stage: number) => void;
   setLampTint: (tint: Look["lampTint"]) => void;
   setPeek: (on: boolean) => void;
-  setRotation: (rotation: number) => void;
+  setScene: (scene: Scene) => void;
   setButtons: (weights: Look["buttons"]) => void;
   setLabelMode: (on: boolean) => void;
   setButtonLabel: (key: string, level: ButtonLevel | null) => void;
@@ -61,31 +47,11 @@ type Setters = {
   removePreset: (id: string) => void;
 };
 
-type PaintSetters = {
-  setPaintStyle: (index: number, style: PaintStyle) => void;
-  setPaintWeight: (index: number, weight: number) => void;
-  setPaintLength: (index: number, length: number) => void;
-  setPaintOpacity: (index: number, opacity: number) => void;
-  setPaintAim: (index: number, aim: number) => void;
-  setPaintReach: (index: number, reach: number) => void;
-  setAllStyle: (style: PaintStyle) => void;
-  setAllWeight: (weight: number) => void;
-  setAllLength: (length: number) => void;
-  setAllReach: (reach: number) => void;
-  setAllOpacity: (opacity: number) => void;
-  movePaint: (from: number, to: number) => void;
-  setBalanced: (on: boolean) => void;
-};
-
-type ThemeContextValue = Omit<Look, "recipe"> &
-  Setters &
-  PaintSetters & {
-    paints: ColorPaint[];
-    artwork: Artwork[];
+type ThemeContextValue = Look &
+  Setters & {
     unlocked: AppThemeId[];
     /** Unlock the themes these completed decks have earned. Leave the decks out to check all of them. */
     claimFrom: (decks?: ClaimableDeck[]) => Promise<ClaimResult>;
-    unlockedStyles: PaintStyle[];
     skyNav: boolean;
     activeColors: string[];
     setDeckColors: (colors: string[] | null) => void;
@@ -113,7 +79,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     setStage: (stage) => set({ stage: Math.round(Math.min(STAGES.length - 1, Math.max(0, stage))) }),
     setLampTint: (tint) => set({ lampTint: readLampTint(tint) }),
     setPeek: (peek) => set({ peek }),
-    setRotation: (rotation) => set({ rotation: turn(rotation) }),
+    setScene: (scene) => set({ scene }),
     setButtons: (weights) => set({ buttons: readButtonWeights(weights) }),
     setLabelMode: (labelMode) => set({ labelMode }),
     setButtonLabel(key, level) {
@@ -139,7 +105,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
       const trimmed = name.trim();
       if (!trimmed) return;
       store.update((look) => {
-        const { presets, theme, mode, stage, lampTint, recipe, balanced, rotation, peek } = look;
+        const { presets, theme, mode, stage, lampTint, scene, peek } = look;
         const slots = slotsFor(look, colors);
         const preset: PaintPreset = {
           id: crypto.randomUUID(),
@@ -149,9 +115,8 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
           mode,
           stage,
           lampTint,
-          recipe,
-          balanced,
-          rotation,
+          scene,
+          recipe: [],
           peek,
           buttons: buttonsFor(look, slots),
           ...(look.simple ? { simple: { design: look.simpleDesign, slots, scope: look.themeScope } } : {}),
@@ -180,9 +145,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         }
         const change: Partial<Look> = { simple: false };
         if (preset.kind !== "button") {
-          change.recipe = preset.recipe;
-          change.balanced = preset.balanced;
-          change.rotation = preset.rotation;
+          change.scene = preset.scene;
           change.peek = preset.peek;
           change.mode = preset.mode;
           change.stage = preset.stage;
@@ -195,51 +158,6 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     },
     removePreset(id) {
       store.update((look) => ({ presets: look.presets.filter((item) => item.id !== id) }));
-    },
-  };
-}
-
-function makePaintSetters(
-  store: LookStore,
-  paints: ColorPaint[],
-  basePaints: ColorPaint[],
-  balanced: boolean,
-  unlockedStyles: PaintStyle[]
-): PaintSetters {
-  /** The recipe can be longer than this theme's colors. The rest is kept for a theme with more. */
-  const save = (next: ColorPaint[], more: Partial<Look> = {}) =>
-    store.update((look) => ({ ...more, recipe: [...next, ...look.recipe.slice(next.length)] }));
-  const one = (index: number, change: Partial<ColorPaint>) =>
-    save(paints.map((paint, item) => (item === index ? { ...paint, ...change } : paint)));
-  const all = (change: Partial<ColorPaint>) => save(paints.map((paint) => ({ ...paint, ...change })));
-  return {
-    setPaintStyle(index, style) {
-      if (unlockedStyles.includes(style)) one(index, { style });
-    },
-    setPaintWeight: (index, weight) => save(withWeight(paints, index, weight)),
-    setPaintLength: (index, length) => one(index, { length, fine: true }),
-    setPaintOpacity: (index, opacity) => one(index, { opacity, fine: true }),
-    setPaintAim(index, aim) {
-      if (balanced && basePaints.length > 0) store.update({ rotation: turn(aim - (index * 360) / basePaints.length) });
-      else one(index, { aim, fine: true });
-    },
-    setPaintReach: (index, reach) => one(index, { reach, fine: true }),
-    setAllStyle(style) {
-      if (unlockedStyles.includes(style)) all({ style });
-    },
-    setAllWeight: (weight) => save(sameWeight(paints, weight)),
-    setAllLength: (length) => save(sameLength(paints, length)),
-    setAllReach: (reach) => all({ reach, fine: true }),
-    setAllOpacity: (opacity) => save(sameOpacity(paints, opacity)),
-    movePaint(from, to) {
-      if (from === to || !basePaints[from] || !basePaints[to]) return;
-      const next = basePaints.slice();
-      next.splice(to, 0, ...next.splice(from, 1));
-      save(next);
-    },
-    setBalanced(on) {
-      if (on) store.update({ balanced: true, rotation: turn(basePaints[0]?.aim ?? 0) });
-      else save(paints, { balanced: false });
     },
   };
 }
@@ -276,7 +194,7 @@ function useUnlockedThemes() {
   return { known: known && known.userId === user?.id ? known.ids : null, claimFrom };
 }
 
-/** Dims the page around a paint slider while it is dragged. */
+/** Dims the page around a background slider while it is dragged. */
 function usePeek(peek: boolean) {
   useEffect(() => {
     const root = document.documentElement;
@@ -318,43 +236,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const unlocked = useMemo(() => known ?? [...new Set([STARTER_THEME, theme])], [known, theme]);
 
   const owner = isProxyAdmin(user);
-  const unlockedStyles = useMemo(
-    () => (owner ? PAINT_STYLES.map((item) => item.id) : starterStyles()),
-    [owner]
-  );
   const activeColors = useMemo(
     () => (look.deckOverride && deckColors?.length ? deckColors : themeById(theme).colors),
     [look.deckOverride, deckColors, theme]
   );
-  const { recipe, balanced, rotation } = look;
-  const basePaints = useMemo(() => {
-    const base = reconcile(themeById(theme).colors, recipe, unlockedStyles);
-    return base.map((paint, index) => ({ ...paint, color: activeColors[index % activeColors.length] }));
-  }, [theme, recipe, unlockedStyles, activeColors]);
-  const paints = useMemo(() => {
-    if (!balanced) return basePaints;
-    const step = 360 / basePaints.length;
-    return basePaints.map((paint, index) => ({ ...paint, aim: turn(rotation + index * step) }));
-  }, [basePaints, balanced, rotation]);
 
   const simpleSlots = useMemo(() => slotsFor(look, activeColors), [look, activeColors]);
   const buttons = useMemo(() => buttonsFor(look, simpleSlots), [look, simpleSlots]);
   useLayoutEffect(() => {
-    applyLook({ ...look, simpleSlots, buttons }, theme, activeColors, paints);
-  }, [look, simpleSlots, buttons, theme, activeColors, paints]);
+    applyLook({ ...look, simpleSlots, buttons }, theme, activeColors);
+  }, [look, simpleSlots, buttons, theme, activeColors]);
   usePeek(look.peek);
 
   const setters = useMemo(() => makeSetters(store, unlocked, activeColors), [store, unlocked, activeColors]);
-  const paintSetters = useMemo(
-    () => makePaintSetters(store, paints, basePaints, balanced, unlockedStyles),
-    [store, paints, basePaints, balanced, unlockedStyles]
-  );
-  const { simple, themeScope, mode, stage } = look;
-  const artwork = useMemo(() => {
-    if (simple || themeScope === "buttons" || themeScope === "neither") return [];
-    const strength = 0.78 + (STAGES[stage]?.mid ?? 1) * 0.22;
-    return composeArtwork(paints, mode === "sky" ? strength * 0.7 : strength);
-  }, [simple, themeScope, mode, stage, paints]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -363,18 +257,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       simpleSlots,
       buttons,
       ...setters,
-      ...paintSetters,
-      paints,
-      artwork,
       unlocked,
       claimFrom,
-      unlockedStyles,
       skyNav: look.mode === "sky",
       activeColors,
       setDeckColors,
       saveError,
     }),
-    [look, theme, simpleSlots, buttons, setters, paintSetters, paints, artwork, unlocked, claimFrom, unlockedStyles, activeColors, saveError]
+    [look, theme, simpleSlots, buttons, setters, unlocked, claimFrom, activeColors, saveError]
   );
 
   const { labelMode, buttonLabels } = look;

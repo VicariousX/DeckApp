@@ -3,7 +3,7 @@ import { applyButtonWeights, clearButtonStates } from "./buttons";
 import { adjustStage, contrast, inkOn, mix, standOut } from "./contrast";
 import type { AppMode, Look } from "./look";
 import { litStage, ribbonOf, washOf } from "./cast";
-import type { ColorPaint } from "./paint";
+import { mutedOver } from "./scene";
 import type { SimpleSlots, ThemeScope } from "./simple";
 import type { Stage } from "./stages";
 import { themeById, THEME_IDS, type AppThemeId } from "./themes";
@@ -13,10 +13,9 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "simple" | "mode" | "stage" | "lampTint" | "simpleSlots" | "simpleMotion" | "themeScope" | "buttons">,
+  look: Pick<Look, "simple" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "simpleMotion" | "themeScope" | "buttons">,
   theme: AppThemeId,
-  colors: string[],
-  paints: ColorPaint[]
+  colors: string[]
 ) {
   const root = document.documentElement;
   const onPage = look.themeScope === "background" || look.themeScope === "both";
@@ -26,14 +25,15 @@ export function applyLook(
   root.style.setProperty("--theme-wash", washOf(colors, lit));
   root.style.setProperty("--theme-ribbon", onButtons ? ribbonOf(colors, look.simple ? look.simpleSlots[2] : "standard") : "none");
   const tuned = adjustStage(lit);
+  if (!look.simple && onPage && look.mode === "standard") {
+    root.style.setProperty("--color-text-muted", mutedOver(look.scene, colors, { bg: lit.bg, text: tuned.text, muted: tuned.muted }));
+  }
   applySimpleSlots(look.simple, colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
   root.dataset.simple = look.simple ? "on" : "off";
   root.dataset.themeScope = look.themeScope;
   root.dataset.simpleMotion = look.simpleMotion;
   root.dataset.theme = theme;
   for (const id of THEME_IDS) root.classList.toggle(`theme-${id}`, id === theme);
-  const edge = paints.find((paint) => paint.style === "stripes" || paint.style === "bands");
-  root.style.setProperty("--control-edge", edge ? edge.color : "transparent");
   applyButtonWeights(look.buttons);
   root.style.setProperty("--fill-edge", fillEdge(look, colors, lit.bg, tuned.text));
   // Simple mode styles buttons from its five slots, not from the Studio settings.

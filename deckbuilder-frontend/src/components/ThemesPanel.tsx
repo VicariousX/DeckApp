@@ -5,7 +5,7 @@ import { isProxyAdmin } from "../lib/proxyAdmin";
 import { useTheme } from "../theme/ThemeProvider";
 import { DeckColorsToggle, SimpleLook, ThemeScopePill } from "./SimpleLook";
 import { StageControl } from "./StageControl";
-import { ColorStack } from "./ColorStack";
+import { StudioStyles } from "./StudioStyles";
 import { ButtonCatalog } from "./ButtonCatalog";
 import { PresetList } from "./PresetList";
 import { SkyPlotter } from "./SkyPlotter";
@@ -88,7 +88,7 @@ export function ThemesPanel() {
             </button>
           )}
 
-          {(themeScope === "background" || themeScope === "both") && <ColorStack />}
+          {mode === "standard" && (themeScope === "background" || themeScope === "both") && <StudioStyles />}
           <DeckColorsToggle />
         </div>
 

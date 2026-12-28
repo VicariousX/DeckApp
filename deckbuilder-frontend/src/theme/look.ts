@@ -1,8 +1,8 @@
 import { castSlots, litStage } from "./cast";
 import { curatedWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
-import { isPaintStyle, type ColorPaint } from "./paint";
 import { readPresets, type PaintPreset } from "./presets";
+import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
 import {
   autoSlots,
   readSimpleDesign,
@@ -25,9 +25,7 @@ export type Look = {
   mode: AppMode;
   stage: number;
   lampTint: LampTintId;
-  recipe: ColorPaint[];
-  balanced: boolean;
-  rotation: number;
+  scene: Scene;
   peek: boolean;
   buttons: ButtonWeights;
   presets: PaintPreset[];
@@ -48,9 +46,7 @@ export const DEFAULT_LOOK: Look = {
   mode: "standard",
   stage: 0,
   lampTint: "tan",
-  recipe: [],
-  balanced: false,
-  rotation: 0,
+  scene: DEFAULT_SCENE,
   peek: true,
   buttons: DEFAULT_WEIGHTS,
   presets: [],
@@ -71,7 +67,6 @@ const OLD_DEFAULT_SLOTS = autoSlots(5);
 export const LOOK_KEYS = Object.keys(DEFAULT_LOOK) as LookKey[];
 
 const bool = (value: unknown) => (typeof value === "boolean" ? value : undefined);
-const turn = (degrees: number) => ((degrees % 360) + 360) % 360;
 
 /** Each reads one saved value, or returns undefined when there is nothing usable. */
 const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) => Look[K] | undefined } = {
@@ -79,9 +74,7 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   mode: (value) => (value === "standard" || value === "sky" ? value : undefined),
   stage: (value) => (typeof value === "number" && STAGES[value] ? value : undefined),
   lampTint: (value) => (value ? readLampTint(value) : undefined),
-  recipe: (value) => (Array.isArray(value) ? value.filter((item) => item && isPaintStyle(item.style)) : undefined),
-  balanced: bool,
-  rotation: (value) => (typeof value === "number" && Number.isFinite(value) ? turn(value) : undefined),
+  scene: (value, all) => readScene(value) ?? sceneFromRecipe(all.recipe),
   peek: bool,
   buttons: (value) => (value ? readButtonWeights(value) : undefined),
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),
@@ -185,8 +178,6 @@ function readOldStorage(): Record<string, unknown> {
     lampTint: text("lamp-tint"),
     // Older still: one list of paints for each theme.
     recipe: Array.isArray(paints) ? paints : (paints as Record<string, unknown> | null)?.[text("theme") ?? ""],
-    balanced: flag("paint-balance"),
-    rotation: number("paint-rotation"),
     peek: flag("paint-peek"),
     buttons: json("buttons"),
     presets: json("presets"),

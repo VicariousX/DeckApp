@@ -21,79 +21,11 @@
   background: radial-gradient(ellipse at center, transparent 58%, color-mix(in srgb, var(--color-bg) 34%, transparent) 100%);
 }
 
-.field {
+.scene {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background-repeat: repeat;
-}
-
-.splotch,
-.watercolor,
-.bubbles,
-.band,
-.stripe,
-.cross,
-.shard {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  pointer-events: none;
-  transform: translate(-50%, -50%) rotate(var(--angle));
-}
-
-.splotch,
-.watercolor,
-.bubbles,
-.shard {
-  width: var(--long);
-  height: var(--wide);
-}
-
-.splotch,
-.bubbles {
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, var(--paint) 0 var(--hold), transparent var(--fade));
-}
-
-.watercolor {
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 42% 46%, var(--paint), transparent var(--fade)),
-    radial-gradient(ellipse at 62% 40%, color-mix(in srgb, var(--paint) 70%, white), transparent 70%);
-}
-
-.band {
-  width: var(--long);
-  height: var(--wide);
-  background: linear-gradient(to bottom, transparent, var(--paint) var(--hold), transparent);
-}
-
-.stripe {
-  width: var(--long);
-  height: var(--wide);
-  background: linear-gradient(to right, transparent, var(--paint) var(--hold), transparent);
-}
-
-.cross {
-  width: var(--long);
-  height: var(--wide);
-  background:
-    linear-gradient(var(--paint), var(--paint)) center / 100% var(--hold) no-repeat,
-    linear-gradient(var(--paint), var(--paint)) center / var(--hold) 100% no-repeat;
-}
-
-.shard {
-  background: linear-gradient(to right, transparent, var(--paint) 30%, var(--paint) 70%, transparent);
-  clip-path: polygon(0 50%, 100% 0, 100% 100%);
-}
-
-:global(html[data-tone="dark"]) .watercolor {
-  mix-blend-mode: screen;
-}
-
-:global(html[data-tone="light"]) .watercolor {
-  mix-blend-mode: multiply;
+  width: 100%;
+  height: 100%;
 }
 
 @media (max-width: 720px) {

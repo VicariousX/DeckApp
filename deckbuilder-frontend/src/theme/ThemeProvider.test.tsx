@@ -52,9 +52,8 @@ const preset = (id: string): PaintPreset => ({
   theme: "arcane",
   mode: "standard",
   stage: 0,
+  scene: DEFAULT_LOOK.scene,
   recipe: [],
-  balanced: false,
-  rotation: 0,
   peek: true,
   buttons: DEFAULT_LOOK.buttons,
 });
@@ -302,11 +301,11 @@ describe("Studio and Simple together", () => {
     act(() => ui.setSimple(false));
     act(() => ui.setTheme("tide"));
     act(() => ui.setSimpleDesign("blank"));
-    act(() => ui.setAllWeight(33));
-    const paints = ui.paints.map((paint) => paint.weight);
+    const scene = { style: "hills" as const, strength: 33, size: 20, seed: 2 };
+    act(() => ui.setScene(scene));
     act(() => ui.applyPreset(id));
     expect(ui).toMatchObject({ simple: true, theme: "ember", simpleDesign: "still", simpleSlots: slots });
-    expect(ui.paints.map((paint) => paint.weight)).toEqual(paints);
+    expect(ui.scene).toEqual(scene);
     await pass(1_000);
     expect((world.studio!.presets as PaintPreset[])[0].simple).toEqual({ design: "still", slots, scope: "both" });
   });
