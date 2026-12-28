@@ -55,6 +55,42 @@
   color: var(--color-text);
 }
 
+.resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  z-index: 10;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* A grip that shows the edge can be dragged. */
+.resizer::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 20px);
+  left: 4px;
+  width: 4px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-text-muted);
+}
+
+.resizer:hover::after,
+.resizer:active::after,
+.resizer:focus-visible::after {
+  top: 0;
+  height: 100%;
+  border-radius: 0;
+  background: var(--color-accent);
+}
+
+.resizer:focus {
+  outline: none;
+}
+
 .head {
   display: flex;
   align-items: center;

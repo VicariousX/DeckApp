@@ -123,4 +123,23 @@ describe("deck search dock", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Side" }));
     expect(onBoard).toHaveBeenCalledWith("side");
   });
+
+  it("resizes within limits, remembers the width and resets it", () => {
+    const width = () => document.documentElement.style.getPropertyValue("--deck-search-w");
+    localStorage.setItem("deckapp.deckSearchWidth", "5000");
+    const view = render(dock());
+    // The window is 1024px wide and the deck keeps 420px of it.
+    expect(width()).toBe("604px");
+    const edge = screen.getByRole("separator", { name: "Resize search" });
+    fireEvent.keyDown(edge, { key: "ArrowRight" });
+    expect(width()).toBe("320px");
+    expect(localStorage.getItem("deckapp.deckSearchWidth")).toBe("320");
+    view.rerender(dock(false));
+    expect(width()).toBe("");
+    view.rerender(dock());
+    expect(width()).toBe("320px");
+    fireEvent.doubleClick(screen.getByRole("separator", { name: "Resize search" }));
+    expect(width()).toBe("");
+    expect(localStorage.getItem("deckapp.deckSearchWidth")).toBeNull();
+  });
 });

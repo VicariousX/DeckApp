@@ -8,6 +8,7 @@ import { BoardPills } from "../BoardPills";
 import type { ScryfallCard } from "../../types/scryfallCard";
 import type { DeckBoard } from "../../types/deck";
 import type { SimpleState } from "../../lib/search/simpleQuery";
+import { useDockWidth } from "../../hooks/useDockWidth";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { BottomSheet } from "../BottomSheet";
 import { FlowPanel } from "../../layout/FlowPanel";
@@ -105,6 +106,7 @@ export function DeckSearchDock({
   const scroller = useRef<HTMLDivElement>(null);
   const beside = open && !asSheet;
   const dock = useBelowHeader(beside);
+  const resizer = useDockWidth(beside);
 
   useEffect(() => {
     if (!beside) return;
@@ -254,6 +256,7 @@ export function DeckSearchDock({
 
   return createPortal(
     <aside className={styles.dock} ref={dock} aria-label="Card search">
+      <div className={styles.resizer} {...resizer} />
       <header className={styles.head}>
         <h2>Search</h2>
         <button type="button" onClick={onClose} aria-label="Close search">
