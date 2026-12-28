@@ -94,9 +94,14 @@ export function strengthOf(scene: Scene): number {
   return 0.2 + (scene.strength / 100) * 0.8;
 }
 
+/** The colors a scene is drawn in. Black glass at night or white glass on paper would look like a hole in the window. */
+export function sceneInks(style: SceneStyle, colors: string[], stage: Pick<Stage, "bg" | "text">): string[] {
+  return style === "glass" ? colors.map((color) => standOut(color, stage.text, [stage.bg], 2.2)) : colors;
+}
+
 /** Quiet text for a page with this scene: moved toward the main text until it reads on the strongest color. */
 export function mutedOver(scene: Scene, colors: string[], stage: Pick<Stage, "bg" | "text" | "muted">): string {
-  const under = colors.map((color) => mix(stage.bg, color, mostInk(color, stage) * strengthOf(scene)));
+  const under = sceneInks(scene.style, colors, stage).map((color) => mix(stage.bg, color, mostInk(color, stage) * strengthOf(scene)));
   // A little over 4.5, for the places where two shapes overlap.
   return standOut(stage.muted, stage.text, under, 5);
 }

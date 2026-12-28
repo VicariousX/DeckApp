@@ -1,6 +1,6 @@
 import { memo, useId, type ReactNode } from "react";
 import { adjustStage, mix, standOut } from "../theme/contrast";
-import { mostInk, strengthOf, type Scene, type SceneStyle } from "../theme/scene";
+import { mostInk, sceneInks, strengthOf, type Scene, type SceneStyle } from "../theme/scene";
 import type { Stage } from "../theme/stages";
 
 type Shades = { color: string; /** The most of it that text on top can take. */ most: number }[];
@@ -285,7 +285,8 @@ export const StudioScene = memo(function StudioScene({ scene, colors, stage, tal
   const [width, height] = tall ? [480, 960] : [960, 600];
   const first = scene.seed % colors.length;
   const { text, muted } = adjustStage(stage);
-  const shades = [...colors.slice(first), ...colors.slice(0, first)]
+  const inks = sceneInks(scene.style, colors, { bg: stage.bg, text });
+  const shades = [...inks.slice(first), ...inks.slice(0, first)]
     .slice(0, 5)
     .map((color) => ({ color, most: mostInk(color, { bg: stage.bg, text, muted }) }));
   return (

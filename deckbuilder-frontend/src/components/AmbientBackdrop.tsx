@@ -13,12 +13,22 @@ const watchPortrait = (listener: () => void) => {
   return () => query.removeEventListener("change", listener);
 };
 
-/** The page's background: the stage, and on it a drawn or a moving background. The Image-Map covers both. */
-export function AmbientBackdrop() {
+/** What is behind the page: the stage, and on it a drawn or a moving background. The Image-Map covers both. */
+export function BackdropArt() {
   const { scene, backdrop, themeScope, activeColors, mode, stage, lampTint } = useTheme();
   const shown = onPage(themeScope) && mode === "standard" ? backdrop : "plain";
   const lit = useMemo(() => litStage(stage, lampTint, activeColors), [stage, lampTint, activeColors]);
   const tall = useSyncExternalStore(watchPortrait, () => window.matchMedia(PORTRAIT).matches);
+  return (
+    <>
+      <div className={styles.vignette} />
+      {(shown === "flow" || shown === "embers") && <LiveScene kind={shown} scene={scene} colors={activeColors} stage={lit} />}
+      {shown === "scene" && <StudioScene scene={scene} colors={activeColors} stage={lit} tall={tall} className={styles.scene} />}
+    </>
+  );
+}
+
+export function AmbientBackdrop() {
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
@@ -46,9 +56,7 @@ export function AmbientBackdrop() {
 
   return (
     <div className={styles.root} aria-hidden>
-      <div className={styles.vignette} />
-      {(shown === "flow" || shown === "embers") && <LiveScene kind={shown} scene={scene} colors={activeColors} stage={lit} />}
-      {shown === "scene" && <StudioScene scene={scene} colors={activeColors} stage={lit} tall={tall} className={styles.scene} />}
+      <BackdropArt />
     </div>
   );
 }

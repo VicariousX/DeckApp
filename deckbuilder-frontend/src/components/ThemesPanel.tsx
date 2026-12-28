@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { shuffled } from "../theme/scene";
 import { useTheme } from "../theme/ThemeProvider";
+import { BackgroundPreview } from "./BackgroundPreview";
 import { Button } from "./Button";
 import { FineTune } from "./FineTune";
 import { BackgroundPicker, ButtonStylePicker, LightPicker, useBackground } from "./LookPickers";
@@ -11,6 +12,7 @@ import styles from "./ThemesPanel.module.css";
 export function ThemesPanel() {
   const { scene, setScene, resetLook, claimFrom, saveError } = useTheme();
   const background = useBackground();
+  const [previewing, setPreviewing] = useState(false);
 
   // Decks finished before themes could be earned, or while the check could not run, count from here.
   useEffect(() => {
@@ -43,13 +45,19 @@ export function ThemesPanel() {
       <section className={styles.part}>
         <div className={styles.head}>
           <h2>Background</h2>
-          {background !== "plain" && background !== "map" && (
-            <Button level="support" className={styles.small} onClick={() => setScene(shuffled(scene))}>
-              Shuffle
+          <div className={styles.actions}>
+            {background !== "plain" && background !== "map" && (
+              <Button level="support" className={styles.small} onClick={() => setScene(shuffled(scene))}>
+                Shuffle
+              </Button>
+            )}
+            <Button level="support" className={styles.small} onClick={() => setPreviewing(true)}>
+              Preview
             </Button>
-          )}
+          </div>
         </div>
         <BackgroundPicker />
+        {previewing && <BackgroundPreview onClose={() => setPreviewing(false)} />}
       </section>
 
       <section className={styles.part}>
