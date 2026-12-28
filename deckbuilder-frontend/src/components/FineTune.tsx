@@ -66,7 +66,7 @@ function ColorRow({ index }: { index: number }) {
 
 /** Everything beyond the four choices on the Themes page. Closed until someone wants it. */
 export function FineTune() {
-  const { scene, setScene, themeScope, setThemeScope, deckOverride, setDeckOverride, buttonStyle, buttons, setButtons, labelMode, setLabelMode } = useTheme();
+  const { scene, setScene, themeScope, setThemeScope, deckOverride, setDeckOverride, ownButtons, setOwnButtons, customButtons, buttons, setButtons, labelMode, setLabelMode } = useTheme();
   const { user } = useAuth();
   const map = useContext(MapOverviewContext);
   const [open, setOpen] = useState(false);
@@ -111,13 +111,15 @@ export function FineTune() {
           {painted && (
             <div className={styles.part}>
               <h3>Color for each part</h3>
-              {COLOR_SLOTS.map((slot, index) => (slot.id === "button" && buttonStyle === "custom" ? null : <ColorRow key={slot.id} index={index} />))}
+              {COLOR_SLOTS.map((slot, index) => (slot.id === "button" && ownButtons ? null : <ColorRow key={slot.id} index={index} />))}
               <p>Shifting moves through the theme’s colors. A name turns plain when its color would be lost on the bar.</p>
             </div>
           )}
           {painted && (
             <div className={styles.part}>
-              <h3>One kind of button at a time</h3>
+              <h3>Your own buttons</h3>
+              <p>Change one kind of button and leave the rest of the style as it is. Picking a style again brings its buttons back.</p>
+              {customButtons && <Switch label="Use my own buttons" on={ownButtons} onChange={setOwnButtons} />}
               <button type="button" className={styles.action} aria-expanded={editing} onClick={() => setEditing(!editing)}>
                 {editing ? "Close the button editor" : "Open the button editor"}
               </button>

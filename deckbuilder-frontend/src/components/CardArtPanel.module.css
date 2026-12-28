@@ -259,7 +259,7 @@
 }
 
 .innerSection {
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   overflow: hidden;
 }
@@ -332,7 +332,7 @@
   z-index: var(--z-picker);
   pointer-events: none;
   width: 220px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);

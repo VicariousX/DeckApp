@@ -16,7 +16,7 @@ import { keepTrying } from "../lib/retry";
 import { applyLook } from "./applyLook";
 import type { ButtonLabelMap } from "./buttonLabels";
 import type { BackgroundId } from "./background";
-import { readButtonWeights, type ButtonStyle } from "./buttons";
+import { readButtonWeights, type SiteStyle } from "./buttons";
 import { buttonsFor, changeTheme, DEFAULT_LOOK, slotsFor, wereEdited, type Look } from "./look";
 import { LookStore } from "./lookStore";
 import { PRESET_LIMIT, type PaintPreset } from "./presets";
@@ -33,7 +33,9 @@ type Setters = {
   setStage: (stage: number) => void;
   setLampTint: (tint: Look["lampTint"]) => void;
   setScene: (scene: Scene) => void;
-  setButtonStyle: (style: ButtonStyle) => void;
+  /** The whole site takes the style, buttons included. Edited ones are kept, but no longer shown. */
+  setStyle: (style: SiteStyle) => void;
+  setOwnButtons: (on: boolean) => void;
   setButtons: (weights: Look["buttons"]) => void;
   setLabelMode: (on: boolean) => void;
   setButtonLabel: (key: string, level: ButtonLevel | null) => void;
@@ -94,8 +96,9 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     setStage: (stage) => set({ stage: Math.round(Math.min(STAGES.length - 1, Math.max(0, stage))) }),
     setLampTint: (tint) => set({ lampTint: readLampTint(tint) }),
     setScene: (scene) => store.update((look) => ({ scene, backdrop: look.backdrop })),
-    setButtonStyle: (buttonStyle) => set({ buttonStyle }),
-    setButtons: (weights) => set({ buttons: readButtonWeights(weights), buttonStyle: "custom" }),
+    setStyle: (style) => set({ style, ownButtons: false }),
+    setOwnButtons: (ownButtons) => set({ ownButtons }),
+    setButtons: (weights) => set({ buttons: readButtonWeights(weights), ownButtons: true }),
     setLabelMode: (labelMode) => set({ labelMode }),
     setButtonLabel(key, level) {
       store.update((look) => {
@@ -118,7 +121,8 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         mode: "standard",
         backdrop: DEFAULT_LOOK.backdrop,
         scene: DEFAULT_SCENE,
-        buttonStyle: "soft",
+        style: "soft",
+        ownButtons: false,
         simpleSlots: autoSlots(themeById(look.theme).colors.length),
         themeScope: "both",
       }));
@@ -140,7 +144,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
           scene,
           recipe: [],
           buttons: buttonsFor(look, slots),
-          more: { backdrop: look.backdrop, buttonStyle: look.buttonStyle, slots, scope: look.themeScope },
+          more: { backdrop: look.backdrop, style: look.style, ownButtons: look.ownButtons, slots, scope: look.themeScope },
         };
         const others = presets.filter((item) => item.name !== trimmed);
         return { presets: [preset, ...others].slice(0, PRESET_LIMIT) };
@@ -154,15 +158,16 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         const light = { stage: preset.stage, ...(preset.lampTint ? { lampTint: preset.lampTint } : {}) };
         const buttons = readButtonWeights(preset.buttons);
         if (preset.more) {
-          const { backdrop, buttonStyle, slots, scope } = preset.more;
+          const { backdrop, style, ownButtons, slots, scope } = preset.more;
           return {
             ...theme,
             ...light,
             mode: preset.mode,
             backdrop,
             scene: preset.scene,
-            buttonStyle,
-            ...(buttonStyle === "custom" ? { buttons } : {}),
+            style,
+            ownButtons,
+            ...(ownButtons ? { buttons } : {}),
             simpleSlots: slots,
             themeScope: scope,
           };
@@ -175,14 +180,15 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
             mode: "standard",
             backdrop: design === "blank" ? "plain" : design === "flow" ? "flow" : "scene",
             scene: DEFAULT_SCENE,
-            buttonStyle: "soft",
+            style: "soft",
+            ownButtons: false,
             simpleSlots: slots,
             themeScope: scope,
           };
         }
         return {
           ...(preset.kind === "button" ? {} : { ...theme, ...light, mode: preset.mode, backdrop: "scene" as const, scene: preset.scene }),
-          ...(preset.kind === "background" ? {} : { buttons, buttonStyle: "custom" as const }),
+          ...(preset.kind === "background" ? {} : { buttons, ownButtons: true }),
         };
       });
     },
@@ -289,7 +295,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       unlocked,
       claimFrom,
       skyNav: look.mode === "sky",
-      customButtons: look.buttonStyle === "custom" || wereEdited(look.buttons) ? look.buttons : null,
+      customButtons: look.ownButtons || wereEdited(look.buttons) ? look.buttons : null,
       activeColors,
       setDeckColors,
       saveError,

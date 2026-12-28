@@ -13,7 +13,7 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "buttons">,
+  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "style" | "buttons">,
   theme: AppThemeId,
   colors: string[]
 ) {
@@ -26,6 +26,9 @@ export function applyLook(
     root.style.setProperty("--color-text-muted", mutedOver(look.scene, colors, { bg: lit.bg, text: tuned.text, muted: tuned.muted }));
   }
   applySlots(colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
+  root.dataset.style = look.style;
+  // Crisp draws every line as clearly as the ones around fields.
+  if (look.style === "sharp") root.style.setProperty("--color-border", root.style.getPropertyValue("--color-border-strong"));
   root.dataset.themeScope = look.themeScope;
   root.dataset.theme = theme;
   for (const id of THEME_IDS) root.classList.toggle(`theme-${id}`, id === theme);

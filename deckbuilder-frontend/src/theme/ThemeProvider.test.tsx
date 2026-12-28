@@ -173,24 +173,24 @@ describe("a look from when there were two modes", () => {
 
   it("starts with the soft glow and a readable name, and saves nothing", async () => {
     await load({});
-    expect(ui).toMatchObject({ backdrop: "scene", scene: DEFAULT_LOOK.scene, buttonStyle: "soft", simpleSlots: autoSlots(1) });
+    expect(ui).toMatchObject({ backdrop: "scene", scene: DEFAULT_LOOK.scene, style: "soft", ownButtons: false, simpleSlots: autoSlots(1) });
   });
 
   it("keeps Studio's picture, buttons and Image-Map", async () => {
     await load({ simple: false, simpleDesign: "blank", scene: glass, buttons: pill, mode: "sky" });
-    expect(ui).toMatchObject({ backdrop: "scene", scene: glass, buttonStyle: "custom", buttons: pill, mode: "sky" });
+    expect(ui).toMatchObject({ backdrop: "scene", scene: glass, ownButtons: true, buttons: pill, mode: "sky" });
   });
 
   it("keeps what Simple showed, not the Studio settings behind it", async () => {
     await load({ simple: true, simpleDesign: "blank", scene: glass, buttons: pill, mode: "sky" });
-    expect(ui).toMatchObject({ backdrop: "plain", buttonStyle: "soft", mode: "standard" });
+    expect(ui).toMatchObject({ backdrop: "plain", ownButtons: false, mode: "standard" });
     // The edited buttons are still there to go back to.
     expect(ui.customButtons).toEqual(pill);
   });
 
   it("does not take a theme's own saved buttons for edited ones", async () => {
     await load({ simple: false, theme: "ember", buttons: curatedWeights(autoSlots(2)) });
-    expect(ui).toMatchObject({ buttonStyle: "soft", customButtons: null });
+    expect(ui).toMatchObject({ ownButtons: false, customButtons: null });
   });
 
   it("holds on to a background picked since, on an account that still has the old settings", async () => {
@@ -204,6 +204,19 @@ describe("a look from when there were two modes", () => {
     open();
     await pass(1_000);
     expect(ui).toMatchObject({ backdrop: "scene", scene: { style: "glass" }, mode: "standard" });
+  });
+});
+
+describe("the style of the whole site", () => {
+  it("is on the page, and reads the button look an account chose before styles covered the whole site", async () => {
+    world.studio = { buttonStyle: "sharp" };
+    open();
+    await pass(1_000);
+    expect(ui).toMatchObject({ style: "sharp", ownButtons: false });
+    expect(document.documentElement.dataset.style).toBe("sharp");
+    act(() => ui.setStyle("soft"));
+    await pass(1_000);
+    expect(world.studio).toMatchObject({ style: "soft", ownButtons: false });
   });
 });
 
@@ -309,11 +322,11 @@ describe("telling themes apart", () => {
 });
 
 describe("buttons and saved looks", () => {
-  it("colors every ready-made look from the slots, and keeps edited buttons as they are", async () => {
+  it("colors every style from the slots, and keeps edited buttons as they are", async () => {
     open();
     await pass(200);
     act(() => ui.setTheme("ember"));
-    act(() => ui.setButtonStyle("pill"));
+    act(() => ui.setStyle("pill"));
     act(() => ui.setSimpleSlot(3, 0));
     expect(ui.buttons.primary.rest).toMatchObject({ shape: "pill", fill: "c1" });
     expect(ui.buttons.support.rest.shape).toBe("pill");
@@ -322,9 +335,9 @@ describe("buttons and saved looks", () => {
     mine.primary.rest.shape = "sharp";
     act(() => ui.setButtons(mine));
     act(() => ui.setSimpleSlot(3, 1));
-    expect(ui).toMatchObject({ buttonStyle: "custom", buttons: mine });
-    act(() => ui.setButtonStyle("glow"));
-    act(() => ui.setButtonStyle("custom"));
+    expect(ui).toMatchObject({ ownButtons: true, buttons: mine });
+    act(() => ui.setStyle("glow"));
+    act(() => ui.setOwnButtons(true));
     expect(ui.buttons).toEqual(mine);
   });
 
@@ -333,16 +346,16 @@ describe("buttons and saved looks", () => {
     await pass(200);
     act(() => ui.setTheme("ember"));
     act(() => ui.setBackground("embers"));
-    act(() => ui.setButtonStyle("sharp"));
+    act(() => ui.setStyle("sharp"));
     act(() => ui.setSimpleSlot(2, "standard"));
     act(() => ui.setStage(3));
-    const kept = { theme: ui.theme, stage: ui.stage, backdrop: ui.backdrop, scene: ui.scene, buttonStyle: ui.buttonStyle, simpleSlots: ui.simpleSlots };
+    const kept = { theme: ui.theme, stage: ui.stage, backdrop: ui.backdrop, scene: ui.scene, style: ui.style, simpleSlots: ui.simpleSlots };
     act(() => ui.savePreset("Calm"));
     await pass(1_000);
     act(() => ui.setTheme("tide"));
     act(() => ui.setStage(0));
     act(() => ui.resetLook());
-    expect(ui).toMatchObject({ backdrop: "scene", buttonStyle: "soft" });
+    expect(ui).toMatchObject({ backdrop: "scene", style: "soft" });
     act(() => ui.applyPreset(ui.presets[0].id));
     expect(ui).toMatchObject(kept);
   });
@@ -353,11 +366,11 @@ describe("buttons and saved looks", () => {
     open();
     await pass(1_000);
     act(() => ui.applyPreset("studio"));
-    expect(ui).toMatchObject({ backdrop: "scene", scene: { style: "glass" }, buttonStyle: "custom" });
+    expect(ui).toMatchObject({ backdrop: "scene", scene: { style: "glass" }, ownButtons: true });
     act(() => ui.applyPreset("simple"));
-    expect(ui).toMatchObject({ backdrop: "flow", themeScope: "buttons", buttonStyle: "soft" });
+    expect(ui).toMatchObject({ backdrop: "flow", themeScope: "buttons", ownButtons: false });
     act(() => ui.applyPreset("part"));
-    expect(ui).toMatchObject({ backdrop: "flow", buttonStyle: "custom" });
+    expect(ui).toMatchObject({ backdrop: "flow", ownButtons: true });
   });
 });
 

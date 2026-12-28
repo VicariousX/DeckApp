@@ -23,9 +23,9 @@ export type ButtonLook = {
 };
 
 export const BUTTON_PHASES: { id: ButtonPhase; label: string; hint: string }[] = [
-  { id: "rest", label: "Visible", hint: "How the button sits on the page." },
-  { id: "hover", label: "Hovered", hint: "What changes under the pointer." },
-  { id: "press", label: "Clicked", hint: "What changes while it is pressed." },
+  { id: "rest", label: "Normal", hint: "How it looks most of the time." },
+  { id: "hover", label: "Pointed at", hint: "How it looks with the mouse over it." },
+  { id: "press", label: "Pressed", hint: "How it looks for the moment it is pressed." },
 ];
 
 export const BUTTON_SHAPES: { id: ButtonShape; label: string }[] = [
@@ -85,9 +85,9 @@ export type PlainStyle = {
 export type ButtonWeights = Record<ButtonWeight, ButtonLook> & { plain: PlainStyle };
 
 export const BUTTON_WEIGHTS: { id: ButtonWeight; label: string; hint: string }[] = [
-  { id: "primary", label: "Primary", hint: "The commit action. One of these should lead the page." },
-  { id: "support", label: "Support", hint: "The next action. Usually an outline." },
-  { id: "quiet", label: "Quiet", hint: "Text actions such as cancel, close, and back." },
+  { id: "primary", label: "Main", hint: "The one filled button that leads a page, such as New deck, Save and Play." },
+  { id: "support", label: "Other", hint: "The buttons around it, such as Shuffle, Export and Sign out. Tabs and chips copy their shape." },
+  { id: "quiet", label: "Text", hint: "Buttons that are only words, such as Cancel and Close." },
 ];
 
 const QUIET_PHASE: ButtonStateStyle = {
@@ -136,18 +136,18 @@ function slotFill(choice: SlotChoice): ButtonFill {
   return SLOT_FILLS[Math.min(4, Math.max(0, choice))];
 }
 
-/** The ready-made button looks. "custom" is what the button editor saved. */
-export type ButtonStyle = "soft" | "pill" | "sharp" | "glow" | "custom";
+/** The site-wide styles. Their corners and shadows are in styles.css, their buttons in curatedWeights. */
+export type SiteStyle = "soft" | "pill" | "sharp" | "glow";
 
-export const BUTTON_STYLES: { id: Exclude<ButtonStyle, "custom">; label: string }[] = [
-  { id: "soft", label: "Soft" },
-  { id: "pill", label: "Pill" },
-  { id: "sharp", label: "Sharp" },
-  { id: "glow", label: "Glow" },
+export const SITE_STYLES: { id: SiteStyle; label: string; hint: string }[] = [
+  { id: "soft", label: "Soft", hint: "Gentle corners and shadows, outlined buttons." },
+  { id: "pill", label: "Round", hint: "Very round everywhere, buttons filled with a tint." },
+  { id: "sharp", label: "Crisp", hint: "Square corners and clear lines, no shadows." },
+  { id: "glow", label: "Glow", hint: "Panels and main buttons light up in the theme’s color." },
 ];
 
-export function readButtonStyle(value: unknown): ButtonStyle | undefined {
-  return value === "custom" ? value : BUTTON_STYLES.find((item) => item.id === value)?.id;
+export function readSiteStyle(value: unknown): SiteStyle | undefined {
+  return SITE_STYLES.find((item) => item.id === value)?.id;
 }
 
 const shaped = (look: ButtonLook, shape: ButtonShape): ButtonLook => ({
@@ -157,13 +157,20 @@ const shaped = (look: ButtonLook, shape: ButtonShape): ButtonLook => ({
   press: { ...look.press, shape },
 });
 
-/** All buttons in a ready-made look, colored from the color slots. */
-export function curatedWeights(slots: SimpleSlots, style: ButtonStyle = "soft"): ButtonWeights {
+/** All buttons in a site-wide style, colored from the color slots. */
+export function curatedWeights(slots: SimpleSlots, style: SiteStyle = "soft"): ButtonWeights {
   const restFill = slotFill(slots[3]);
   const hoverFill = typeof slots[4] === "number" ? slotFill(slots[4]) : restFill;
   const moving = (choice: SlotChoice): ButtonAlive => (choice === "active" ? "drift" : "static");
   const shape = style === "pill" || style === "sharp" ? style : null;
   const others = (look: ButtonLook) => (shape ? shaped(look, shape) : look);
+  const support = { ...others(DEFAULT_SUPPORT) };
+  if (style === "pill") {
+    support.rest = { ...support.rest, fill: restFill, depth: 22 };
+    support.hover = { ...support.hover, fill: restFill, depth: 36 };
+    support.press = { ...support.press, fill: restFill, depth: 46 };
+  }
+  if (style === "glow") support.hover = { ...support.hover, effect: "glow" };
   return {
     primary: {
       speed: 42,
@@ -171,7 +178,7 @@ export function curatedWeights(slots: SimpleSlots, style: ButtonStyle = "soft"):
       hover: { shape: shape ?? "soft", fill: hoverFill, depth: 100, effect: "glow", alive: moving(slots[4]) },
       press: { shape: shape ?? "soft", fill: hoverFill, depth: 100, effect: "none", alive: "static" },
     },
-    support: others(DEFAULT_SUPPORT),
+    support,
     quiet: others(DEFAULT_QUIET),
     plain: {
       fill: typeof slots[2] === "number" ? slotFill(slots[2]) : "c1",

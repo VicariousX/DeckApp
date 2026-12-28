@@ -1,5 +1,5 @@
 import { readBackdrop, type Backdrop } from "./background";
-import { readButtonStyle, readButtonWeights, type ButtonStyle, type ButtonWeights } from "./buttons";
+import { readButtonWeights, readSiteStyle, type ButtonWeights, type SiteStyle } from "./buttons";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
 import { readSimpleSlots, readThemeScope, type SimpleSlots, type ThemeScope } from "./simple";
 import { readLampTint, type LampTintId } from "./stages";
@@ -19,7 +19,7 @@ export type PaintPreset = {
   recipe: unknown[];
   buttons: ButtonWeights;
   /** The rest of the look. Missing on presets from before December 2026. */
-  more?: { backdrop: Backdrop; buttonStyle: ButtonStyle; slots: SimpleSlots; scope: ThemeScope };
+  more?: { backdrop: Backdrop; style: SiteStyle; ownButtons: boolean; slots: SimpleSlots; scope: ThemeScope };
   /** Set on a look saved in the Simple mode there was before that. */
   simple?: { design: unknown; slots: SimpleSlots; scope: ThemeScope };
 };
@@ -37,7 +37,8 @@ function readMore(value: unknown): PaintPreset["more"] {
   const raw = value as Record<string, unknown>;
   return {
     backdrop: readBackdrop(raw.backdrop) ?? "scene",
-    buttonStyle: readButtonStyle(raw.buttonStyle) ?? "custom",
+    style: readSiteStyle(raw.style) ?? readSiteStyle(raw.buttonStyle) ?? "soft",
+    ownButtons: raw.ownButtons === true || raw.buttonStyle === "custom",
     slots: readSimpleSlots(raw.slots, 5),
     scope: readThemeScope(raw.scope),
   };

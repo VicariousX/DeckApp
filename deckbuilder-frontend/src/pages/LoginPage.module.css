@@ -128,7 +128,7 @@
 
 .primaryBtn {
   min-height: var(--control-h-primary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-gradient);
   color: var(--color-text);
   border: 1px solid transparent;
@@ -273,7 +273,7 @@
 .accountAvatar {
   width: 3.25rem;
   height: 3.25rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   font-size: 0.95rem;
@@ -413,7 +413,7 @@ a.accountNavBtn::after {
 .avatarPreview {
   width: 4.5rem;
   height: 4.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   object-fit: cover;
   border: 1px solid var(--color-border-strong);
 }
@@ -447,7 +447,7 @@ a.accountNavBtn::after {
   font-size: 0.85rem;
   font-weight: 650;
   padding: 0 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
 }
 

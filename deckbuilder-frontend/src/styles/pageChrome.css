@@ -50,7 +50,7 @@
 .pagePrimaryBtn {
   appearance: none;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   min-height: var(--control-h-primary);
   padding: 0 1rem;
   font-weight: 700;

@@ -6,7 +6,7 @@ import type { CatalogTier } from "../lib/catalog/types";
 import styles from "./SettingsDrawer.module.css";
 import { Button } from "./Button";
 import { HapticToggle } from "./HapticToggle";
-import { BackgroundPicker, ButtonStylePicker, LightPicker } from "./LookPickers";
+import { BackgroundPicker, LightPicker, StylePicker } from "./LookPickers";
 import { MyThemes } from "./ThemeCatalog";
 
 type SettingsSection = {
@@ -95,7 +95,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
       <MyThemes />
       {user ? (
         <Link to="/login?tab=themes" className={styles.action} onClick={onClose}>
-          Background, buttons and saved looks →
+          Background, style and saved looks →
         </Link>
       ) : (
         // The Themes page needs an account, so the rest of the look is here for a visitor.
@@ -103,8 +103,8 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           <>
             <div className={styles.sectionTitle}>Background</div>
             <BackgroundPicker />
-            <div className={styles.sectionTitle}>Buttons</div>
-            <ButtonStylePicker />
+            <div className={styles.sectionTitle}>Style</div>
+            <StylePicker />
           </>
         )
       )}

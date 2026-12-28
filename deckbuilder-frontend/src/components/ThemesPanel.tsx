@@ -4,7 +4,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { BackgroundPreview } from "./BackgroundPreview";
 import { Button } from "./Button";
 import { FineTune } from "./FineTune";
-import { BackgroundPicker, ButtonStylePicker, LightPicker, useBackground } from "./LookPickers";
+import { BackgroundPicker, LightPicker, StylePicker, useBackground } from "./LookPickers";
 import { PresetList } from "./PresetList";
 import { LockedThemes, MyThemes } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
@@ -61,8 +61,8 @@ export function ThemesPanel() {
       </section>
 
       <section className={styles.part}>
-        <h2>Buttons</h2>
-        <ButtonStylePicker />
+        <h2>Style</h2>
+        <StylePicker />
       </section>
 
       <FineTune />

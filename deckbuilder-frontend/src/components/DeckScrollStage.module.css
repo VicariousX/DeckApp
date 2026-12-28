@@ -41,7 +41,7 @@
   margin-left: auto;
   padding: 0.28rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-surface) 94%, transparent);
 }
 
@@ -217,7 +217,7 @@
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   min-height: 2.15rem;
   padding: 0.3rem 0.55rem;
   cursor: pointer;
@@ -262,7 +262,7 @@
   width: 44px;
   height: 44px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   font-size: 1.6rem;
@@ -387,7 +387,7 @@
 .resizeTop::after {
   content: "";
   position: absolute;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.5);
 }
 
@@ -433,7 +433,7 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.42);
   background: rgba(16, 12, 24, 0.38);
   backdrop-filter: blur(12px);

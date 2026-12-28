@@ -68,7 +68,7 @@ const SWATCH: Record<ButtonFill, string> = {
 
 const TABS: { id: ButtonWeight | "plain"; label: string; hint: string }[] = [
   ...BUTTON_WEIGHTS,
-  { id: "plain", label: "Plain", hint: "The selected row. It stays clear until it is chosen." },
+  { id: "plain", label: "Chosen", hint: "The tab, chip or row you are on, such as Themes in the menu." },
 ];
 
 export function ButtonCatalog({
@@ -107,7 +107,6 @@ export function ButtonCatalog({
 
   return (
     <section className={styles.catalog}>
-      <h2>Buttons</h2>
       <div className={styles.preview} role="tablist" aria-label="Button weight">
         {TABS.map((item) => (
           <Button
@@ -155,7 +154,7 @@ export function ButtonCatalog({
           {showDepth && (
             <label className={styles.speed}>
               <span>
-                Depth
+                Color strength
                 <b>{weights.plain.depth}</b>
               </span>
               <input
@@ -202,7 +201,7 @@ export function ButtonCatalog({
       <p className={styles.hint}>{hint}</p>
       {phase !== "rest" && (
         <button type="button" data-choice className={styles.match} onClick={() => onChange({ ...weights, [weight]: { ...look, [phase]: { ...look.rest } } })}>
-          Match visible
+          Same as normal
         </button>
       )}
 
@@ -239,7 +238,7 @@ export function ButtonCatalog({
       {showDepth && (
         <label className={styles.speed}>
           <span>
-            Depth
+            Color strength
             <b>{state.depth}</b>
           </span>
           <input

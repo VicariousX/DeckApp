@@ -63,7 +63,7 @@
 
 .looks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr));
   gap: 0.6rem;
   width: 100%;
 }
@@ -107,26 +107,75 @@
   vector-effect: non-scaling-stroke;
 }
 
-.stand {
-  display: grid;
-  place-items: center;
-  min-height: 3.4rem;
+.page {
+  display: block;
+  padding: 0.75rem 0.7rem;
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.page[data-style="sharp"] .panel,
+.page[data-style="sharp"] .field {
+  border-color: var(--color-border-strong);
+}
+
+.field {
+  height: 1.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+}
+
+.pair {
+  display: flex;
+  gap: 0.35rem;
 }
 
 .sampleButton,
-.sampleGlow {
-  padding: 0.4rem 0.95rem;
-  border: 1px solid var(--fill-edge, transparent);
+.sampleGlow,
+.sampleLine {
+  flex: 1;
+  padding: 0.25rem 0;
+  border: 1px solid transparent;
   background: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward));
+  font-size: 0.72rem;
+}
+
+.sampleLine {
+  border-color: var(--color-border-strong);
+  background: transparent;
 }
 
 .sampleGlow {
-  box-shadow: 0 0 14px color-mix(in srgb, var(--btn-fill) 65%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--btn-fill) 70%, transparent);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
 }
 
 @media (max-width: 720px) {
   .backgrounds {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .looks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
   }
 }

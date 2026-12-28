@@ -33,7 +33,7 @@
   align-items: center;
   padding: 0.45rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
 }
 
@@ -76,7 +76,7 @@
 
 .primary,
 .ghost {
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .primary {
@@ -145,7 +145,7 @@
   flex-direction: column;
   gap: 0.28rem;
   padding: 0.4rem 0.4rem 0.45rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px dashed var(--color-border);
   min-width: 0;
 }
@@ -155,7 +155,7 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   font-size: 0.75rem;
   padding: 0.18rem 0.3rem;
   width: 100%;
@@ -273,7 +273,7 @@
   max-height: 16rem;
   overflow: auto;
   padding: 0.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
@@ -309,7 +309,7 @@
   background: transparent;
   color: var(--color-text);
   padding: 0.28rem 0.4rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
   font-size: 0.82rem;
 }
@@ -333,7 +333,7 @@
 .hint kbd {
   font-family: ui-monospace, Consolas, monospace;
   padding: 0.05rem 0.28rem;
-  border-radius: 4px;
+  border-radius: var(--radius-inset);
   border: 1px solid var(--color-border);
 }
 
@@ -358,7 +358,7 @@
 }
 
 .bubble {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 0.7rem 0.75rem;
   background: color-mix(in srgb, var(--color-surface) 72%, transparent);
 }
@@ -441,7 +441,7 @@
   width: 100%;
   min-width: 0;
   padding: 0.2rem 0.25rem 0.2rem 0.55rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   cursor: grab;
@@ -577,7 +577,7 @@
   width: 100%;
   text-align: left;
   padding: 0.4rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   background: color-mix(in srgb, var(--color-bg) 40%, var(--color-surface));
   color: var(--color-text);

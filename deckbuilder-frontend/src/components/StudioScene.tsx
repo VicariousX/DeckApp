@@ -1,6 +1,6 @@
 import { memo, useId, type ReactNode } from "react";
 import { adjustStage, mix, standOut } from "../theme/contrast";
-import { mostInk, sceneInks, strengthOf, type Scene, type SceneStyle } from "../theme/scene";
+import { sceneShades, strengthOf, type Scene, type SceneStyle } from "../theme/scene";
 import type { Stage } from "../theme/stages";
 
 type Shades = { color: string; /** The most of it that text on top can take. */ most: number }[];
@@ -285,10 +285,8 @@ export const StudioScene = memo(function StudioScene({ scene, colors, stage, tal
   const [width, height] = tall ? [480, 960] : [960, 600];
   const first = scene.seed % colors.length;
   const { text, muted } = adjustStage(stage);
-  const inks = sceneInks(scene.style, colors, { bg: stage.bg, text });
-  const shades = [...inks.slice(first), ...inks.slice(0, first)]
-    .slice(0, 5)
-    .map((color) => ({ color, most: mostInk(color, { bg: stage.bg, text, muted }) }));
+  const all = sceneShades(scene.style, colors, { bg: stage.bg, text, muted });
+  const shades = [...all.slice(first), ...all.slice(0, first)].slice(0, 5);
   return (
     <svg className={className} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" aria-hidden focusable="false">
       {DRAW[scene.style]({

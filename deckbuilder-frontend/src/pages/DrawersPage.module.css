@@ -139,7 +139,7 @@
   min-height: var(--control-h-primary);
   padding: 0 0.85rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-contrast, #fff);
   font-weight: 700;
@@ -187,7 +187,7 @@
   gap: 0.5rem;
   padding: 0.45rem 0.5rem;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text);
   font-size: 0.9rem;
@@ -464,7 +464,7 @@
   align-items: center;
   gap: 0.65rem;
   padding: 0.4rem 0.35rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -589,7 +589,7 @@
   list-style: none;
   max-height: 240px;
   overflow-y: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -602,7 +602,7 @@
   display: block;
   padding: 0.4rem 0.55rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: transparent;
   color: var(--color-text);
   font-size: 0.88rem;
@@ -677,7 +677,7 @@ button.thumb {
 .tierInput {
   width: 2.6rem;
   padding: 0.15rem 0.25rem;
-  border-radius: 5px;
+  border-radius: var(--radius-inset);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   color: var(--color-text);

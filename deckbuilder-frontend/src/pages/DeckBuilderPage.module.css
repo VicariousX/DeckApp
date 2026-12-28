@@ -8,7 +8,7 @@
   gap: 0.45rem;
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--color-accent);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent));
   box-shadow: var(--shadow-md);
   font-size: 0.85rem;
@@ -17,7 +17,7 @@
 
 .extDropBtn {
   padding: 0.35rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px dashed var(--color-accent);
   background: var(--color-bg);
   color: var(--color-text);
@@ -214,7 +214,7 @@
   justify-content: center;
   min-height: var(--control-h-primary);
   padding: 0 1.1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.88rem;
   font-weight: 650;
   text-decoration: none;
@@ -384,7 +384,7 @@
   flex: 1;
   min-height: 2.25rem;
   border: 1px dashed var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -401,7 +401,7 @@
   display: flex;
   flex: 0 0 auto;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
@@ -440,7 +440,7 @@
 
 .primaryBtn {
   min-height: var(--control-h-primary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 1.1rem;
   display: inline-flex;
   align-items: center;
@@ -490,7 +490,7 @@
   top: calc(100% + 4px);
   margin: 0;
   padding: 0.35rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -555,7 +555,7 @@
   width: 2rem;
   height: 2rem;
   margin-right: 0.15rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-text-accent);
 }
 
@@ -573,7 +573,7 @@
   margin: 0;
   padding: 0.25rem;
   list-style: none;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -584,7 +584,7 @@
   width: 100%;
   min-height: var(--control-h);
   text-align: left;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   padding: 0 0.7rem;
   font-size: 0.84rem;
 }
@@ -722,7 +722,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.8rem;
   font-weight: 650;
   background: var(--color-accent-glow);
@@ -864,7 +864,7 @@
   appearance: none;
   width: 100%;
   min-height: 8rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px dashed var(--color-border);
   background: transparent;
   color: var(--color-text-muted);
@@ -887,7 +887,7 @@
 .listColDrop {
   outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .cardRowDrag {
@@ -929,7 +929,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.15rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-glow);
   color: var(--color-text);
 }
@@ -1057,7 +1057,7 @@
   font-size: 0.7rem;
   font-weight: 650;
   padding: 0.2rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -1451,7 +1451,7 @@
   min-width: 1.4rem;
   height: 1.4rem;
   padding: 0 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   font-size: 0.7rem;
@@ -1506,7 +1506,7 @@
   line-height: 1;
   padding: 0.35rem 0;
   margin: 0 0.1rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
 
 }
@@ -1525,7 +1525,7 @@
 
 .gridCard {
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .gridCardImg {
@@ -1675,7 +1675,7 @@
 .qtyBtns button {
   min-width: 1.4rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
@@ -1703,7 +1703,7 @@
   width: 7.5rem;
   flex: 0 0 7.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 0.35rem;
   background: color-mix(in srgb, var(--color-surface) 90%, transparent);
 }
@@ -1780,7 +1780,7 @@
 
 .chartHTrack {
   height: 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-border) 50%, transparent);
   overflow: hidden;
 }
@@ -1798,7 +1798,7 @@
 
 .statCell {
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 0.5rem 0.6rem;
   display: flex;
   flex-direction: column;
@@ -1942,7 +1942,7 @@
   max-width: 200px;
   min-width: 0;
   padding: 0.85rem 0.75rem 1rem;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   background:
     radial-gradient(
@@ -2014,7 +2014,7 @@
   min-height: 2.75rem;
   padding: 0.35rem 0.9rem;
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   background:
     linear-gradient(
@@ -2068,7 +2068,7 @@
   max-width: calc(100vw - 1.5rem);
   overflow-x: auto;
   padding: 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 94%, #000);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -2078,7 +2078,7 @@
   position: relative;
   width: 100%;
   max-width: 168px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.45),
@@ -2135,7 +2135,7 @@
   font-size: 0.75rem;
   font-weight: 650;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   margin-left: auto;
 }
@@ -2186,7 +2186,7 @@
   width: calc(var(--stack-width, var(--deck-card, 160px)) + 12px);
   padding: 0.25rem;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2196,7 +2196,7 @@
 .stackColumnDropActive {
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--color-accent) 22%, transparent),
     0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
@@ -2212,7 +2212,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px dashed color-mix(in srgb, var(--color-border) 80%, transparent);
   color: var(--color-text-muted);
   opacity: 0.45;
@@ -2274,7 +2274,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0.25rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -2298,7 +2298,7 @@
 /* dnd-kit overlay */
 .dndOverlay {
   width: var(--deck-card, 160px);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   box-shadow:
     0 18px 32px rgba(0, 0, 0, 0.65),
     0 6px 12px rgba(0, 0, 0, 0.4),
@@ -2378,7 +2378,7 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   box-sizing: border-box;
 }
 
@@ -2540,7 +2540,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
   background: color-mix(in srgb, var(--color-warning) 12%, transparent);
   color: var(--color-warning);
@@ -2569,7 +2569,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
@@ -2593,7 +2593,7 @@
 .oracleDrop {
   margin-top: 0.25rem;
   padding: 0.45rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--color-bg) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   font-size: 0.78rem;
@@ -2620,7 +2620,7 @@
   gap: 2px;
   margin-top: 0.3rem;
   padding: 0.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
@@ -2646,7 +2646,7 @@
   font-weight: 650;
   min-height: var(--control-h);
   padding: 0.45rem 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
 }
 
@@ -2928,7 +2928,7 @@
   flex: 0 0 auto;
   min-width: 5.5rem;
   padding: 0.55rem 0.6rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   color: var(--color-text);
@@ -3059,7 +3059,7 @@
   max-height: 70vh;
   overflow: auto;
   padding: 1rem;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);

@@ -100,7 +100,7 @@
 
 .size select {
   padding: 0.25rem 0.4rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
@@ -154,7 +154,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.22rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 80%, transparent);
   font-size: 0.75rem;

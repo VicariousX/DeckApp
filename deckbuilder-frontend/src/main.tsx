@@ -13,6 +13,7 @@ import "./ui/backgrounds/bg-hero.css";
 import "./styles/pageChrome.css";
 import "./ui/chrome.css";
 import "./styles/flow.css";
+import "./theme/styles.css";
 
 import App from "./App.tsx";
 import { AuthProvider } from "./auth/AuthProvider";

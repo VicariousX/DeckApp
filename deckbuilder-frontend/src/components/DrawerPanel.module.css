@@ -108,7 +108,7 @@
   flex: 1;
   min-width: 0;
   padding: 0.3rem 0.45rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   color: var(--color-text);
@@ -118,7 +118,7 @@
 .sortSelect {
   max-width: 7.5rem;
   padding: 0.25rem 0.3rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   color: var(--color-text);
@@ -169,7 +169,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.3rem 0.3rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
 }
 
 .cardRow:hover {
@@ -342,7 +342,7 @@
   pointer-events: none;
   transform: translate(-50%, calc(-100% - 12px));
   width: 200px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
@@ -424,7 +424,7 @@
 .tierInput {
   width: 3.2rem;
   padding: 0.2rem 0.35rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   color: var(--color-text);

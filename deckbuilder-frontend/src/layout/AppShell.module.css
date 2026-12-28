@@ -23,7 +23,7 @@
   border-top: none;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   color: var(--color-text-accent);
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
   padding: 0.12rem 0.55rem 0.2rem;
   font: inherit;
   font-size: 0.85rem;
@@ -230,7 +230,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.25rem 0.7rem 0.25rem 0.3rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   color: var(--color-text);
   font-size: 0.85rem;
@@ -257,7 +257,7 @@
 .accountChipAvatar {
   width: 1.55rem;
   height: 1.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   font-size: 0.62rem;
@@ -311,7 +311,7 @@
   left: 0;
   min-width: 11rem;
   padding: 0.4rem;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-surface) 94%, black);
   border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-border));
   box-shadow: var(--shadow-lg);
@@ -489,7 +489,7 @@ button.decksTrigger.navLinkActive {
   height: 1.15rem;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.72rem;
   line-height: 1;
 }

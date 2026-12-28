@@ -1,6 +1,6 @@
 import { backdropFrom, mapWasHidden, sceneUnderSimple, type Backdrop } from "./background";
 import { castSlots, litStage } from "./cast";
-import { curatedWeights, DEFAULT_WEIGHTS, readButtonStyle, readButtonWeights, type ButtonStyle, type ButtonWeights } from "./buttons";
+import { curatedWeights, DEFAULT_WEIGHTS, readButtonWeights, readSiteStyle, type ButtonWeights, type SiteStyle } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import { readPresets, type PaintPreset } from "./presets";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
@@ -19,8 +19,11 @@ export type Look = {
   backdrop: Backdrop;
   /** The drawn picture. Its strength, size and seed also set the moving backgrounds. */
   scene: Scene;
-  buttonStyle: ButtonStyle;
-  /** What the button editor saved. Shown only while `buttonStyle` is "custom". */
+  /** Corners, lines, shadows and buttons of the whole site. */
+  style: SiteStyle;
+  /** Show the edited buttons in place of the style's. */
+  ownButtons: boolean;
+  /** What the button editor saved. */
   buttons: ButtonWeights;
   presets: PaintPreset[];
   buttonLabels: ButtonLabelMap;
@@ -39,7 +42,8 @@ export const DEFAULT_LOOK: Look = {
   lampTint: "tan",
   backdrop: "scene",
   scene: DEFAULT_SCENE,
-  buttonStyle: "soft",
+  style: "soft",
+  ownButtons: false,
   buttons: DEFAULT_WEIGHTS,
   presets: [],
   buttonLabels: {},
@@ -65,7 +69,8 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   lampTint: (value) => (value ? readLampTint(value) : undefined),
   backdrop: (_, all) => backdropFrom(all),
   scene: (value, all) => sceneUnderSimple(all) ?? readScene(value) ?? sceneFromRecipe(all.recipe),
-  buttonStyle: (value, all) => readButtonStyle(value) ?? styleBefore(all),
+  style: (value, all) => readSiteStyle(value) ?? readSiteStyle(all.buttonStyle),
+  ownButtons: (value, all) => bool(value) ?? ownBefore(all),
   buttons: (value) => (value ? readButtonWeights(value) : undefined),
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),
   buttonLabels: (value) => (value && typeof value === "object" ? readButtonLabels(value) : undefined),
@@ -75,11 +80,11 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   deckOverride: bool,
 };
 
-/** Until December 2026 only Studio showed edited buttons. */
-function styleBefore(all: Record<string, unknown>): ButtonStyle | undefined {
-  if (all.simple === true) return "soft";
-  if (!all.buttons) return undefined;
-  return wereEdited(readButtonWeights(all.buttons)) ? "custom" : "soft";
+/** Whether edited buttons were showing. Until December 2026 only Studio could, and nothing said so. */
+function ownBefore(all: Record<string, unknown>): boolean | undefined {
+  if (typeof all.buttonStyle === "string") return all.buttonStyle === "custom";
+  if (all.simple === true) return false;
+  return all.buttons ? wereEdited(readButtonWeights(all.buttons)) : undefined;
 }
 
 /** Whether the button editor made these. Picking a theme used to save its buttons too, which doesn't count. */
@@ -114,9 +119,9 @@ export function slotsFor(look: Look, colors: string[]): SimpleSlots {
   return slotsUntouched(look) ? castSlots(colors, litStage(look.stage, look.lampTint).bg) : look.simpleSlots;
 }
 
-/** The buttons to show: a ready-made look in the slots' colors, or the edited ones. */
+/** The buttons to show: the style's, in the slots' colors, or the edited ones. */
 export function buttonsFor(look: Look, slots: SimpleSlots): ButtonWeights {
-  return look.buttonStyle === "custom" ? look.buttons : curatedWeights(slots, look.buttonStyle);
+  return look.ownButtons ? look.buttons : curatedWeights(slots, look.style);
 }
 
 /** What changes when another theme is picked. Color slots chosen by hand stay, as far as the theme has that many colors. */

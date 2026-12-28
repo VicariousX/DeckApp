@@ -14,7 +14,7 @@
   max-height: 16rem;
   overflow: auto;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
 }
@@ -59,7 +59,7 @@
   gap: 0.25rem;
   padding: 0.1rem 0.15rem 0.1rem 0.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.75rem;
 }
 
@@ -80,7 +80,7 @@
 .rels {
   display: inline-flex;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   overflow: hidden;
 }
 
