@@ -24,7 +24,6 @@ export type AddControls = {
   onSearch: (q: string) => void;
   onBoard: (board: DeckBoard) => void;
   onToggleSearch: () => void;
-  onImport: () => void;
   onDrawers: () => void;
   onRefreshTokens: () => void;
 };
@@ -115,7 +114,7 @@ export function DeckBar({ panel, add, filter, onFilter, view, deck, canUndo, can
 
 function AddTools({
   panel, compact, query, suggestions, suggestOpen, wrapRef, board, searchOpen, tokenBusy,
-  onQuery, onAdd, onPick, onSearch, onBoard, onToggleSearch, onImport, onDrawers, onRefreshTokens,
+  onQuery, onAdd, onPick, onSearch, onBoard, onToggleSearch, onDrawers, onRefreshTokens,
 }: AddControls & { panel: PanelTab; compact: boolean }) {
   const name = query.trim();
   const tokens = panel === "tokens";
@@ -187,7 +186,6 @@ function AddTools({
         ) : (
           <>
             <button type="button" className={styles.btn} aria-expanded={searchOpen} onClick={onToggleSearch}>Search</button>
-            <button type="button" className={styles.btn} onClick={onImport}>Import</button>
             <button type="button" className={styles.btn} onClick={onDrawers}>Drawers</button>
           </>
         )}

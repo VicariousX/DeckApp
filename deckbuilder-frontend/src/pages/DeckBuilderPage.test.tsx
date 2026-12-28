@@ -308,6 +308,9 @@ describe("the deck bar", () => {
     fireEvent.click(menu.getByRole("button", { name: "Export" }));
     expect(screen.queryByRole("dialog", { name: "Deck" })).toBeNull();
     expect(screen.getByRole("dialog", { name: "Export deck" }).textContent).toContain("Sol Ring");
+    fireEvent.click(screen.getByRole("button", { name: "Deck" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Deck" })).getByRole("button", { name: "Import" }));
+    expect(screen.getByRole("dialog", { name: "Import cards" })).toBeTruthy();
   });
 
   it("finds cards in the deck", () => {

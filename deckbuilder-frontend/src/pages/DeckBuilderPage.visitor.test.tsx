@@ -87,8 +87,8 @@ describe("a public deck, signed out", () => {
     expect(screen.queryByLabelText("Increase quantity")).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Deck" }));
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Format" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(screen.getByRole("dialog", { name: "Export deck" })).toBeTruthy();

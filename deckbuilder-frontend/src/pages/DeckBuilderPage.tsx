@@ -1551,7 +1551,6 @@ export function DeckBuilderPage() {
               },
               onBoard: setAddTargetBoard,
               onToggleSearch: () => setSearchOpen((v) => !v),
-              onImport: () => setTool("import"),
               onDrawers: () => setTool("drawers"),
               onRefreshTokens: () => void refreshTokens(),
             } : null}
@@ -1582,6 +1581,7 @@ export function DeckBuilderPage() {
               onFormat: changeFormat,
               onToggleComplete: toggleComplete,
               onTogglePublic: togglePublic,
+              onImport: () => setTool("import"),
               onExport: () => setTool("export"),
               onClone: () => setCopyAsk("clone"),
               onBranches: () => setBranchManagerOpen(true),

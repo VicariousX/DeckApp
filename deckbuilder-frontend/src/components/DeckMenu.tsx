@@ -16,6 +16,7 @@ export type DeckMenuControls = {
   onFormat: (id: string) => void;
   onToggleComplete: () => void;
   onTogglePublic: () => void;
+  onImport: () => void;
   onExport: () => void;
   onClone: () => void;
   onBranches: () => void;
@@ -53,6 +54,9 @@ export function DeckMenu(props: DeckMenuControls) {
               </div>
             )}
             <div className={styles.field}>
+              {props.isOwner && (
+                <Button type="button" level="plain" className={styles.action} onClick={act(props.onImport)}>Import</Button>
+              )}
               <Button type="button" level="plain" className={styles.action} onClick={act(props.onExport)}>Export</Button>
               {props.canCopy && (
                 <>
