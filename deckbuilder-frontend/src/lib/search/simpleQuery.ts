@@ -46,11 +46,12 @@ function identityClause(selected: Color[], logic: IdLogic): string {
   return logic === "or" && !selected.includes("C") ? `id:${letters} -id:c` : `id:${letters}`;
 }
 
-/** AND is exactly these colors. OR is a term per color, because Scryfall reads `c:WU` as having both. */
+/** Same meaning as the identity row. It needs `c<=WU` because Scryfall reads `c:WU` as having both. */
 function cardColorClause(selected: Color[], logic: Logic): string {
   const letters = lettersOf(selected);
-  if (logic === "and" && letters) return `c=${letters}`;
-  return joined(inOrder(selected).map((c) => `c:${c === "C" ? "c" : c}`), "or");
+  if (!letters) return selected.length ? "c:c" : "";
+  if (logic === "and") return `c=${letters}`;
+  return selected.includes("C") ? `c<=${letters}` : `c<=${letters} -c:c`;
 }
 
 function joined(parts: string[], logic: Logic): string {

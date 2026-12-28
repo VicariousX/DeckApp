@@ -15,14 +15,14 @@ const matches = (state: Partial<SimpleState>, fields: Partial<ScryfallCard>) => 
 describe("colors", () => {
   it("writes each choice the way Scryfall means it", () => {
     expect(query({ cardColors: ["B", "W", "U"], cardLogic: "and" })).toBe("c=WUB");
-    expect(query({ cardColors: ["W", "U", "B"] })).toBe("(c:W OR c:U OR c:B)");
+    expect(query({ cardColors: ["W", "U", "B"] })).toBe("c<=WUB -c:c");
     expect(query({ idColors: ["W", "U", "B"], idLogic: "and" })).toBe("id=WUB");
     expect(query({ idColors: ["W", "U", "B"] })).toBe("id:WUB -id:c");
     expect(query({ idColors: ["W", "U", "B"], idLogic: "commander" })).toBe("id:WUB");
   });
 
   it("handles colorless", () => {
-    expect(query({ cardColors: ["W", "C"] })).toBe("(c:W OR c:c)");
+    expect(query({ cardColors: ["W", "C"] })).toBe("c<=W");
     expect(query({ cardColors: ["C"], cardLogic: "and" })).toBe("c:c");
     expect(query({ idColors: ["C"], idLogic: "and" })).toBe("id:c");
     expect(query({ idColors: ["W", "C"] })).toBe("id:W");
@@ -32,7 +32,7 @@ describe("colors", () => {
     const colors = [[], ["W"], ["W", "B"], ["W", "B", "G"], ["G"]];
     const kept = (state: Partial<SimpleState>) => colors.filter((c) => matches(state, { colors: c, color_identity: c })).map((c) => c.join(""));
     expect(kept({ cardColors: ["W", "B"], cardLogic: "and" })).toEqual(["WB"]);
-    expect(kept({ cardColors: ["W", "B"] })).toEqual(["W", "WB", "WBG"]);
+    expect(kept({ cardColors: ["W", "B"] })).toEqual(["W", "WB"]);
     expect(kept({ idColors: ["W", "B"], idLogic: "and" })).toEqual(["WB"]);
     expect(kept({ idColors: ["W", "B"] })).toEqual(["W", "WB"]);
     expect(kept({ idColors: ["W", "B"], idLogic: "commander" })).toEqual(["", "W", "WB"]);
