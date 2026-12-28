@@ -111,6 +111,16 @@ export function isDefault(look: Look, key: LookKey): boolean {
   return same(look[key], DEFAULT_LOOK[key]);
 }
 
+const slotsUntouched = (look: Look) =>
+  same(look.simpleSlots, autoSlots(themeById(look.theme).colors.length)) ||
+  same(look.simpleSlots, OLD_DEFAULT_SLOTS) ||
+  isDefault(look, "simpleSlots");
+
+/** The slots to show for this many colors. An open deck can have more colors than the theme. */
+export function slotsFor(look: Look, colors: number): SimpleSlots {
+  return slotsUntouched(look) ? autoSlots(colors) : look.simpleSlots;
+}
+
 /**
  * What changes when another theme is picked. Color slots and buttons follow the
  * new theme only while they still are what the old theme set. Once customised,
@@ -120,11 +130,10 @@ export function changeTheme(look: Look, theme: AppThemeId): Partial<Look> {
   const before = autoSlots(themeById(look.theme).colors.length);
   const count = themeById(theme).colors.length;
   const after = autoSlots(count);
-  const slotsUntouched = same(look.simpleSlots, before) || same(look.simpleSlots, OLD_DEFAULT_SLOTS) || isDefault(look, "simpleSlots");
   const buttonsUntouched = same(look.buttons, curatedWeights(before)) || isDefault(look, "buttons");
   return {
     theme,
-    simpleSlots: slotsUntouched ? after : readSimpleSlots(look.simpleSlots, count),
+    simpleSlots: slotsUntouched(look) ? after : readSimpleSlots(look.simpleSlots, count),
     ...(buttonsUntouched ? { buttons: curatedWeights(after) } : {}),
   };
 }

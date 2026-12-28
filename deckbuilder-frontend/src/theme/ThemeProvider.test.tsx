@@ -230,12 +230,23 @@ describe("picking a theme", () => {
     expect(ui.buttons.primary.rest.shape).toBe("pill");
   });
 
-  it("refits the old starting slots", async () => {
+  it("reads the old starting slots as untouched", async () => {
     inBrowser({ simpleSlots: autoSlots(5) });
     open();
     await pass(200);
-    act(() => ui.setTheme("arcane"));
     expect(ui.simpleSlots).toEqual(autoSlots(1));
+    act(() => ui.setSimpleSlot(4, "active"));
+    expect(ui.simpleSlots).toEqual(["standard", "standard", 0, 0, "active"]);
+  });
+
+  it("spreads an open deck's colors over untouched slots", async () => {
+    open();
+    await pass(200);
+    act(() => {
+      ui.setDeckOverride(true);
+      ui.setDeckColors(["#f4efe2", "#0e68ab", "#1f7a45"]);
+    });
+    expect(ui.simpleSlots).toEqual(autoSlots(3));
   });
 
   it("refits buttons that were not", async () => {
