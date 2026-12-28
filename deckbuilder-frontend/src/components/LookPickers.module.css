@@ -1,0 +1,132 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.lights {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.light {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.light[aria-pressed="true"],
+.tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text);
+}
+
+.tints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tint {
+  composes: weight-choice from global;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.2rem;
+  padding: 0 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tint i {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--color-text) 40%, transparent);
+}
+
+.backgrounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.35rem 0.35rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sample {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  border-radius: 8px;
+}
+
+.sample svg,
+.sample img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Lines as thin as they are on the page would vanish at this size. */
+.sample path[fill="none"] {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.stand {
+  display: grid;
+  place-items: center;
+  min-height: 3.4rem;
+}
+
+.sampleButton,
+.sampleGlow {
+  padding: 0.4rem 0.95rem;
+  border: 1px solid var(--fill-edge, transparent);
+  background: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward));
+}
+
+.sampleGlow {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--btn-fill) 65%, transparent);
+}
+
+@media (max-width: 720px) {
+  .backgrounds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+}

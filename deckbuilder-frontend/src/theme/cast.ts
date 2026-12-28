@@ -97,19 +97,6 @@ export function litStage(index: number, lamp: LampTintId, colors?: string[]): St
   return { ...stage, bg: tint(stage.bg), surface: tint(stage.surface), surfaceAlt: tint(stage.surfaceAlt), highlight: tint(stage.highlight) };
 }
 
-const CORNERS = ["0% 0%", "100% 100%", "100% 0%", "0% 100%", "50% 100%"];
-
-/** Every theme color as soft light from the edges of the page. The middle stays calm for the cards. */
-export function washOf(colors: string[], stage: Stage): string {
-  return colors
-    .slice(0, 5)
-    .map((color, index) => {
-      const strength = isPale(color) ? 26 : 44;
-      return `radial-gradient(ellipse 62% 46% at ${CORNERS[index]}, color-mix(in srgb, ${glow(color, stage)} ${strength}%, transparent), transparent)`;
-    })
-    .join(", ");
-}
-
 /** The theme's other colors side by side, for the line under the bar. Nothing for a one color theme. */
 export function ribbonOf(all: string[], bar: SlotChoice): string {
   if (all.length < 2) return "none";

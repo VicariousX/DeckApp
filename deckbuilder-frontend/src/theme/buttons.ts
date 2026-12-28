@@ -136,20 +136,43 @@ function slotFill(choice: SlotChoice): ButtonFill {
   return SLOT_FILLS[Math.min(4, Math.max(0, choice))];
 }
 
-/** Studio starts here. The five simple slots become the first button, bar, and hover look. */
-export function curatedWeights(slots: SimpleSlots): ButtonWeights {
+/** The ready-made button looks. "custom" is what the button editor saved. */
+export type ButtonStyle = "soft" | "pill" | "sharp" | "glow" | "custom";
+
+export const BUTTON_STYLES: { id: Exclude<ButtonStyle, "custom">; label: string }[] = [
+  { id: "soft", label: "Soft" },
+  { id: "pill", label: "Pill" },
+  { id: "sharp", label: "Sharp" },
+  { id: "glow", label: "Glow" },
+];
+
+export function readButtonStyle(value: unknown): ButtonStyle | undefined {
+  return value === "custom" ? value : BUTTON_STYLES.find((item) => item.id === value)?.id;
+}
+
+const shaped = (look: ButtonLook, shape: ButtonShape): ButtonLook => ({
+  ...look,
+  rest: { ...look.rest, shape },
+  hover: { ...look.hover, shape },
+  press: { ...look.press, shape },
+});
+
+/** All buttons in a ready-made look, colored from the color slots. */
+export function curatedWeights(slots: SimpleSlots, style: ButtonStyle = "soft"): ButtonWeights {
   const restFill = slotFill(slots[3]);
   const hoverFill = typeof slots[4] === "number" ? slotFill(slots[4]) : restFill;
   const moving = (choice: SlotChoice): ButtonAlive => (choice === "active" ? "drift" : "static");
+  const shape = style === "pill" || style === "sharp" ? style : null;
+  const others = (look: ButtonLook) => (shape ? shaped(look, shape) : look);
   return {
     primary: {
       speed: 42,
-      rest: { shape: "soft", fill: restFill, depth: 100, effect: "none", alive: moving(slots[3]) },
-      hover: { shape: "soft", fill: hoverFill, depth: 100, effect: "glow", alive: moving(slots[4]) },
-      press: { shape: "soft", fill: hoverFill, depth: 100, effect: "none", alive: "static" },
+      rest: { shape: shape ?? "soft", fill: restFill, depth: 100, effect: style === "glow" ? "glow" : "none", alive: moving(slots[3]) },
+      hover: { shape: shape ?? "soft", fill: hoverFill, depth: 100, effect: "glow", alive: moving(slots[4]) },
+      press: { shape: shape ?? "soft", fill: hoverFill, depth: 100, effect: "none", alive: "static" },
     },
-    support: DEFAULT_SUPPORT,
-    quiet: DEFAULT_QUIET,
+    support: others(DEFAULT_SUPPORT),
+    quiet: others(DEFAULT_QUIET),
     plain: {
       fill: typeof slots[2] === "number" ? slotFill(slots[2]) : "c1",
       depth: 16,
@@ -346,18 +369,6 @@ const CHOICE_SHAPES: Record<ButtonShape, [choice: string, frame: string]> = {
   pill: ["999px", "999px"],
   sharp: ["2px", "4px"],
 };
-
-/** Hands the buttons and the bar back to the stylesheet's defaults. */
-export function clearButtonStates() {
-  const root = document.documentElement;
-  for (const key of Object.keys(root.dataset)) {
-    if (/^w(Primary|Support|Quiet)/.test(key)) delete root.dataset[key];
-  }
-  root.style.removeProperty("--nav-bg");
-  root.style.removeProperty("--nav-ink");
-  root.style.removeProperty("--choice-radius");
-  root.style.removeProperty("--choice-frame");
-}
 
 function radiusFor(shape: ButtonShape) {
   if (shape === "pill") return "999px";

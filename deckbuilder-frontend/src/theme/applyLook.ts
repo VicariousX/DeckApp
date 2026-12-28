@@ -1,10 +1,10 @@
 import { applyAccent, writeAccent, type AccentTone } from "./accent";
-import { applyButtonWeights, clearButtonStates } from "./buttons";
+import { applyButtonWeights } from "./buttons";
 import { adjustStage, contrast, inkOn, mix, standOut } from "./contrast";
 import type { AppMode, Look } from "./look";
-import { litStage, ribbonOf, washOf } from "./cast";
+import { litStage, ribbonOf } from "./cast";
 import { mutedOver } from "./scene";
-import type { SimpleSlots, ThemeScope } from "./simple";
+import { onButtons, onPage, type SimpleSlots, type ThemeScope } from "./simple";
 import type { Stage } from "./stages";
 import { themeById, THEME_IDS, type AppThemeId } from "./themes";
 
@@ -13,40 +13,33 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "simple" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "simpleMotion" | "themeScope" | "buttons">,
+  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "buttons">,
   theme: AppThemeId,
   colors: string[]
 ) {
   const root = document.documentElement;
-  const onPage = look.themeScope === "background" || look.themeScope === "both";
-  const onButtons = look.themeScope === "buttons" || look.themeScope === "both";
-  const lit = litStage(look.stage, look.lampTint, onPage ? colors : undefined);
-  applyStage(look.simple ? "standard" : look.mode, lit, theme, colors);
-  root.style.setProperty("--theme-wash", washOf(colors, lit));
-  root.style.setProperty("--theme-ribbon", onButtons ? ribbonOf(colors, look.simple ? look.simpleSlots[2] : "standard") : "none");
+  const lit = litStage(look.stage, look.lampTint, onPage(look.themeScope) ? colors : undefined);
+  applyStage(look.mode, lit, theme, colors);
+  root.style.setProperty("--theme-ribbon", onButtons(look.themeScope) ? ribbonOf(colors, look.simpleSlots[2]) : "none");
   const tuned = adjustStage(lit);
-  if (!look.simple && onPage && look.mode === "standard") {
+  if (look.backdrop !== "plain" && onPage(look.themeScope) && look.mode === "standard") {
     root.style.setProperty("--color-text-muted", mutedOver(look.scene, colors, { bg: lit.bg, text: tuned.text, muted: tuned.muted }));
   }
-  applySimpleSlots(look.simple, colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
-  root.dataset.simple = look.simple ? "on" : "off";
+  applySlots(colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
   root.dataset.themeScope = look.themeScope;
-  root.dataset.simpleMotion = look.simpleMotion;
   root.dataset.theme = theme;
   for (const id of THEME_IDS) root.classList.toggle(`theme-${id}`, id === theme);
   applyButtonWeights(look.buttons);
   root.style.setProperty("--fill-edge", fillEdge(look, colors, lit.bg, tuned.text));
-  // Simple mode styles buttons from its five slots, not from the Studio settings.
-  if (look.simple) clearButtonStates();
 }
 
 /** The outline of a main button. Clear, unless its color would melt into the page. */
-function fillEdge(look: Pick<Look, "simple" | "simpleSlots" | "buttons">, colors: string[], bg: string, text: string) {
+function fillEdge(look: Pick<Look, "buttons">, colors: string[], bg: string, text: string) {
   const { fill, depth } = look.buttons.primary.rest;
-  const slot = look.simple ? look.simpleSlots[3] : Number(fill.slice(1)) - 1;
-  if (typeof slot !== "number" || Number.isNaN(slot)) return "transparent";
+  const slot = Number(fill.slice(1)) - 1;
+  if (Number.isNaN(slot)) return "transparent";
   const color = colors[Math.min(slot, colors.length - 1)];
-  const painted = look.simple ? color : mix(bg, color, depth / 100);
+  const painted = mix(bg, color, depth / 100);
   return contrast(painted, bg) >= 3 ? "transparent" : standOut(painted, text, [bg], 3);
 }
 
@@ -71,7 +64,7 @@ function applyStage(mode: AppMode, stage: Stage, theme: AppThemeId, colors?: str
   applyAccent(colors?.length ? { ...meta, colors } : meta, tone, tuned.text, [stage.bg, stage.surface]);
 }
 
-const SIMPLE_ROLES = ["deck", "app", "bar", "button", "hover"] as const;
+const SLOT_ROLES = ["deck", "app", "bar", "button", "hover"] as const;
 
 function slotFlag(role: string) {
   return `slot${role[0].toUpperCase()}${role.slice(1)}`;
@@ -104,14 +97,7 @@ function writeFlow(colors: string[], text: string) {
     const at = (step / n) * 100;
     return `${at}%{color:${inkOn(tone(step), text)}}`;
   });
-  const pair = Array.from({ length: n }, (_, step) => {
-    const start = (step / n) * 100;
-    const hold = step === n - 1 ? 100 : ((step + 1) / n) * 100 - 0.01;
-    const color = tone(step);
-    const ink = inkOn(color, text);
-    return `${start}%,${hold}%{--live-fill:${color};--live-ink:${ink}}`;
-  });
-  tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}@keyframes simple-pair{${pair.join("")}}`;
+  tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}`;
 }
 
 /** A color that would vanish behind the name gives way to plain ink. */
@@ -119,20 +105,20 @@ function nameOn(background: string, color: string | undefined, text: string) {
   return color && contrast(color, background) >= 4.5 ? color : inkOn(background, text);
 }
 
-function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope) {
+function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope) {
   const root = document.documentElement;
   const { surface, border, text } = stage;
   const count = Math.max(1, colors.length);
   const barChoice = slots[2];
   const barColor = typeof barChoice === "number" ? colors[Math.min(barChoice, count - 1)] ?? surface : surface;
-  writeFlow(enabled ? colors : [], text);
-  const onButtons = scope === "buttons" || scope === "both";
-  SIMPLE_ROLES.forEach((role, index) => {
+  const shown = onButtons(scope);
+  writeFlow(shown ? colors : [], text);
+  SLOT_ROLES.forEach((role, index) => {
     const flag = slotFlag(role);
     root.style.removeProperty(`--role-${role}`);
     root.style.removeProperty(`--role-${role}-ink`);
     root.style.removeProperty(`--page-${role}`);
-    if (!enabled || !onButtons) {
+    if (!shown) {
       delete root.dataset[flag];
       return;
     }
@@ -149,17 +135,18 @@ function applySimpleSlots(enabled: boolean, colors: string[], slots: SimpleSlots
       root.style.setProperty(`--page-${role}`, nameOn(stage.bg, color, text));
       return;
     }
-    root.dataset[flag] = "color";
-    if (!color) return;
+    root.dataset[flag] = choice === "standard" ? "standard" : "color";
+    // Without a color the bar goes back to the stylesheet's own.
+    if (choice === "standard" || !color) return;
     root.style.setProperty(`--role-${role}`, color);
     root.style.setProperty(`--role-${role}-ink`, inkOn(color, text));
   });
-  if (!onButtons) return;
+  if (!shown) return;
   const pick = (choice: (typeof slots)[number], fallback: string) =>
     typeof choice === "number" ? colors[Math.min(choice, count - 1)] ?? fallback : fallback;
   const button = pick(slots[3], colors[0] ?? "#6d5efc");
   const hover = pick(slots[4], colors[1] ?? button);
-  const bar = pick(slots[2], colors[0] ?? button);
+  const bar = slots[2] === "standard" ? surface : pick(slots[2], colors[0] ?? button);
   const strong = mix(border, button, 0.58);
   const page = [stage.bg, mix(surface, bar, 0.14)];
   writeAccent(button, text, page);

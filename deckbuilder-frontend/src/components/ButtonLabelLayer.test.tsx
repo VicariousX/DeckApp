@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { ButtonLabelLayer } from "./ButtonLabelLayer";
-import { DEFAULT_WEIGHTS, applyButtonWeights, clearButtonStates } from "../theme/buttons";
+import { DEFAULT_WEIGHTS, applyButtonWeights } from "../theme/buttons";
 
 const state = { labelMode: false, labels: { "/drawers::::Export": "primary" }, setButtonLabel: () => {} };
 vi.mock("../theme/ThemeProvider", () => ({ useButtonLabels: () => state }));
@@ -31,6 +31,6 @@ it("gives tabs and chips the shape of the support buttons", () => {
   const { support } = DEFAULT_WEIGHTS;
   applyButtonWeights({ ...DEFAULT_WEIGHTS, support: { ...support, rest: { ...support.rest, shape: "pill" } } });
   expect(document.documentElement.style.getPropertyValue("--choice-radius")).toBe("999px");
-  clearButtonStates();
-  expect(document.documentElement.style.getPropertyValue("--choice-radius")).toBe("");
+  applyButtonWeights(DEFAULT_WEIGHTS);
+  expect(document.documentElement.style.getPropertyValue("--choice-radius")).toBe("8px");
 });

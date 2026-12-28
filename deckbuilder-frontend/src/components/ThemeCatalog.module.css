@@ -5,6 +5,16 @@
   width: 100%;
 }
 
+.more {
+  composes: weight-support from global;
+  min-height: var(--control-h);
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .group {
   display: flex;
   flex-direction: column;
@@ -22,6 +32,7 @@
 
 .grid {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.45rem;
 }

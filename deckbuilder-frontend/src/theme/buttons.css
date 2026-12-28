@@ -43,40 +43,23 @@
   to { background-position: calc(100% * var(--simple-n, 2) / (2 * var(--simple-n, 2) - 1)) 0; }
 }
 
-[data-simple-field="flow"] {
-  overflow: hidden;
-  opacity: calc(var(--mid-strength, 1) * 0.72);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 80%) 22%, transparent 46%, transparent 54%, rgb(0 0 0 / 80%) 78%, #000 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 80%) 22%, transparent 46%, transparent 54%, rgb(0 0 0 / 80%) 78%, #000 100%);
-}
-
-[data-simple-field="flow"]::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--simple-n, 2) * 200%);
-  height: 100%;
-  background-image: var(--simple-drift);
-  animation: button-drift var(--simple-speed, 12s) linear infinite;
-}
-
-html[data-simple="on"][data-slot-bar="active"] [data-chrome-bar] {
+html[data-tone][data-slot-bar="active"] [data-chrome-bar] {
   background-image: var(--simple-drift);
   background-size: calc(var(--simple-n, 2) * 200%) 100%;
   animation: simple-pan var(--simple-speed, 12s) linear infinite, simple-ink var(--simple-speed, 12s) linear infinite;
 }
 
 /* The bar's links are text on the bar. Main buttons belong to the page. */
-html[data-simple="on"] [data-chrome-bar] .weight-quiet,
-html[data-simple="on"] [data-chrome-bar] .weight-quiet:is(:hover, :focus-visible, :active, [data-phase]) {
+html[data-slot-bar] [data-chrome-bar] .weight-quiet,
+html[data-slot-bar] [data-chrome-bar] .weight-quiet:is(:hover, :focus-visible, :active, [data-phase]) {
   color: inherit !important;
 }
-html[data-simple="on"] [data-chrome-bar] .weight-quiet:is(:hover, [aria-expanded="true"]) {
+html[data-slot-bar] [data-chrome-bar] .weight-quiet:is(:hover, [aria-expanded="true"]) {
   background: color-mix(in srgb, currentColor 14%, transparent) !important;
 }
 
-html[data-simple="on"][data-slot-deck="active"] [data-logo="deck"],
-html[data-simple="on"][data-slot-app="active"] [data-logo="app"] {
+html[data-tone][data-slot-deck="active"] [data-logo="deck"],
+html[data-tone][data-slot-app="active"] [data-logo="app"] {
   background-image: var(--simple-drift);
   background-size: calc(var(--simple-n, 2) * 200%) 100%;
   -webkit-background-clip: text;
@@ -87,11 +70,11 @@ html[data-simple="on"][data-slot-app="active"] [data-logo="app"] {
   animation: simple-pan var(--simple-speed, 12s) linear infinite;
 }
 
-html[data-simple="on"][data-slot-deck="active"] [data-logo="deck"] {
+html[data-tone][data-slot-deck="active"] [data-logo="deck"] {
   animation-delay: calc(var(--simple-speed, 12s) * -0.33);
 }
 
-html[data-simple="on"][data-slot-app="active"] [data-logo="app"] {
+html[data-tone][data-slot-app="active"] [data-logo="app"] {
   animation-delay: calc(var(--simple-speed, 12s) * -0.66);
 }
 
@@ -622,104 +605,6 @@ html[data-tone] .weight-primary:is(:active, [data-phase="press"]) {
   color: contrast-color(var(--btn-seat));
 }
 
-html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet),
-html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet):is(:hover, :focus-visible, :active, [data-phase]) {
-  animation: none !important;
-  filter: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  overflow: visible !important;
-}
-
-html[data-simple="on"] :is(.weight-primary, .weight-support, .weight-quiet)::before {
-  content: none !important;
-  animation: none !important;
-}
-
-html[data-simple="on"] .weight-primary {
-  background: var(--role-button, var(--color-accent)) !important;
-  --btn-seat: var(--role-button, var(--color-accent));
-  color: var(--role-button-ink, var(--color-on-accent));
-  color: contrast-color(var(--btn-seat));
-  -webkit-text-fill-color: currentColor;
-  border: 1px solid var(--fill-edge, transparent) !important;
-  border-radius: 10px !important;
-}
-
-html[data-simple="on"]:not([data-slot-hover="active"]) .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
-  background: var(--role-hover, var(--role-button, var(--color-accent))) !important;
-  --btn-seat: var(--role-hover, var(--role-button, var(--color-accent)));
-  color: var(--role-hover-ink, var(--role-button-ink, var(--color-on-accent)));
-  color: contrast-color(var(--btn-seat));
-  -webkit-text-fill-color: currentColor;
-}
-
-html[data-simple="on"][data-slot-button="active"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"])) {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden !important;
-  animation: var(--simple-shift, simple-pair var(--simple-speed, 12s) linear infinite) !important;
-  background: var(--live-fill, var(--color-accent)) !important;
-  color: var(--live-ink, var(--color-on-accent)) !important;
-}
-
-html[data-simple="on"][data-slot-button="active"] .weight-primary:not(:hover):not(:focus-visible):not(:is(:active, [data-phase="press"]))::before {
-  content: none !important;
-  animation: none !important;
-}
-
-html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"]) {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden !important;
-  animation: var(--simple-shift, simple-pair var(--simple-speed, 12s) linear infinite) !important;
-  background: var(--live-fill, var(--color-accent)) !important;
-  color: var(--live-ink, var(--color-on-accent)) !important;
-}
-
-html[data-simple="on"][data-slot-hover="active"] .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before {
-  content: none !important;
-  animation: none !important;
-}
-
-html[data-simple="on"]:not([data-slot-hover="active"]) .weight-primary:is(:hover, :focus-visible, [data-phase="hover"])::before {
-  content: none !important;
-  animation: none !important;
-}
-
-html[data-simple="on"] .weight-support,
-html[data-simple="on"] .weight-support:is(:hover, :focus-visible, :active, [data-phase]) {
-  background: transparent !important;
-  --btn-seat: var(--color-surface);
-  color: var(--color-text);
-  color: contrast-color(var(--btn-seat));
-  -webkit-text-fill-color: currentColor;
-  border: 1px solid var(--role-line, var(--color-border)) !important;
-  border-radius: 10px !important;
-}
-
-html[data-simple="on"] .weight-support:is(:hover, :focus-visible) {
-  border-color: var(--role-line, var(--color-accent)) !important;
-}
-
-html[data-simple="on"] .weight-quiet,
-html[data-simple="on"] .weight-quiet:is(:active, [data-phase="press"]) {
-  background: transparent !important;
-  --btn-seat: var(--color-surface);
-  color: var(--color-text-muted);
-  color: contrast-color(var(--btn-seat));
-  -webkit-text-fill-color: currentColor;
-  border: none !important;
-  border-radius: 10px !important;
-}
-
-html[data-simple="on"] .weight-quiet:is(:hover, :focus-visible, [data-phase="hover"]) {
-  --btn-seat: var(--color-surface);
-  color: var(--color-text);
-  color: contrast-color(var(--btn-seat));
-  -webkit-text-fill-color: currentColor;
-}
-
 html[data-theme-scope="background"] :is(.weight-primary, .weight-support),
 html[data-theme-scope="neither"] :is(.weight-primary, .weight-support),
 html[data-theme-scope="background"] :is(.weight-primary, .weight-support):is(:hover, :focus-visible, :active, [data-phase]),
@@ -764,16 +649,12 @@ html[data-tone][data-stage] [data-chrome-bar] :is(a, button):focus-visible:focus
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-simple-field="flow"]::before,
-  html[data-simple="on"] [data-chrome-bar],
-  html[data-simple="on"] [data-logo] {
+  html[data-slot-bar] [data-chrome-bar],
+  html[data-slot-bar] [data-logo] {
     animation: none !important;
   }
-  html {
-    --simple-shift: none;
-  }
   /* A still bar takes one color, so its text can be chosen for it. */
-  html[data-simple="on"][data-slot-bar="active"] [data-chrome-bar] {
+  html[data-tone][data-slot-bar="active"] [data-chrome-bar] {
     background: var(--theme-c1);
     color: contrast-color(var(--theme-c1));
   }
