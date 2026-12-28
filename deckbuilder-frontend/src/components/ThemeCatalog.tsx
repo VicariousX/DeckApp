@@ -1,4 +1,5 @@
-import { THEME_GROUPS, themesInGroup, type AppThemeId, type ThemeMeta } from "../theme/themes";
+import { ColorPips } from "./ColorPips";
+import { THEME_GROUPS, THEMES, themesInGroup, type AppThemeId, type ThemeMeta } from "../theme/themes";
 import styles from "./ThemeCatalog.module.css";
 
 function Cards({
@@ -22,7 +23,7 @@ function Cards({
             key={item.id}
             type="button"
             className={`${styles.card}${selected ? ` ${styles.on}` : ""}${open ? "" : ` ${styles.locked}`}`}
-            title={open ? item.blurb : `${item.label} is locked`}
+            title={open ? item.blurb : "Locked. Complete a legal deck in exactly these colors."}
             aria-pressed={selected}
             disabled={!open}
             onClick={() => onSelect(item.id)}
@@ -30,7 +31,13 @@ function Cards({
             <span className={styles.swatch} style={{ background: item.swatch }} aria-hidden />
             <span className={styles.copy}>
               <span className={styles.name}>{item.label}</span>
-              <span className={styles.blurb}>{open ? item.blurb : "Locked"}</span>
+              {open ? (
+                <span className={styles.blurb}>{item.blurb}</span>
+              ) : (
+                <span className={styles.need}>
+                  Locked <ColorPips identity={item.identity} size={12} />
+                </span>
+              )}
             </span>
           </button>
         );
@@ -50,6 +57,11 @@ export function ThemeCatalog({
 }) {
   return (
     <div className={styles.catalog}>
+      {unlocked.length < THEMES.length && (
+        <p className={styles.how}>
+          Mark a legal deck complete to unlock every theme in exactly its colors. {unlocked.length} of {THEMES.length} unlocked.
+        </p>
+      )}
       {THEME_GROUPS.map((group) => (
         <section key={group.id} className={styles.group}>
           <h3 className={styles.heading}>{group.label}</h3>

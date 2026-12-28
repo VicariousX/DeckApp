@@ -1,5 +1,7 @@
 /** Accent catalogs. Surfaces come from the mode, not the theme. */
 
+import { normalizeColorIdentity, type ColorLetter } from "../lib/cards/cardSort";
+
 export type ThemeGroup = "house" | "color" | "guild" | "shard" | "wedge" | "four" | "five";
 
 export type ThemeMeta = {
@@ -9,6 +11,8 @@ export type ThemeMeta = {
   blurb: string;
   colors: string[];
   swatch: string;
+  /** The mana colors in the theme. A deck in exactly these unlocks it. Null is open to everyone. */
+  identity: ColorLetter[] | null;
 };
 
 export type AppThemeId = string;
@@ -46,7 +50,9 @@ function theme(
   blurb: string,
   colors: string[],
 ): ThemeMeta {
-  return { id, label, group, blurb, colors, swatch: accentStripe(colors) };
+  const mana = (Object.keys(MANA) as ColorLetter[]).filter((letter) => colors.includes(MANA[letter]));
+  const identity = mana.length > 0 || id === "colorless" ? mana : null;
+  return { id, label, group, blurb, colors, swatch: accentStripe(colors), identity };
 }
 
 const HOUSE: ThemeMeta[] = [
@@ -106,6 +112,8 @@ const MANA_THEMES: ThemeMeta[] = [
 
 export const THEMES: ThemeMeta[] = [...HOUSE, ...MANA_THEMES];
 export const THEME_IDS: AppThemeId[] = THEMES.map((item) => item.id);
+/** Themes with no mana color, Arcane among them. There is no deck to earn them with, so everyone has them. */
+export const OPEN_THEMES: AppThemeId[] = THEMES.filter((item) => !item.identity).map((item) => item.id);
 const THEME_SET = new Set(THEME_IDS);
 
 export function isAppTheme(value: string | null | undefined): value is AppThemeId {
@@ -114,6 +122,12 @@ export function isAppTheme(value: string | null | undefined): value is AppThemeI
 
 export function themeById(id: string | null | undefined): ThemeMeta {
   return THEMES.find((item) => item.id === id) ?? THEMES.find((item) => item.id === STARTER_THEME)!;
+}
+
+/** The themes a deck with this color identity unlocks. */
+export function themesForIdentity(letters: string[]): ThemeMeta[] {
+  const wanted = normalizeColorIdentity(letters).join("");
+  return THEMES.filter((item) => item.identity?.join("") === wanted);
 }
 
 export function paletteFromIdentity(letters: string[] | null | undefined, known = true): string[] | null {

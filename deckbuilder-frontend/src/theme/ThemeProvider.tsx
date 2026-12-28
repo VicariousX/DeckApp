@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -34,6 +35,7 @@ import { PRESET_LIMIT, type PaintPreset, type PresetKind } from "./presets";
 import type { SimpleSlots, SlotChoice } from "./simple";
 import { readLampTint, STAGES } from "./stages";
 import { isAppTheme, STARTER_THEME, themeById, type AppThemeId } from "./themes";
+import { claimThemes, type ClaimResult, type ClaimableDeck } from "./deckUnlocks";
 import { syncUnlockedThemes } from "./unlocks";
 
 const turn = (degrees: number) => ((degrees % 360) + 360) % 360;
@@ -81,6 +83,8 @@ type ThemeContextValue = Omit<Look, "recipe"> &
     paints: ColorPaint[];
     artwork: Artwork[];
     unlocked: AppThemeId[];
+    /** Unlock the themes these completed decks have earned. Leave the decks out to check all of them. */
+    claimFrom: (decks?: ClaimableDeck[]) => Promise<ClaimResult>;
     unlockedStyles: PaintStyle[];
     skyNav: boolean;
     activeColors: string[];
@@ -223,8 +227,8 @@ function makePaintSetters(
   };
 }
 
-/** Themes this person may use, or null until that is known. */
-function useUnlockedThemes(): AppThemeId[] | null {
+/** Themes this person may use, or null until that is known, and the way to earn more. */
+function useUnlockedThemes() {
   const { user, loading } = useAuth();
   const [known, setKnown] = useState<{ userId: string | undefined; ids: AppThemeId[] } | null>(null);
 
@@ -242,7 +246,17 @@ function useUnlockedThemes(): AppThemeId[] | null {
     };
   }, [user, loading]);
 
-  return known && known.userId === user?.id ? known.ids : null;
+  const claimFrom = useCallback(
+    async (decks?: ClaimableDeck[]) => {
+      const result = await claimThemes(user, decks);
+      const ids = result.unlocked;
+      if (ids) setKnown((now) => (now && now.userId !== user?.id ? now : { userId: user?.id, ids }));
+      return result;
+    },
+    [user]
+  );
+
+  return { known: known && known.userId === user?.id ? known.ids : null, claimFrom };
 }
 
 /** Dims the page around a paint slider while it is dragged. */
@@ -281,7 +295,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (!loading) store.setUser(userId);
   }, [store, userId, loading]);
 
-  const known = useUnlockedThemes();
+  const { known, claimFrom } = useUnlockedThemes();
   // A choice that is locked right now is still the choice, so it comes back when it unlocks.
   const theme = known && !known.includes(look.theme) ? STARTER_THEME : look.theme;
   const unlocked = useMemo(() => known ?? [...new Set([STARTER_THEME, theme])], [known, theme]);
@@ -332,13 +346,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       paints,
       artwork,
       unlocked,
+      claimFrom,
       unlockedStyles,
       skyNav: look.mode === "sky",
       activeColors,
       setDeckColors,
       saveError,
     }),
-    [look, theme, setters, paintSetters, paints, artwork, unlocked, unlockedStyles, activeColors, saveError]
+    [look, theme, setters, paintSetters, paints, artwork, unlocked, claimFrom, unlockedStyles, activeColors, saveError]
   );
 
   const { labelMode, buttonLabels } = look;

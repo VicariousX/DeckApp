@@ -141,6 +141,13 @@ describe("deck page: each edit reaches the server", () => {
     await waitFor(() => expect(saved()).toEqual([]));
   });
 
+  it("checks for themes when the deck is marked complete", async () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Deck\b/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Complete" }));
+    expect((await screen.findByText(/Colorless stays locked/)).textContent).toContain("could not be checked");
+    expect(db.rows("decks")[0].completed_at).not.toBeNull();
+  });
+
   it("clears the complete mark when the list changes", async () => {
     db.rows("decks")[0].completed_at = "2026-12-02T00:00:00.000Z";
     tapPlus("Sol Ring", 1);

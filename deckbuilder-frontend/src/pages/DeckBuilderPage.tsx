@@ -103,6 +103,8 @@ import { CopyReadyDialog } from "../components/CopyReadyDialog";
 import { ColorPips } from "../components/ColorPips";
 import type { DeckBoard, DeckCard, DeckDetail, DeckTag } from "../types/deck";
 import { checkDeck, type CardLegality, type LegalityIssue } from "../lib/formats/checkLegality";
+import { legalityFacts } from "../lib/formats/deckFacts";
+import { useThemeUnlocks } from "../components/ThemeUnlockNotice";
 import { LegalityDropdown } from "../components/LegalityDropdown";
 import { PanelTabs, type PanelTab } from "../components/PanelTabs";
 import { FlowPanel } from "../layout/FlowPanel";
@@ -149,6 +151,7 @@ export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const themeUnlocks = useThemeUnlocks();
   const {
     hoverCard,
     hoverSrc,
@@ -770,19 +773,10 @@ export function DeckBuilderPage() {
     let cancelled = false;
     void fetchDeckFacts(detail.cards, pricesMatter).then(({ cards }) => {
       if (cancelled) return;
-      const next: Record<string, CardLegality> = {};
       const facts: Record<string, CardFilterFacts> = {};
       for (const card of cards) {
         const oracle = (card.oracle_id || card.id || "").toLowerCase();
         if (!oracle) continue;
-        next[oracle] = {
-          legalities: card.legalities,
-          color_identity: card.color_identity,
-          type_line: card.type_line,
-          cmc: card.cmc,
-          usd: card.prices?.usd ? Number(card.prices.usd) : null,
-          edhrec_rank: card.edhrec_rank,
-        };
         const faces = card.card_faces ?? [];
         facts[oracle] = {
           oracle: [card.oracle_text, ...faces.map((face) => face.oracle_text ?? "")].filter(Boolean).join("\n"),
@@ -791,7 +785,7 @@ export function DeckBuilderPage() {
           cmc: card.cmc,
         };
       }
-      setLegalityCards(next);
+      setLegalityCards(legalityFacts(cards));
       setFilterFacts(facts);
       const rows = session?.cards ?? [];
       if (rows.length) {
@@ -1403,6 +1397,8 @@ export function DeckBuilderPage() {
         return;
       }
       if (!session.unsaved) session.patchDeck({ completed_at: deck.completed_at, updated_at: deck.updated_at });
+      if (deck.completed_at) void themeUnlocks.check(deck);
+      else themeUnlocks.dismiss();
     });
   }
 
@@ -1838,6 +1834,7 @@ export function DeckBuilderPage() {
         x={hoverPos.x}
         y={hoverPos.y}
       />
+      {themeUnlocks.notice}
     </div>
   );
 }
