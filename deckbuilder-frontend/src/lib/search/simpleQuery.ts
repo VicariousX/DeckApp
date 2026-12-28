@@ -36,14 +36,17 @@ function inOrder(selected: Color[]): Color[] {
   return COLOR_ORDER.filter((c) => selected.includes(c));
 }
 
-const idTerm = (c: Color) => (c === "C" ? "id:c" : `id>=${c}`);
-const colorTerm = (c: Color) => (c === "C" ? "c:c" : `c:${c}`);
-
-/** AND has all of the colors and OR has any of them; other colors may be there too. COMMANDER fits inside them. */
-function identityClause(selected: Color[], logic: IdLogic): string {
-  if (logic !== "commander") return joined(inOrder(selected).map(idTerm), logic);
-  if (!selected.length) return "";
-  return `id:${inOrder(selected).filter((c) => c !== "C").join("") || "c"}`;
+/**
+ * AND is one term, `c:WUB`. OR is a term per color, `(c:W OR c:U OR c:B)`.
+ * Scryfall reads `c:WUB` as having all three, and `id:WUB` as fitting inside them.
+ */
+function colorClause(key: "c" | "id", selected: Color[], logic: IdLogic): string {
+  const colors = inOrder(selected);
+  if (logic === "or") return joined(colors.map((c) => `${key}:${c === "C" ? "c" : c}`), "or");
+  const letters = colors.filter((c) => c !== "C").join("");
+  // Colorless cards already fit inside any identity, but no colored card is colorless.
+  const colorless = colors.includes("C") && (key === "c" || !letters);
+  return [letters && `${key}:${letters}`, colorless && `${key}:c`].filter(Boolean).join(" ");
 }
 
 function joined(parts: string[], logic: Logic): string {
@@ -64,10 +67,10 @@ export function buildSimpleQuery(s: SimpleState): string {
   const mechanics = s.mechanics?.length ? s.mechanics : [s.mechanic];
   return [
     nameClause(s.name, Boolean(s.nameNot)),
-    identityClause(s.idColors, s.idLogic),
-    ...(s.idColorsNot ?? []).map((c) => `-${idTerm(c)}`),
-    joined(inOrder(s.cardColors).map(colorTerm), s.cardLogic),
-    ...(s.cardColorsNot ?? []).map((c) => `-${colorTerm(c)}`),
+    colorClause("id", s.idColors, s.idLogic),
+    ...(s.idColorsNot ?? []).map((c) => (c === "C" ? "-id:c" : `-id>=${c}`)),
+    colorClause("c", s.cardColors, s.cardLogic),
+    ...(s.cardColorsNot ?? []).map((c) => `-c:${c === "C" ? "c" : c}`),
     joined(s.types.map(typeTerm), s.typeLogic),
     ...(s.typesNot ?? []).map((t) => `-${typeTerm(t)}`),
     s.isCommander ? "is:commander" : s.notCommander ? "-is:commander" : "",
