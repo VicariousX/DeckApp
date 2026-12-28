@@ -14,6 +14,7 @@ import {
   getRandomCard,
   getRulingsByOracleId,
   ensureRulingsData,
+  rulingsStatus,
   simpleNameSearch,
 } from "./bulkData.js";
 import { BULK_ENABLED, CORS_ORIGINS, HOST, PORT } from "./config.js";
@@ -363,7 +364,7 @@ app.get("/api/tts/deck/:id", async (req: Request, res: Response) => {
     for (let i = 0; i < identifiers.length; i += 75) {
       const chunk = identifiers.slice(i, i + 75);
       try {
-        const { data } = await scryfallPost("/cards/collection", { identifiers: chunk });
+        const { data } = await scryfallPost("/cards/collection", { identifiers: chunk }, { waitOutPause: true });
         const found = (data as { data?: {
           id: string;
           layout?: string;
@@ -486,7 +487,7 @@ app.get("/api/tts/import", async (req: Request, res: Response) => {
     const byName = new Map<string, PrintedCard>();
     for (let i = 0; i < names.length; i += 75) {
       const identifiers = names.slice(i, i + 75).map((name) => ({ name }));
-      const { data } = await scryfallPost("/cards/collection", { identifiers });
+      const { data } = await scryfallPost("/cards/collection", { identifiers }, { waitOutPause: true });
       const found = (data as { data?: PrintedCard[] })?.data || [];
       for (const card of found) rememberPrinted(byName, card);
     }
@@ -495,7 +496,7 @@ app.get("/api/tts/import", async (req: Request, res: Response) => {
       if (findPrinted(byName, row.name) || fuzzyLeft <= 0) continue;
       fuzzyLeft -= 1;
       const query = nameKeys(row.name)[0] || row.name;
-      const { status, data } = await scryfallGet(`/cards/named?fuzzy=${encodeURIComponent(query)}`);
+      const { status, data } = await scryfallGet(`/cards/named?fuzzy=${encodeURIComponent(query)}`, { waitOutPause: true });
       const card = data as PrintedCard;
       if (status === 200 && card?.id) rememberPrinted(byName, card);
     }
@@ -671,6 +672,10 @@ app.get("/api/scryfall/rulings/:id", async (req: Request, res: Response) => {
       getCardById(id)?.oracle_id ||
       id;
     const list = getRulingsByOracleId(String(oracle));
+    if (!list.length && !rulingsStatus().ready && DECK_ID.test(id)) {
+      const { status, data } = await liveGet(`/cards/${id.toLowerCase()}/rulings`);
+      return res.status(status).json(data);
+    }
     return res.json({
       object: "list",
       data: list,

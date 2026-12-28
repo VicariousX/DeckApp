@@ -222,7 +222,7 @@ export function mountMechanicBot(app: Express) {
     const path = `/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=set&page=${page}`;
     let upstream: { status: number; data: unknown };
     try {
-      upstream = await scryfallGet(path);
+      upstream = await scryfallGet(path, { waitOutPause: true });
     } catch {
       return res.status(502).json({ error: "Scryfall request failed" });
     }
