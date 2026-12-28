@@ -1,27 +1,21 @@
 import type { DeckBoard } from "../types/deck";
+import { BOARD_ORDER, BOARD_SHORT } from "./boardNames";
 import styles from "../pages/DeckBuilderPage.module.css";
 
-const BOARD_SHORT: Record<DeckBoard, string> = {
-  commander: "Cmd",
-  main: "Main",
-  side: "Side",
-  maybe: "Maybe",
-};
-
-const BOARD_ORDER: DeckBoard[] = ["main", "side", "maybe", "commander"];
-
-/** Which board new cards go to. */
+/** Pick a board: where new cards go, or where one card is. */
 export function BoardPills({
   boards,
   value,
   onChange,
+  label = "Add to",
 }: {
   boards: { id: DeckBoard }[];
   value: DeckBoard;
   onChange: (board: DeckBoard) => void;
+  label?: string;
 }) {
   return (
-    <div className={styles.boardPills} role="radiogroup" aria-label="Add to">
+    <div className={styles.boardPills} role="radiogroup" aria-label={label}>
       {BOARD_ORDER.filter((id) => boards.some((board) => board.id === id)).map((id) => (
         <button
           key={id}

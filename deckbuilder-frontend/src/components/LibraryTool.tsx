@@ -4,7 +4,6 @@ import { useDraggablePanel } from "../hooks/useDraggablePanel";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { BottomSheet } from "./BottomSheet";
 import { DrawerPanel } from "./DrawerPanel";
-import { DeckComboPanel } from "./DeckComboPanel";
 import { namesFromTtsJson } from "../lib/cards/ttsDeck";
 import { mergeParsedEntries, normalizeMtgName, parseCardList } from "../lib/cards/parseCardList";
 import {
@@ -20,14 +19,20 @@ import type { BulkResolvedEntry } from "./BulkCardImport";
 import type { DeckCard } from "../types/deck";
 import type { DeckToken } from "../lib/deck/deckTokens";
 import type { DrawerCardView } from "../types/drawer";
-import type { ComboCard } from "../lib/combos";
 import type { ExportSection } from "../lib/cards/exportCardList";
-import { FlowPanel } from "../layout/FlowPanel";
 import styles from "./LibraryTool.module.css";
 
-type Tab = "import" | "export" | "drawers" | "combos";
+export type DeckTool = "import" | "export" | "drawers";
+
+const TITLES: Record<DeckTool, string> = {
+  import: "Import cards",
+  export: "Export deck",
+  drawers: "Add from drawers",
+};
 
 type Props = {
+  tool: DeckTool | null;
+  onClose: () => void;
   isOwner: boolean;
   deckName: string;
   cards: DeckCard[];
@@ -39,42 +44,24 @@ type Props = {
   onAddFromDrawer: (c: DrawerCardView) => void;
   onAdjustFromDrawer: (c: DrawerCardView, d: number) => void;
   onApplyDrawer: (cards: DrawerCardView[]) => void;
-  onAddCombo: (card: ComboCard) => void;
 };
 
+/** The larger add and export tools: a floating panel on desktop, a sheet on phones. */
 export function LibraryTool(props: Props) {
+  const { tool, onClose } = props;
   const isMobile = useIsMobile();
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>(props.isOwner ? "import" : "export");
-  const { panelRef, anchorRef, panelStyle, onHandlePointerDown, onResizePointerDown } = useDraggablePanel(
-    open && !isMobile,
+  const { panelRef, panelStyle, onHandlePointerDown, onResizePointerDown } = useDraggablePanel(
+    tool !== null && !isMobile,
     { w: 480, h: 640 }
   );
-
-  const tabs: [Tab, string][] = props.isOwner
-    ? [["import", "Import"], ["export", "Export"], ["drawers", "Drawers"], ["combos", "Combos"]]
-    : [["export", "Export"]];
+  if (!tool) return null;
+  const title = TITLES[tool];
 
   const body = (
     <div className={styles.shell}>
-      <div className={styles.tabs} role="tablist">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? styles.tabOn : styles.tab}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
       <div className={styles.pane}>
-        <FlowPanel id={tab} order={tabs.map(([id]) => id)} kind="tab">
-        {tab === "import" && props.isOwner && <ImportPane onImport={props.onBulkImport} />}
-        {tab === "export" && (
+        {tool === "import" && props.isOwner && <ImportPane onImport={props.onBulkImport} />}
+        {tool === "export" && (
           <ExportPane
             deckName={props.deckName}
             cards={props.cards}
@@ -82,7 +69,7 @@ export function LibraryTool(props: Props) {
             exportSections={props.exportSections}
           />
         )}
-        {tab === "drawers" && props.isOwner && (
+        {tool === "drawers" && props.isOwner && (
           <DrawerPanel
             embedded
             onAddCard={props.onAddFromDrawer}
@@ -93,47 +80,32 @@ export function LibraryTool(props: Props) {
             deckQtyByOracle={props.deckQtyByOracle}
           />
         )}
-        {tab === "combos" && props.isOwner && (
-          <DeckComboPanel
-            cards={props.cards}
-            commanderIdentity={props.commanderColorIdentity}
-            onAdd={props.onAddCombo}
-          />
-        )}
-        </FlowPanel>
       </div>
     </div>
   );
 
-  return (
-    <>
-      <div className={styles.anchor} ref={anchorRef}>
-        <button type="button" className={styles.trigger} data-bulk-tools aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          Bulk Tools
+  if (isMobile) {
+    return (
+      <BottomSheet open onClose={onClose} title={title}>
+        {body}
+      </BottomSheet>
+    );
+  }
+
+  return createPortal(
+    <div className={styles.panel} ref={panelRef} style={panelStyle} role="dialog" aria-label={title}>
+      <div className={styles.head} onPointerDown={onHandlePointerDown}>
+        <span>{title}</span>
+        <button type="button" className={styles.close} data-no-drag aria-label="Close" onClick={onClose}>
+          ×
         </button>
       </div>
-      {open && isMobile && (
-        <BottomSheet open onClose={() => setOpen(false)} title="Bulk Tools">
-          {body}
-        </BottomSheet>
-      )}
-      {open && !isMobile &&
-        createPortal(
-          <div className={styles.panel} ref={panelRef} style={panelStyle}>
-            <div className={styles.head} onPointerDown={onHandlePointerDown}>
-              <span>Bulk Tools</span>
-              <button type="button" className={styles.close} data-no-drag aria-label="Close" onClick={() => setOpen(false)}>
-                ×
-              </button>
-            </div>
-            {body}
-            <div className={`${styles.resize} ${styles.resizeE}`} data-no-drag onPointerDown={onResizePointerDown("e")} />
-            <div className={`${styles.resize} ${styles.resizeS}`} data-no-drag onPointerDown={onResizePointerDown("s")} />
-            <div className={`${styles.resize} ${styles.resizeSe}`} data-no-drag onPointerDown={onResizePointerDown("se")} />
-          </div>,
-          document.body
-        )}
-    </>
+      {body}
+      <div className={`${styles.resize} ${styles.resizeE}`} data-no-drag onPointerDown={onResizePointerDown("e")} />
+      <div className={`${styles.resize} ${styles.resizeS}`} data-no-drag onPointerDown={onResizePointerDown("s")} />
+      <div className={`${styles.resize} ${styles.resizeSe}`} data-no-drag onPointerDown={onResizePointerDown("se")} />
+    </div>,
+    document.body
   );
 }
 

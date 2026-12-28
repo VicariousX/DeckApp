@@ -83,12 +83,15 @@ describe("a public deck, signed out", () => {
     fireEvent.contextMenu(screen.getByText("Sol Ring"));
     const menu = screen.getByRole("menu");
     expect(menu.textContent).not.toMatch(/Remove|Move to|Add to deck/);
+    expect(screen.queryByRole("radiogroup", { name: "Board" })).toBeNull();
     expect(screen.queryByLabelText("Increase quantity")).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Bulk Tools" }));
-    expect(screen.getByRole("tab", { name: "Export" })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Import" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Deck" }));
+    expect(screen.queryByRole("combobox", { name: "Format" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(screen.getByRole("dialog", { name: "Export deck" })).toBeTruthy();
     await settle();
     expect(db.writes()).toEqual([]);
   });

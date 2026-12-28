@@ -1,6 +1,6 @@
 import styles from "../pages/DeckBuilderPage.module.css";
 
-export type PanelTab = "deck" | "stats" | "tokens" | "tags";
+export type PanelTab = "deck" | "stats" | "combos" | "tokens" | "tags";
 
 type Props = {
   tabs: { id: PanelTab; label: string }[];

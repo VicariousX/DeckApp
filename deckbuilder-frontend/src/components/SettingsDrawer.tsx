@@ -163,13 +163,15 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
             ×
           </button>
         </header>
-        <div className={styles.body}>
-          {pageSections.map((section) => (
-            <div key={section.title} className={styles.pageBlock}>
-              {section.content}
-            </div>
-          ))}
-        </div>
+        {pageSections.length > 0 && (
+          <div className={styles.body}>
+            {pageSections.map((section) => (
+              <div key={section.title} className={styles.pageBlock}>
+                {section.content}
+              </div>
+            ))}
+          </div>
+        )}
         <div className={pageSections.length > 0 ? styles.app : styles.appSolo}>
           {pageSections.length > 0 && (
             <button

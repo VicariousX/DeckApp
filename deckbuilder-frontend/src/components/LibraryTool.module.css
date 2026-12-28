@@ -1,12 +1,5 @@
-.anchor {
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-.trigger,
 .btn,
 .primary,
-.tab,
-.tabOn,
 .close {
   appearance: none;
   height: var(--control-h);
@@ -24,9 +17,7 @@
   white-space: nowrap;
 }
 
-.trigger:hover,
-.btn:hover,
-.tab:hover {
+.btn:hover {
   border-color: var(--color-accent);
 }
 
@@ -71,22 +62,6 @@
   flex-direction: column;
   min-height: 0;
   flex: 1;
-}
-
-.tabs {
-  display: flex;
-  gap: 0.3rem;
-  padding: 0 0.55rem 0.45rem;
-}
-
-.tab,
-.tabOn {
-  flex: 1;
-}
-
-.tabOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .pane {
