@@ -10,7 +10,7 @@ const KINDS: { id: PresetKind; label: string }[] = [
 ];
 
 export function PresetList() {
-  const { presets, savePreset, applyPreset, removePreset } = useTheme();
+  const { simple, presets, savePreset, applyPreset, removePreset } = useTheme();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<PresetKind>("combined");
 
@@ -21,7 +21,7 @@ export function PresetList() {
         className={styles.save}
         onSubmit={(event) => {
           event.preventDefault();
-          savePreset(name, kind);
+          savePreset(name, simple ? "combined" : kind);
           setName("");
         }}
       >
@@ -36,7 +36,7 @@ export function PresetList() {
           Save
         </button>
       </form>
-      <div className={styles.kinds} role="listbox" aria-label="What to save">
+      {!simple && <div className={styles.kinds} role="listbox" aria-label="What to save">
         {KINDS.map((item) => (
           <button
             key={item.id}
@@ -50,16 +50,16 @@ export function PresetList() {
             {item.label}
           </button>
         ))}
-      </div>
+      </div>}
       {presets.length === 0 ? (
-        <p>Saved looks stay on your profile.</p>
+        <p>Name this look to keep it. Saved looks stay on your profile.</p>
       ) : (
         <ul>
           {presets.map((preset) => (
             <li key={preset.id}>
               <button type="button" data-choice onClick={() => applyPreset(preset.id)}>
                 <b>{preset.name}</b>
-                <span>{KINDS.find((item) => item.id === preset.kind)?.label ?? "Combined"}</span>
+                <span>{preset.simple ? "Simple" : KINDS.find((item) => item.id === preset.kind)?.label ?? "Combined"}</span>
               </button>
               <button type="button" data-choice aria-label={`Remove ${preset.name}`} onClick={() => removePreset(preset.id)}>
                 Remove

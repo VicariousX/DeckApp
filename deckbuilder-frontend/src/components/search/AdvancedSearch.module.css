@@ -42,7 +42,7 @@
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .liveInput,
@@ -107,7 +107,7 @@
 
 .iconHot {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .composer {
@@ -150,7 +150,7 @@
 
 .pinEditBtn:hover {
   opacity: 1;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .pinEdit {
@@ -209,7 +209,7 @@
 
 .layoutPick button[data-on="true"] {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
@@ -251,7 +251,7 @@
 
 .opOn {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
@@ -293,7 +293,7 @@
   transform: translateY(-50%);
   border: none;
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   cursor: pointer;
   font-weight: 800;
 }
@@ -330,7 +330,7 @@
   font-weight: 750;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .menuItem {
@@ -349,7 +349,7 @@
 }
 
 .menuItem code {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-size: 0.75rem;
 }
 
@@ -447,7 +447,7 @@
 
 .joinSwitch button[data-on="true"] {
   background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .emptyBoard {
@@ -511,7 +511,7 @@
   flex: 0 0 auto;
   font-size: 0.72rem;
   font-weight: 750;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .tokenValue {

@@ -205,7 +205,7 @@ export function AppShell() {
           {/* SEARCH dropdown */}
           <div className={styles.decksMenu} ref={searchRef}>
             <Button
-              level="primary"
+              level="quiet"
               className={`${styles.navLink} ${styles.decksTrigger} ${
                 searchMode || searchOpen ? styles.navLinkActive : ""
               }`}
@@ -238,7 +238,7 @@ export function AppShell() {
           {user && (
             <div className={styles.decksMenu} ref={myRef}>
               <Button
-                level="primary"
+                level="quiet"
                 className={`${styles.navLink} ${styles.decksTrigger} ${
                   myOpen || location.pathname.startsWith("/my-decks") || location.pathname.startsWith("/drawers") || location.pathname.startsWith("/collections") || location.pathname.startsWith("/combos")
                     ? styles.navLinkActive
@@ -270,7 +270,7 @@ export function AppShell() {
           {/* Community dropdown */}
           <div className={styles.decksMenu} ref={communityRef}>
             <Button
-              level="primary"
+              level="quiet"
               className={`${styles.navLink} ${styles.decksTrigger} ${
                 communityOpen || location.pathname.startsWith("/social") || location.pathname.startsWith("/decks") || location.pathname.startsWith("/formats")
                   ? styles.navLinkActive
@@ -300,14 +300,14 @@ export function AppShell() {
           {user ? (
             <Button
               to="/login"
-              level="primary"
+              level="quiet"
               className={styles.userLink}
               title={user.email ?? name}
             >
               {name}
             </Button>
           ) : (
-            <Button to="/login" level="primary" className={styles.navLink}>
+            <Button to="/login" level="quiet" className={styles.navLink}>
               Log in
             </Button>
           )}

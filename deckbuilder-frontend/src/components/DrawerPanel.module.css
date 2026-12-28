@@ -19,7 +19,7 @@
 .toggleBtn:hover,
 .toggleBtnOpen {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
 }
 
@@ -68,7 +68,7 @@
 
 .manageLink {
   font-size: 0.78rem;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   text-decoration: none;
 }
 
@@ -169,7 +169,7 @@
 
 .viewBtnActive {
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
@@ -239,7 +239,7 @@
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--color-accent) 50%, transparent);
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1;
@@ -293,7 +293,7 @@
 .applyResult {
   margin: 0.25rem 0.65rem 0;
   font-size: 0.75rem;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .cardRowBlocked {
@@ -308,7 +308,7 @@
 .inDeck {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .idFilters {
@@ -339,7 +339,7 @@
 
 .idChipOn {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
@@ -448,7 +448,7 @@
 }
 
 .subCollapseBtn:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .clearFilters {
@@ -526,7 +526,7 @@
 }
 
 .collapseBtn:hover {
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .chevron {

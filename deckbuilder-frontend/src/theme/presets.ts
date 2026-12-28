@@ -1,5 +1,6 @@
 import { readButtonWeights, type ButtonWeights } from "./buttons";
 import type { ColorPaint } from "./paint";
+import { readSimpleDesign, readSimpleSlots, readThemeScope, type SimpleDesign, type SimpleSlots, type ThemeScope } from "./simple";
 import { readLampTint, type LampTintId } from "./stages";
 
 export type PresetKind = "button" | "background" | "combined";
@@ -17,9 +18,17 @@ export type PaintPreset = {
   rotation: number;
   peek: boolean;
   buttons: ButtonWeights;
+  /** Set on a look saved in Simple. Applying it leaves the Studio settings alone. */
+  simple?: { design: SimpleDesign; slots: SimpleSlots; scope: ThemeScope };
 };
 
 export const PRESET_LIMIT = 24;
+
+function readSimple(value: unknown): PaintPreset["simple"] {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as { design?: unknown; slots?: unknown; scope?: unknown };
+  return { design: readSimpleDesign(raw.design), slots: readSimpleSlots(raw.slots, 5), scope: readThemeScope(raw.scope) };
+}
 
 function readKind(value: unknown): PresetKind {
   if (value === "button" || value === "background" || value === "combined") return value;
@@ -45,6 +54,7 @@ export function readPresets(value: unknown): PaintPreset[] {
       mode: preset.mode === "sky" ? "sky" : "standard",
       stage: Number.isFinite(preset.stage) ? preset.stage : 0,
       lampTint: preset.lampTint ? readLampTint(preset.lampTint) : undefined,
+      simple: readSimple(preset.simple),
     }));
 }
 

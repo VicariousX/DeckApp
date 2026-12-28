@@ -138,7 +138,7 @@
   min-height: var(--control-h-primary);
   border-radius: 999px;
   background: var(--accent-gradient);
-  color: var(--color-on-accent);
+  color: var(--color-text);
   border: 1px solid transparent;
 }
 
@@ -154,7 +154,7 @@
 
 .secondaryBtn:hover:not(:disabled) {
   border-color: var(--color-accent-glow);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .primaryBtn:disabled,
@@ -198,7 +198,7 @@
 
 .homeLink {
   margin-top: 0.25rem;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   text-decoration: none;
   font-weight: 650;
   font-size: 0.9rem;
@@ -234,7 +234,7 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   font-size: 0.85rem;
   font-weight: 650;
   cursor: pointer;
@@ -294,7 +294,7 @@
   place-items: center;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-on-accent);
+  color: var(--color-text);
   background: var(--accent-gradient);
   overflow: hidden;
 }
@@ -407,6 +407,7 @@ a.accountNavBtn::after {
 }
 
 .accountContent {
+  min-width: 0;
   padding: 1.5rem 1.35rem;
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
@@ -472,7 +473,7 @@ a.accountNavBtn::after {
 
 .themeOptionActive {
   background: var(--accent-gradient);
-  color: var(--color-on-accent);
+  color: var(--color-text);
 }
 
 
@@ -557,7 +558,7 @@ a.accountNavBtn::after {
 .inlineLink {
   font-size: 0.8rem;
   font-weight: 650;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
   text-decoration: none;
   white-space: nowrap;
 }

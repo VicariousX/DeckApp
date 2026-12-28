@@ -5,11 +5,12 @@ import { useTheme } from "../theme/ThemeProvider";
 import styles from "./SimpleLook.module.css";
 
 export function ThemeScopePill() {
-  const { themeScope, setThemeScope, deckOverride, setDeckOverride } = useTheme();
+  const { themeScope, setThemeScope } = useTheme();
   const index = Math.max(0, THEME_SCOPES.findIndex((item) => item.id === themeScope));
   const hint = THEME_SCOPES.find((item) => item.id === themeScope)?.hint;
   return (
-    <div className={styles.scope}>
+    <section className={styles.part}>
+      <h3>Show theme colors on</h3>
       <div className={styles.pill4} role="radiogroup" aria-label="Where the theme applies">
         <span className={styles.thumb4} style={{ transform: `translateX(${index * 100}%)` }} />
         {THEME_SCOPES.map((item) => (
@@ -27,6 +28,15 @@ export function ThemeScopePill() {
         ))}
       </div>
       <p className={styles.hint}>{hint}</p>
+    </section>
+  );
+}
+
+export function DeckColorsToggle() {
+  const { deckOverride, setDeckOverride } = useTheme();
+  return (
+    <section className={styles.part}>
+      <h3>Open decks</h3>
       <button
         type="button"
         data-chrome=""
@@ -34,14 +44,14 @@ export function ThemeScopePill() {
         aria-pressed={deckOverride}
         onClick={() => setDeckOverride(!deckOverride)}
       >
-        Deck colors
+        Use the deck’s colors
       </button>
       <p className={styles.hint}>
         {deckOverride
           ? "An open deck uses its color identity instead of the selected theme."
           : "Turn this on to paint an open deck with its own colors."}
       </p>
-    </div>
+    </section>
   );
 }
 
@@ -78,29 +88,36 @@ export function SimpleLook() {
 
   return (
     <div className={styles.look}>
-      <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
+      <section className={styles.part}>
+        <h3>Light</h3>
+        <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
+      </section>
       <ThemeScopePill />
       {fieldOn && (
-      <div className={styles.pill} role="radiogroup" aria-label="Design">
-        <span className={styles.thumb} style={{ transform: `translateX(${designIndex * 100}%)` }} />
-        {SIMPLE_DESIGNS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="radio"
-            data-chrome=""
-            aria-checked={simpleDesign === item.id}
-            className={simpleDesign === item.id ? styles.pillOn : undefined}
-            onClick={() => setSimpleDesign(item.id as SimpleDesign)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+        <section className={styles.part}>
+          <h3>Background</h3>
+          <div className={styles.pill} role="radiogroup" aria-label="Design">
+            <span className={styles.thumb} style={{ transform: `translateX(${designIndex * 100}%)` }} />
+            {SIMPLE_DESIGNS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                data-chrome=""
+                aria-checked={simpleDesign === item.id}
+                className={simpleDesign === item.id ? styles.pillOn : undefined}
+                onClick={() => setSimpleDesign(item.id as SimpleDesign)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <p className={styles.hint}>{hint}</p>
+        </section>
       )}
-      {fieldOn && <p className={styles.hint}>{hint}</p>}
       {buttonsOn && (
-      <>
+      <section className={styles.part}>
+      <h3>Colors</h3>
       <div className={styles.slots} ref={slotsRef}>
         {SIMPLE_SLOTS.map((slot, index) => {
           const choice = simpleSlots[index];
@@ -142,7 +159,7 @@ export function SimpleLook() {
                       className={choice === "standard" ? styles.namedOn : styles.named}
                       onClick={() => pick("standard")}
                     >
-                      Standard
+                      Plain
                     </button>
                   )}
                   {colors.map((color, swatch) => (
@@ -166,7 +183,7 @@ export function SimpleLook() {
                     className={choice === "active" ? styles.namedOn : styles.named}
                     onClick={() => pick("active")}
                   >
-                    Active
+                    Shifting
                   </button>
                 </div>
               )}
@@ -175,10 +192,12 @@ export function SimpleLook() {
         })}
       </div>
       <p className={styles.hint}>
-        Standard keeps the logo readable. Active drifts through this theme’s colors.
+        Plain uses the text color. Shifting moves through this theme’s colors. The name turns plain when its color would
+        be lost on the bar.
       </p>
-      </>
+      </section>
       )}
+      <DeckColorsToggle />
     </div>
   );
 }

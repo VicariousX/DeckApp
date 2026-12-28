@@ -158,6 +158,12 @@ function tune(paint: ColorPaint, index: number): ColorPaint {
     fine: true,
   };
 }
+/** A color nobody has painted yet: a wide, faint glow near the edge, clear of the cards in the middle. */
+function softStart(color: string, index: number, count: number): ColorPaint {
+  const aim = Math.round(315 + (index * 360) / count) % 360;
+  return { color, style: "splotch", weight: 100, length: 80, opacity: 0, aim, reach: 100, fine: true };
+}
+
 export function reconcile(
   colors: string[],
   stored: ColorPaint[] | undefined,
@@ -166,17 +172,18 @@ export function reconcile(
   const starters = starterStyles();
   return colors.map((color, index) => {
     const slot = stored?.[index];
-    const style = slot && unlocked.includes(slot.style) ? slot.style : starters[index % starters.length];
+    if (!slot) return softStart(color, index, colors.length);
+    const style = unlocked.includes(slot.style) ? slot.style : starters[index % starters.length];
     return tune(
       {
         color,
         style,
-        weight: slot?.weight ?? 1,
-        length: slot?.length,
-        opacity: slot?.opacity ?? 2,
-        aim: slot?.aim,
-        reach: slot?.reach,
-        fine: slot?.fine,
+        weight: slot.weight ?? 1,
+        length: slot.length,
+        opacity: slot.opacity ?? 2,
+        aim: slot.aim,
+        reach: slot.reach,
+        fine: slot.fine,
       },
       index,
     );

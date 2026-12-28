@@ -228,7 +228,7 @@
 
 .addColumn:hover {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .mesh {
@@ -393,7 +393,7 @@
   border-radius: 10px;
   background: transparent;
   cursor: pointer;
-  color: var(--color-accent);
+  color: var(--color-text-accent);
 }
 
 .faceRow {
@@ -484,7 +484,7 @@
   appearance: none;
   border: none;
   background: var(--accent-gradient);
-  color: var(--color-on-accent);
+  color: var(--color-text);
   border-radius: 999px;
   min-height: var(--control-h-primary);
   padding: 0 0.9rem;
