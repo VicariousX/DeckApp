@@ -9,18 +9,9 @@ import {
   type ParsedCardLine,
 } from "../lib/cards/parseCardList";
 import { namesFromTtsJson } from "../lib/cards/ttsDeck";
-import { fetchCardsByNames } from "../lib/scryfallApi";
-import { apiUrl } from "../lib/apiBase";
-import type { ScryfallCard } from "../types/scryfallCard";
+import { readDeckLink, resolveCardList, type BulkResolvedEntry } from "../lib/cards/importList";
 import { PillSwitch } from "./PillSwitch";
 import styles from "./BulkCardImport.module.css";
-
-export type BulkResolvedEntry = {
-  name: string;
-  quantity: number;
-  card: ScryfallCard;
-  board?: "main" | "side" | "maybe" | "commander";
-};
 
 type Props = {
   /** Called with successfully resolved cards after user confirms import */
@@ -61,52 +52,23 @@ export function BulkCardImport({
   }, [text]);
 
   async function resolve() {
-    setError(null);
     setNotFound([]);
     setPreview(null);
-    const entries = parsed.entries;
-    if (entries.length === 0) {
-      setError("No card lines found.");
-      return;
-    }
+    setError(null);
     setBusy(true);
-    setProgress(`Looking up ${entries.length} cards…`);
-    const { byName, notFound: nf, error: err } = await fetchCardsByNames(
-      entries.map((e) => e.name)
-    );
+    setProgress(`Looking up ${parsed.entries.length} cards…`);
+    const { resolved, missing, error: err } = await resolveCardList(parsed.entries);
     setBusy(false);
     setProgress(null);
-    if (err && byName.size === 0) {
-      setError(err);
-      return;
-    }
-    const resolved: BulkResolvedEntry[] = [];
-    const missing: string[] = [...nf];
-    for (const e of entries) {
-      const card = byName.get(e.name.toLowerCase());
-      if (!card) {
-        if (!missing.includes(e.name)) missing.push(e.name);
-        continue;
-      }
-      const oid = (card.oracle_id ?? "").toLowerCase();
-      if (
-        missingOnly &&
-        existingOracleIds?.some((id) => id.toLowerCase() === oid)
-      ) {
-        continue;
-      }
-      resolved.push({
-        name: card.name,
-        quantity: respectQuantity ? e.quantity : 1,
-        card,
-        board: e.board,
-      });
-    }
+    setError(err);
     setNotFound(missing);
-    setPreview(resolved);
-    if (resolved.length === 0) {
-      setError("None of the names could be resolved.");
-    }
+    if (!resolved.length) return;
+    const present = new Set(missingOnly ? existingOracleIds?.map((id) => id.toLowerCase()) : []);
+    setPreview(
+      resolved
+        .filter((entry) => !present.has((entry.card.oracle_id ?? "").toLowerCase()))
+        .map((entry) => (respectQuantity ? entry : { ...entry, quantity: 1 }))
+    );
   }
 
   async function fetchLink() {
@@ -116,40 +78,11 @@ export function BulkCardImport({
     setError(null);
     setPreview(null);
     setProgress("Fetching deck link…");
-    try {
-      const res = await fetch(apiUrl(`/api/import/deck?url=${encodeURIComponent(url)}`));
-      const data = (await res.json()) as {
-        error?: string;
-        name?: string;
-        cards?: { name: string; quantity: number; board: string }[];
-      };
-      if (!res.ok || !data.cards) {
-        setError(data.error || "Could not read that link.");
-        return;
-      }
-      const blocks: Record<string, string[]> = {
-        commander: [],
-        main: [],
-        side: [],
-        maybe: [],
-      };
-      for (const card of data.cards) {
-        const board = blocks[card.board] ? card.board : "main";
-        blocks[board].push(`${card.quantity} ${card.name}`);
-      }
-      const textBlocks = [
-        blocks.commander.length ? `Commander\n${blocks.commander.join("\n")}` : "",
-        blocks.main.length ? `Deck\n${blocks.main.join("\n")}` : "",
-        blocks.side.length ? `Sideboard\n${blocks.side.join("\n")}` : "",
-        blocks.maybe.length ? `Maybeboard\n${blocks.maybe.join("\n")}` : "",
-      ].filter(Boolean);
-      setText(textBlocks.join("\n\n"));
-      setProgress(data.name ? `Loaded ${data.name}` : null);
-    } catch {
-      setError("Could not reach the import service.");
-    } finally {
-      setBusy(false);
-    }
+    const deck = await readDeckLink(url);
+    setBusy(false);
+    setError(deck.error);
+    setProgress(deck.error === null && deck.name ? `Loaded ${deck.name}` : null);
+    if (deck.error === null) setText(deck.text);
   }
 
   async function confirmImport() {

@@ -18,15 +18,18 @@ async function writeUnlocks(userId: string, displayName: string, ids: AppThemeId
   if (error) return;
 }
 
-/** Arcane is always unlocked. VicariousX is granted the full catalog. */
-export async function syncUnlockedThemes(user: User | null | undefined): Promise<AppThemeId[]> {
+/**
+ * Arcane is always unlocked. VicariousX is granted the full catalog.
+ * Null means the account could not be read, which says nothing about what is unlocked.
+ */
+export async function syncUnlockedThemes(user: User | null | undefined): Promise<AppThemeId[] | null> {
   if (!user) return STARTER;
   if (isProxyAdmin(user)) {
     await writeUnlocks(user.id, getDisplayName(user), THEME_IDS);
     return THEME_IDS;
   }
   const { data, error } = await supabase.from("profiles").select("unlocked_themes").eq("id", user.id).maybeSingle();
-  if (error) return STARTER;
+  if (error) return null;
   const next = [...new Set([STARTER_THEME, ...cleaned(data?.unlocked_themes)])];
   const stored = cleaned(data?.unlocked_themes);
   if (stored.length !== next.length || stored.some((id) => !next.includes(id))) {

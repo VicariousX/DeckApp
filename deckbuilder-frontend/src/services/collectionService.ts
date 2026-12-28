@@ -130,11 +130,6 @@ function identityFor(collection: Collection, card: { oracle_id?: string | null; 
   return collection.print_specific ? card.id : oracle;
 }
 
-export async function getDefaultCollection(userId: string): Promise<Collection | null> {
-  const { collections } = await listMyCollections(userId);
-  return collections.find((c) => c.is_default) ?? collections[0] ?? null;
-}
-
 export async function listCollectionCards(collectionId: string): Promise<CollectionCard[]> {
   const { data } = await supabase
     .from("collection_cards")

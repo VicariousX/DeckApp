@@ -1,43 +1,16 @@
-export type SynergyTagId =
-  | "tokens"
-  | "counters"
-  | "sacrifice"
-  | "graveyard"
-  | "etb"
-  | "draw"
-  | "ramp"
-  | "lifegain"
-  | "damage"
-  | "artifacts"
-  | "enchantments"
-  | "spells"
-  | "aristocrats"
-  | "flicker"
-  | "treasure";
+import { mechanicById } from "../mechanics/catalog";
 
-export type SynergyTag = {
-  id: SynergyTagId;
-  label: string;
-};
+/** A mechanic id from the catalog. */
+export type SynergyTagId = string;
 
-export const SYNERGY_TAGS: SynergyTag[] = [
-  { id: "tokens", label: "Tokens" },
-  { id: "treasure", label: "Treasure" },
-  { id: "counters", label: "+1/+1" },
-  { id: "sacrifice", label: "Sacrifice" },
-  { id: "aristocrats", label: "Aristocrats" },
-  { id: "graveyard", label: "Graveyard" },
-  { id: "etb", label: "ETB" },
-  { id: "flicker", label: "Flicker" },
-  { id: "draw", label: "Draw" },
-  { id: "ramp", label: "Ramp" },
-  { id: "lifegain", label: "Lifegain" },
-  { id: "damage", label: "Damage" },
-  { id: "artifacts", label: "Artifacts" },
-  { id: "enchantments", label: "Enchantments" },
-  { id: "spells", label: "Instants/Sorceries" },
-];
+export function mechanicLabel(id: string): string {
+  return mechanicById(id)?.name ?? id;
+}
 
+/**
+ * Guesses for cards nobody has marked yet, written with the catalog's own ids.
+ * A card with accepted marks uses those and none of these.
+ */
 const RULES: { id: SynergyTagId; test: (t: string, kw: string) => boolean }[] = [
   {
     id: "treasure",
@@ -50,11 +23,13 @@ const RULES: { id: SynergyTagId; test: (t: string, kw: string) => boolean }[] = 
       /tokens? you control/i.test(t),
   },
   {
-    id: "counters",
+    id: "plus1",
     test: (t) =>
-      /\+1\/\+1 counter/i.test(t) ||
-      /proliferate/i.test(t) ||
-      /counters on/i.test(t),
+      /\+1\/\+1 counter/i.test(t),
+  },
+  {
+    id: "proliferate",
+    test: (t) => /proliferate/i.test(t),
   },
   {
     id: "sacrifice",
@@ -68,7 +43,7 @@ const RULES: { id: SynergyTagId; test: (t: string, kw: string) => boolean }[] = 
       /creature dying/i.test(t),
   },
   {
-    id: "graveyard",
+    id: "gy-recur",
     test: (t) =>
       /from (a |your |an opponent.s )?graveyard/i.test(t) ||
       /mill |cards? into.+graveyard|return .+ from.+graveyard/i.test(t),
@@ -101,20 +76,20 @@ const RULES: { id: SynergyTagId; test: (t: string, kw: string) => boolean }[] = 
     test: (t) => /gain (a|\d+|x|life)/i.test(t) || /you gain life/i.test(t),
   },
   {
-    id: "damage",
+    id: "direct-damage",
     test: (t) => /deals? \d+ damage|deal damage/i.test(t),
   },
   {
-    id: "artifacts",
+    id: "artifacts-matter",
     test: (t, kw) =>
       /artifact/i.test(t) || /\bartifacts?\b/i.test(kw),
   },
   {
-    id: "enchantments",
+    id: "enchantress",
     test: (t) => /enchantment/i.test(t),
   },
   {
-    id: "spells",
+    id: "spellslinger",
     test: (t) =>
       /instant or sorcery|cast (an? )?(instant|sorcery)/i.test(t),
   },
@@ -130,83 +105,24 @@ export type SynergyCard = {
 
 export type TaggedCard = SynergyCard & { tags: SynergyTagId[] };
 
-export function tagCard(card: SynergyCard): TaggedCard {
-  const text = card.oracle || "";
-  const kw = (card.keywords ?? []).join(" ");
-  const tags = RULES.filter((r) => r.test(text, kw)).map((r) => r.id);
-  return { ...card, tags: [...new Set(tags)] };
-}
-
-export type SynergyEdge = {
-  a: string;
-  b: string;
-  tags: SynergyTagId[];
-  weight: number;
-};
-
 export type CommunityMark = {
   key: string;
   mechanic: string;
   relation: "cause" | "benefit" | "both";
 };
 
-export function buildSynergyGraph(
-  cards: SynergyCard[],
-  minShared = 1,
-  community: CommunityMark[] = []
-): { nodes: TaggedCard[]; edges: SynergyEdge[] } {
-  const nodes = cards.map(tagCard);
-  const marks = new Map<string, CommunityMark[]>();
-  for (const m of community) {
-    const list = marks.get(m.key) ?? [];
-    list.push(m);
-    marks.set(m.key, list);
+/** Each card with its mechanics: the accepted marks, or a guess from its text if it has none. */
+export function tagCards(cards: SynergyCard[], community: CommunityMark[] = []): TaggedCard[] {
+  const marked = new Map<string, Set<SynergyTagId>>();
+  for (const mark of community) {
+    const list = marked.get(mark.key) ?? new Set();
+    list.add(mark.mechanic);
+    marked.set(mark.key, list);
   }
-  const edges: SynergyEdge[] = [];
-  const seen = new Set<string>();
-  function push(a: string, b: string, tag: string, weight: number) {
-    const k = a < b ? `${a}|${b}|${tag}` : `${b}|${a}|${tag}`;
-    if (seen.has(k)) return;
-    seen.add(k);
-    edges.push({ a, b, tags: [tag as SynergyTagId], weight });
-  }
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      const shared = nodes[i].tags.filter((t) => nodes[j].tags.includes(t));
-      if (shared.length >= minShared) {
-        for (const t of shared) push(nodes[i].key, nodes[j].key, t, shared.length);
-      }
-      for (const x of marks.get(nodes[i].key) ?? []) {
-        for (const y of marks.get(nodes[j].key) ?? []) {
-          if (x.mechanic !== y.mechanic) continue;
-          const pair =
-            x.relation === "both" ||
-            y.relation === "both" ||
-            (x.relation === "cause" && y.relation === "benefit") ||
-            (x.relation === "benefit" && y.relation === "cause");
-          push(nodes[i].key, nodes[j].key, x.mechanic, pair ? 3 : 1);
-        }
-      }
-    }
-  }
-  return { nodes, edges };
-}
-
-export function tagCounts(nodes: TaggedCard[]): { id: SynergyTagId; label: string; count: number }[] {
-  const map = new Map<SynergyTagId, number>();
-  for (const n of nodes) for (const t of n.tags) map.set(t, (map.get(t) ?? 0) + 1);
-  return SYNERGY_TAGS.map((t) => ({
-    id: t.id,
-    label: t.label,
-    count: map.get(t.id) ?? 0,
-  })).filter((t) => t.count > 0);
-}
-
-export function isolatedKeys(nodes: TaggedCard[], edges: SynergyEdge[]): string[] {
-  const linked = new Set<string>();
-  for (const e of edges) {
-    linked.add(e.a);
-    linked.add(e.b);
-  }
-  return nodes.filter((n) => !linked.has(n.key)).map((n) => n.key);
+  return cards.map((card) => {
+    const marks = marked.get(card.key);
+    if (marks) return { ...card, tags: [...marks] };
+    const kw = (card.keywords ?? []).join(" ");
+    return { ...card, tags: RULES.filter((rule) => rule.test(card.oracle, kw)).map((rule) => rule.id) };
+  });
 }

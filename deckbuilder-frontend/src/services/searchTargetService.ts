@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabaseClient";
+import { readPref, writePref } from "./userPrefs";
 
 export type TargetKind = "collection" | "deck" | "drawer";
 
@@ -52,30 +52,11 @@ export function togglePinnedTarget(key: string): string[] {
   return next;
 }
 
-export async function loadSearchTargets(userId: string): Promise<SearchTargetRef[]> {
-  const { data, error } = await supabase
-    .from("user_prefs")
-    .select("search_targets")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error || !data) return [];
-  const raw = (data as { search_targets?: SearchTargetRef[] }).search_targets;
-  return Array.isArray(raw) ? raw : [];
-}
+const asTargets = (value: unknown) => (Array.isArray(value) ? (value as SearchTargetRef[]) : []);
 
-export async function saveSearchTargets(
-  userId: string,
-  targets: SearchTargetRef[]
-): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("user_prefs").upsert(
-    {
-      user_id: userId,
-      search_targets: targets,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" }
-  );
-  return { error: error?.message ?? null };
+export async function loadSearchTargets(userId: string): Promise<SearchTargetRef[]> {
+  const read = await readPref(userId, "search_targets");
+  return read.ok ? asTargets(read.value) : [];
 }
 
 export async function setTargetable(
@@ -83,9 +64,8 @@ export async function setTargetable(
   ref: SearchTargetRef,
   on: boolean
 ): Promise<{ error: string | null }> {
-  const current = await loadSearchTargets(userId);
-  const next = on
-    ? [...current.filter((t) => !(t.kind === ref.kind && t.id === ref.id)), ref]
-    : current.filter((t) => !(t.kind === ref.kind && t.id === ref.id));
-  return saveSearchTargets(userId, next);
+  const read = await readPref(userId, "search_targets");
+  if (!read.ok) return { error: read.error };
+  const others = asTargets(read.value).filter((t) => !(t.kind === ref.kind && t.id === ref.id));
+  return writePref(userId, "search_targets", on ? [...others, ref] : others);
 }

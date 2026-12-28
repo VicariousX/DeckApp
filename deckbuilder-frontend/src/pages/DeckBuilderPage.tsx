@@ -14,7 +14,8 @@ import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { ManaCost } from "../components/ManaCost";
-import { fetchCardById, fetchCardSuggestions, fetchCollectionByIds, fetchNamedCard, fetchTokenAutocomplete, type CardSuggestion } from "../lib/scryfallApi";
+import { scryfallCdnImage } from "../utils/scryfall";
+import { fetchCardById, fetchCardSuggestions, fetchDeckFacts, fetchNamedCard, fetchTokenAutocomplete, type CardSuggestion } from "../lib/scryfallApi";
 import { parseExternalCardDrop } from "../lib/cardDrag";
 import { getFaceImage, getOracleText, isMultiCard } from "../utils/scryfall";
 import {
@@ -60,7 +61,7 @@ import {
 import { RateLimitedImg } from "../components/RateLimitedImg";
 import { StackCards } from "../components/StackCards";
 import { DrawerPanel } from "../components/DrawerPanel";
-import { BulkCardImport, type BulkResolvedEntry } from "../components/BulkCardImport";
+import type { BulkResolvedEntry } from "../lib/cards/importList";
 import { TextExportMenu } from "../components/TextExportMenu";
 import type { ScryfallCard } from "../types/scryfallCard";
 import { DeckStatsPanel } from "../components/DeckStatsPanel";
@@ -762,10 +763,12 @@ export function DeckBuilderPage() {
     };
   }, [id, initialLoading, detail?.deck.id]);
 
+  const formatRule = resolveFormat(detail?.deck.format || "commander", houseFormats);
+  const pricesMatter = (formatRule.rules ?? []).some((rule) => rule.kind === "maxCardPrice" || rule.kind === "maxDeckPrice");
   useEffect(() => {
     if (!detail) return;
     let cancelled = false;
-    void fetchCollectionByIds(detail.cards.map((c) => c.scryfall_id)).then(({ cards }) => {
+    void fetchDeckFacts(detail.cards, pricesMatter).then(({ cards }) => {
       if (cancelled) return;
       const next: Record<string, CardLegality> = {};
       const facts: Record<string, CardFilterFacts> = {};
@@ -815,7 +818,8 @@ export function DeckBuilderPage() {
             if (!oracle || !url) continue;
             for (const row of rows) {
               if (row.oracle_id.toLowerCase() === oracle && !seeded[row.id]) {
-                seeded[row.id] = url;
+                // The facts can come from another printing. The picture can't.
+                seeded[row.id] = row.scryfall_id === card.id ? url : scryfallCdnImage(row.scryfall_id);
                 changed = true;
               }
             }
@@ -827,9 +831,8 @@ export function DeckBuilderPage() {
     return () => {
       cancelled = true;
     };
-  }, [legalityKey]);
+  }, [legalityKey, pricesMatter]);
 
-  const formatRule = resolveFormat(detail?.deck.format || "commander", houseFormats);
   const legalityIssues: LegalityIssue[] = detail
     ? checkDeck(detail.cards, formatRule, legalityCards)
     : [];

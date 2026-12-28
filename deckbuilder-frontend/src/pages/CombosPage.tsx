@@ -1,33 +1,33 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { fetchAutocomplete, fetchCardsByNames, fetchNamedCard } from "../lib/scryfallApi";
+import { fetchNamedCard } from "../lib/scryfallApi";
+import { useCardNames } from "../hooks/useCardNames";
+import { useSynergyData } from "../hooks/useSynergyData";
 import { SynergyMap } from "../components/SynergyMap";
 import type { SynergyCard } from "../lib/synergy/engine";
 import {
   isLinked,
   linksForNewCard,
-  loadCombos,
   newColumn,
   newCombo,
   pairingCount,
   pruneLinks,
+  removeCard,
   resolvedLinks,
-  saveCombos,
   toggleLink,
   type ComboCard,
   type ComboColumn,
   type ComboLock,
 } from "../lib/combos";
 import { ComboAtlas } from "../components/ComboAtlas";
-import { loadRemoteCombos, saveRemoteCombos } from "../services/comboService";
+import { comboStore, useCombos } from "../services/comboStore";
 import { CardEnlargeOverlay } from "../components/CardImage";
 import { CardInspectorModal } from "../components/CardInspectorModal";
-import { CardTile, CardTileField } from "../components/CardTile";
+import { CardTileField } from "../components/CardTile";
 import { CardSizeSlider, useCardSize } from "../components/CardSizeSlider";
 import { registerSettings } from "../components/SettingsDrawer";
 import {
   CardContextMenu,
-  modalJumpFromState,
   initialTabFromJump,
   type ModalJump,
 } from "../components/CardContextMenu";
@@ -68,29 +68,8 @@ function ColumnAdd({
   onAdd: (name: string) => void;
 }) {
   const [q, setQ] = useState("");
-  const [names, setNames] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const t = q.trim();
-    if (t.length < 2) {
-      setNames([]);
-      return;
-    }
-    let cancel = false;
-    const id = window.setTimeout(() => {
-      void fetchAutocomplete(t).then(({ names: n }) => {
-        if (!cancel) {
-          setNames(n);
-          setOpen(n.length > 0);
-        }
-      });
-    }, 140);
-    return () => {
-      cancel = true;
-      window.clearTimeout(id);
-    };
-  }, [q]);
+  const names = useCardNames(q);
 
   return (
     <div className={styles.addWrap}>
@@ -100,8 +79,11 @@ function ColumnAdd({
         placeholder="Add card…"
         autoComplete="off"
         disabled={busy}
-        onChange={(e) => setQ(e.target.value)}
-        onFocus={() => names.length && setOpen(true)}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 160)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && q.trim()) {
@@ -181,12 +163,16 @@ function Column({
   function onPointerDown(e: ReactPointerEvent) {
     if (cards.length < 2) return;
     drag.current = { y: e.clientY, startFace: face, moved: false };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: ReactPointerEvent) {
     if (!drag.current) return;
     const dy = e.clientY - drag.current.y;
-    if (Math.abs(dy) > 6) drag.current.moved = true;
+    if (!drag.current.moved) {
+      if (Math.abs(dy) <= 6) return;
+      // Capturing on press would send the click to the tumbler, and the card could not be opened.
+      drag.current.moved = true;
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
     setOffset(dy);
   }
   function onPointerUp() {
@@ -254,6 +240,15 @@ function Column({
         )}
       </div>
 
+      {current && (
+        <div className={styles.faceRow}>
+          <span className={styles.faceCaption} title={current.name}>{current.name}</span>
+          <button type="button" className={styles.textBtn} onClick={() => onRemoveCard(current.id)} aria-label={`Remove ${current.name}`}>
+            Remove
+          </button>
+        </div>
+      )}
+
       {cards.length > 1 && (
         <div className={styles.columnStrip}>
           {cards.map((c, i) => (
@@ -282,26 +277,35 @@ function ComboSynergyBody({
   combo: ComboLock;
   onSelect?: (oracleId: string) => void;
 }) {
-  const cards: SynergyCard[] = combo.columns.flatMap((col) =>
-    col.cards.map((c) => ({
-      key: c.oracle_id,
-      name: c.name,
-      oracle: c.type_line || "",
-      keywords: [],
-    }))
+  const pieces = useMemo(() => {
+    const byOracle = new Map(combo.columns.flatMap((col) => col.cards).map((card) => [card.oracle_id, card]));
+    return [...byOracle.values()];
+  }, [combo]);
+  const { text, keywords, marks } = useSynergyData(pieces);
+  const cards: SynergyCard[] = useMemo(
+    () =>
+      pieces.map((card) => ({
+        key: card.oracle_id,
+        name: card.name,
+        oracle: text[card.name.toLowerCase()] ?? "",
+        keywords: keywords[card.name.toLowerCase()],
+        image: card.image,
+      })),
+    [pieces, text, keywords]
   );
   const extra = resolvedLinks(combo).map((l) => ({
     a: l.a,
     b: l.b,
   }));
-  return <SynergyMap cards={cards} extraEdges={extra} onSelect={onSelect} />;
+  return <SynergyMap cards={cards} community={marks} extraEdges={extra} onSelect={onSelect} />;
 }
 
 export function CombosPage() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const [combos, setCombos] = useState<ComboLock[]>(() => loadCombos(userId));
-  const [activeId, setActiveId] = useState<string | null>(() => loadCombos(userId)[0]?.id ?? null);
+  const store = comboStore(userId);
+  const { combos, loaded, unsaved, error: syncError } = useCombos(userId);
+  const [pickedId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>("lock");
   const cardSize = useCardSize("combos");
   useEffect(() => {
@@ -316,47 +320,24 @@ export function CombosPage() {
   const [modalCard, setModalCard] = useState<ComboCard | null>(null);
   const [modalJump, setModalJump] = useState<ModalJump>("info");
   const [enhance, setEnhance] = useState<ComboCard | null>(null);
-  const [ctx, setCtx] = useState<{ x: number; y: number; card: ComboCard } | null>(null);
-  const [oracleByName, setOracleByName] = useState<Record<string, string>>({});
-  const [kwByName, setKwByName] = useState<Record<string, string[]>>({});
+  const [ctx, setCtx] = useState<{ x: number; y: number; card: ComboCard; columnId: string } | null>(null);
 
   useEffect(() => {
-    const local = loadCombos(userId);
-    setCombos(local);
-    setActiveId(local[0]?.id ?? null);
-    if (!userId) return;
-    let cancel = false;
-    void loadRemoteCombos(userId).then((remote) => {
-      if (cancel || !remote) return;
-      if (remote.length === 0 && local.length) {
-        void saveRemoteCombos(userId, local);
-        return;
-      }
-      setCombos(remote);
-      saveCombos(userId, remote);
-      setActiveId((id) => (remote.some((c) => c.id === id) ? id : remote[0]?.id ?? null));
-    });
-    return () => {
-      cancel = true;
-    };
-  }, [userId]);
+    store.refresh();
+  }, [store]);
 
-  function persist(next: ComboLock[]) {
-    setCombos(next);
-    saveCombos(userId, next);
-    if (userId) void saveRemoteCombos(userId, next);
-  }
+  const active = combos.find((c) => c.id === pickedId) ?? combos[0] ?? null;
+  const activeId = active?.id ?? null;
 
   function patchActive(fn: (c: ComboLock) => ComboLock) {
-    if (!activeId) return;
-    persist(combos.map((c) => (c.id === activeId ? { ...fn(c), updated_at: new Date().toISOString() } : c)));
+    if (activeId) store.update(activeId, fn);
   }
 
-  const active = combos.find((c) => c.id === activeId) ?? null;
   const pairs = active ? pairingCount(active) : 0;
 
   async function addCard(colId: string, name: string) {
-    if (!active) return;
+    if (!activeId) return;
+    const comboId = activeId;
     setBusy(true);
     setError(null);
     const { card, error: err } = await fetchNamedCard(name);
@@ -366,7 +347,7 @@ export function CombosPage() {
       return;
     }
     const next = cardFromNamed(card);
-    patchActive((c) => {
+    store.update(comboId, (c) => {
       const col = c.columns.find((x) => x.id === colId);
       if (!col) return c;
       if (col.cards.some((x) => x.oracle_id === next.oracle_id)) return c;
@@ -379,30 +360,6 @@ export function CombosPage() {
       };
     });
   }
-
-  const comboNames = useMemo(
-    () => (active ? [...new Set(active.columns.flatMap((c) => c.cards.map((x) => x.name)))] : []),
-    [active]
-  );
-
-  useEffect(() => {
-    if (view !== "map" || !comboNames.length) return;
-    let cancel = false;
-    void fetchCardsByNames(comboNames).then(({ byName }) => {
-      if (cancel) return;
-      const o: Record<string, string> = {};
-      const k: Record<string, string[]> = {};
-      for (const [name, c] of byName) {
-        o[name] = c.oracle_id || c.id;
-        k[name] = c.keywords ?? [];
-      }
-      setOracleByName(o);
-      setKwByName(k);
-    });
-    return () => {
-      cancel = true;
-    };
-  }, [view, comboNames]);
 
   return (
     <div className={`${styles.page} ${transitions.page}`} style={{ ["--combo-card" as string]: `${cardSize}px` }}>
@@ -434,7 +391,7 @@ export function CombosPage() {
             className={(styles.primaryBtn + " weight-primary")}
             onClick={() => {
               const combo = newCombo(`Combo ${combos.length + 1}`);
-              persist([combo, ...combos]);
+              store.add(combo);
               setActiveId(combo.id);
             }}
           >
@@ -457,7 +414,18 @@ export function CombosPage() {
         </aside>
 
         <section className={styles.stage}>
-          {!active && <p className={styles.muted}>No combo selected. Create one, then add cards.</p>}
+          {syncError && (
+            <p className={styles.error} role="status">
+              {unsaved
+                ? "Your changes are kept in this browser, but have not reached your account."
+                : "Your combos could not be loaded from your account. This is the copy in this browser."}{" "}
+              <button type="button" className={styles.textBtn} onClick={store.refresh}>
+                Try again
+              </button>
+            </p>
+          )}
+          {!active && !loaded && !syncError && <p className={styles.muted}>Loading your combos…</p>}
+          {!active && loaded && <p className={styles.muted}>No combos yet. Create one, then add cards.</p>}
           {active && (
             <>
               <div className={styles.comboHead}>
@@ -501,16 +469,7 @@ export function CombosPage() {
                           }
                           onAdd={(name) => void addCard(col.id, name)}
                           onRemoveCard={(id) =>
-                            patchActive((c) =>
-                              pruneLinks({
-                                ...c,
-                                columns: c.columns.map((x) =>
-                                  x.id === col.id
-                                    ? { ...x, cards: x.cards.filter((card) => card.id !== id), face: 0 }
-                                    : x
-                                ),
-                              })
-                            )
+                            patchActive((c) => removeCard(c, col.id, id))
                           }
                           onRename={(label) =>
                             patchActive((c) => ({
@@ -528,7 +487,7 @@ export function CombosPage() {
                           }
                           onContext={(e, card) => {
                             e.preventDefault();
-                            setCtx({ x: e.clientX, y: e.clientY, card });
+                            setCtx({ x: e.clientX, y: e.clientY, card, columnId: col.id });
                           }}
                           onOpen={setModalCard}
                         />
@@ -591,6 +550,7 @@ export function CombosPage() {
             typeLine: ctx.card.type_line,
           }}
           onClose={() => setCtx(null)}
+          onRemove={() => patchActive((c) => removeCard(c, ctx.columnId, ctx.card.id))}
           onEnhance={() => {
             setEnhance(ctx.card);
             setCtx(null);
@@ -641,8 +601,7 @@ export function CombosPage() {
           title="Delete combo?"
           message="This cannot be undone."
           onConfirm={() => {
-            persist(combos.filter((c) => c.id !== deleteId));
-            if (activeId === deleteId) setActiveId(combos.find((c) => c.id !== deleteId)?.id ?? null);
+            store.remove(deleteId);
             setDeleteId(null);
           }}
           onCancel={() => setDeleteId(null)}

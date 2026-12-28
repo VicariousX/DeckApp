@@ -1,4 +1,4 @@
-import { fetchCardsByOracleIds } from "../scryfallApi";
+import { fetchCardsByOracleIds, rememberCards } from "../scryfallApi";
 import { fetchProxiedScryfall } from "../scryfallProxy";
 import { MATCH_ALL, type MechTerm, type SearchBranch } from "../mechanics/search";
 import { oracleIdsForMechanic } from "../../services/mechanicMarkService";
@@ -22,8 +22,13 @@ async function searchPage(q: string, page: number): Promise<Page> {
     `/api/scryfall?${new URLSearchParams({ q, page: String(page) }).toString()}`
   );
   if (response.status === 404) return { data: [], total: 0, more: false };
+  if (response.status === 429) {
+    const body = (await response.json()) as { error?: string };
+    throw new Error(body.error);
+  }
   if (!response.ok) throw new Error("Could not apply the other search filters.");
   const json = (await response.json()) as { data?: ScryfallCard[]; total_cards?: number; has_more?: boolean };
+  rememberCards(json.data ?? []);
   return { data: json.data ?? [], total: json.total_cards ?? 0, more: Boolean(json.has_more) };
 }
 

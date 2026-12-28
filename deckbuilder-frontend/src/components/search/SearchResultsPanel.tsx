@@ -1,31 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CardResult } from "../CardResult";
 import { CardTile } from "../CardTile";
 import { Button } from "../Button";
 import { ErrorNotice } from "../ErrorNotice";
-import { useSearchStream } from "../../hooks/useSearchStream";
+import { useResultPages } from "../../hooks/useResultPages";
 import { getFaceImage } from "../../utils/scryfall";
 import { useCardSize } from "../CardSizeSlider";
 import type { ScryfallCard } from "../../types/scryfallCard";
 import resultStyles from "../../pages/SearchResultsPage.module.css";
 
 const PAGE_SIZES = [15, 30, 50];
-const SCRYFALL_ORDER = new Set([
-  "name",
-  "set",
-  "released",
-  "rarity",
-  "color",
-  "usd",
-  "tix",
-  "eur",
-  "cmc",
-  "power",
-  "toughness",
-  "artist",
-  "edhrec",
-]);
-
 const SORT_OPTIONS: { key: string; label: string }[] = [
   { key: "name", label: "Name" },
   { key: "cmc", label: "Mana value" },
@@ -36,23 +20,6 @@ const SORT_OPTIONS: { key: string; label: string }[] = [
   { key: "released", label: "Released" },
   { key: "rarity", label: "Rarity" },
 ];
-
-function attr(card: ScryfallCard, key: string): string | number {
-  switch (key) {
-    case "released":
-      return card.released_at ?? "";
-    case "edhrec":
-      return card.edhrec_rank ?? 999999;
-    case "color_identity":
-      return (card.color_identity ?? []).join("");
-    default: {
-      const v = (card as unknown as Record<string, unknown>)[key];
-      if (typeof v === "number") return v;
-      if (Array.isArray(v)) return v.join(" ");
-      return v == null ? "" : String(v);
-    }
-  }
-}
 
 export function SearchResultsPanel({
   query,
@@ -73,69 +40,27 @@ export function SearchResultsPanel({
   const [viewMode, setViewMode] = useState<"image" | "text">("image");
   const [browseMode, setBrowseMode] = useState<"catalog" | "scroll">("catalog");
   const cardSize = useCardSize("deck");
-  const apiOrder = SCRYFALL_ORDER.has(sortKey) ? sortKey : "";
   const {
-    collected,
-    mechCards,
-    mechPartial,
-    totalIsLimit,
-    mechLoading,
-    mechError,
-    stream,
-    cards,
-    total,
-    hasMoreApi,
-    apiPage,
-    isLoading,
-    isError,
+    sorted,
+    searching,
+    failed,
     errorMessage,
-    goApiPage,
-    scrollCards,
-    scrollStartIndexFor,
-  } = useSearchStream(query, apiOrder, sortDir);
+    partial,
+    countLabel,
+    resultCards,
+    scrollStartIndex,
+    onReachEnd,
+    onReachStart,
+    canPrev,
+    canNext,
+    prevPage,
+    nextPage,
+    page,
+  } = useResultPages({ query, sortKey, sortDir, pageSize, viewPage, setViewPage, scrolling: browseMode === "scroll" });
 
   useEffect(() => {
     setViewPage(1);
-  }, [query, apiOrder, sortDir]);
-
-  const sorted = useMemo(() => {
-    const source = collected ? mechCards : cards;
-    const copy = [...source];
-    copy.sort((a, b) => {
-      const av = attr(a, sortKey);
-      const bv = attr(b, sortKey);
-      const an = typeof av === "number" && !Number.isNaN(av);
-      const bn = typeof bv === "number" && !Number.isNaN(bv);
-      let cmp = 0;
-      if (an && bn) cmp = (av as number) - (bv as number);
-      else cmp = String(av).localeCompare(String(bv), undefined, { numeric: true });
-      return sortDir === "desc" ? -cmp : cmp;
-    });
-    return copy;
-  }, [cards, mechCards, collected, sortDir, sortKey]);
-
-  const searching = isLoading || mechLoading;
-  const failed = isError || Boolean(mechError);
-  const pagesHere = Math.max(1, Math.ceil(sorted.length / pageSize) || 1);
-  const safePage = Math.min(viewPage, pagesHere);
-  const visible = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const start = sorted.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const end = Math.min(safePage * pageSize, sorted.length);
-  const canPrev = collected ? safePage > 1 : safePage > 1 || apiPage > 1;
-  const canNext = collected ? safePage < pagesHere : safePage < pagesHere || hasMoreApi;
-
-  const resultCards = collected
-    ? browseMode === "scroll"
-      ? sorted
-      : visible
-    : browseMode === "scroll" && scrollCards.length
-      ? scrollCards
-      : visible;
-
-  const scrollStartIndex = useMemo(
-    () => (browseMode === "scroll" ? scrollStartIndexFor(visible) : 0),
-    [browseMode, scrollCards, visible]
-  );
+  }, [query, sortKey, sortDir]);
 
   if (!query.trim()) return null;
 
@@ -143,11 +68,7 @@ export function SearchResultsPanel({
     <div ref={top}>
       <div className={`${resultStyles.meta} ${resultStyles.metaDock}`}>
         <p className={resultStyles.count}>
-          {searching
-            ? "Searching…"
-            : failed
-              ? "Search failed."
-              : `${start}–${end} of ${collected ? sorted.length : `${totalIsLimit && total ? "up to " : ""}${total || sorted.length}`}`}
+          {countLabel}
         </p>
         <div className={resultStyles.toggles}>
           <Button
@@ -221,9 +142,9 @@ export function SearchResultsPanel({
           </select>
         </label>
       </div>
-      {failed && <ErrorNotice message={mechError || errorMessage || "Search failed. Edit the query and try again."} />}
+      {failed && <ErrorNotice message={errorMessage} />}
       {!searching && !failed && sorted.length === 0 && <p className={resultStyles.query}>No cards matched. Change the search above.</p>}
-      {mechPartial && !searching && (
+      {partial && (
         <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
       )}
       <CardResult
@@ -231,16 +152,8 @@ export function SearchResultsPanel({
         onUndoAdd={onUndoAdd}
         cards={resultCards}
         scrollStartIndex={scrollStartIndex}
-        onReachEnd={
-          !collected && hasMoreApi && !searching
-            ? () => void goApiPage((stream.at(-1)?.page ?? apiPage) + 1)
-            : undefined
-        }
-        onReachStart={
-          !collected && (stream[0]?.page ?? apiPage) > 1 && !searching
-            ? () => void goApiPage((stream[0]?.page ?? apiPage) - 1)
-            : undefined
-        }
+        onReachEnd={onReachEnd}
+        onReachStart={onReachStart}
         cardSize={cardSize}
         viewMode={viewMode}
         browseMode={browseMode}
@@ -291,28 +204,20 @@ export function SearchResultsPanel({
           className={resultStyles.moreBtn}
           disabled={!canPrev || searching}
           onClick={() => {
-            if (safePage > 1) setViewPage(safePage - 1);
-            else {
-              setViewPage(Infinity);
-              void goApiPage(apiPage - 1);
-            }
+            void prevPage();
             top.current?.scrollIntoView();
           }}
         >
           Previous
         </Button>
-        <span className={resultStyles.pageLabel}>Page {safePage}</span>
+        <span className={resultStyles.pageLabel}>Page {page}</span>
         <Button
           type="button"
           level="support"
           className={resultStyles.moreBtn}
           disabled={!canNext || searching}
           onClick={() => {
-            if (safePage < pagesHere) setViewPage(safePage + 1);
-            else {
-              setViewPage(1);
-              void goApiPage(apiPage + 1);
-            }
+            void nextPage();
             top.current?.scrollIntoView();
           }}
         >

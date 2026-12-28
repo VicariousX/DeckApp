@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchAutocomplete, fetchNamedCard } from "../lib/scryfallApi";
+import { useCardNames } from "../hooks/useCardNames";
+import { fetchNamedCard } from "../lib/scryfallApi";
 import styles from "./CardNameSwitcher.module.css";
 
 
@@ -11,13 +12,12 @@ type Props = {
 export function CardNameSwitcher({ currentName }: Props) {
   const navigate = useNavigate();
   const [query, setQuery] = useState(currentName);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestions = useCardNames(query.trim() === currentName ? "" : query);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setQuery(currentName);
@@ -32,27 +32,6 @@ export function CardNameSwitcher({ currentName }: Props) {
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
-
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    const q = query.trim();
-    if (q.length < 2 || q === currentName) {
-      setSuggestions([]);
-      return;
-    }
-    debounceRef.current = setTimeout(async () => {
-      setLoading(true);
-      const { names, error: err } = await fetchAutocomplete(q);
-      setSuggestions(names.slice(0, 12));
-      setError(err);
-      setLoading(false);
-      setOpen(true);
-      setActiveIndex(-1);
-    }, 220);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [query, currentName]);
 
   async function goToName(name: string) {
     setOpen(false);
@@ -98,7 +77,11 @@ export function CardNameSwitcher({ currentName }: Props) {
           id="card-name-switch"
           className={styles.input}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+            setActiveIndex(-1);
+          }}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="Type a card name…"

@@ -141,24 +141,6 @@ export function pushOverlayEntry(opts: PushOptions): OverlayHandle {
   return { id, zIndex: entry.zIndex, release };
 }
 
-/** Back-compat for existing call sites. Prefer pushOverlayEntry. */
-export function pushOverlay(close: () => void): () => void {
-  return pushOverlayEntry({ close, type: "other" }).release;
-}
-
-export function getTop(): { id: string; type: OverlayType } | null {
-  const top = stack[stack.length - 1];
-  return top ? { id: top.id, type: top.type } : null;
-}
-
-export function isTop(id: string): boolean {
-  return stack[stack.length - 1]?.id === id;
-}
-
 export function peekNextZ(): number {
   return nextZ();
-}
-
-export function overlayCount(): number {
-  return stack.length;
 }

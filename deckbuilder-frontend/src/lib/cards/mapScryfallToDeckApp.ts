@@ -179,18 +179,3 @@ export function applyUserCardArt(
     has_preferred_printing: hasPreferred,
   };
 }
-
-/**
- * Map many Scryfall hits and apply a preference map keyed by oracle_id.
- */
-export function mapScryfallListWithArt(
-  cards: ScryfallCard[],
-  artByOracleId: Map<string, UserCardArt>,
-  options: ResolveArtOptions
-): DeckAppCard[] {
-  return cards.map((c) => {
-    const base = mapScryfallToDeckApp(c);
-    const art = artByOracleId.get(base.oracle_id.toLowerCase()) ?? artByOracleId.get(base.oracle_id);
-    return applyUserCardArt(base, art, options);
-  });
-}

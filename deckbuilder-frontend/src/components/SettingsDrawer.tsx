@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { useLocation } from "react-router-dom";
 import { useTheme } from "../theme/ThemeProvider";
 import { type AppThemeId } from "../theme/themes";
-import { readCatalogTier, writeCatalogTier } from "../lib/catalog/preference";
+import { applyCatalogTier, readCatalogTier } from "../lib/catalog/manager";
 import type { CatalogTier } from "../lib/catalog/types";
 import styles from "./SettingsDrawer.module.css";
 import { Button } from "./Button";
@@ -80,7 +80,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
   function setTier(tier: CatalogTier) {
     setCatalogTier(tier);
-    writeCatalogTier(tier);
+    void applyCatalogTier(tier);
   }
 
   const pageSections = contributors

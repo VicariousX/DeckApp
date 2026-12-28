@@ -2,12 +2,10 @@ import { useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { useIsMobile } from "../hooks/useIsMobile";
 import {
-  SYNERGY_TAGS,
-  buildSynergyGraph,
-  tagCounts,
+  mechanicLabel,
+  tagCards,
   type CommunityMark,
   type SynergyCard,
-  type TaggedCard,
 } from "../lib/synergy/engine";
 import { submitVerdict } from "../services/mechanicMarkService";
 import styles from "./SynergyMap.module.css";
@@ -19,59 +17,31 @@ type Props = {
   onSelect?: (key: string) => void;
 };
 
-function labelFor(id: string) {
-  return SYNERGY_TAGS.find((t) => t.id === id)?.label ?? id;
-}
-
 export function SynergyMap({ cards, community = [], extraEdges = [], onSelect }: Props) {
   const mobile = useIsMobile(900);
   const { user } = useAuth();
-  const { nodes } = useMemo(
-    () => buildSynergyGraph(cards, 1, community),
-    [cards, community]
-  );
-  const counts = useMemo(
-    () => [...tagCounts(nodes)].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
-    [nodes]
-  );
+  const nodes = useMemo(() => tagCards(cards, community), [cards, community]);
   const byKey = useMemo(() => new Map(nodes.map((n) => [n.key, n])), [nodes]);
   const columns = useMemo(() => {
-    const fromTags = counts.map((t) => ({
-      id: t.id as string,
-      label: t.label,
-      cards: nodes
-        .filter((n) => n.tags.includes(t.id))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    }));
-    const grouped = new Map<string, string[]>();
-    for (const mark of community) {
-      const list = grouped.get(mark.mechanic) ?? [];
-      if (!list.includes(mark.key)) list.push(mark.key);
-      grouped.set(mark.mechanic, list);
-    }
-    const fromCommunity = [...grouped.entries()]
-      .filter(([id, keys]) => keys.length >= 2 && !fromTags.some((c) => c.id === id))
-      .map(([id, keys]) => ({
+    const ids = [...new Set(nodes.flatMap((n) => n.tags))];
+    return ids
+      .map((id) => ({
         id,
-        label: labelFor(id),
-        cards: keys
-          .map((key) => byKey.get(key))
-          .filter((card): card is TaggedCard => Boolean(card))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      }));
-    return [...fromTags, ...fromCommunity].sort(
-      (a, b) => b.cards.length - a.cards.length || a.label.localeCompare(b.label)
-    );
-  }, [counts, nodes, community, byKey]);
+        label: mechanicLabel(id),
+        cards: nodes.filter((n) => n.tags.includes(id)).sort((a, b) => a.name.localeCompare(b.name)),
+      }))
+      .filter((column) => column.cards.length >= 2)
+      .sort((a, b) => b.cards.length - a.cards.length || a.label.localeCompare(b.label));
+  }, [nodes]);
   const [filter, setFilter] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [verdicts, setVerdicts] = useState<Record<string, "validate" | "nullify">>({});
   const [verdictBusy, setVerdictBusy] = useState<string | null>(null);
   const [verdictNote, setVerdictNote] = useState<string | null>(null);
 
-  const engines = columns.filter((t) => t.cards.length >= 2);
-  const active = filter ?? (mobile && engines[0] ? engines[0].id : "all");
-  const shown = active === "all" ? engines : columns.filter((t) => t.id === active);
+  const wanted = filter ?? (mobile && columns[0] ? columns[0].id : "all");
+  const active = columns.some((t) => t.id === wanted) ? wanted : "all";
+  const shown = active === "all" ? columns : columns.filter((t) => t.id === active);
   const picked = selected ? byKey.get(selected) : undefined;
 
   function choose(key: string) {
@@ -79,8 +49,8 @@ export function SynergyMap({ cards, community = [], extraEdges = [], onSelect }:
     onSelect?.(key);
   }
 
-  function role(key: string) {
-    const marks = community.filter((m) => m.key === key);
+  function role(key: string, mechanic: string) {
+    const marks = community.filter((m) => m.key === key && m.mechanic === mechanic);
     if (!marks.length) return null;
     if (marks.some((m) => m.relation === "both")) return "Both";
     if (marks[0].relation === "cause") return "Cause";
@@ -164,12 +134,12 @@ export function SynergyMap({ cards, community = [], extraEdges = [], onSelect }:
                   <p className={styles.muted}>Oracle text is still loading.</p>
                 )}
                 <ul className={styles.verdicts}>
-                  {(picked.tags.length ? picked.tags : []).map((tag) => {
+                  {picked.tags.map((tag) => {
                     const key = `${picked.key}:${tag}`;
                     const state = verdicts[key];
                     return (
                       <li key={tag}>
-                        <span>{labelFor(tag)}</span>
+                        <span>{mechanicLabel(tag)}</span>
                         <button
                           type="button"
                           className={state === "validate" ? styles.verdictOn : styles.verdict}
@@ -230,7 +200,7 @@ export function SynergyMap({ cards, community = [], extraEdges = [], onSelect }:
                           picked &&
                           !on &&
                           card.tags.some((t) => t !== engine.id && picked.tags.includes(t));
-                        const mark = role(card.key);
+                        const mark = role(card.key, engine.id);
                         return (
                           <li key={card.key}>
                             <button

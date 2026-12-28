@@ -135,28 +135,4 @@ export async function addToGroup(
   return { error: "Unsupported group kind or missing context." };
 }
 
-/** Remove or decrement membership. */
-export async function removeFromGroup(
-  kind: GroupKind,
-  groupId: string,
-  card: CardIdentity,
-  opts?: { collection?: Collection; deckCardId?: string }
-): Promise<{ error: string | null }> {
-  if (kind === "deck" && opts?.deckCardId) {
-    const { error } = await setCardQuantity(opts.deckCardId, 0);
-    return { error };
-  }
-  if (kind === "drawer") {
-    return removeOracleFromDrawer(groupId, card.oracleId);
-  }
-  if (kind === "collection" && opts?.collection) {
-    const { error } = await removeCardFromCollection(opts.collection, {
-      id: card.scryfallId || card.oracleId,
-      oracle_id: card.oracleId,
-    });
-    return { error };
-  }
-  return { error: "Unsupported group kind or missing context." };
-}
-
 export type { Deck, Drawer, Collection };

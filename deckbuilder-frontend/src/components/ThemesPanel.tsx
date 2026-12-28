@@ -13,7 +13,7 @@ import { ThemeCatalog } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode, simple, setSimple, themeScope } = useTheme();
+  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, buttons, setButtons, labelMode, setLabelMode, simple, setSimple, themeScope, saveError } = useTheme();
   const { user } = useAuth();
   const map = useContext(MapOverviewContext);
 
@@ -26,6 +26,11 @@ export function ThemesPanel() {
             ? "Simple is a curated look. The light slider, the field, and five slots are the controls. Borders, panels, links, fields, and focus follow those colors on their own."
             : "Studio starts from that same curated baseline when you pick a theme. From there you can tune each button, the paint, and the light without losing the palette."}
         </p>
+        {saveError && (
+          <p className={styles.note} role="status">
+            Your changes are kept in this browser, but have not reached your account. This will try again.
+          </p>
+        )}
       </header>
 
       <div className={styles.modes} role="group" aria-label="Theme mode">

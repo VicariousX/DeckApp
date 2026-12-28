@@ -16,6 +16,7 @@ vi.mock("../auth/ArtPreferencesProvider", () => ({
 vi.mock("../lib/scryfallApi", async (original) => ({
   ...(await original<typeof import("../lib/scryfallApi")>()),
   fetchCollectionByIds: async () => ({ cards: [], error: null }),
+  fetchDeckFacts: async () => ({ cards: [], error: null }),
   fetchCardById: async () => ({ card: null, error: null }),
   fetchCardSuggestions: async () => ({ cards: suggestions, error: null }),
 }));

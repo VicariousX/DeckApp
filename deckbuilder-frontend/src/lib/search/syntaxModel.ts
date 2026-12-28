@@ -30,19 +30,6 @@ export function emptyGroup(join: JoinOp = "and"): Group {
   return { kind: "group", id: uid(), join, items: [] };
 }
 
-export function emptyClause(category: string, field: string): Clause {
-  return {
-    kind: "clause",
-    id: uid(),
-    category,
-    field,
-    op: ":",
-    value: "",
-    excluded: false,
-    joinAfter: "and",
-  };
-}
-
 function quoteIfNeeded(value: string): string {
   const v = value.trim();
   if (!v) return "";
@@ -263,12 +250,6 @@ export function clausesIn(node: Node, category: string): Clause[] {
     return node.category === category ? [node] : [];
   }
   return node.items.flatMap((n) => clausesIn(n, category));
-}
-
-export function replaceCategory(root: Group, category: string, next: Group): Group {
-  const stripped = stripCategory(root, category);
-  if (next.items.length === 0) return stripped;
-  return { ...stripped, items: [...stripped.items, next] };
 }
 
 function stripCategory(node: Group, category: string): Group {

@@ -22,11 +22,7 @@ import {
 } from "../../lib/randomCardHistory";
 import { CardInspectorModal } from "../../components/CardInspectorModal";
 import { isProxyAdmin } from "../../lib/proxyAdmin";
-import {
-  isScryfallPaused,
-  onScryfallPauseChange,
-  resetScryfallPause,
-} from "../../lib/scryfallPause";
+import { scryfallPauseLeft } from "../../lib/scryfallPause";
 
 type AccountSection = "profile" | "tags" | "themes" | "data" | "random" | "password" | "scryfall";
 
@@ -64,9 +60,13 @@ export function AccountPanel() {
     readRandomHistory(user.id)
   );
   const [historyCardId, setHistoryCardId] = useState<string | null>(null);
-  const [scryfallPaused, setScryfallPaused] = useState(isScryfallPaused);
+  const [pauseLeft, setPauseLeft] = useState(scryfallPauseLeft);
 
-  useEffect(() => onScryfallPauseChange(setScryfallPaused), []);
+  useEffect(() => {
+    if (section !== "scryfall") return;
+    const timer = window.setInterval(() => setPauseLeft(scryfallPauseLeft()), 1000);
+    return () => window.clearInterval(timer);
+  }, [section]);
 
   useEffect(() => {
     const next = sectionFromSearch(searchParams.get("tab"));
@@ -188,7 +188,7 @@ export function AccountPanel() {
                 className={`${styles.accountNavBtn} ${section === "scryfall" ? styles.accountNavBtnActive : ""}`}
                 onClick={() => goSection("scryfall")}
               >
-                Scryfall{scryfallPaused ? " · paused" : ""}
+                Scryfall
               </Button>
             )}
           </div>
@@ -360,27 +360,14 @@ export function AccountPanel() {
           <>
             <h1 className={styles.title}>Scryfall</h1>
             <p className={styles.subtitle}>
-              Kill switch status for this browser. A 429 trips it and blocks further Scryfall calls until reset.
+              When Scryfall says there were too many requests, this browser waits before asking again. It starts again by itself.
             </p>
             <p className={styles.subtitle}>
               Status:{" "}
-              <strong style={{ color: scryfallPaused ? "var(--color-error, #c44)" : "var(--color-success, #2a6)" }}>
-                {scryfallPaused ? "Paused" : "Active"}
+              <strong style={{ color: pauseLeft ? "var(--color-error, #c44)" : "var(--color-success, #2a6)" }}>
+                {pauseLeft ? `Waiting ${pauseLeft}s` : "Active"}
               </strong>
             </p>
-            {scryfallPaused && (
-              <Button
-                type="button"
-                level="primary"
-                className={styles.primaryBtn}
-                onClick={() => {
-                  resetScryfallPause();
-                  setInfo("Scryfall kill switch reset.");
-                }}
-              >
-                Reset kill switch
-              </Button>
-            )}
           </>
         )}
 

@@ -65,26 +65,6 @@ export function formatTextExport(
   return parts.join(sep).trim() + (parts.length ? "\n" : "");
 }
 
-/** Flatten a simple name list (drawers — no quantities). */
-export function formatNameList(
-  names: string[],
-  options?: TextExportOptions
-): string {
-  return formatTextExport(
-    [
-      {
-        title: "",
-        items: names.map((name) => ({ name, quantity: 1 })),
-      },
-    ],
-    {
-      ...options,
-      includeHeaders: false,
-      quantityStyle: options?.quantityStyle ?? "x",
-    }
-  );
-}
-
 export function downloadTextFile(
   filename: string,
   content: string,
