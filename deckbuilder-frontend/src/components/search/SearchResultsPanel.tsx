@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CardResult } from "../CardResult";
 import { CardTile } from "../CardTile";
 import { Button } from "../Button";
@@ -65,6 +65,7 @@ export function SearchResultsPanel({
   countInDeck?: (card: ScryfallCard) => number;
   onUndoAdd?: (card: ScryfallCard) => void;
 }) {
+  const top = useRef<HTMLDivElement>(null);
   const [pageSize, setPageSize] = useState(30);
   const [sortKey, setSortKey] = useState("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -129,9 +130,7 @@ export function SearchResultsPanel({
       : visible
     : browseMode === "scroll" && scrollCards.length
       ? scrollCards
-      : stream.length
-        ? stream.flatMap((p) => p.cards)
-        : visible;
+      : visible;
 
   const scrollStartIndex = useMemo(
     () => (browseMode === "scroll" ? scrollStartIndexFor(visible) : 0),
@@ -141,8 +140,8 @@ export function SearchResultsPanel({
   if (!query.trim()) return null;
 
   return (
-    <div>
-      <div className={resultStyles.meta}>
+    <div ref={top}>
+      <div className={`${resultStyles.meta} ${resultStyles.metaDock}`}>
         <p className={resultStyles.count}>
           {searching
             ? "Searching…"
@@ -189,8 +188,7 @@ export function SearchResultsPanel({
           </Button>
         </div>
         <label className={resultStyles.size}>
-          Sort
-          <select value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
+          <select aria-label="Sort by" value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
             {SORT_OPTIONS.map((o) => (
               <option key={o.key} value={o.key}>
                 {o.label}
@@ -207,8 +205,8 @@ export function SearchResultsPanel({
           {sortDir === "asc" ? "A → Z" : "Z → A"}
         </Button>
         <label className={resultStyles.size}>
-          Per page
           <select
+            aria-label="Cards per page"
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
@@ -217,15 +215,12 @@ export function SearchResultsPanel({
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
-                {n}
+                {n} per page
               </option>
             ))}
           </select>
         </label>
       </div>
-      <p className={resultStyles.query}>
-        <code>{query}</code>
-      </p>
       {failed && <ErrorNotice message={mechError || errorMessage || "Search failed. Edit the query and try again."} />}
       {!searching && !failed && sorted.length === 0 && <p className={resultStyles.query}>No cards matched. Change the search above.</p>}
       {mechPartial && !searching && (
@@ -255,53 +250,35 @@ export function SearchResultsPanel({
         catalogTile={
           browseMode === "catalog"
             ? (card, _index, open, onContext) => {
-                const key = card.oracle_id || card.id;
                 const n = countInDeck?.(card) ?? 0;
                 return (
-                  <CardTile
-                    face={{
-                      name: card.name,
-                      imageUrl: getFaceImage(card, 0),
-                      scryfallId: card.id,
-                      oracleId: card.oracle_id,
-                    }}
-                    ear={n > 0 ? n : undefined}
-                    onOpen={open}
-                    onContextMenu={onContext}
-                    right={
-                      onAddToDeck
-                        ? [
-                            <button
-                              key="add"
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onAddToDeck(card);
-                              }}
-                              style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center", fontWeight: 700 }}
-                              aria-label="Add to deck"
-                            >
-                              +
-                            </button>,
-                          ]
-                        : undefined
-                    }
-                    bottom={
-                      onUndoAdd && n > 0 ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onUndoAdd(card);
-                          }}
-                          style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center" }}
-                          aria-label="Remove from deck"
-                        >
-                          Remove
+                  <div className={resultStyles.tile}>
+                    <CardTile
+                      face={{
+                        name: card.name,
+                        imageUrl: getFaceImage(card, 0),
+                        scryfallId: card.id,
+                        oracleId: card.oracle_id,
+                      }}
+                      // The name tab would slide up over the Add button of the card above.
+                      top={false}
+                      onOpen={open}
+                      onContextMenu={onContext}
+                    />
+                    {onAddToDeck && (
+                      <div className={resultStyles.stepper} role="group" aria-label={card.name}>
+                        {n > 0 && onUndoAdd && (
+                          <button type="button" aria-label={`Remove one ${card.name}`} onClick={() => onUndoAdd(card)}>
+                            −
+                          </button>
+                        )}
+                        {n > 0 && <span aria-label={`${n} in deck`}>{n}</span>}
+                        <button type="button" aria-label={`Add ${card.name}`} onClick={() => onAddToDeck(card)}>
+                          {n > 0 ? "+" : "Add"}
                         </button>
-                      ) : undefined
-                    }
-                  />
+                      </div>
+                    )}
+                  </div>
                 );
               }
             : undefined
@@ -315,7 +292,11 @@ export function SearchResultsPanel({
           disabled={!canPrev || searching}
           onClick={() => {
             if (safePage > 1) setViewPage(safePage - 1);
-            else if (apiPage > 1) void goApiPage(apiPage - 1);
+            else {
+              setViewPage(Infinity);
+              void goApiPage(apiPage - 1);
+            }
+            top.current?.scrollIntoView();
           }}
         >
           Previous
@@ -328,7 +309,11 @@ export function SearchResultsPanel({
           disabled={!canNext || searching}
           onClick={() => {
             if (safePage < pagesHere) setViewPage(safePage + 1);
-            else if (hasMoreApi) void goApiPage(apiPage + 1);
+            else {
+              setViewPage(1);
+              void goApiPage(apiPage + 1);
+            }
+            top.current?.scrollIntoView();
           }}
         >
           {searching ? "Loading…" : "Next"}

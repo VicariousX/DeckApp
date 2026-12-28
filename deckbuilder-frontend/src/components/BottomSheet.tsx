@@ -10,8 +10,8 @@ type Props = {
   children: ReactNode;
   /** Optional extra class on the sheet body */
   bodyClassName?: string;
-  /** Short sheet. The page above it stays visible and usable. */
-  peek?: boolean;
+  /** Fills the screen, for a surface that is worked in rather than glanced at. */
+  full?: boolean;
 };
 
 /**
@@ -25,7 +25,7 @@ export function BottomSheet({
   title,
   children,
   bodyClassName,
-  peek = false,
+  full = false,
 }: Props) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -48,20 +48,22 @@ export function BottomSheet({
 
   return createPortal(
     <div
-      className={peek ? `${styles.overlay} ${styles.overlayPeek}` : styles.overlay}
+      className={styles.overlay}
       style={{ zIndex }}
-      onClick={peek ? undefined : onClose}
+      onClick={onClose}
     >
       <div
-        className={peek ? `${styles.sheet} ${styles.sheetPeek}` : styles.sheet}
+        className={full ? `${styles.sheet} ${styles.sheetFull}` : styles.sheet}
         role="dialog"
-        aria-modal={peek ? undefined : true}
+        aria-modal={true}
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={styles.handle} aria-hidden>
-          <div className={styles.handleBar} />
-        </div>
+        {full ? null : (
+          <div className={styles.handle} aria-hidden>
+            <div className={styles.handleBar} />
+          </div>
+        )}
         <header className={styles.header}>
           {title ? <h2 className={styles.title}>{title}</h2> : <span className={styles.title} />}
           <button

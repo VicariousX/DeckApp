@@ -182,3 +182,17 @@
   font-weight: 750;
   color: var(--color-accent);
 }
+
+.boardRow > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.boardRow button {
+  text-align: center;
+}
+
+.menu .boardRow button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}

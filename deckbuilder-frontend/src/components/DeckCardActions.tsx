@@ -76,28 +76,27 @@ export function DeckCardActions({
           }}
           quantity={(liveCard(ctxMenu.card.id) ?? ctxMenu.card).quantity}
           onClose={onCloseMenu}
+          board={
+            isOwner && panel === "deck"
+              ? {
+                  boards,
+                  value: (liveCard(ctxMenu.card.id) ?? ctxMenu.card).board,
+                  onChange: (board) => moveCardToBoard(ctxMenu.card, board),
+                }
+              : undefined
+          }
           moveTargets={
-            isOwner
-              ? [
-                  ...boards.map((b) => ({
-                    label: b.label,
-                    onSelect: () => void moveCardToBoard(ctxMenu.card, b.id),
-                  })),
-                  ...(groupMode === "none" && detail
-                    ? boards.flatMap((b) => {
-                        const layout = listLayouts[b.id] ?? getListColumnLayout(detail.deck.id, b.id);
-                        return layout.columns.map((col) => ({
-                          label: `${b.label}: ${col.name}`,
-                          onSelect: () => {
-                            void (async () => {
-                              if (ctxMenu.card.board !== b.id) await moveCardToBoard(ctxMenu.card, b.id);
-                              placeCardInListColumn(b.id, ctxMenu.card.id, col.id);
-                            })();
-                          },
-                        }));
-                      })
-                    : []),
-                ]
+            isOwner && groupMode === "none" && detail
+              ? boards.flatMap((b) => {
+                  const layout = listLayouts[b.id] ?? getListColumnLayout(detail.deck.id, b.id);
+                  return layout.columns.map((col) => ({
+                    label: `${b.label}: ${col.name}`,
+                    onSelect: () => {
+                      if (ctxMenu.card.board !== b.id) moveCardToBoard(ctxMenu.card, b.id);
+                      placeCardInListColumn(b.id, ctxMenu.card.id, col.id);
+                    },
+                  }));
+                })
               : undefined
           }
           onEnhance={() => onEnhance(ctxMenu.card)}

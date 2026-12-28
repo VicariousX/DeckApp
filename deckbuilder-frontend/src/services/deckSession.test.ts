@@ -239,6 +239,28 @@ describe("other screens", () => {
 });
 
 describe("a bad connection", () => {
+  it("keeps trying when a save landed unheard and was then undone", async () => {
+    seedCard(db, deckId, "Island");
+    await open();
+    const lost = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    db.after = lost;
+    quantity("Island", 3);
+    await session.settled();
+    expect(saved()).toEqual(["3 Island @main"]);
+    session.undo();
+    session.retryNow();
+    await session.settled();
+    expect(session.unsaved).toBe(true);
+    db.after = () => {};
+    session.retryNow();
+    await session.settled();
+    expect(shown()).toEqual(["1 Island @main"]);
+    expect(saved()).toEqual(shown());
+    expect(session.unsaved).toBe(false);
+  });
+
   it("ends with the server holding exactly what is on screen", async () => {
     const boards: DeckBoard[] = ["commander", "main", "side", "maybe"];
     for (let seed = 1; seed <= 40; seed += 1) {

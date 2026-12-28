@@ -9,6 +9,8 @@ import { addToGroup } from "../services/membershipService";
 import type { Deck } from "../types/deck";
 import type { Drawer } from "../types/drawer";
 import type { Collection } from "../types/collection";
+import type { DeckBoard } from "../types/deck";
+import { BoardPills } from "./BoardPills";
 import styles from "./CardContextMenu.module.css";
 
 export type ModalJump =
@@ -96,6 +98,8 @@ type Props = {
   tabs?: ModalJump[];
   hideAddToDeck?: boolean;
   linkChoices?: { id: string; name: string; on: boolean; onToggle: () => void }[];
+  /** The board this copy is on, and how to move it. */
+  board?: { boards: { id: DeckBoard }[]; value: DeckBoard; onChange: (board: DeckBoard) => void };
   moveTargets?: { label: string; onSelect: () => void }[];
   onStartScroll?: () => void;
 };
@@ -127,6 +131,7 @@ export function CardContextMenu({
   tabs,
   hideAddToDeck,
   linkChoices,
+  board,
   moveTargets,
   onStartScroll,
 }: Props) {
@@ -343,8 +348,8 @@ export function CardContextMenu({
   if (moveTargets && moveTargets.length > 0) {
     sections.push({
       id: "move",
-      label: "Move to",
-      hint: "Moves this copy onto another board.",
+      label: "Move to column",
+      hint: "Moves this copy into another column.",
       content: moveTargets.map((t) => (
         <button
           key={t.label}
@@ -458,6 +463,44 @@ export function CardContextMenu({
       style={{ left: pos.left, top: pos.top }}
       role="menu"
     >
+      {onQty && (
+        <div className={styles.stepper}>
+          <span>Quantity</span>
+          <button type="button" onClick={() => onQty(-1)} aria-label="Decrease quantity">
+            −
+          </button>
+          <strong>{quantity ?? "–"}</strong>
+          <button type="button" onClick={() => onQty(1)} aria-label="Increase quantity">
+            +
+          </button>
+        </div>
+      )}
+      {board && (
+        <div className={styles.boardRow}>
+          <BoardPills
+            label="Board"
+            boards={board.boards}
+            value={board.value}
+            onChange={(next) => {
+              board.onChange(next);
+              onClose();
+            }}
+          />
+        </div>
+      )}
+      {onTier && (
+        <div className={styles.stepper}>
+          <span>Tier</span>
+          <button type="button" onClick={() => onTier(-1)} aria-label="Decrease tier">
+            −
+          </button>
+          <strong>{tier ?? "–"}</strong>
+          <button type="button" onClick={() => onTier(1)} aria-label="Increase tier">
+            +
+          </button>
+        </div>
+      )}
+
       <div className={styles.pair}>
         <button
           type="button"
@@ -478,31 +521,6 @@ export function CardContextMenu({
           Card page
         </button>
       </div>
-
-      {onQty && (
-        <div className={styles.stepper}>
-          <span>Quantity</span>
-          <button type="button" onClick={() => onQty(-1)} aria-label="Decrease quantity">
-            −
-          </button>
-          <strong>{quantity ?? "–"}</strong>
-          <button type="button" onClick={() => onQty(1)} aria-label="Increase quantity">
-            +
-          </button>
-        </div>
-      )}
-      {onTier && (
-        <div className={styles.stepper}>
-          <span>Tier</span>
-          <button type="button" onClick={() => onTier(-1)} aria-label="Decrease tier">
-            −
-          </button>
-          <strong>{tier ?? "–"}</strong>
-          <button type="button" onClick={() => onTier(1)} aria-label="Increase tier">
-            +
-          </button>
-        </div>
-      )}
 
       {onStartScroll && (
         <button

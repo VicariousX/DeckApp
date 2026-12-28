@@ -105,9 +105,9 @@ import { checkDeck, type CardLegality, type LegalityIssue } from "../lib/formats
 import { LegalityDropdown } from "../components/LegalityDropdown";
 import { PanelTabs, type PanelTab } from "../components/PanelTabs";
 import { FlowPanel } from "../layout/FlowPanel";
-import { DeckToolbar } from "../components/DeckToolbar";
-import { AddCardRow } from "../components/AddCardRow";
-import { DeckToolRow } from "../components/DeckToolRow";
+import { DeckBar } from "../components/DeckBar";
+import { DeckComboPanel } from "../components/DeckComboPanel";
+import { LibraryTool, type DeckTool } from "../components/LibraryTool";
 import { DeckSearchDockHost } from "../components/DeckSearchDockHost";
 import { DeckImageView } from "../components/DeckImageView";
 import { DeckTextView } from "../components/DeckTextView";
@@ -117,9 +117,6 @@ import { canViewDeck } from "../lib/deck/deckAccess";
 import { DeckUnavailable } from "../components/DeckUnavailable";
 import { DeckTitleEditor } from "../components/DeckTitleEditor";
 import { DeckScrollStage } from "../components/DeckScrollStage";
-import { registerSettings } from "../components/SettingsDrawer";
-import { DeckPageSettings } from "../components/DeckPageSettings";
-import { publishDeckPageControls } from "../lib/deckPageControls";
 import { getDeckScrollText, onDeckScrollText } from "../lib/deckScrollPreference";
 import { BranchManagerDialog } from "../components/BranchManagerDialog";
 import { QtyControl } from "../components/QtyControl";
@@ -142,6 +139,7 @@ const BOARDS: { id: DeckBoard; label: string }[] = [
 const PANEL_TABS: { id: PanelTab; label: string }[] = [
   { id: "deck", label: "Deck" },
   { id: "stats", label: "Stats" },
+  { id: "combos", label: "Combos" },
   { id: "tokens", label: "Tokens" },
   { id: "tags", label: "Tags" },
 ];
@@ -236,6 +234,7 @@ export function DeckBuilderPage() {
   }, [panel, detail?.deck.id]);
   const [addTargetBoard, setAddTargetBoard] = useState<DeckBoard>("main");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [tool, setTool] = useState<DeckTool | null>(null);
   const [extHover, setExtHover] = useState(false);
   const [deckSearch, setDeckSearch] = useState<{ q: string; n: number } | null>(null);
   const [fresh, setFresh] = useState<{ key: string; n: number } | null>(null);
@@ -251,15 +250,6 @@ export function DeckBuilderPage() {
   const [scrollText, setScrollText] = useState(getDeckScrollText);
 
   useEffect(() => onDeckScrollText(() => setScrollText(getDeckScrollText())), []);
-  useEffect(() => {
-    return registerSettings((pathname) => {
-      if (!pathname.startsWith("/deck/")) return null;
-      return {
-        title: "Deck",
-        content: <DeckPageSettings />,
-      };
-    });
-  }, []);
   const [ctxMenu, setCtxMenu] = useState<{
     x: number;
     y: number;
@@ -1390,69 +1380,39 @@ export function DeckBuilderPage() {
     return ready.length;
   }
 
-  useEffect(() => {
-    if (!detail || !id) {
-      publishDeckPageControls(null);
-      return;
-    }
-    publishDeckPageControls({
-      viewMode,
-      groupMode,
-      cardSort,
-      sortDir,
-      formatId: detail.deck.format,
-      formats: [
-        ...BUILTIN_FORMATS.map((f) => ({ id: f.id, name: f.name })),
-        ...houseFormats.map((f) => ({ id: `house:${f.id}`, name: f.name })),
-      ],
-      isOwner,
-      tools: null,
-      setGroup: changeGroupMode,
-      setView: changeViewMode,
-      setSort: (sort) => patchTab({ sort }),
-      setDir: (dir) => patchTab({ sortDir: dir }),
-      setFormat: (format) => {
-        void updateDeck(id, { format }).then(({ deck, error: err }) => {
-          if (err || !deck) {
-            setError(err ?? "Could not update format");
-            return;
-          }
-          session?.patchDeck({ format: deck.format, updated_at: deck.updated_at });
-        });
-      },
-      canCopy: Boolean(user),
-      isPublic: detail.deck.is_public,
-      isComplete: Boolean(detail.deck.completed_at),
-      parentId,
-      history: history.map((snap) => ({ at: snap.at, label: snap.label })),
-      onClone: () => setCopyAsk("clone"),
-      onBranches: () => setBranchManagerOpen(true),
-      onRestore: (at) => {
-        const snap = history.find((item) => item.at === at);
-        if (snap) restoreSnapshot(snap);
-      },
-      onToggleComplete: () => {
-        const next = !detail.deck.completed_at;
-        void session?.afterSaving(() => setDeckComplete(id, next)).then(({ deck, error: err }) => {
-          if (err || !deck) {
-            setError(err ?? "Could not update the deck.");
-            return;
-          }
-          if (!session.unsaved) session.patchDeck({ completed_at: deck.completed_at, updated_at: deck.updated_at });
-        });
-      },
-      onTogglePublic: () => {
-        const next = !detail.deck.is_public;
-        void updateDeck(id, { is_public: next }).then(({ deck, error: err }) => {
-          if (err || !deck) {
-            setError(err ?? "Could not update visibility");
-            return;
-          }
-          session?.patchDeck({ is_public: deck.is_public, updated_at: deck.updated_at });
-        });
-      },
+  function changeFormat(format: string) {
+    if (!id) return;
+    void updateDeck(id, { format }).then(({ deck, error: err }) => {
+      if (err || !deck) {
+        setError(err ?? "Could not update format");
+        return;
+      }
+      session?.patchDeck({ format: deck.format, updated_at: deck.updated_at });
     });
-  });
+  }
+
+  function toggleComplete() {
+    if (!id || !detail) return;
+    const next = !detail.deck.completed_at;
+    void session?.afterSaving(() => setDeckComplete(id, next)).then(({ deck, error: err }) => {
+      if (err || !deck) {
+        setError(err ?? "Could not update the deck.");
+        return;
+      }
+      if (!session.unsaved) session.patchDeck({ completed_at: deck.completed_at, updated_at: deck.updated_at });
+    });
+  }
+
+  function togglePublic() {
+    if (!id || !detail) return;
+    void updateDeck(id, { is_public: !detail.deck.is_public }).then(({ deck, error: err }) => {
+      if (err || !deck) {
+        setError(err ?? "Could not update visibility");
+        return;
+      }
+      session?.patchDeck({ is_public: deck.is_public, updated_at: deck.updated_at });
+    });
+  }
 
   function isExternalCardDrag(e: ReactDragEvent) {
     const types = [...e.dataTransfer.types];
@@ -1519,16 +1479,6 @@ export function DeckBuilderPage() {
           {legalityIssues.length > 0 && (
             <LegalityDropdown issues={legalityIssues} />
           )}
-          {isOwner && (
-            <div className={styles.historyBtns}>
-              <button type="button" className={styles.historyBtn} disabled={!canUndo} onClick={() => session?.undo()}>
-                Undo
-              </button>
-              <button type="button" className={styles.historyBtn} disabled={!canRedo} onClick={() => session?.redo()}>
-                Redo
-              </button>
-            </div>
-          )}
           {id && !missing && (
             <Button to={`/play/${id}`} level="primary" className={styles.primaryBtn}>
               Play
@@ -1573,93 +1523,115 @@ export function DeckBuilderPage() {
               </p>
             </div>
             <PanelTabs
-              tabs={PANEL_TABS}
+              tabs={isOwner ? PANEL_TABS : PANEL_TABS.filter((tab) => tab.id !== "combos")}
               active={panel}
               tagCount={detail.tags.length}
               onChange={setPanel}
             />
           </header>
 
-          <FlowPanel id={panel} order={["deck", "stats", "tokens", "tags"]} kind="tab">
-          {(panel === "deck" || panel === "tokens") && (
-            <>
-              <div className={styles.composer}>
-                {isOwner && (
-                  <div className={styles.addSection}>
-                    <AddCardRow
-                      panel={panel}
-                      query={query}
-                      suggestions={suggestions}
-                      suggestOpen={suggestOpen}
-                      tokenBusy={tokenBusy}
-                      boards={BOARDS}
-                      addTargetBoard={addTargetBoard}
-                      searchOpen={searchOpen}
-                      wrapRef={wrapRef}
-                      onQuery={setQuery}
-                      onAdd={(name) => void addByName(name)}
-                      onPick={pickSuggestion}
-                      onSearch={(q) => {
-                        setQuery("");
-                        setSuggestOpen(false);
-                        setDeckSearch({ q, n: Date.now() });
-                        setSearchOpen(true);
-                      }}
-                      onSelectBoard={setAddTargetBoard}
-                      onToggleSearch={() => setSearchOpen((v) => !v)}
-                      onRefreshTokens={() => void refreshTokens()}
-                    />
-                  </div>
-                )}
-                <DeckToolbar
-                  cardFilter={cardFilter}
-                  onFilter={(filter) => patchTab({ filter })}
-                  tools={panel === "deck" ? (
-                    <DeckToolRow
-                      isOwner={isOwner}
-                      deckName={detail.deck.name}
-                      cards={detail.cards}
-                      deckTokens={deckTokens}
-                      commanderColorIdentity={commanderColorIdentity}
-                      deckQtyByOracle={deckQtyByOracle}
-                      exportSections={exportSections}
-                      onBulkImport={onBulkImport}
-                      onAddFromDrawer={(c) => onAddFromDrawer(c)}
-                      onAdjustFromDrawer={(c, d) => onAdjustFromDrawer(c, d)}
-                      onApplyDrawer={onApplyDrawer}
-                      onAddCombo={(card) =>
-                        stageCard({
-                          id: card.scryfall_id || card.id,
-                          oracle_id: card.oracle_id,
-                          name: card.name,
-                          type_line: card.type_line,
-                          image: card.image ?? null,
-                        }, "main", 1)
-                      }
-                    />
-                  ) : null}
-                />
-              </div>
-              {panel === "deck" && isOwner && (
-                <DeckSearchDockHost
-                  open={searchOpen}
-                  cards={detail?.cards ?? []}
-                  colorIdentity={!!formatRule.colorIdentity}
-                  commanderColorIdentity={commanderColorIdentity}
-                  onAddCard={(c) => void addScryfallCard(c)}
-                  onUndoAdd={(c) => {
-                    const oracle = (c.oracle_id ?? c.id).toLowerCase();
-                    const rows = detail?.cards.filter((x) => x.oracle_id.toLowerCase() === oracle) ?? [];
-                    const live = rows.find((x) => x.board === addTargetBoard) ?? rows[0];
-                    if (live) onQty(live, -1);
-                  }}
-                  onClose={() => setSearchOpen(false)}
-                  externalQuery={deckSearch}
-                />
-              )}
-            </>
+          <DeckBar
+            panel={panel}
+            add={isOwner ? {
+              query,
+              suggestions,
+              suggestOpen,
+              wrapRef,
+              board: addTargetBoard,
+              searchOpen,
+              tokenBusy,
+              onQuery: setQuery,
+              onAdd: (name) => void addByName(name),
+              onPick: pickSuggestion,
+              onSearch: (q) => {
+                setQuery("");
+                setSuggestOpen(false);
+                setDeckSearch({ q, n: Date.now() });
+                setSearchOpen(true);
+              },
+              onBoard: setAddTargetBoard,
+              onToggleSearch: () => setSearchOpen((v) => !v),
+              onDrawers: () => setTool("drawers"),
+              onRefreshTokens: () => void refreshTokens(),
+            } : null}
+            filter={cardFilter}
+            onFilter={(filter) => patchTab({ filter })}
+            view={{
+              viewMode,
+              groupMode,
+              cardSort,
+              sortDir,
+              onView: changeViewMode,
+              onGroup: changeGroupMode,
+              onSort: (sort) => patchTab({ sort }),
+              onDir: (dir) => patchTab({ sortDir: dir }),
+            }}
+            deck={{
+              isOwner,
+              canCopy: Boolean(user),
+              formatId: detail.deck.format,
+              formats: [
+                ...BUILTIN_FORMATS.map((f) => ({ id: f.id as string, name: f.name })),
+                ...houseFormats.map((f) => ({ id: `house:${f.id}`, name: f.name })),
+              ],
+              isPublic: detail.deck.is_public,
+              isComplete: Boolean(detail.deck.completed_at),
+              parentId,
+              history,
+              onFormat: changeFormat,
+              onToggleComplete: toggleComplete,
+              onTogglePublic: togglePublic,
+              onImport: () => setTool("import"),
+              onExport: () => setTool("export"),
+              onClone: () => setCopyAsk("clone"),
+              onBranches: () => setBranchManagerOpen(true),
+              onRestore: (at) => {
+                const snap = history.find((item) => item.at === at);
+                if (snap) restoreSnapshot(snap);
+              },
+            }}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={() => session?.undo()}
+            onRedo={() => session?.redo()}
+          />
+          <LibraryTool
+            tool={tool}
+            onClose={() => setTool(null)}
+            isOwner={isOwner}
+            deckName={detail.deck.name}
+            cards={detail.cards}
+            deckTokens={deckTokens}
+            commanderColorIdentity={commanderColorIdentity}
+            deckQtyByOracle={deckQtyByOracle}
+            exportSections={exportSections}
+            onBulkImport={onBulkImport}
+            onAddFromDrawer={(c) => onAddFromDrawer(c)}
+            onAdjustFromDrawer={(c, d) => onAdjustFromDrawer(c, d)}
+            onApplyDrawer={onApplyDrawer}
+          />
+          {panel === "deck" && isOwner && (
+            <DeckSearchDockHost
+              open={searchOpen}
+              cards={detail?.cards ?? []}
+              colorIdentity={!!formatRule.colorIdentity}
+              commanderColorIdentity={commanderColorIdentity}
+              onAddCard={(c) => void addScryfallCard(c)}
+              onUndoAdd={(c) => {
+                const oracle = (c.oracle_id ?? c.id).toLowerCase();
+                const rows = detail?.cards.filter((x) => x.oracle_id.toLowerCase() === oracle) ?? [];
+                const live = rows.find((x) => x.board === addTargetBoard) ?? rows[0];
+                if (live) onQty(live, -1);
+              }}
+              onClose={() => setSearchOpen(false)}
+              externalQuery={deckSearch}
+              boards={BOARDS}
+              board={addTargetBoard}
+              onBoard={setAddTargetBoard}
+            />
           )}
 
+          <FlowPanel id={panel} order={["deck", "stats", "combos", "tokens", "tags"]} kind="tab">
           {panel === "tags" && (
             <DeckTagsPanel
               tags={detail.tags}
@@ -1669,6 +1641,22 @@ export function DeckBuilderPage() {
               onCreate={onCreateTag}
               onRename={onRenameTag}
               onDelete={onDeleteTag}
+            />
+          )}
+
+          {panel === "combos" && isOwner && (
+            <DeckComboPanel
+              cards={detail.cards}
+              commanderIdentity={commanderColorIdentity}
+              onAdd={(card) =>
+                stageCard({
+                  id: card.scryfall_id || card.id,
+                  oracle_id: card.oracle_id,
+                  name: card.name,
+                  type_line: card.type_line,
+                  image: card.image ?? null,
+                }, "main", 1)
+              }
             />
           )}
 

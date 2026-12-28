@@ -1,6 +1,6 @@
 import { DeckSearchDock } from "./search/DeckSearchDock";
 import type { ScryfallCard } from "../types/scryfallCard";
-import type { DeckCard } from "../types/deck";
+import type { DeckBoard, DeckCard } from "../types/deck";
 
 type Props = {
   open: boolean;
@@ -11,11 +11,14 @@ type Props = {
   onUndoAdd: (c: ScryfallCard) => void;
   onClose: () => void;
   externalQuery?: { q: string; n: number } | null;
+  boards: { id: DeckBoard }[];
+  board: DeckBoard;
+  onBoard: (board: DeckBoard) => void;
 };
 
 export function DeckSearchDockHost({
   open, cards, colorIdentity, commanderColorIdentity,
-  onAddCard, onUndoAdd, onClose, externalQuery,
+  onAddCard, onUndoAdd, onClose, externalQuery, boards, board, onBoard,
 }: Props) {
   const seedQuery = (() => {
     if (!colorIdentity) return undefined;
@@ -39,6 +42,7 @@ export function DeckSearchDockHost({
       onClose={onClose}
       seedQuery={seedQuery}
       externalQuery={externalQuery}
+      target={{ boards, board, onBoard }}
     />
   );
 }

@@ -129,8 +129,7 @@ describe("deck page: each edit reaches the server", () => {
 
   it("moves a card to another board", async () => {
     const menu = openMenu("Sol Ring");
-    fireEvent.click(menu.getByText("Move to"));
-    fireEvent.click(menu.getByText("Sideboard"));
+    fireEvent.click(menu.getByRole("radio", { name: "Side" }));
     await waitFor(() => expect(saved()).toEqual(["1 Sol Ring @side"]));
     expect(screen.getByText("Sol Ring")).toBeTruthy();
   });
@@ -287,5 +286,42 @@ describe("deck page: tags show before the server answers", () => {
     server.release();
     await settle();
     expect(savedTags()).toEqual([]);
+  });
+});
+
+describe("the deck bar", () => {
+  beforeEach(async () => {
+    seedCard(db, deckId, "Sol Ring");
+    seedCard(db, deckId, "Island");
+    openDeck();
+    await screen.findByText("Sol Ring");
+  });
+
+  it("keeps view and deck settings in their own menus, and Escape closes them", () => {
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    expect(within(screen.getByRole("dialog", { name: "View" })).getByRole("button", { name: "Images" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Deck" }));
+    const menu = within(screen.getByRole("dialog", { name: "Deck" }));
+    expect(menu.getByRole("combobox", { name: "Format" })).toBeTruthy();
+    fireEvent.click(menu.getByRole("button", { name: "Export" }));
+    expect(screen.queryByRole("dialog", { name: "Deck" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Export deck" }).textContent).toContain("Sol Ring");
+    fireEvent.click(screen.getByRole("button", { name: "Deck" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Deck" })).getByRole("button", { name: "Import" }));
+    expect(screen.getByRole("dialog", { name: "Import cards" })).toBeTruthy();
+  });
+
+  it("finds cards in the deck", () => {
+    fireEvent.change(screen.getByLabelText("Find in this deck"), { target: { value: "sol" } });
+    expect(screen.queryByText("Island")).toBeNull();
+    expect(screen.getByText("Sol Ring")).toBeTruthy();
+  });
+
+  it("adds to the board that is picked", async () => {
+    fireEvent.change(screen.getByLabelText("Add to"), { target: { value: "side" } });
+    await addCard("Arcane Signet");
+    await waitFor(() => expect(saved()).toContain("1 Arcane Signet @side"));
   });
 });

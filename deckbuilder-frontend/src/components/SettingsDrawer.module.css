@@ -281,3 +281,27 @@
     transition: none;
   }
 }
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+/* With no page settings above it, the app's own settings get the whole drawer. */
+.appSolo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: none;
+  background: none;
+}
+
+.appSolo .appBody {
+  max-height: none;
+  overflow: visible;
+}

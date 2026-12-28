@@ -1,11 +1,3 @@
-.wrap {
-  display: contents;
-}
-
-.cycleWrap {
-  position: relative;
-}
-
 .cycleBtn {
   appearance: none;
   border: 1px solid var(--color-border);
@@ -27,125 +19,6 @@
   color: var(--color-accent);
 }
 
-.menu {
-  position: absolute;
-  top: calc(100% + 0.25rem);
-  right: 0;
-  z-index: var(--z-menu);
-  min-width: 9rem;
-  margin: 0;
-  padding: 0.25rem;
-  list-style: none;
-  border-radius: 12px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-}
-
-.menu button {
-  width: 100%;
-  min-height: var(--control-h);
-  text-align: left;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
-  padding: 0 0.55rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.8rem;
-}
-
-.menuOn,
-.menu button:hover {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-accent);
-}
-
-.dock {
-  grid-column: 1 / -1;
-  width: 100%;
-  margin-top: 0.45rem;
-  padding: 0.55rem 0.6rem 0.7rem;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  margin-bottom: var(--space-lg);
-}
-
-.tab,
-.tabAdd {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  border-radius: var(--radius-control);
-  min-height: var(--control-h);
-  padding: 0 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 650;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-}
-
-.tabOn {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-}
-
-.tabClose {
-  opacity: 0.65;
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-.tabAdd {
-  width: 1.7rem;
-  justify-content: center;
-  padding: 0.18rem 0;
-}
-
-.tabMode {
-  appearance: none;
-  margin-left: auto;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  border-radius: var(--radius-control);
-  min-height: var(--control-h);
-  padding: 0 0.7rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.tabWrap {
-  position: relative;
-}
-
-.tabMenu {
-  left: 0;
-  right: auto;
-  min-width: 9.5rem;
-}
-
-.tabsSticky {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: var(--color-surface);
-  padding-bottom: 0.35rem;
-}
 .searchOpenBtn {
   height: var(--control-h);
   min-height: var(--control-h);
@@ -165,54 +38,252 @@
   filter: none;
 }
 
-.sheetCol {
+.dock {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* Under the header, so its menus open over the dock. */
+  z-index: calc(var(--z-nav) - 1);
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.sheetPinned {
-  flex-shrink: 0;
+  width: var(--deck-search-w);
+  box-sizing: border-box;
+  padding: 0.6rem 0.85rem 0;
+  border-left: 1px solid var(--color-border);
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: 0.35rem;
-}
-.sheetScroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.sheetBody {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  color: var(--color-text);
 }
 
-.identityBtn {
-  appearance: none;
-  margin: 0.35rem 0 0.15rem;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.78rem;
+.resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  z-index: 10;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* A grip that shows the edge can be dragged. */
+.resizer::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 20px);
+  left: 4px;
+  width: 4px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-text-muted);
+}
+
+.resizer:hover::after,
+.resizer:active::after,
+.resizer:focus-visible::after {
+  top: 0;
+  height: 100%;
+  border-radius: 0;
+  background: var(--color-accent);
+}
+
+.resizer:focus {
+  outline: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin-bottom: 0.35rem;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 1rem;
   font-weight: 750;
-  min-height: var(--control-h);
-  padding: 0 0.75rem;
-  border-radius: var(--radius-control);
+}
+
+.head button {
+  display: grid;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.4rem;
+  line-height: 1;
   cursor: pointer;
 }
 
-.pinToggle {
-  appearance: none;
-  align-self: flex-start;
+.head button:hover {
+  color: var(--color-text);
+}
+
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  padding-bottom: 0.55rem;
+}
+
+.modes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, 1fr);
+  height: var(--control-h);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.modes button {
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 0.75rem;
-  font-weight: 750;
-  padding: 0.15rem 0.1rem 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
   cursor: pointer;
+}
+
+.modes button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  color: var(--color-text);
+}
+
+.tabAdd {
+  flex-shrink: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding-bottom: 0.55rem;
+}
+
+.tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  max-width: 12rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+}
+
+.tabOn {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.tab button {
+  min-width: 0;
+  min-height: 32px;
+  overflow: hidden;
+  padding: 0 0.25rem 0 0.75rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab button:last-child {
+  flex-shrink: 0;
+  padding: 0 0.7rem 0 0.35rem;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Reaches the panel's edges, so focus rings are not cut off at the sides. */
+  margin: 0 -0.75rem;
+  padding: 0.35rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.summary code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.edit {
+  flex-shrink: 0;
+  height: var(--control-h);
+  padding: 0 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0 0.2rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.target span {
+  flex-shrink: 0;
+}
+
+.target > :last-child {
+  flex: 0 1 auto;
 }

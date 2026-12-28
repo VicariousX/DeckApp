@@ -29,13 +29,15 @@
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 1.25rem clamp(1.35rem, 2.4vw, 2.5rem) 3rem;
+  --page-pad-x: clamp(1.35rem, 2.4vw, 2.5rem);
+  padding: 1.25rem var(--page-pad-x) 3rem;
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
   min-width: 0;
   box-sizing: border-box;
-  overflow-x: hidden;
+  /* Not hidden, which would stop the deck bar from sticking. */
+  overflow-x: clip;
 }
 
 .topBar {
@@ -253,12 +255,6 @@
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
 }
 
-.addSection {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
 .sectionLabel {
   margin: 0 0 0.65rem;
   font-size: 0.85rem;
@@ -281,13 +277,6 @@
   flex-wrap: wrap;
   gap: var(--menu-gap);
   align-items: center;
-}
-
-.inputWrap {
-  position: relative;
-  z-index: 50;
-  flex: 1 1 14rem;
-  min-width: 0;
 }
 
 .input {
@@ -494,19 +483,6 @@
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
-.toolbarFilterWrap {
-  position: relative;
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
-.toolbarFilter {
-  flex: 1 1 8rem;
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-}
-
 .filterHint {
   position: absolute;
   z-index: 5;
@@ -522,19 +498,6 @@
   line-height: 1.35;
   box-shadow: var(--shadow-lg);
   pointer-events: none;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: var(--menu-gap);
-  align-items: center;
-  justify-content: flex-start;
-  min-width: 0;
-}
-
-.barRule {
-  display: none;
 }
 
 .sortPair {
@@ -630,36 +593,6 @@
 .sortOptionOn {
   background: color-mix(in srgb, var(--color-accent) 18%, transparent);
   color: var(--color-text);
-}
-
-.groupToggle {
-  display: flex;
-  gap: 2px;
-  height: var(--control-h);
-  padding: 2px;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-bg) 70%, transparent);
-  border: 1px solid var(--color-border);
-  align-items: center;
-}
-
-.groupBtn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 0.82rem;
-  font-weight: 650;
-  height: 100%;
-  min-height: 0;
-  padding: 0 0.65rem;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.groupBtnActive {
-  color: var(--color-text);
-  background: var(--color-surface-highlight);
 }
 
 .boardTabs {
@@ -2433,42 +2366,6 @@
   margin-left: auto;
 }
 
-.historyBtns {
-  display: flex;
-  gap: 0.3rem;
-}
-
-.historyBtn {
-  appearance: none;
-  height: var(--control-h);
-  min-height: var(--control-h);
-  padding: 0 0.75rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.historyBtn:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.historyBtn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.headerActions {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
 .toolRow {
   position: relative;
   z-index: 1;
@@ -2485,146 +2382,6 @@
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
-}
-
-.toolRowStack {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.toolRowStack > * {
-  width: 100%;
-}
-
-.panelBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.composer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--menu-gap);
-  min-width: 0;
-  margin-bottom: var(--space-lg);
-}
-
-.composer .input,
-.composer .addRowBtn,
-.composer .groupBtn {
-  height: var(--control-h);
-  min-height: var(--control-h);
-  box-sizing: border-box;
-  font-size: 0.84rem;
-}
-
-.composer .primaryBtn {
-  height: var(--control-h-primary);
-  min-height: var(--control-h-primary);
-  box-sizing: border-box;
-  font-size: 0.84rem;
-}
-
-.composer .input {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.composer .addRowBtn,
-.composer .primaryBtn,
-.composer .groupBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0.75rem;
-}
-
-.composer .groupToggle .groupBtn {
-  height: 100%;
-  min-height: 0;
-  padding: 0 0.65rem;
-}
-
-.composer .groupToggle {
-  height: var(--control-h);
-  padding: 2px;
-  gap: 2px;
-  align-items: center;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent);
-  background: color-mix(in srgb, var(--color-bg) 45%, transparent);
-}
-
-@media (min-width: 901px) {
-  .composer {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--menu-gap);
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    overflow-x: auto;
-  }
-  .composer .addSection,
-  .composer .addRow,
-  .composer .toolbar {
-    display: contents;
-  }
-  .composer .sectionLabel {
-    display: none;
-  }
-  .composer .inputWrap {
-    flex: 1 1 12rem;
-    min-width: 7rem;
-  }
-  .composer .inputWrap,
-  .composer .toolbarFilter {
-    flex: 1 1 8rem;
-    width: auto;
-    max-width: none;
-    min-width: 6rem;
-  }
-  .composer .barRule {
-    display: none;
-  }
-  .composer .toolbarView {
-    margin-left: 0;
-  }
-  .composer .input,
-  .composer .addRowBtn,
-  .composer [data-bulk-tools] {
-    border-color: var(--color-border);
-    background: transparent;
-    box-shadow: none;
-  }
-  .composer .groupBtn {
-    height: 100%;
-    min-height: 0;
-    padding: 0 0.65rem;
-    background: transparent;
-    box-shadow: none;
-  }
-  .composer .groupBtnActive {
-    background: color-mix(in srgb, var(--color-accent) 24%, transparent);
-    color: var(--color-text);
-  }
-  .composer [data-bulk-tools] {
-    height: var(--control-h);
-    padding: 0 0.7rem;
-    font-weight: 650;
-    color: var(--color-text-muted);
-    border-radius: var(--radius-control);
-  }
-  .composer [data-bulk-tools][aria-expanded="true"] {
-    background: transparent;
-    color: var(--color-accent);
-  }
 }
 
 /* Stack body + empty space fill column so drop target reaches the bottom */
@@ -2975,26 +2732,8 @@
 /* Mobile: compact cards + vertical board arrangement */
 @media (max-width: 900px) {
   .page {
-    padding: 0.7rem 0.85rem 1rem;
-  }
-  .toolbar {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 0.45rem;
-    padding-bottom: 0.15rem;
-  }
-  .toolbarView {
-    margin-left: 0;
-  }
-  .composer {
-    position: sticky;
-    top: 3.25rem;
-    z-index: 15;
-    gap: 0.4rem;
-    margin: 0 -0.85rem;
-    padding: 0.35rem 0.85rem 0.45rem;
-    background: var(--color-bg);
-    backdrop-filter: none;
+    --page-pad-x: 0.85rem;
+    padding: 0.7rem var(--page-pad-x) 1rem;
   }
   .addRow {
     flex-wrap: wrap;
@@ -3013,22 +2752,6 @@
     padding-left: 0.7rem;
     padding-right: 0.7rem;
   }
-  .toolbarDesk,
-  .formatPick {
-    display: none;
-  }
-  .toolbarFilter {
-    flex: 1;
-    max-width: none;
-    min-width: 0;
-  }
-  .addSection {
-    padding: 0;
-  }
-  .addSection .sectionLabel {
-    display: none;
-  }
-  .groupBtn,
   .toolBtn,
   .ghostBtn {
     min-height: var(--control-h);
@@ -3350,45 +3073,6 @@
   background: transparent;
 }
 
-.headerMenuWrap {
-  position: relative;
-}
-.headerMenu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: var(--z-menu);
-  min-width: 10rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.3rem;
-  border-radius: 12px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
-}
-.headerMenu button,
-.headerMenu a {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
-  text-align: left;
-  text-decoration: none;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 650;
-  min-height: var(--control-h);
-  padding: 0.5rem 0.6rem;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.headerMenu button:hover,
-.headerMenu a:hover {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-}
-
 @media (max-width: 768px) {
   .page {
     padding: 0.7rem 0.85rem 2rem;
@@ -3410,9 +3094,6 @@
     gap: 0.4rem;
     font-size: 0.78rem;
   }
-  .headerActions {
-    flex-shrink: 0;
-  }
   .boardTabs {
     width: 100%;
     overflow-x: auto;
@@ -3421,9 +3102,6 @@
   .boardTab {
     padding: 0 0.65rem;
     font-size: 0.78rem;
-  }
-  .addSection {
-    padding: 0;
   }
   .sectionLabel {
     margin-bottom: 0.4rem;
