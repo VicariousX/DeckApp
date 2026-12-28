@@ -1,3 +1,4 @@
+import { castSlots, litStage } from "./cast";
 import { curatedWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import { isPaintStyle, type ColorPaint } from "./paint";
@@ -56,7 +57,7 @@ export const DEFAULT_LOOK: Look = {
   buttonLabels: {},
   labelMode: false,
   simple: true,
-  simpleDesign: "blank",
+  simpleDesign: "still",
   simpleMotion: "static",
   // The slots Arcane gets when it is picked, so the name stays readable on its own bar.
   simpleSlots: autoSlots(themeById(STARTER_THEME).colors.length),
@@ -116,9 +117,9 @@ const slotsUntouched = (look: Look) =>
   same(look.simpleSlots, OLD_DEFAULT_SLOTS) ||
   isDefault(look, "simpleSlots");
 
-/** The slots to show for this many colors. An open deck can have more colors than the theme. */
-export function slotsFor(look: Look, colors: number): SimpleSlots {
-  return slotsUntouched(look) ? autoSlots(colors) : look.simpleSlots;
+/** The slots to show for these colors, which can be an open deck's. Stored starting slots only mean "untouched". */
+export function slotsFor(look: Look, colors: string[]): SimpleSlots {
+  return slotsUntouched(look) ? castSlots(colors, litStage(look.stage, look.lampTint).bg) : look.simpleSlots;
 }
 
 const buttonsUntouched = (look: Look) =>

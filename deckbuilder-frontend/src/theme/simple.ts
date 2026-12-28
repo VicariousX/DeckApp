@@ -1,6 +1,6 @@
 export const SIMPLE_DESIGNS = [
   { id: "blank", label: "Blank", hint: "A plain page." },
-  { id: "still", label: "Still", hint: "One color fades in from the top and one from the bottom." },
+  { id: "still", label: "Still", hint: "Every theme color glows softly from the edges." },
   { id: "flow", label: "Flow", hint: "The theme colors drift slowly across the top and bottom." },
 ] as const;
 

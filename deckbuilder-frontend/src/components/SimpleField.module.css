@@ -7,7 +7,5 @@
 }
 
 .horizon {
-  background:
-    linear-gradient(to bottom, color-mix(in srgb, var(--theme-c1) 36%, transparent), transparent 48%),
-    linear-gradient(to top, color-mix(in srgb, var(--theme-c2) 40%, transparent), transparent 42%);
+  background-image: var(--theme-wash);
 }

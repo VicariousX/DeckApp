@@ -103,7 +103,7 @@ type ButtonLabelContextValue = {
 
 const ButtonLabelContext = createContext<ButtonLabelContextValue | null>(null);
 
-function makeSetters(store: LookStore, unlocked: AppThemeId[], colorCount: number): Setters {
+function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[]): Setters {
   const set = (change: Partial<Look>) => store.update(change);
   return {
     setTheme(theme) {
@@ -130,7 +130,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colorCount: numbe
     setSimpleSlot(index, choice) {
       if (index < 0 || index > 4 || (choice === "standard" && index > 1)) return;
       store.update((look) => ({
-        simpleSlots: slotsFor(look, colorCount).map((slot, item) => (item === index ? choice : slot)) as SimpleSlots,
+        simpleSlots: slotsFor(look, colors).map((slot, item) => (item === index ? choice : slot)) as SimpleSlots,
       }));
     },
     setThemeScope: (themeScope) => set({ themeScope }),
@@ -140,7 +140,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colorCount: numbe
       if (!trimmed) return;
       store.update((look) => {
         const { presets, theme, mode, stage, lampTint, recipe, balanced, rotation, peek } = look;
-        const slots = slotsFor(look, colorCount);
+        const slots = slotsFor(look, colors);
         const preset: PaintPreset = {
           id: crypto.randomUUID(),
           name: trimmed,
@@ -337,14 +337,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return basePaints.map((paint, index) => ({ ...paint, aim: turn(rotation + index * step) }));
   }, [basePaints, balanced, rotation]);
 
-  const simpleSlots = useMemo(() => slotsFor(look, activeColors.length), [look, activeColors]);
+  const simpleSlots = useMemo(() => slotsFor(look, activeColors), [look, activeColors]);
   const buttons = useMemo(() => buttonsFor(look, simpleSlots), [look, simpleSlots]);
   useLayoutEffect(() => {
     applyLook({ ...look, simpleSlots, buttons }, theme, activeColors, paints);
   }, [look, simpleSlots, buttons, theme, activeColors, paints]);
   usePeek(look.peek);
 
-  const setters = useMemo(() => makeSetters(store, unlocked, activeColors.length), [store, unlocked, activeColors.length]);
+  const setters = useMemo(() => makeSetters(store, unlocked, activeColors), [store, unlocked, activeColors]);
   const paintSetters = useMemo(
     () => makePaintSetters(store, paints, basePaints, balanced, unlockedStyles),
     [store, paints, basePaints, balanced, unlockedStyles]

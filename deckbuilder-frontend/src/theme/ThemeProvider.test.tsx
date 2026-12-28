@@ -3,6 +3,7 @@ import { act, render } from "@testing-library/react";
 import { curatedWeights } from "./buttons";
 import { DEFAULT_LOOK, type Look } from "./look";
 import type { PaintPreset } from "./presets";
+import { castSlots, litStage, ribbonOf } from "./cast";
 import { autoSlots } from "./simple";
 import { contrast } from "./contrast";
 import { STAGES } from "./stages";
@@ -254,6 +255,26 @@ describe("every theme at every light level", () => {
   });
 });
 
+describe("telling themes apart", () => {
+  it("gives every theme its own mix of bar, buttons, accents, page and line", () => {
+    STAGES.forEach((_, index) => {
+      const seen = new Map<string, string>();
+      for (const theme of THEMES) {
+        const page = litStage(index, "tan", theme.colors);
+        const [, , bar, button, accent] = castSlots(theme.colors, litStage(index, "tan").bg);
+        const colors = [bar, button, accent].map((slot) => theme.colors[slot as number]);
+        const look = [...colors, page.bg, ribbonOf(theme.colors, bar)].join(" ");
+        expect(seen.get(look), `${theme.id} looks like`).toBeUndefined();
+        seen.set(look, theme.id);
+        if (theme.colors.length > 1) {
+          expect(colors[0], `${theme.id} bar and buttons`).not.toBe(colors[1]);
+          expect(contrast(colors[1], page.bg), `${theme.id} button`).toBeGreaterThan(1.5);
+        }
+      }
+    });
+  });
+});
+
 describe("Studio and Simple together", () => {
   it("starts Studio's buttons from the Simple slots until they are edited", async () => {
     open();
@@ -328,14 +349,15 @@ describe("picking a theme", () => {
       ui.setDeckOverride(true);
       ui.setDeckColors(["#f4efe2", "#0e68ab", "#1f7a45"]);
     });
-    expect(ui.simpleSlots).toEqual(autoSlots(3));
+    // Bant's parts: a blue bar, green buttons and white accents.
+    expect(ui.simpleSlots).toEqual(["standard", 0, 1, 2, 0]);
   });
 
   it("refits buttons that were not", async () => {
     open();
     await pass(200);
     act(() => ui.setTheme("ember"));
-    expect(ui.buttons).toEqual(curatedWeights(autoSlots(2)));
+    expect(ui.buttons).toEqual(curatedWeights(["standard", 1, 0, 1, 1]));
     act(() => ui.setTheme("tide"));
     act(() => ui.setTheme("arcane"));
     expect(ui.buttons).toEqual(curatedWeights(autoSlots(1)));
