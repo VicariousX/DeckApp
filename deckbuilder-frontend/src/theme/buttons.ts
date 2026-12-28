@@ -1,5 +1,5 @@
 import type { SimpleSlots, SlotChoice } from "./simple";
-import { inkOn } from "./contrast";
+import { contrast, inkOn } from "./contrast";
 
 export type ButtonShape = "app" | "soft" | "pill" | "sharp";
 export type ButtonFill = "app" | "none" | "c1" | "c2" | "c3" | "c4" | "c5";
@@ -338,8 +338,16 @@ function writePhase(root: HTMLElement, weight: ButtonWeight, phase: ButtonPhase,
 }
 
 function applyPlain(root: HTMLElement, plain: PlainStyle) {
+  // Page ink keeps its color, so a fill that would hide it gets thinner instead.
+  let depth = plain.depth;
+  if (plain.ink === "page" && plain.fill !== "none" && plain.fill !== "app") {
+    const color = readVar(root, fillVariable(plain.fill), "#6d5efc");
+    const surface = readVar(root, "--color-surface", "#1c1c20");
+    const text = readVar(root, "--color-text", "#ececf0");
+    while (depth > 6 && contrast(text, mixHex(color, surface, depth)) < 5) depth -= 2;
+  }
   const painted = describePhase(
-    { shape: "app", fill: plain.fill, depth: plain.depth, effect: "none", alive: "static" },
+    { shape: "app", fill: plain.fill, depth, effect: "none", alive: "static" },
     "quiet",
   );
   const background = plain.fill === "none"
