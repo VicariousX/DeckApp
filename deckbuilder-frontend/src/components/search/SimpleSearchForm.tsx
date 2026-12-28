@@ -76,11 +76,8 @@ const TYPE_OPTIONS = [...SUPERTYPES, ...CARD_TYPES, ...SUBTYPES];
 const STAT_LABELS: Record<StatField, string> = { mv: "MV", edhrec: "EDHREC" };
 const statLabel = (s: StatChip) => `${STAT_LABELS[s.field]} ${s.op} ${s.value}`;
 
-/** Moves a value one step: off, included, excluded, off. */
-function cycle<T>(value: T, included: T[], excluded: T[]): [T[], T[]] {
-  if (included.includes(value)) return [included.filter((x) => x !== value), [...excluded, value]];
-  if (excluded.includes(value)) return [included, excluded.filter((x) => x !== value)];
-  return [[...included, value], excluded];
+function toggle<T>(value: T, list: T[]): T[] {
+  return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
 /** Moves a chip between included and excluded. */
@@ -105,11 +102,9 @@ export function SimpleSearchForm({
   const [name, setName] = useState(initial?.name ?? "");
   const [nameNot, setNameNot] = useState(initial?.nameNot ?? false);
   const [idColors, setIdColors] = useState<Color[]>(initial?.idColors ?? []);
-  const [idColorsNot, setIdColorsNot] = useState<Color[]>(initial?.idColorsNot ?? []);
   const [idLogic, setIdLogic] = useState<IdLogic>(initial?.idLogic ?? "and");
   const [applyIdentity, setApplyIdentity] = useState(false);
   const [cardColors, setCardColors] = useState<Color[]>(initial?.cardColors ?? []);
-  const [cardColorsNot, setCardColorsNot] = useState<Color[]>(initial?.cardColorsNot ?? []);
   const [cardLogic, setCardLogic] = useState<Logic>(initial?.cardLogic ?? "and");
   const [typeQuery, setTypeQuery] = useState("");
   const [types, setTypes] = useState<string[]>(initial?.types ?? []);
@@ -159,7 +154,7 @@ export function SimpleSearchForm({
   function submit(e: FormEvent) {
     e.preventDefault();
     const state: SimpleState = {
-      name, nameNot, idColors, idColorsNot, idLogic, cardColors, cardColorsNot, cardLogic, types, typesNot, typeLogic,
+      name, nameNot, idColors, idLogic, cardColors, cardLogic, types, typesNot, typeLogic,
       isCommander: commander === "yes", notCommander: commander === "no",
       oracle, oracleNot, oracleLogic, stats, mechanic: "", mechanics,
     };
@@ -170,7 +165,7 @@ export function SimpleSearchForm({
 
   return (
     <form onSubmit={submit} className={compact ? `${styles.form} ${styles.compact}` : styles.form}>
-      <p className={styles.hint}>Tap a color or a chip again to exclude it.</p>
+      <p className={styles.hint}>Tap a chip to exclude it.</p>
       <section>
         <div className={styles.head}>
           <span className={form.label}>Name</span>
@@ -187,13 +182,8 @@ export function SimpleSearchForm({
 
       <ColorRow
         label="Color identity"
-        included={idColors}
-        excluded={idColorsNot}
-        onToggle={(c) => {
-          const [yes, no] = cycle(c, idColors, idColorsNot);
-          setIdColors(yes);
-          setIdColorsNot(no);
-        }}
+        selected={idColors}
+        onToggle={(c) => setIdColors(toggle(c, idColors))}
       >
         <Segments
           label="Color identity logic"
@@ -216,13 +206,8 @@ export function SimpleSearchForm({
 
       <ColorRow
         label="Card color"
-        included={cardColors}
-        excluded={cardColorsNot}
-        onToggle={(c) => {
-          const [yes, no] = cycle(c, cardColors, cardColorsNot);
-          setCardColors(yes);
-          setCardColorsNot(no);
-        }}
+        selected={cardColors}
+        onToggle={(c) => setCardColors(toggle(c, cardColors))}
       >
         <Segments label="Card color logic" value={cardLogic} onChange={setCardLogic} options={["and", "or"]} />
       </ColorRow>
@@ -357,14 +342,12 @@ export function SimpleSearchForm({
 
 function ColorRow({
   label,
-  included,
-  excluded,
+  selected,
   onToggle,
   children,
 }: {
   label: string;
-  included: Color[];
-  excluded: Color[];
+  selected: Color[];
   onToggle: (c: Color) => void;
   children: ReactNode;
 }) {
@@ -375,22 +358,18 @@ function ColorRow({
         {children}
       </div>
       <div className={styles.colors}>
-        {COLORS.map((c) => {
-          const state = included.includes(c) ? "included" : excluded.includes(c) ? "excluded" : "off";
-          return (
-            <button
-              key={c}
-              type="button"
-              data-state={state}
-              className={styles.color}
-              onClick={() => onToggle(c)}
-              aria-label={state === "off" ? COLOR_NAMES[c] : `${COLOR_NAMES[c]}, ${state}`}
-              aria-pressed={state !== "off"}
-            >
-              {renderManaSymbol(`{${c}}`, 20)}
-            </button>
-          );
-        })}
+        {COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={styles.color}
+            onClick={() => onToggle(c)}
+            aria-label={COLOR_NAMES[c]}
+            aria-pressed={selected.includes(c)}
+          >
+            {renderManaSymbol(`{${c}}`, 20)}
+          </button>
+        ))}
       </div>
     </section>
   );

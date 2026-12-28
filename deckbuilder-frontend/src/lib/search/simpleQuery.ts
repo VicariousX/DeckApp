@@ -23,8 +23,6 @@ export type SimpleState = {
   mechanics?: string[];
   /** Values to leave out. AND/OR only joins the included ones. Missing on older saved searches. */
   nameNot?: boolean;
-  idColorsNot?: Color[];
-  cardColorsNot?: Color[];
   typesNot?: string[];
   notCommander?: boolean;
   oracleNot?: string[];
@@ -73,9 +71,7 @@ export function buildSimpleQuery(s: SimpleState): string {
   return [
     nameClause(s.name, Boolean(s.nameNot)),
     identityClause(s.idColors, s.idLogic),
-    ...(s.idColorsNot ?? []).map((c) => (c === "C" ? "-id:c" : `-id>=${c}`)),
     cardColorClause(s.cardColors, s.cardLogic),
-    ...(s.cardColorsNot ?? []).map((c) => `-c:${c === "C" ? "c" : c}`),
     joined(s.types.map(typeTerm), s.typeLogic),
     ...(s.typesNot ?? []).map((t) => `-${typeTerm(t)}`),
     s.isCommander ? "is:commander" : s.notCommander ? "-is:commander" : "",

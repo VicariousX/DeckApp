@@ -43,19 +43,16 @@ describe("exclusions", () => {
   it("adds every excluded value as its own condition", () => {
     expect(
       query({
-        name: "bolt", nameNot: true, idColors: ["W", "B"], idColorsNot: ["G", "C"], cardColorsNot: ["R"],
+        name: "bolt", nameNot: true, idColors: ["W", "B"],
         types: ["Elf", "Goblin"], typesNot: ["Human"], notCommander: true, oracle: ["flying"], oracleNot: ["draw a card"],
         stats: [{ field: "mv", op: ">=", value: 5, not: true }], mechanics: ["tokens:cause", "-treasure:both"],
       })
     ).toBe(
-      '-name:"bolt" id:WB -id:c -id>=G -id:c -c:R (t:elf OR t:goblin) -t:human -is:commander o:flying -o:"draw a card" -mv>=5 mech:tokens:cause -mech:treasure:both'
+      '-name:"bolt" id:WB -id:c (t:elf OR t:goblin) -t:human -is:commander o:flying -o:"draw a card" -mv>=5 mech:tokens:cause -mech:treasure:both'
     );
   });
 
   it("leaves the cards out when DeckApp filters them itself", () => {
-    expect(matches({ idColorsNot: ["G"] }, { color_identity: ["G", "W"] })).toBe(false);
-    expect(matches({ idColorsNot: ["G"] }, { color_identity: ["W"] })).toBe(true);
-    expect(matches({ cardColorsNot: ["C"] }, { colors: [] })).toBe(false);
     expect(matches({ typesNot: ["Human"] }, { type_line: "Creature — Human" })).toBe(false);
     expect(matches({ oracleNot: ["draw a card"] }, { oracle_text: "Draw a card." })).toBe(false);
     expect(matches({ name: "bolt", nameNot: true }, { name: "Lightning Bolt" })).toBe(false);
