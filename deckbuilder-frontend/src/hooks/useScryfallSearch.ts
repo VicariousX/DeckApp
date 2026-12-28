@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { fetchProxiedScryfall } from "../lib/scryfallProxy";
 import { isScryfallPaused, tripScryfallPause } from "../lib/scryfallPause";
 import type { ScryfallCard } from "../types/scryfallCard";
@@ -11,6 +11,9 @@ type SearchJson = {
 
 export function useScryfallSearch() {
   const [cards, setCards] = useState<ScryfallCard[]>([]);
+  /** The query `cards` belongs to, which trails `query` while a search loads. */
+  const [cardsQuery, setCardsQuery] = useState("");
+  const latest = useRef(0);
   const [total, setTotal] = useState(0);
   const [hasMoreApi, setHasMoreApi] = useState(false);
   const [apiPage, setApiPage] = useState(1);
@@ -28,6 +31,7 @@ export function useScryfallSearch() {
       ord: string,
       direction: "asc" | "desc"
     ) => {
+      const request = ++latest.current;
       const trimmed = q.trim();
       if (!trimmed) {
         setCards([]);
@@ -56,23 +60,28 @@ export function useScryfallSearch() {
         }
         const response = await fetchProxiedScryfall(`/api/scryfall?${qs.toString()}`);
         if (response.status === 429) tripScryfallPause();
-        if (!response.ok) {
+        // Scryfall answers 404 when nothing matches.
+        const none = response.status === 404;
+        if (!response.ok && !none) {
           const text = await response.text().catch(() => "");
           throw new Error(`HTTP ${response.status}${text ? `: ${text.slice(0, 120)}` : ""}`);
         }
-        const json: SearchJson = await response.json();
+        const json: SearchJson = none ? {} : await response.json();
+        if (request !== latest.current) return;
         setCards(json.data ?? []);
+        setCardsQuery(trimmed);
         setTotal(json.total_cards ?? json.data?.length ?? 0);
         setHasMoreApi(Boolean(json.has_more));
         setApiPage(page);
       } catch (err) {
+        if (request !== latest.current) return;
         const msg = err instanceof Error ? err.message : "Unknown error";
         console.error("Scryfall search failed:", msg, err);
         setIsError(true);
         setErrorMessage(msg);
         setCards([]);
       } finally {
-        setIsLoading(false);
+        if (request === latest.current) setIsLoading(false);
       }
     },
     []
@@ -99,6 +108,7 @@ export function useScryfallSearch() {
 
   return {
     cards,
+    cardsQuery,
     total,
     hasMoreApi,
     apiPage,

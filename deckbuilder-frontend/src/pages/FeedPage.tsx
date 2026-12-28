@@ -41,6 +41,8 @@ type Shown = FeedPick & { card: ScryfallCard };
 const COLORS = ["W", "U", "B", "R", "G", "C"] as const;
 const PAGE = 15;
 const BATCH = 15;
+/** Batches to look through before saying a filter leaves nothing. */
+const MAX_EMPTY_BATCHES = 12;
 const VIEW_KEY = "deckapp.exploreView";
 
 type ExploreControls = {
@@ -468,47 +470,63 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     const generation = gen.current;
     busy.current = true;
     setLoading(true);
-    const { picks: first } = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE, coolingIds(logsRef.current[mixKey(libraryRef.current.activeId)]));
-    let picks = first;
-    if (generation !== gen.current) {
-      busy.current = false;
-      return;
-    }
-    if (!picks.length) {
-      const key = mixKey(libraryRef.current.activeId);
-      const released = releaseOldest(logsRef.current[key], PAGE);
-      if (released.released.length) {
-        logsRef.current = { ...logsRef.current, [key]: released.log };
-        for (const id of released.released) cursor.current.seen.delete(id);
-        const again = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE, coolingIds(released.log));
-        if (generation !== gen.current) {
-          busy.current = false;
-          return;
+    let next: Shown[] = [];
+    let picks: FeedPick[] = [];
+    let failed = false;
+    // The color and legality filters can drop a whole batch, so keep looking.
+    for (let batch = 0; batch < MAX_EMPTY_BATCHES && !next.length; batch += 1) {
+      ({ picks } = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE, coolingIds(logsRef.current[mixKey(libraryRef.current.activeId)])));
+      if (generation !== gen.current) {
+        busy.current = false;
+        return;
+      }
+      if (!picks.length) {
+        const key = mixKey(libraryRef.current.activeId);
+        const released = releaseOldest(logsRef.current[key], PAGE);
+        if (released.released.length) {
+          logsRef.current = { ...logsRef.current, [key]: released.log };
+          for (const id of released.released) cursor.current.seen.delete(id);
+          const again = await pullFeed(tuneRef.current, signal.current, cursor.current, PAGE, coolingIds(released.log));
+          if (generation !== gen.current) {
+            busy.current = false;
+            return;
+          }
+          picks = again.picks;
         }
-        picks = again.picks;
+      }
+      if (!picks.length) break;
+      const { cards, error } = await fetchCardsByOracleIds(picks.map((pick) => pick.oracleId));
+      if (generation !== gen.current) {
+        busy.current = false;
+        return;
+      }
+      const byOracle = new Map(cards.map((card) => [(card.oracle_id || "").toLowerCase(), card]));
+      next = picks.flatMap((pick) => {
+        const card = byOracle.get(pick.oracleId);
+        if (!card || !keep(card, tuneRef.current)) return [];
+        return [{ ...pick, card }];
+      });
+      if (error) {
+        failed = true;
+        break;
       }
     }
-    const { cards } = picks.length ? await fetchCardsByOracleIds(picks.map((pick) => pick.oracleId)) : { cards: [] };
-    if (generation !== gen.current) {
-      busy.current = false;
-      return;
-    }
-    const byOracle = new Map(cards.map((card) => [(card.oracle_id || "").toLowerCase(), card]));
-    const next = picks.flatMap((pick) => {
-      const card = byOracle.get(pick.oracleId);
-      if (!card || !keep(card, tuneRef.current)) return [];
-      return [{ ...pick, card }];
-    });
     setItems((current) => {
       const seen = new Set(current.map((item) => item.oracleId));
       const merged = [...current, ...next.filter((item) => !seen.has(item.oracleId))];
       itemsRef.current = merged;
       return merged;
     });
-    if (!picks.length || !next.length) {
+    if (!next.length) {
       finished.current = true;
       setEnded(true);
-      setNote("That’s the end of this mix. Tune it, or check back as more marks are saved.");
+      setNote(
+        failed
+          ? "Could not load more cards. Try again in a moment."
+          : picks.length
+          ? "No cards that fit these filters turned up. Try more colors or another mix."
+          : "That’s the end of this mix. Tune it, or check back as more marks are saved."
+      );
     }
     setLoading(false);
     busy.current = false;

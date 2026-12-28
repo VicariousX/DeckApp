@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CardResult } from "../CardResult";
 import { CardTile } from "../CardTile";
 import { Button } from "../Button";
+import { ErrorNotice } from "../ErrorNotice";
 import { useSearchStream } from "../../hooks/useSearchStream";
 import { getFaceImage } from "../../utils/scryfall";
 import { useCardSize } from "../CardSizeSlider";
@@ -73,8 +74,10 @@ export function SearchResultsPanel({
   const cardSize = useCardSize("deck");
   const apiOrder = SCRYFALL_ORDER.has(sortKey) ? sortKey : "";
   const {
-    mechParsed,
+    collected,
     mechCards,
+    mechPartial,
+    totalIsLimit,
     mechLoading,
     mechError,
     stream,
@@ -84,6 +87,7 @@ export function SearchResultsPanel({
     apiPage,
     isLoading,
     isError,
+    errorMessage,
     goApiPage,
     scrollCards,
     scrollStartIndexFor,
@@ -94,7 +98,7 @@ export function SearchResultsPanel({
   }, [query, apiOrder, sortDir]);
 
   const sorted = useMemo(() => {
-    const source = mechParsed.terms.length ? mechCards : cards;
+    const source = collected ? mechCards : cards;
     const copy = [...source];
     copy.sort((a, b) => {
       const av = attr(a, sortKey);
@@ -107,7 +111,7 @@ export function SearchResultsPanel({
       return sortDir === "desc" ? -cmp : cmp;
     });
     return copy;
-  }, [cards, mechCards, mechParsed.terms.length, sortDir, sortKey]);
+  }, [cards, mechCards, collected, sortDir, sortKey]);
 
   const searching = isLoading || mechLoading;
   const failed = isError || Boolean(mechError);
@@ -116,10 +120,10 @@ export function SearchResultsPanel({
   const visible = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);
   const start = sorted.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const end = Math.min(safePage * pageSize, sorted.length);
-  const canPrev = mechParsed.terms.length ? safePage > 1 : safePage > 1 || apiPage > 1;
-  const canNext = mechParsed.terms.length ? safePage < pagesHere : safePage < pagesHere || hasMoreApi;
+  const canPrev = collected ? safePage > 1 : safePage > 1 || apiPage > 1;
+  const canNext = collected ? safePage < pagesHere : safePage < pagesHere || hasMoreApi;
 
-  const resultCards = mechParsed.terms.length
+  const resultCards = collected
     ? browseMode === "scroll"
       ? sorted
       : visible
@@ -144,7 +148,7 @@ export function SearchResultsPanel({
             ? "Searching…"
             : failed
               ? "Search failed."
-              : `${start}–${end} of ${mechParsed.terms.length ? sorted.length : total || sorted.length}`}
+              : `${start}–${end} of ${collected ? sorted.length : `${totalIsLimit && total ? "up to " : ""}${total || sorted.length}`}`}
         </p>
         <div className={resultStyles.toggles}>
           <Button
@@ -222,18 +226,23 @@ export function SearchResultsPanel({
       <p className={resultStyles.query}>
         <code>{query}</code>
       </p>
+      {failed && <ErrorNotice message={mechError || errorMessage || "Search failed. Edit the query and try again."} />}
+      {!searching && !failed && sorted.length === 0 && <p className={resultStyles.query}>No cards matched. Change the search above.</p>}
+      {mechPartial && !searching && (
+        <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
+      )}
       <CardResult
         countInDeck={countInDeck}
         onUndoAdd={onUndoAdd}
         cards={resultCards}
         scrollStartIndex={scrollStartIndex}
         onReachEnd={
-          !mechParsed.terms.length && hasMoreApi && !searching
+          !collected && hasMoreApi && !searching
             ? () => void goApiPage((stream.at(-1)?.page ?? apiPage) + 1)
             : undefined
         }
         onReachStart={
-          !mechParsed.terms.length && (stream[0]?.page ?? apiPage) > 1 && !searching
+          !collected && (stream[0]?.page ?? apiPage) > 1 && !searching
             ? () => void goApiPage((stream[0]?.page ?? apiPage) - 1)
             : undefined
         }

@@ -12,15 +12,22 @@ const RELATIONS: { id: "" | Agency; label: string }[] = [
 
 const FAMILY = Object.fromEntries(MECHANIC_FAMILIES.map((f) => [f.id, f.label]));
 
-function split(value: string): { id: string; relation: "" | Agency } {
-  const [id, relation] = value.split(":");
+type Picked = { id: string; relation: "" | Agency; not: boolean };
+
+function split(value: string): Picked {
+  const not = value.startsWith("-");
+  const [id, relation] = value.replace(/^-/, "").split(":");
   if (relation === "cause" || relation === "benefit" || relation === "both") {
-    return { id, relation };
+    return { id, relation, not };
   }
-  return { id: value, relation: "" };
+  return { id, relation: "", not };
 }
 
-/** One or more catalog mechanics. Each value is `id` or `id:cause`. */
+function join({ id, relation, not }: Picked): string {
+  return `${not ? "-" : ""}${id}${relation ? `:${relation}` : ""}`;
+}
+
+/** One or more catalog mechanics. Each value is `id` or `id:cause`, with a leading "-" when excluded. */
 export function MechanicPicker({
   value,
   onChange,
@@ -64,8 +71,8 @@ export function MechanicPicker({
     setOpen(false);
   }
 
-  function setRelation(id: string, relation: "" | Agency) {
-    onChange(value.map((v) => (split(v).id === id ? (relation ? `${id}:${relation}` : id) : v)));
+  function change(id: string, next: Partial<Picked>) {
+    onChange(value.map((v) => (split(v).id === id ? join({ ...split(v), ...next }) : v)));
   }
 
   return (
@@ -100,24 +107,31 @@ export function MechanicPicker({
         </div>
       ) : null}
       {value.map((entry) => {
-        const { id, relation } = split(entry);
-        const def = mechanicById(id);
+        const { id, relation, not } = split(entry);
+        const name = mechanicById(id)?.name ?? id;
         return (
           <div key={id} className={styles.picked}>
-            <span className={styles.chip}>
-              {def?.name ?? id}
-              <button type="button" aria-label={`Remove ${def?.name ?? id}`} onClick={() => onChange(value.filter((v) => split(v).id !== id))}>
+            <span className={not ? `${styles.chip} ${styles.chipNot}` : styles.chip}>
+              <button
+                type="button"
+                aria-label={`${name}, ${not ? "excluded" : "included"}`}
+                title={not ? "Include" : "Exclude"}
+                onClick={() => change(id, { not: !not })}
+              >
+                {not ? `Not ${name}` : name}
+              </button>
+              <button type="button" aria-label={`Remove ${name}`} onClick={() => onChange(value.filter((v) => split(v).id !== id))}>
                 ×
               </button>
             </span>
-            <span className={styles.rels} role="group" aria-label={`${def?.name ?? id} relationship`}>
+            <span className={styles.rels} role="group" aria-label={`${name} relationship`}>
               {RELATIONS.map((r) => (
                 <button
                   key={r.id || "any"}
                   type="button"
                   aria-pressed={relation === r.id}
                   className={relation === r.id ? styles.relOn : styles.rel}
-                  onClick={() => setRelation(id, r.id)}
+                  onClick={() => change(id, { relation: r.id })}
                 >
                   {r.label}
                 </button>
