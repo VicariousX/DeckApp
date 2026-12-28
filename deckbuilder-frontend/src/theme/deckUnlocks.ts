@@ -8,7 +8,7 @@ import { supabase } from "../lib/supabaseClient";
 import { listMyDecks } from "../services/deckService";
 import { loadHouseFormats, loadRemoteHouseFormats } from "../services/houseFormatService";
 import type { Deck, DeckCard } from "../types/deck";
-import { themesForIdentity, type AppThemeId, type ThemeMeta } from "./themes";
+import { combinationsDone, themesForIdentity, themesForMilestones, type AppThemeId, type ThemeMeta } from "./themes";
 import { grantThemes, syncUnlockedThemes } from "./unlocks";
 
 export type ClaimableDeck = Pick<Deck, "id" | "format">;
@@ -87,6 +87,10 @@ export async function claimThemes(user: User | null | undefined, decks?: Claimab
     const { themes, reason } = await judge(user, deck, [...unlocked, ...earned.keys()]);
     if (reason) held.push({ themes, reason });
     else for (const item of themes) earned.set(item.id, item);
+  }
+  const done = combinationsDone([...unlocked, ...earned.keys()]);
+  for (const item of themesForMilestones(done)) {
+    if (!unlocked.includes(item.id)) earned.set(item.id, item);
   }
   if (earned.size === 0) return { ...nothing, held };
 

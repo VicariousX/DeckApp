@@ -1,6 +1,12 @@
 import { ColorPips } from "./ColorPips";
-import { THEME_GROUPS, THEMES, themesInGroup, type AppThemeId, type ThemeMeta } from "../theme/themes";
+import { combinationsDone, THEME_GROUPS, THEMES, themesInGroup, type AppThemeId, type ThemeMeta } from "../theme/themes";
 import styles from "./ThemeCatalog.module.css";
+
+function howToUnlock(item: ThemeMeta) {
+  return item.identity
+    ? "Locked. Complete a legal deck in exactly these colors."
+    : `Locked. Complete legal decks in ${item.milestone} different color combinations.`;
+}
 
 function Cards({
   themes,
@@ -13,6 +19,7 @@ function Cards({
   unlocked: AppThemeId[];
   onSelect: (id: AppThemeId) => void;
 }) {
+  const done = combinationsDone(unlocked);
   return (
     <div className={styles.grid}>
       {themes.map((item) => {
@@ -23,7 +30,7 @@ function Cards({
             key={item.id}
             type="button"
             className={`${styles.card}${selected ? ` ${styles.on}` : ""}${open ? "" : ` ${styles.locked}`}`}
-            title={open ? item.blurb : "Locked. Complete a legal deck in exactly these colors."}
+            title={open ? item.blurb : howToUnlock(item)}
             aria-pressed={selected}
             disabled={!open}
             onClick={() => onSelect(item.id)}
@@ -35,7 +42,13 @@ function Cards({
                 <span className={styles.blurb}>{item.blurb}</span>
               ) : (
                 <span className={styles.need}>
-                  Locked <ColorPips identity={item.identity} size={12} />
+                  {item.identity ? (
+                    <>
+                      Locked <ColorPips identity={item.identity} size={12} />
+                    </>
+                  ) : (
+                    `${done} of ${item.milestone} combinations`
+                  )}
                 </span>
               )}
             </span>
@@ -59,7 +72,8 @@ export function ThemeCatalog({
     <div className={styles.catalog}>
       {unlocked.length < THEMES.length && (
         <p className={styles.how}>
-          Mark a legal deck complete to unlock every theme in exactly its colors. {unlocked.length} of {THEMES.length} unlocked.
+          Mark a legal deck complete to unlock the theme in exactly its colors. Every third color combination also unlocks a
+          House theme. {unlocked.length} of {THEMES.length} unlocked.
         </p>
       )}
       {THEME_GROUPS.map((group) => (

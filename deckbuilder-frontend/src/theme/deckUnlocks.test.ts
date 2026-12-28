@@ -25,7 +25,7 @@ vi.mock("../lib/scryfallApi", async (original) => ({
 }));
 
 import { claimThemes } from "./deckUnlocks";
-import { OPEN_THEMES, THEMES, themesForIdentity } from "./themes";
+import { THEMES, themesForIdentity } from "./themes";
 
 const user = { id: USER_ID, email: "friend@example.com", user_metadata: {} } as unknown as User;
 let db: FakeSupabase;
@@ -57,20 +57,20 @@ beforeEach(() => {
 });
 
 describe("the theme catalog", () => {
-  it("gives every color combination a theme, and leaves three open to everyone", () => {
+  it("gives every color combination one theme, and every House theme a reachable milestone", () => {
     const letters = ["W", "U", "B", "R", "G"];
     for (let mask = 0; mask < 32; mask += 1) {
-      expect(themesForIdentity(letters.filter((_, index) => mask & (1 << index))).length).toBeGreaterThan(0);
+      expect(themesForIdentity(letters.filter((_, index) => mask & (1 << index)))).toHaveLength(1);
     }
-    expect(OPEN_THEMES).toEqual(["arcane", "aqua", "gilt"]);
-    expect(THEMES.filter((item) => item.identity).length).toBe(THEMES.length - 3);
+    const house = THEMES.filter((item) => item.group === "house");
+    expect(house.map((item) => item.milestone)).toEqual([null, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 32]);
   });
 });
 
 describe("earning themes", () => {
-  it("unlocks the themes in exactly the deck's colors, and saves them", async () => {
-    expect(await earned(commanderDeck(["B", "W"]))).toEqual(["relic", "orzhov"]);
-    expect(stored().sort()).toEqual(["aqua", "arcane", "gilt", "orzhov", "relic"]);
+  it("unlocks the theme in exactly the deck's colors, and saves them", async () => {
+    expect(await earned(commanderDeck(["B", "W"]))).toEqual(["orzhov"]);
+    expect(stored().sort()).toEqual(["arcane", "orzhov"]);
   });
 
   it("counts a colorless deck", async () => {
@@ -92,7 +92,7 @@ describe("earning themes", () => {
     card(id, "Plains", ["W"], 59);
     expect(await earned({ id, format: "modern" })).toEqual([]);
     db.rows("deck_cards")[0].quantity = 60;
-    expect(await earned({ id, format: "modern" })).toEqual(["veil", "white"]);
+    expect(await earned({ id, format: "modern" })).toEqual(["white"]);
   });
 
   it("does not count Casual, or an empty deck", async () => {
@@ -102,11 +102,18 @@ describe("earning themes", () => {
     expect((await claimThemes(user, [{ id, format: "casual" }])).held[0].reason).toContain("Casual");
   });
 
+  it("unlocks a House theme with every third color combination, not with a repeat", async () => {
+    expect(await earned(commanderDeck(["W"]), commanderDeck(["U"]), commanderDeck(["U"]))).toEqual(["white", "blue"]);
+    expect(await earned(commanderDeck(["B"]))).toEqual(["black", "aqua"]);
+    expect(await earned(commanderDeck(["R"]), commanderDeck(["G"]), commanderDeck([]))).toEqual(["red", "green", "colorless", "dusk"]);
+    expect(stored()).toContain("dusk");
+  });
+
   it("ignores the maybeboard's colors", async () => {
     const id = seedDeck(db);
     card(id, "Plains", ["W"], 60);
     card(id, "Island", ["U"], 1, "maybe");
-    expect(await earned({ id, format: "modern" })).toEqual(["veil", "white"]);
+    expect(await earned({ id, format: "modern" })).toEqual(["white"]);
   });
 
   it("does not unlock what it could not check, and gets it on a later visit", async () => {
@@ -116,14 +123,14 @@ describe("earning themes", () => {
     expect(first.earned).toEqual([]);
     expect(first.held[0].reason).toContain("could not be checked");
     world.offline = false;
-    expect((await claimThemes(user)).earned.map((item) => item.id)).toEqual(["rift", "izzet"]);
+    expect((await claimThemes(user)).earned.map((item) => item.id)).toEqual(["izzet"]);
   });
 
   it("looks only at completed decks on its own, and never takes a theme back", async () => {
     const deck = commanderDeck(["G"]);
     db.rows("decks")[0].completed_at = null;
     expect((await claimThemes(user)).earned).toEqual([]);
-    expect(await earned(deck)).toEqual(["briar", "green"]);
+    expect(await earned(deck)).toEqual(["green"]);
     db.rows("deck_cards").length = 0;
     await claimThemes(user);
     expect(stored()).toContain("green");
