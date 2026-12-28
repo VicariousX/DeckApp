@@ -13,11 +13,11 @@ const card = (fields: Partial<ScryfallCard>) =>
 const matches = (state: Partial<SimpleState>, fields: Partial<ScryfallCard>) => compileQuery(query(state))!(card(fields));
 
 describe("colors", () => {
-  it("puts AND in one term and gives OR a term per color", () => {
-    expect(query({ cardColors: ["B", "W", "U"], cardLogic: "and" })).toBe("c:WUB");
+  it("writes each choice the way Scryfall means it", () => {
+    expect(query({ cardColors: ["B", "W", "U"], cardLogic: "and" })).toBe("c=WUB");
     expect(query({ cardColors: ["W", "U", "B"] })).toBe("(c:W OR c:U OR c:B)");
-    expect(query({ idColors: ["W", "U", "B"], idLogic: "and" })).toBe("id:WUB");
-    expect(query({ idColors: ["W", "U", "B"] })).toBe("(id:W OR id:U OR id:B)");
+    expect(query({ idColors: ["W", "U", "B"], idLogic: "and" })).toBe("id=WUB");
+    expect(query({ idColors: ["W", "U", "B"] })).toBe("id:WUB -id:c");
     expect(query({ idColors: ["W", "U", "B"], idLogic: "commander" })).toBe("id:WUB");
   });
 
@@ -25,16 +25,17 @@ describe("colors", () => {
     expect(query({ cardColors: ["W", "C"] })).toBe("(c:W OR c:c)");
     expect(query({ cardColors: ["C"], cardLogic: "and" })).toBe("c:c");
     expect(query({ idColors: ["C"], idLogic: "and" })).toBe("id:c");
-    expect(query({ idColors: ["W", "C"], idLogic: "and" })).toBe("id:W");
+    expect(query({ idColors: ["W", "C"] })).toBe("id:W");
   });
 
   it("means the same when DeckApp filters the cards itself", () => {
     const colors = [[], ["W"], ["W", "B"], ["W", "B", "G"], ["G"]];
     const kept = (state: Partial<SimpleState>) => colors.filter((c) => matches(state, { colors: c, color_identity: c })).map((c) => c.join(""));
-    expect(kept({ cardColors: ["W", "B"], cardLogic: "and" })).toEqual(["WB", "WBG"]);
+    expect(kept({ cardColors: ["W", "B"], cardLogic: "and" })).toEqual(["WB"]);
     expect(kept({ cardColors: ["W", "B"] })).toEqual(["W", "WB", "WBG"]);
-    expect(kept({ idColors: ["W", "B"], idLogic: "and" })).toEqual(["", "W", "WB"]);
-    expect(kept({ idColors: ["W", "B"] })).toEqual(["", "W"]);
+    expect(kept({ idColors: ["W", "B"], idLogic: "and" })).toEqual(["WB"]);
+    expect(kept({ idColors: ["W", "B"] })).toEqual(["W", "WB"]);
+    expect(kept({ idColors: ["W", "B"], idLogic: "commander" })).toEqual(["", "W", "WB"]);
   });
 });
 
@@ -47,7 +48,7 @@ describe("exclusions", () => {
         stats: [{ field: "mv", op: ">=", value: 5, not: true }], mechanics: ["tokens:cause", "-treasure:both"],
       })
     ).toBe(
-      '-name:"bolt" (id:W OR id:B) -id>=G -id:c -c:R (t:elf OR t:goblin) -t:human -is:commander o:flying -o:"draw a card" -mv>=5 mech:tokens:cause -mech:treasure:both'
+      '-name:"bolt" id:WB -id:c -id>=G -id:c -c:R (t:elf OR t:goblin) -t:human -is:commander o:flying -o:"draw a card" -mv>=5 mech:tokens:cause -mech:treasure:both'
     );
   });
 

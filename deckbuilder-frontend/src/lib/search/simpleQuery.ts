@@ -36,17 +36,21 @@ function inOrder(selected: Color[]): Color[] {
   return COLOR_ORDER.filter((c) => selected.includes(c));
 }
 
-/**
- * AND is one term, `c:WUB`. OR is a term per color, `(c:W OR c:U OR c:B)`.
- * Scryfall reads `c:WUB` as having all three, and `id:WUB` as fitting inside them.
- */
-function colorClause(key: "c" | "id", selected: Color[], logic: IdLogic): string {
-  const colors = inOrder(selected);
-  if (logic === "or") return joined(colors.map((c) => `${key}:${c === "C" ? "c" : c}`), "or");
-  const letters = colors.filter((c) => c !== "C").join("");
-  // Colorless cards already fit inside any identity, but no colored card is colorless.
-  const colorless = colors.includes("C") && (key === "c" || !letters);
-  return [letters && `${key}:${letters}`, colorless && `${key}:c`].filter(Boolean).join(" ");
+const lettersOf = (selected: Color[]) => inOrder(selected).filter((c) => c !== "C").join("");
+
+/** AND is exactly these colors. OR stays inside them without colorless, unless colorless is picked. COMMANDER fits inside them. */
+function identityClause(selected: Color[], logic: IdLogic): string {
+  const letters = lettersOf(selected);
+  if (!letters) return selected.length ? "id:c" : "";
+  if (logic === "and") return `id=${letters}`;
+  return logic === "or" && !selected.includes("C") ? `id:${letters} -id:c` : `id:${letters}`;
+}
+
+/** AND is exactly these colors. OR is a term per color, because Scryfall reads `c:WU` as having both. */
+function cardColorClause(selected: Color[], logic: Logic): string {
+  const letters = lettersOf(selected);
+  if (logic === "and" && letters) return `c=${letters}`;
+  return joined(inOrder(selected).map((c) => `c:${c === "C" ? "c" : c}`), "or");
 }
 
 function joined(parts: string[], logic: Logic): string {
@@ -67,9 +71,9 @@ export function buildSimpleQuery(s: SimpleState): string {
   const mechanics = s.mechanics?.length ? s.mechanics : [s.mechanic];
   return [
     nameClause(s.name, Boolean(s.nameNot)),
-    colorClause("id", s.idColors, s.idLogic),
+    identityClause(s.idColors, s.idLogic),
     ...(s.idColorsNot ?? []).map((c) => (c === "C" ? "-id:c" : `-id>=${c}`)),
-    colorClause("c", s.cardColors, s.cardLogic),
+    cardColorClause(s.cardColors, s.cardLogic),
     ...(s.cardColorsNot ?? []).map((c) => `-c:${c === "C" ? "c" : c}`),
     joined(s.types.map(typeTerm), s.typeLogic),
     ...(s.typesNot ?? []).map((t) => `-${typeTerm(t)}`),
