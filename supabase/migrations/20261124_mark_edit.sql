@@ -1,36 +1,19 @@
 -- Only VicariousX may change which mechanic or relation a mark uses.
+-- The owner is the account marked is_admin. A name or an email is not proof.
 create or replace function public.is_vicariousx()
 returns boolean
-language plpgsql
+language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
-declare
-  ok boolean;
-begin
   select exists (
-    select 1 from auth.users account
-    where account.id = auth.uid()
-      and coalesce(account.email, '') ilike '%vicariousx%'
-  ) into ok;
-  if ok then
-    return true;
-  end if;
-  if to_regclass('public.profiles') is null then
-    return false;
-  end if;
-  execute $q$
-    select exists (
-      select 1 from public.profiles profile
-      where profile.id = auth.uid()
-        and profile.display_name ilike 'vicariousx'
-    )
-  $q$ into ok;
-  return coalesce(ok, false);
-end $$;
+    select 1 from public.user_prefs prefs
+    where prefs.user_id = auth.uid() and prefs.is_admin
+  );
+$$;
 
-revoke all on function public.is_vicariousx() from public;
+revoke all on function public.is_vicariousx() from public, anon;
 grant execute on function public.is_vicariousx() to authenticated;
 
 drop policy if exists "marks update vicarious" on public.card_mechanic_marks;
