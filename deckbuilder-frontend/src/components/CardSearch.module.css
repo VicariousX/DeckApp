@@ -62,19 +62,6 @@
   background: var(--color-surface);
 }
 
-.spinner {
-  position: absolute;
-  right: 0.9rem;
-  top: 50%;
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-top: -0.45rem;
-  border: 2px solid var(--color-border);
-  border-top-color: var(--color-accent);
-  border-radius: 50%;
-  animation: searchSpin 0.7s linear infinite;
-}
-
 @keyframes searchSpin {
   to {
     transform: rotate(360deg);
@@ -125,16 +112,6 @@
   font-size: 0.78rem;
   color: var(--color-text-muted);
   opacity: 0.85;
-}
-
-.searchStatus {
-  font-size: 0.95rem;
-  color: var(--color-text-muted);
-}
-
-.searchStatusError {
-  font-size: 0.95rem;
-  color: var(--color-error, #e85d5d);
 }
 
 .placeholderRow {

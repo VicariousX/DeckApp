@@ -6,10 +6,6 @@
   animation: pageEnter var(--motion-long) var(--motion-spring) both;
 }
 
-.pageExit {
-  animation: pageExit var(--motion-medium) var(--motion-ease-out) both;
-}
-
 @keyframes pageEnter {
   from {
     opacity: 0;

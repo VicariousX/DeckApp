@@ -181,58 +181,10 @@
   padding: 0.2rem 0.3rem;
 }
 
-.columnFace {
-  width: 100%;
-}
-
-.columnEmpty {
-  aspect-ratio: 5 / 7;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  border: 1px dashed var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-}
-
 .columnStrip {
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
-}
-
-.flyBtn {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-  color: var(--color-text);
-  border-radius: 6px;
-  padding: 0.25rem 0.5rem;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.flyBtn:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.flyBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.flyBtnDanger {
-  color: var(--color-error);
-  border-color: color-mix(in srgb, var(--color-error) 40%, var(--color-border));
-}
-
-.flyBtnDanger:hover:not(:disabled) {
-  background: var(--color-error-soft);
-  border-color: var(--color-error);
-  color: var(--color-error);
 }
 
 .stripBtn {
@@ -310,7 +262,6 @@
   object-fit: cover;
 }
 
-.iconBtn,
 .textBtn {
   appearance: none;
   border: none;
@@ -318,11 +269,6 @@
   color: var(--color-text-muted);
   cursor: pointer;
   font: inherit;
-}
-
-.iconBtn {
-  width: 1.4rem;
-  font-size: 1.1rem;
 }
 
 .textBtn {
@@ -425,11 +371,6 @@
   display: block;
 }
 
-.faceDim {
-  opacity: 0.38;
-  filter: saturate(0.45);
-}
-
 .faceName,
 .emptyFace {
   display: flex;
@@ -451,12 +392,20 @@
   color: var(--color-accent);
 }
 
+.faceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
 .faceCaption {
-  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.72rem;
-  text-align: center;
   color: var(--color-text-muted);
-  min-height: 1.1em;
 }
 
 .addWrap {
@@ -527,29 +476,6 @@
   color: var(--color-text-muted);
 }
 
-.addColumnGhost {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px dashed color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
-  border-radius: 16px;
-  font-size: 1.6rem;
-  opacity: 0.7;
-}
-
-.addColumnPlus {
-  display: flex;
-  align-items: center;
-  font-size: 1.6rem;
-  padding: 0 0.15rem;
-}
-
-.addColumn:hover .addColumnGhost,
-.addColumn:hover .addColumnPlus {
-  color: var(--color-accent);
-}
-
 .primaryBtn {
   appearance: none;
   border: none;
@@ -617,19 +543,4 @@
   width: 2.2rem;
   height: auto;
   border-radius: 4px;
-}
-
-.meshLink {
-  position: absolute;
-  right: -0.85rem;
-  top: 40%;
-  color: var(--color-accent);
-  font-size: 1.1rem;
-  pointer-events: none;
-}
-
-.mapPane {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
 }

@@ -38,12 +38,6 @@
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
 }
 
-.formTitle {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -57,8 +51,7 @@
   min-width: 0;
 }
 
-.field span,
-.toggle span {
+.field span {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--color-text-muted);
@@ -93,48 +86,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.85rem 1.25rem;
-}
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  cursor: pointer;
-}
-
-.toggle input {
-  appearance: none;
-  width: 2.5rem;
-  height: 1.35rem;
-  margin: 0;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface-alt) 80%, transparent);
-  position: relative;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.toggle input::after {
-  content: "";
-  position: absolute;
-  top: 0.12rem;
-  left: 0.14rem;
-  width: 1.02rem;
-  height: 1.02rem;
-  border-radius: 50%;
-  background: var(--color-text);
-  transition: transform 0.15s ease;
-}
-
-.toggle input:checked {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.toggle input:checked::after {
-  transform: translateX(1.12rem);
-  background: var(--color-on-accent, #fff);
 }
 
 .actions {
