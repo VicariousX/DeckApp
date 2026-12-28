@@ -411,13 +411,20 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
     if (!error) void reload();
   }
 
-  async function vote(markId: string, kind: "endorse" | "flag") {
+  async function vote(mark: MechanicMark, kind: "endorse" | "flag") {
     if (!user || voting) return;
-    setVoting(markId);
-    const { error } = await voteMark(user.id, markId, kind);
+    setVoting(mark.id);
+    const { error } = await voteMark(user.id, mark.id, kind);
     setVoting(null);
-    if (error) setStatus(error);
-    else void reload();
+    if (error) {
+      setStatus(error);
+      return;
+    }
+    const name = mechanicById(mark.mechanic_id)?.name ?? mark.mechanic_id;
+    if (kind === "endorse") setStatus(`Endorsed ${name}.`);
+    else if (mark.status === "locked") setStatus(`Flagged ${name}. It is locked, so it stays until the owner changes it.`);
+    else setStatus(`Flagged ${name}.`);
+    void reload();
   }
 
   return (
@@ -483,9 +490,9 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
                     mark={m}
                     admin={admin}
                     canEdit={canEdit}
-                    canVote={Boolean(user) && m.status !== "locked"}
+                    canVote={Boolean(user)}
                     busy={voting === m.id}
-                    onVote={(kind) => void vote(m.id, kind)}
+                    onVote={(kind) => void vote(m, kind)}
                     onLock={() =>
                       void lockMark(user!.id, m.id, m.status !== "locked").then(() => reload())
                     }
