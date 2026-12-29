@@ -881,9 +881,8 @@ export function DrawersPage() {
           drawer={
             selected
               ? {
-                  drawerName: selected.name,
+                  drawerId: selected.id,
                   tier: inspectCard.tier ?? 1,
-                  isOwner: true,
                   onTier: (n) => void onTier(inspectCard.id, n),
                   onRemove: () => void onRemoveCard(inspectCard.oracle_id),
                 }

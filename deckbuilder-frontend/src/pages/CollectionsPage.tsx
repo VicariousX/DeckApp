@@ -293,7 +293,7 @@ export function CollectionsPage() {
           )}
       {inspectCard?.scryfall_id && selected && (
         <CardInspectorModal
-          initialTab="collections"
+          initialTab="places"
           scryfallId={inspectCard.scryfall_id}
           name={inspectCard.name}
           imageUrl={inspectCard.image_url ?? undefined}
@@ -309,21 +309,17 @@ export function CollectionsPage() {
             }
           }}
           collection={{
-            collectionName: selected.name,
+            collectionId: selected.id,
             quantity: inspectCard.quantity,
-            quantityCounters: selected.quantity_counters,
-            onAdd: () => {
-              void addCardToCollection(selected, {
+            onChange: (by) => {
+              const card = {
                 id: inspectCard.scryfall_id || inspectCard.oracle_id,
                 oracle_id: inspectCard.oracle_id,
                 name: inspectCard.name,
-              }).then(() => refreshCards());
-            },
-            onRemove: () => {
-              void removeCardFromCollection(selected, {
-                id: inspectCard.scryfall_id || inspectCard.oracle_id,
-                oracle_id: inspectCard.oracle_id,
-              }).then(() => refreshCards());
+              };
+              const saved =
+                by > 0 ? addCardToCollection(selected, card, by) : removeCardFromCollection(selected, card, -by);
+              void saved.then(() => refreshCards());
             },
           }}
         />

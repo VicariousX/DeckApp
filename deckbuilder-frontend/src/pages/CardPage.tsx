@@ -4,16 +4,12 @@ import { CardImage } from "../components/CardImage";
 import { CardNameSwitcher } from "../components/CardNameSwitcher";
 import {
   ArtworkTab,
-  CollectionsTab,
-  DeckTab,
-  DrawersTab,
   InfoTab,
   MechanicsTab,
+  PlacesTab,
   type InspectorTabId,
 } from "../components/inspector";
-import { useAuth } from "../auth/AuthProvider";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
-import { supabase } from "../lib/supabaseClient";
 import { fetchCardById, fetchRulings, type ScryfallRuling } from "../lib/scryfallApi";
 import { mapScryfallToDeckApp } from "../lib/cards/mapScryfallToDeckApp";
 import { withResolvedImages } from "../lib/cards/withResolvedImages";
@@ -25,9 +21,7 @@ import styles from "./CardPage.module.css";
 
 const TABS: { id: InspectorTabId; label: string }[] = [
   { id: "info", label: "Info" },
-  { id: "deck", label: "Deck" },
-  { id: "drawers", label: "Drawers" },
-  { id: "collections", label: "Collections" },
+  { id: "places", label: "Places" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork", label: "Artwork" },
 ];
@@ -36,12 +30,10 @@ export function CardPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { reload: reloadArtPrefs } = useArtPreferences();
-  const { user } = useAuth();
   const [card, setCard] = useState<ScryfallCard | null>(null);
   const [resolved, setResolved] = useState<DeckAppCard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usefulIn, setUsefulIn] = useState<string[]>([]);
   const [rulings, setRulings] = useState<ScryfallRuling[]>([]);
   const [rulingsLoading, setRulingsLoading] = useState(false);
   const [active, setActive] = useState<InspectorTabId>("info");
@@ -93,29 +85,6 @@ export function CardPage() {
       cancelled = true;
     };
   }, [card]);
-
-  useEffect(() => {
-    if (!user || !card) {
-      setUsefulIn([]);
-      return;
-    }
-    const oracleId = (card.oracle_id ?? card.id).toLowerCase();
-    let cancelled = false;
-    void (async () => {
-      const { data } = await supabase
-        .from("user_cards")
-        .select("useful_in")
-        .eq("user_id", user.id)
-        .eq("oracle_id", oracleId)
-        .maybeSingle();
-      if (cancelled) return;
-      const u = (data as { useful_in?: string[] | null } | null)?.useful_in;
-      setUsefulIn(u && u.length ? u : []);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user, card]);
 
   const onResolvedChange = useCallback(
     (next: DeckAppCard) => {
@@ -199,25 +168,7 @@ export function CardPage() {
                   rulingsError={null}
                 />
               )}
-              {active === "deck" && (
-                <DeckTab
-                  scryfallId={card.id}
-                  oracleId={card.oracle_id}
-                  name={displayName}
-                  typeLine={card.type_line}
-                  onRemove={() => {}}
-                />
-              )}
-              {active === "drawers" && (
-                <DrawersTab
-                  card={displayCard}
-                  usefulInTags={usefulIn}
-                  onUsefulInChange={setUsefulIn}
-                />
-              )}
-              {active === "collections" && (
-                <CollectionsTab card={displayCard} name={displayName} />
-              )}
+              {active === "places" && <PlacesTab card={card} />}
               {active === "mechanics" && <MechanicsTab card={displayCard} />}
               {active === "artwork" && (
                 <ArtworkTab

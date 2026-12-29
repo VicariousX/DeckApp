@@ -7,9 +7,7 @@ export type {
   SubTab,
 } from "./types";
 export { InfoTab, INFO_SUBS } from "./InfoTab";
-export { DeckTab } from "./DeckTab";
-export { DrawersTab } from "./DrawersTab";
-export { CollectionsTab } from "./CollectionsTab";
+export { PlacesTab } from "./PlacesTab";
 export { MechanicsTab } from "./MechanicsTab";
 export { ArtworkTab, ART_SUBS } from "./ArtworkTab";
 export { SubTabRail } from "./SubTabRail";

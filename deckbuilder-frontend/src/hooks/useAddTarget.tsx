@@ -13,6 +13,7 @@ import {
   type AddTarget,
   type Holding,
 } from "../services/addTarget";
+import { notePlacesChanged, onPlacesChanged } from "../services/places";
 import type { ScryfallCard } from "../types/scryfallCard";
 
 type Held = { key: string; holding: Holding };
@@ -68,6 +69,23 @@ export function useAddTarget() {
     // The key stands for the target: a new object with the same key needs no new read.
   }, [userId, showing]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Another part of the screen saved a card, so what the target holds may have changed.
+  useEffect(() => {
+    if (!userId || !target) return;
+    let wait = 0;
+    const stop = onPlacesChanged((from) => {
+      if (from === queue) return;
+      window.clearTimeout(wait);
+      wait = window.setTimeout(() => {
+        enqueue(async () => keep({ key: showing, holding: await loadHolding(target, userId) }));
+      }, 300);
+    });
+    return () => {
+      window.clearTimeout(wait);
+      stop();
+    };
+  }, [userId, showing]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const holding = held && held.key === showing ? held.holding : null;
 
   function countOf(card: ScryfallCard): number {
@@ -101,6 +119,7 @@ export function useAddTarget() {
           return;
         }
         keep({ key: targetKey(to), holding: { ...now, counts: { ...now.counts, [key]: had + real } } });
+        notePlacesChanged(queue);
         const board = to.kind === "deck" && to.board === "maybe" ? " maybeboard" : "";
         const several = Math.abs(real) > 1 ? `${Math.abs(real)} copies ` : "";
         setNotice(
