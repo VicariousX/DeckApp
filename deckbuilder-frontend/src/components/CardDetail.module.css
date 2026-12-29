@@ -169,3 +169,42 @@
 .compact .divider {
   margin: 0.45rem 0;
 }
+.typeRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.stats {
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.legality {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+}
+
+.legal {
+  color: var(--color-text);
+}
+
+.notLegal {
+  color: var(--color-text-muted);
+}
+
+.banned {
+  color: var(--color-error);
+}
+
+.legalityNote {
+  font-size: 0.92em;
+}

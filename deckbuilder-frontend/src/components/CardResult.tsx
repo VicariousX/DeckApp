@@ -38,6 +38,8 @@ type CardResultProps = {
   onEnterScroll?: () => void;
   onExitScroll?: () => void;
   presenceOnly?: boolean;
+  /** Where adds go, when that is already settled. */
+  addTargetName?: string;
   scrollStartIndex?: number;
   /** When set, catalog mode renders this instead of the default result card. */
   catalogTile?: (
@@ -128,6 +130,7 @@ export function CardResult({
   onEnterScroll,
   onExitScroll,
   presenceOnly = false,
+  addTargetName,
   scrollStartIndex = 0,
   catalogTile,
 }: CardResultProps) {
@@ -561,7 +564,17 @@ export function CardResult({
 
       {selected && selectedIndex != null && (
         <CardInspectorModal
-          key={selected.originalId}
+          tools={
+            onAddToDeck
+              ? {
+                  onAdd: () => void onAddToDeck(selected.display),
+                  onLess: onUndoAdd && (() => void onUndoAdd(selected.display)),
+                  count: countInDeck?.(selected.display) ?? 0,
+                  single: presenceOnly,
+                  target: addTargetName,
+                }
+              : undefined
+          }
           initialTab={initialTabFromJump(modalJump)}
           initialInfoSub={modalJump === "info:rulings" ? "rulings" : "details"}
           initialArtSub={modalJump === "artwork:upload" ? "upload" : modalJump === "artwork:proxy" ? "proxy" : "prints"}

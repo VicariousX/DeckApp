@@ -36,6 +36,11 @@ export function rememberCards(cards: ScryfallCard[]) {
   for (const card of cards) if (card.id) cardCache.set(normId(card.id), card);
 }
 
+/** A card already read this session, without waiting. */
+export function peekCard(id: string | null | undefined): ScryfallCard | null {
+  return id ? cardCache.get(normId(id)) ?? null : null;
+}
+
 type CardAnswer = { card: ScryfallCard | null; error: string | null };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const GATHER_MS = 20;

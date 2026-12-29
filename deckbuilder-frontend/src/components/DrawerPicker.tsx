@@ -47,10 +47,13 @@ export function DrawerPicker({
 
   const loadMemberships = useCallback(async () => {
     if (!user) return;
+    // Claimed before the answer, so the effect below doesn't ask a second time.
+    membershipOracle.current = oracleId;
     const { memberships: rows, error: mErr } = await drawersContainingOracle(
       user.id,
       oracleId
     );
+    if (membershipOracle.current !== oracleId) return;
     if (mErr) {
       setError(mErr);
       return;
@@ -58,7 +61,6 @@ export function DrawerPicker({
     const map = new Map<string, DrawerMembership>();
     for (const m of rows) map.set(m.drawer_id, m);
     setMemberships(map);
-    membershipOracle.current = oracleId;
   }, [user, oracleId]);
 
   const ensureDrawers = useCallback(async () => {

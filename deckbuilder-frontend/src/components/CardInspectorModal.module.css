@@ -60,7 +60,79 @@
   cursor: not-allowed;
 }
 
+.navClose {
+  composes: btn-icon from global;
+  flex-shrink: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Both sides at once still have to fit under Add and its count. */
+.cardFace.cardFacePair {
+  width: 182px;
+}
+
+.addTools {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.addBtn,
+.flipBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: var(--control-h);
+  padding: 0 0.7rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.addCount {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.addCount span {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.lessBtn {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+}
+
+.cardSide {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .navHint {
+  flex: 1;
+  text-align: center;
   font-size: 0.68rem;
   color: var(--color-text-muted);
 }
@@ -89,7 +161,8 @@
   flex-direction: column;
   justify-content: flex-start;
   overflow: visible;
-  padding: 1.75rem 0.25rem 0.5rem; /* room for Flip/Both above slots */
+  gap: 0.6rem;
+  padding: 0 0.25rem 0.5rem;
 }
 
 .visual :global(img) {
@@ -173,57 +246,10 @@
   color: var(--color-text);
 }
 
-.collapseChip {
-  composes: btn-action from global;
-  align-self: center;
-  margin: 0 0 0.45rem;
-  font: inherit;
-  font-size: 0.68rem;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 0 0.7rem;
-  cursor: pointer;
-}
-
 .cardFace {
   position: relative;
   width: min(200px, 100%);
   flex: 0 1 auto;
-}
-
-.sideQty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.28rem;
-  font-weight: 750;
-  font-size: 0.85rem;
-}
-
-.sideRemove {
-  composes: is-danger from global;
-  min-height: 4.5rem;
-  padding: 0.4rem 0.35rem;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-}
-
-.quickQty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  margin-top: 0.55rem;
-}
-
-.quickBtn {
-  min-width: var(--control-h);
-  min-height: var(--control-h);
-  padding: 0 0.55rem;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .body {
@@ -1089,6 +1115,8 @@ button.memberRow:disabled {
     display: none;
   }
   .navHint {
+  flex: 1;
+  text-align: center;
     display: none;
   }
 }
@@ -1105,14 +1133,6 @@ button.memberRow:disabled {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: none;
-}
-
-.embed .visual,
-.embed .navRow,
-.embed .mobileNav,
-.embed .resizeHandle,
-.embed .quickQty {
-  display: none;
 }
 
 .embed .layout {
@@ -1154,6 +1174,3 @@ button.memberRow:disabled {
   }
 }
 
-.quickRemove {
-  composes: is-danger from global;
-}

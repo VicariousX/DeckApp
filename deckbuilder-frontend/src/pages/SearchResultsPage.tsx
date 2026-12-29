@@ -207,6 +207,7 @@ export function SearchResultsPage() {
         onReachEnd={onReachEnd}
         onReachStart={onReachStart}
         presenceOnly={adding.single}
+        addTargetName={adding.target?.name}
         countInDeck={adding.countOf}
         onAddToDeck={adding.add}
         onUndoAdd={adding.remove}

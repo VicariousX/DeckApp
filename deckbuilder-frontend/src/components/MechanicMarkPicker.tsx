@@ -153,6 +153,12 @@ function ThemeSelect({
               className={styles.menu}
               role="listbox"
               data-panel-scroll=""
+              data-own-escape=""
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.stopPropagation();
+                setOpen(false);
+              }}
               style={{ top: box.top, left: box.left, width: box.width, maxHeight: box.maxHeight, zIndex: 8000 }}
               onWheel={(e) => e.stopPropagation()}
             >

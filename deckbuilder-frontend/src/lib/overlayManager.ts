@@ -8,7 +8,8 @@
  *   - keeps an ordered stack (top is the one that owns input)
  *   - pushes one history entry per overlay so mobile back closes the top
  *   - owns the body scroll lock while any overlay wants it
- *   - routes Escape to the top overlay
+ *   - routes Escape to the top overlay, unless a field marked with
+ *     data-own-escape has the focus: that surface answers it itself
  *   - answers "is this the top surface?" so gesture handlers can yield
  *
  * ImageDeckDnd and PlaytestPage still call lockBodyScroll directly
@@ -73,10 +74,18 @@ function onPop() {
   top.close();
 }
 
+const NOT_TEXT = /^(button|checkbox|color|file|radio|range|reset|submit)$/;
+
+function typingWithOwnEscape(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement) || !target.closest("[data-own-escape]")) return false;
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && !NOT_TEXT.test(target.type));
+}
+
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
   const top = stack[stack.length - 1];
   if (!top) return;
+  if (typingWithOwnEscape(e.target)) return;
   e.preventDefault();
   e.stopPropagation();
   top.close();
@@ -139,6 +148,16 @@ export function pushOverlayEntry(opts: PushOptions): OverlayHandle {
     }
   };
   return { id, zIndex: entry.zIndex, release };
+}
+
+/** Whether nothing has opened above the overlay that `el` is in. */
+export function isTopOverlay(el: Element | null): boolean {
+  const top = stack[stack.length - 1];
+  if (!top || !el) return false;
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    if (at instanceof HTMLElement && at.style.zIndex === String(top.zIndex)) return true;
+  }
+  return false;
 }
 
 export function peekNextZ(): number {
