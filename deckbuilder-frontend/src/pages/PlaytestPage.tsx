@@ -106,6 +106,7 @@ import { emptyJournal, recordAction, replayJournal, truncateJournal } from "../l
 import type { PlayAction, PlayCard, PlayZone, TableJournal, TableState } from "../lib/playtest/types";
 import transitions from "../styles/pageTransitions.module.css";
 import { PillSwitch } from "../components/PillSwitch";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import styles from "./PlaytestPage.module.css";
 import { lockBodyScroll } from "../lib/scrollLock";
 
@@ -566,6 +567,11 @@ export function PlaytestPage() {
     setLoading(false);
   }, [dispatch, id, resolveImageUrl, user]);
 
+  const [askNew, setAskNew] = useState(false);
+  /** Asks first once anything has been played, since a new game cannot be undone. */
+  const newGame = useRef(() => {});
+  newGame.current = () => (history.current.length ? setAskNew(true) : void start(true));
+
   const sendIntent = useCallback((action: PlayAction) => {
     if (roleRef.current !== "guest") {
       dispatch(action);
@@ -662,7 +668,7 @@ export function PlaytestPage() {
       } else if (key === "n" || key === "N") {
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault();
-          void start(true);
+          newGame.current();
         } else {
           dispatch({ type: "nextTurn", untap: settings.nextTurnUntap, draw: settings.nextTurnDraw });
         }
@@ -1104,11 +1110,24 @@ export function PlaytestPage() {
             <button type="button" className={styles.btn} onClick={() => setKit({ kind: "spawn", tab: "spawn" })}>
               Spawn
             </button>
-            <button type="button" className={styles.primary} onClick={() => void start(true)}>
+            <button type="button" className={styles.primary} onClick={() => newGame.current()}>
               New game
             </button>
           </div>
         </header>
+        {askNew && (
+          <ConfirmDialog
+            title="Start a new game?"
+            message="This game and everything on the table will be cleared."
+            confirmLabel="New game"
+            cancelLabel="Keep playing"
+            onCancel={() => setAskNew(false)}
+            onConfirm={() => {
+              setAskNew(false);
+              void start(true);
+            }}
+          />
+        )}
         <div className={styles.stage}>
         <div className={styles.board}>
           <div className={`${styles.battlefield} ${styles[`mat${(settings.playmat || "felt")[0].toUpperCase()}${(settings.playmat || "felt").slice(1)}`] ?? styles.matFelt}`} ref={bfRef}>

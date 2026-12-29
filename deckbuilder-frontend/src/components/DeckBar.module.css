@@ -183,3 +183,7 @@
 .drawer .sources .btn {
   flex: 1;
 }
+
+.looking {
+  padding: 0.7rem 0.85rem;
+}

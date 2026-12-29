@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { CardSuggestion } from "../lib/scryfallApi";
 import type { DeckBoard } from "../types/deck";
 import { BOARD_ORDER, BOARD_SHORT } from "./boardNames";
@@ -6,6 +6,7 @@ import { Button } from "./Button";
 import { DeckMenu, type DeckMenuControls } from "./DeckMenu";
 import { DeckViewMenu, type DeckViewControls } from "./DeckViewMenu";
 import { ManaCost } from "./ManaCost";
+import { Waiting } from "./Waiting";
 import type { PanelTab } from "./PanelTabs";
 import page from "../pages/DeckBuilderPage.module.css";
 import styles from "./DeckBar.module.css";
@@ -18,6 +19,12 @@ export type AddControls = {
   board: DeckBoard;
   searchOpen: boolean;
   tokenBusy: boolean;
+  /** A lookup is on its way, so the field says so. */
+  looking: boolean;
+  /** The deck has no cards yet: the field starts out open where it is normally folded away. */
+  startOpen: boolean;
+  /** Goes up each time something on the page sends the person to this field. */
+  focusCall: number;
   onQuery: (q: string) => void;
   onAdd: (name: string) => void;
   onPick: (card: CardSuggestion) => void;
@@ -68,11 +75,23 @@ function useNarrow() {
  */
 export function DeckBar({ panel, add, filter, onFilter, view, deck, canUndo, canRedo, onUndo, onRedo }: Props) {
   const [bar, compact] = useNarrow();
-  const [drawer, setDrawer] = useState<"add" | "find" | null>(null);
+  /** Undefined until the person opens or closes one, so an empty deck can show its add field. */
+  const [picked, setDrawer] = useState<"add" | "find" | null | undefined>(undefined);
+  const drawer = picked === undefined ? (add?.startOpen ? "add" : null) : picked;
   const listing = panel === "deck" || panel === "tokens";
-  const toggle = (which: "add" | "find") => setDrawer((open) => (open === which ? null : which));
+  const toggle = (which: "add" | "find") => setDrawer(drawer === which ? null : which);
+  const focusCall = add?.focusCall ?? 0;
+  const answered = useRef(focusCall);
 
-  const addTools = add && <AddTools panel={panel} compact={compact} {...add} />;
+  useEffect(() => {
+    if (focusCall === answered.current) return;
+    answered.current = focusCall;
+    setDrawer("add");
+    // The field may only appear with this render.
+    requestAnimationFrame(() => bar.current?.querySelector<HTMLInputElement>("[data-add-name]")?.focus());
+  }, [focusCall, bar]);
+
+  const addTools = add && <AddTools panel={panel} autoFocus={compact && picked === "add"} {...add} />;
   const find = <FindField filter={filter} onFilter={onFilter} autoFocus={compact} />;
 
   return (
@@ -113,9 +132,9 @@ export function DeckBar({ panel, add, filter, onFilter, view, deck, canUndo, can
 }
 
 function AddTools({
-  panel, compact, query, suggestions, suggestOpen, wrapRef, board, searchOpen, tokenBusy,
+  panel, autoFocus, query, suggestions, suggestOpen, wrapRef, board, searchOpen, tokenBusy, looking,
   onQuery, onAdd, onPick, onSearch, onBoard, onToggleSearch, onDrawers, onRefreshTokens,
-}: AddControls & { panel: PanelTab; compact: boolean }) {
+}: AddControls & { panel: PanelTab; autoFocus: boolean }) {
   const name = query.trim();
   const tokens = panel === "tokens";
   return (
@@ -131,9 +150,10 @@ function AddTools({
         <input
           className={styles.input}
           value={query}
-          autoFocus={compact}
-          aria-label={tokens ? "Token name" : "Card name"}
-          placeholder={tokens ? "Token name…" : "Card name…"}
+          data-add-name=""
+          autoFocus={autoFocus}
+          aria-label={tokens ? "Token name" : board === "commander" ? "Commander name" : "Card name"}
+          placeholder={tokens ? "Token name…" : board === "commander" ? "Commander name…" : "Card name…"}
           autoComplete="off"
           onChange={(e) => onQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -145,6 +165,11 @@ function AddTools({
         <Button type="button" kind="action" className={styles.submit} disabled={!name} onClick={() => onAdd(name)}>
           Add
         </Button>
+        {looking && suggestions.length === 0 && (
+          <div className={`${page.suggestList} ${styles.looking}`}>
+            <Waiting label="Looking up cards…" />
+          </div>
+        )}
         {suggestOpen && suggestions.length > 0 && (
           <ul className={page.suggestList}>
             {suggestions.map((card) => (

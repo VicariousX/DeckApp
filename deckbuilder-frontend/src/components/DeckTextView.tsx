@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { GroupColumns } from "./GroupColumns";
 import { ManaCost } from "./ManaCost";
 import { renderTextWithSymbols } from "../utils/symbols";
 import type { DeckCard, DeckBoard } from "../types/deck";
@@ -22,6 +23,8 @@ type Props = {
   /** Cards that came in from other pages, marked during this visit. */
   newKeys?: ReadonlySet<string>;
   isOwner: boolean;
+  /** Shown to the owner while there is no commander. */
+  commanderHelp: ReactNode;
   issuesByOracle: Map<string, unknown[]>;
   expandedId: string | null;
   oracleById: Record<string, string>;
@@ -41,7 +44,7 @@ function cardKey(card: DeckCard) {
 }
 
 export function DeckTextView({
-  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, issuesByOracle,
+  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, commanderHelp, issuesByOracle,
   expandedId, oracleById, imageFor,
   onToggleOracle, onCardContext, onQty, onMore,
   dragList, onRenameColumn, onAddColumn, onRemoveColumn,
@@ -72,6 +75,86 @@ export function DeckTextView({
       )}
       {visible.map((board) => {
         const commander = board.id === "commander";
+        const columnar = groupMode === "none" && !commander;
+        const groupNode = (g: (typeof board.groups)[number]) => {
+          const count = g.cards.reduce((n, c) => n + c.quantity, 0);
+          const column = (
+            <>
+              {columnar ? (
+                <header className={styles.listColHead}>
+                  {isOwner ? (
+                    <input
+                      className={styles.listColName}
+                      value={g.label || "Cards"}
+                      aria-label="Column name"
+                      onChange={(e) => onRenameColumn?.(board.id, g.key, e.target.value)}
+                    />
+                  ) : (
+                    <h3 className={styles.listColNameStatic}>{g.label || "Cards"}</h3>
+                  )}
+                  <span className={styles.groupCount}>{count}</span>
+                  {isOwner && board.groups.length > 1 ? (
+                    <button
+                      type="button"
+                      className={styles.listColRemove}
+                      aria-label={`Remove ${g.label || "column"}`}
+                      onClick={() => onRemoveColumn?.(board.id, g.key)}
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </header>
+              ) : !commander && g.label ? (
+                <h3 className={styles.groupTitle}>
+                  {g.label}
+                  <span className={styles.groupCount}>{count}</span>
+                </h3>
+              ) : null}
+              {g.cards.length === 0 ? (
+                <p className={styles.boardZoneEmpty}>{columnar && isOwner ? "Drop cards here" : "Empty"}</p>
+              ) : (
+                <ul className={styles.cardList}>
+                  {g.cards.map((c) => (
+                    <TextRow
+                      key={c.id}
+                      card={c}
+                      fresh={freshKey === cardKey(c)}
+                      isNew={newKeys?.has(cardKey(c))}
+                      drag={Boolean(dragList) && columnar}
+                      illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
+                      open={expandedId === c.id}
+                      oracle={oracleById[c.id]}
+                      image={imageFor(c)}
+                      isOwner={isOwner}
+                      onToggle={() => void onToggleOracle(c)}
+                      onContext={(e) => onCardContext(e, c)}
+                      onQty={(d) => void onQty(c, d)}
+                      onMore={(x, y) => onMore(c, x, y)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </>
+          );
+          if (!columnar || !isOwner) {
+            return (
+              <div key={`${board.id}-${g.key}`} className={`${styles.group}${columnar ? ` ${styles.listCol}` : ""}`}>
+                {column}
+              </div>
+            );
+          }
+          return (
+            <DroppableRegion
+              key={`${board.id}-${g.key}`}
+              id={listColDropId(board.id, g.key)}
+              className={`${styles.group} ${styles.listCol}`}
+              activeClassName={styles.listColDrop}
+              disabled={!isOwner}
+            >
+              {column}
+            </DroppableRegion>
+          );
+        };
         const body = (
           <>
           {!commander && (
@@ -86,126 +169,47 @@ export function DeckTextView({
             </span>
           )}
           {board.cards.length === 0 && (groupMode !== "none" || board.id === "commander") ? (
-            <p className={styles.boardZoneEmpty}>
-              {!isOwner
-                ? board.id === "commander" ? "No commander." : "No cards on this board."
-                : board.id === "commander"
-                ? "Add or drop a commander here."
-                : board.id === "main"
-                  ? "Add cards using the field above."
-                  : "Add cards to this board."}
-            </p>
+            commander && isOwner ? (
+              commanderHelp
+            ) : (
+              <p className={styles.boardZoneEmpty}>
+                {commander
+                  ? "No commander."
+                  : !isOwner
+                    ? "No cards on this board."
+                    : board.id === "main"
+                      ? "Add cards by name at the top of the page."
+                      : "Add cards to this board."}
+              </p>
+            )
           ) : (
-            <div className={
-              groupMode === "none" && board.id !== "commander"
-                ? `${styles.groups} ${styles.groupsColumns}`
-                : (groupMode === "type" || groupMode === "tag") && board.id !== "commander"
-                  ? `${styles.groups} ${styles.groupsSpread}`
-                  : styles.groups
-            }>
-              {(() => {
-                const columnar = groupMode === "none" && board.id !== "commander";
-                return (
-                  <>
-              {board.groups.map((g) => {
-                const count = g.cards.reduce((n, c) => n + c.quantity, 0);
-                const column = (
-                  <>
-                    {columnar ? (
-                      <header className={styles.listColHead}>
-                        {isOwner ? (
-                          <input
-                            className={styles.listColName}
-                            value={g.label || "Cards"}
-                            aria-label="Column name"
-                            onChange={(e) => onRenameColumn?.(board.id, g.key, e.target.value)}
-                          />
-                        ) : (
-                          <h3 className={styles.listColNameStatic}>{g.label || "Cards"}</h3>
-                        )}
-                        <span className={styles.groupCount}>{count}</span>
-                        {isOwner && board.groups.length > 1 ? (
-                          <button
-                            type="button"
-                            className={styles.listColRemove}
-                            aria-label={`Remove ${g.label || "column"}`}
-                            onClick={() => onRemoveColumn?.(board.id, g.key)}
-                          >
-                            ×
-                          </button>
-                        ) : null}
-                      </header>
-                    ) : !commander && g.label ? (
-                      <h3 className={styles.groupTitle}>
-                        {g.label}
-                        <span className={styles.groupCount}>{count}</span>
-                      </h3>
-                    ) : null}
-                    {g.cards.length === 0 ? (
-                      <p className={styles.boardZoneEmpty}>{columnar && isOwner ? "Drop cards here" : "Empty"}</p>
-                    ) : (
-                      <ul className={styles.cardList}>
-                        {g.cards.map((c) => (
-                          <TextRow
-                            key={c.id}
-                            card={c}
-                            fresh={freshKey === cardKey(c)}
-                            isNew={newKeys?.has(cardKey(c))}
-                            drag={Boolean(dragList) && columnar}
-                            illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
-                            open={expandedId === c.id}
-                            oracle={oracleById[c.id]}
-                            image={imageFor(c)}
-                            isOwner={isOwner}
-                            onToggle={() => void onToggleOracle(c)}
-                            onContext={(e) => onCardContext(e, c)}
-                            onQty={(d) => void onQty(c, d)}
-                            onMore={(x, y) => onMore(c, x, y)}
-                          />
-                        ))}
-                      </ul>
-                    )}
-                  </>
-                );
-                if (!columnar || !isOwner) {
-                  return (
-                    <div key={`${board.id}-${g.key}`} className={`${styles.group}${columnar ? ` ${styles.listCol}` : ""}`}>
-                      {column}
-                    </div>
-                  );
-                }
-                return (
+            columnar ? (
+              <div className={`${styles.groups} ${styles.groupsColumns}`}>
+                {board.groups.map(groupNode)}
+                {isOwner ? (
                   <DroppableRegion
-                    key={`${board.id}-${g.key}`}
-                    id={listColDropId(board.id, g.key)}
-                    className={`${styles.group} ${styles.listCol}`}
+                    id={listColNewDropId(board.id)}
+                    className={styles.listColAddWrap}
                     activeClassName={styles.listColDrop}
-                    disabled={!isOwner}
                   >
-                    {column}
+                    <button
+                      type="button"
+                      className={styles.listColAdd}
+                      aria-label="Add column"
+                      onClick={() => onAddColumn?.(board.id)}
+                    >
+                      + New list
+                    </button>
                   </DroppableRegion>
-                );
-              })}
-              {columnar && isOwner ? (
-                <DroppableRegion
-                  id={listColNewDropId(board.id)}
-                  className={styles.listColAddWrap}
-                  activeClassName={styles.listColDrop}
-                >
-                  <button
-                    type="button"
-                    className={styles.listColAdd}
-                    aria-label="Add column"
-                    onClick={() => onAddColumn?.(board.id)}
-                  >
-                    + New list
-                  </button>
-                </DroppableRegion>
-              ) : null}
-                  </>
-                );
-              })()}
-            </div>
+                ) : null}
+              </div>
+            ) : commander ? (
+              <div className={styles.groups}>{board.groups.map(groupNode)}</div>
+            ) : (
+              <GroupColumns
+                items={board.groups.map((g) => ({ key: g.key, rows: g.cards.length, node: groupNode(g) }))}
+              />
+            )
           )}
           </>
         );
@@ -366,7 +370,7 @@ function TextRowBody({
             {card.name}
           </button>
           {isNew ? <span className={styles.newMark}>New</span> : null}
-          <ManaCost cost={card.mana_cost} size={14} />
+          <span className={styles.cardMana}><ManaCost cost={card.mana_cost} size={14} /></span>
           {card.quantity > 1 ? <span className={styles.qtyMark}>×{card.quantity}</span> : null}
           <button
             type="button"

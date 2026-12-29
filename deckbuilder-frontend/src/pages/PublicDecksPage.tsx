@@ -3,9 +3,18 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { cloneDeck, listPublicDecks } from "../services/deckService";
+import { ColorPips } from "../components/ColorPips";
+import { BUILTIN_FORMATS } from "../lib/formats/rules";
+import { listProfiles } from "../services/socialService";
+import { scryfallCdnImage } from "../utils/scryfall";
+import { cloneDeck, listCommandersForDecks, listPublicDecks, type DeckCover } from "../services/deckService";
 import type { Deck } from "../types/deck";
 import styles from "./MyDecksPage.module.css";
+
+function formatName(format: string) {
+  if (format.startsWith("house:")) return "House format";
+  return BUILTIN_FORMATS.find((item) => item.id === format)?.name ?? format;
+}
 
 export function PublicDecksPage() {
   const { user } = useAuth();
@@ -13,6 +22,8 @@ export function PublicDecksPage() {
   const [params] = useSearchParams();
   const friendsView = params.get("view") === "friends";
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [covers, setCovers] = useState<Record<string, DeckCover[]>>({});
+  const [owners, setOwners] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [format, setFormat] = useState("all");
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +44,11 @@ export function PublicDecksPage() {
     setDecks(list);
     setError(err);
     setLoading(false);
+    void listCommandersForDecks(list.map((deck) => deck.id)).then(setCovers);
+    // Names are only given to people who are signed in.
+    void listProfiles([...new Set(list.map((deck) => deck.user_id))]).then((people) =>
+      setOwners(Object.fromEntries(people.map((person) => [person.id, person.display_name])))
+    );
   }
 
   async function copy(deck: Deck) {
@@ -93,7 +109,7 @@ export function PublicDecksPage() {
         <div className={styles.tabs}>
           <button type="button" className={`${styles.tab} ${format === "all" ? styles.tabOn : ""}`} onClick={() => setFormat("all")}>All</button>
           {formats.map((f) => (
-            <button key={f} type="button" className={`${styles.tab} ${format === f ? styles.tabOn : ""}`} onClick={() => setFormat(f)}>{f}</button>
+            <button key={f} type="button" className={`${styles.tab} ${format === f ? styles.tabOn : ""}`} onClick={() => setFormat(f)}>{formatName(f)}</button>
           ))}
         </div>
       )}
@@ -101,12 +117,27 @@ export function PublicDecksPage() {
       {!friendsView && loading && <p className={styles.status}>Loading public decks…</p>}
       {!friendsView && !loading && visible.length === 0 && <p className={styles.empty}>No public decks yet.</p>}
       {!friendsView && (
-      <ul className={styles.list}>
+      <ul className={styles.shelf}>
         {visible.map((d) => (
-          <li key={d.id} className={styles.deckItem}>
-            <Link to={`/deck/${d.id}`} className={styles.deckLink}>
-              <span className={styles.deckName}>{d.name}</span>
-              <span className={styles.deckMeta}>{d.format}</span>
+          <li key={d.id} className={styles.cover}>
+            <Link to={`/deck/${d.id}`} className={styles.coverLink}>
+              {covers[d.id]?.[0]?.scryfallId ? (
+                <img className={styles.art} src={scryfallCdnImage(covers[d.id][0].scryfallId, "art_crop")} alt="" loading="lazy" />
+              ) : (
+                <span className={styles.artEmpty} aria-hidden />
+              )}
+              <span className={styles.coverBody}>
+                {d.colors_known ? <span className={styles.identityRow}><ColorPips identity={d.color_identity} /></span> : null}
+                <span className={styles.deckName}>{d.name}</span>
+                {covers[d.id]?.length ? (
+                  <span className={styles.commander}>{covers[d.id].map((c) => c.name).join(" and ")}</span>
+                ) : null}
+                <span className={styles.deckMeta}>
+                  {formatName(d.format)}
+                  {d.user_id === user?.id ? " · Yours" : null}
+                </span>
+                {d.user_id !== user?.id && owners[d.user_id] ? <span className={styles.commander}>by {owners[d.user_id]}</span> : null}
+              </span>
             </Link>
             <div className={styles.menuWrap}>
               <button type="button" className={styles.menuBtn} aria-label={`Options for ${d.name}`} onClick={() => setOpenMenu(openMenu === d.id ? null : d.id)}>⋯</button>

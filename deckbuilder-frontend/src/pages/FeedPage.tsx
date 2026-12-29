@@ -13,6 +13,7 @@ import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/fe
 import { DEFAULT_FEED, effectiveWeights, type FeedTune } from "../lib/feed/tune";
 import { MECHANICS, MECHANIC_FAMILIES, mechanicById } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
+import { Waiting } from "../components/Waiting";
 import { coolingIds, loadFeedBundle, loadFeedSignal, mixKey, noteMixCard, readLocalBundle, releaseOldest, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedSignal, type MixLog } from "../services/feedService";
 import { addTools, useAddTarget } from "../hooks/useAddTarget";
 import type { ScryfallCard } from "../types/scryfallCard";
@@ -324,7 +325,7 @@ function keep(card: ScryfallCard, tune: FeedTune): boolean {
 }
 
 export function FeedPage({ embedded = false }: { embedded?: boolean }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [tune, setTune] = useState<FeedTune>(() => readLocalBundle().tune);
   const [profiles, setProfiles] = useState<ExploreProfile[]>(() => readLocalBundle().profiles);
@@ -449,7 +450,11 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     setNote("");
     setLoading(true);
     cursor.current = freshCursor();
+    // Until it is known who is here, anything looked up would be looked up again.
+    if (authLoading) return;
     void (async () => {
+      // Both take a few lookups, and neither needs the other.
+      const reading = loadFeedSignal(user?.id ?? null);
       const stored = await loadFeedBundle(user?.id ?? null);
       if (cancel) return;
       setTune(stored.tune);
@@ -461,7 +466,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       setHistory(stored.history);
       logsRef.current = stored.logs;
       setSeenCount(stored.logs[mixKey(stored.activeId)]?.seen ?? 0);
-      signal.current = await loadFeedSignal(user?.id ?? null);
+      signal.current = await reading;
       if (cancel) return;
       ready.current = true;
       if (!user) setNote("Sign in and the feed will lean on the mechanics in your decks.");
@@ -471,7 +476,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
       cancel = true;
       ready.current = false;
     };
-  }, [user, restart]);
+  }, [user, restart, authLoading]);
 
   useEffect(() => {
     if (view === "scroll") return;
@@ -824,7 +829,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
         </ul>
       </CardTileField>
       ) : null}
-      <div ref={end} className={styles.end}>{loading ? "Looking…" : ""}</div>
+      <div ref={end} className={styles.end}>{loading ? <Waiting label={items.length ? "Finding more cards…" : "Finding cards for your mix…"} /> : null}</div>
       {adding.ui}
       {openCard && (
         <CardInspectorModal

@@ -82,8 +82,8 @@ describe("deck search dock", () => {
   it("keeps filters when the mode changes and when search is closed", () => {
     const view = render(dock());
     fireEvent.change(nameField(), { target: { value: "elf" } });
-    fireEvent.click(button("Standard"));
-    fireEvent.click(button("Simple"));
+    fireEvent.click(button("Name"));
+    fireEvent.click(button("Filters"));
     expect(nameField().value).toBe("elf");
     view.rerender(dock(false));
     view.rerender(dock());

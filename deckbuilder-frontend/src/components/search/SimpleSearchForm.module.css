@@ -212,3 +212,11 @@
   z-index: 5;
   flex-shrink: 0;
 }
+
+/* Big enough to hit with a thumb. */
+@media (max-width: 820px), (pointer: coarse) {
+  .segments button {
+    min-height: 2.1rem;
+    min-width: 2.6rem;
+  }
+}

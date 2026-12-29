@@ -18,7 +18,7 @@ export function LegalityDropdown({ issues }: Props) {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {issues.length} legality issue{issues.length === 1 ? "" : "s"}
+        {issues.length}<span className={styles.legalWord}> legality</span> issue{issues.length === 1 ? "" : "s"}
         <span className={styles.legalChevron}>{open ? "▴" : "▾"}</span>
       </button>
       {open && (

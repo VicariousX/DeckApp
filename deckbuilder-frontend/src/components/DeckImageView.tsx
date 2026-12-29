@@ -16,6 +16,8 @@ import { StackCards } from "./StackCards";
 import type { DeckBoard, DeckCard } from "../types/deck";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
+import { StackColumns } from "./GroupColumns";
+import { useIsMobile } from "../hooks/useIsMobile";
 import styles from "../pages/DeckBuilderPage.module.css";
 import { getListColumnLayout } from "../lib/deckPreferences";
 
@@ -30,6 +32,8 @@ type DisplaySection = {
 type Props = {
   panel: "deck" | "tokens";
   isOwner: boolean;
+  /** Shown to the owner while there is no commander. */
+  commanderHelp: ReactNode;
   isMobile: boolean;
   groupMode: string;
   addTargetBoard?: DeckBoard;
@@ -74,12 +78,14 @@ function cardsInColumn(
 }
 
 export function DeckImageView({
-  panel, isOwner, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
+  panel, isOwner, commanderHelp, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
   issuesByOracle, mobileDropZones, desktopDropZones, tokenCards, stackImageSrc, looksMultiFace,
   onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
+  /** At this width stacks go one under the other, over the full width. */
+  const stacked = useIsMobile(900);
   const [peekCard, setPeekCard] = useState<DeckCard | null>(null);
   useEffect(() => {
     function clearPeek() {
@@ -240,34 +246,37 @@ export function DeckImageView({
   }
 
   function renderStacks(columns: { key: string; label: string; cards: DeckCard[]; dropId: string }[]) {
+    const stackNode = (col: (typeof columns)[number]) => (
+      <DroppableRegion
+        key={col.key}
+        id={col.dropId}
+        className={styles.stackColumn}
+        activeClassName={styles.stackColumnDropActive}
+        disabled={!isOwner}
+      >
+        {col.label ? (
+        <header className={styles.stackHeader}>
+          <h3 className={styles.stackTitle}>{col.label}</h3>
+          <span className={styles.stackCount}>
+            {col.cards.reduce((n, c) => n + c.quantity, 0)}
+          </span>
+        </header>
+        ) : null}
+        {col.cards.length === 0 ? (
+          <p className={styles.boardZoneEmpty}>Empty</p>
+        ) : (
+          <>
+          {stackOf(col.cards, col.cards.map((c, i) => renderCard(c, i, "stack")))}
+          </>
+        )}
+      </DroppableRegion>
+    );
+    if (stacked) return <div className={styles.stacksRow}>{columns.map(stackNode)}</div>;
     return (
-      <div className={styles.stacksRow}>
-        {columns.map((col) => (
-          <DroppableRegion
-            key={col.key}
-            id={col.dropId}
-            className={styles.stackColumn}
-            activeClassName={styles.stackColumnDropActive}
-            disabled={!isOwner}
-          >
-            {col.label ? (
-            <header className={styles.stackHeader}>
-              <h3 className={styles.stackTitle}>{col.label}</h3>
-              <span className={styles.stackCount}>
-                {col.cards.reduce((n, c) => n + c.quantity, 0)}
-              </span>
-            </header>
-            ) : null}
-            {col.cards.length === 0 ? (
-              <p className={styles.boardZoneEmpty}>Empty</p>
-            ) : (
-              <>
-              {stackOf(col.cards, col.cards.map((c, i) => renderCard(c, i, "stack")))}
-              </>
-            )}
-          </DroppableRegion>
-        ))}
-      </div>
+      <StackColumns
+        cardSize={cardSize}
+        items={columns.map((col) => ({ key: col.key, rows: col.cards.length, node: stackNode(col) }))}
+      />
     );
   }
 
@@ -345,7 +354,7 @@ export function DeckImageView({
                   </p>
                   {board.cards.slice(0, 3).map((c) => renderCard(c, undefined, "commander"))}
                   {board.cards.length === 0 && (
-                    <p className={styles.boardZoneEmpty}>{isOwner ? "Add or drop a commander here." : "No commander."}</p>
+                    isOwner ? commanderHelp : <p className={styles.boardZoneEmpty}>No commander.</p>
                   )}
                 </div>
               </DroppableRegion>

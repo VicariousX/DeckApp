@@ -34,10 +34,10 @@ const here = () => screen.getByRole("status").textContent;
 
 describe("Mobile tab bar", () => {
   it.each([
-    ["/combos", "My", "Decks", "/my-decks"],
+    ["/combos", "My", "My decks", "/my-decks"],
     ["/my-decks", "My", "Combos", "/combos"],
     ["/decks", "Community", "Formats", "/formats"],
-    ["/search?mode=standard", "Search", "Advanced", "/search?mode=advanced"],
+    ["/search?mode=standard", "Search", "Syntax", "/search?mode=advanced"],
   ])("moves from %s with %s, then %s", (from, name, item, to) => {
     open(from);
     fireEvent.click(tab(name));
@@ -50,7 +50,7 @@ describe("Mobile tab bar", () => {
     open("/search?mode=standard");
     fireEvent.click(tab("Search"));
     const marked = sheet().getAllByRole("menuitem").filter((item) => item.getAttribute("aria-current"));
-    expect(marked.map((item) => item.textContent)).toEqual(["Standard"]);
+    expect(marked.map((item) => item.textContent)).toEqual(["Name"]);
   });
 
   it("closes the menu on a second tap and swaps it for another tab", () => {

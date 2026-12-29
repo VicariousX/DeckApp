@@ -75,7 +75,7 @@ describe("a public deck, signed out", () => {
     fireEvent.click(screen.getByRole("tab", { name: /tags/i }));
     expect(screen.getByText("Ramp")).toBeTruthy();
     expect(screen.queryByPlaceholderText("New tag name")).toBeNull();
-    expect(screen.getByRole("link", { name: "← Public decks" }).getAttribute("href")).toBe("/decks");
+    expect(screen.getByRole("link", { name: "Back to Public decks" }).getAttribute("href")).toBe("/decks");
   });
 
   it("offers no way to edit it and sends no writes", async () => {

@@ -73,7 +73,7 @@ describe("Combos page", () => {
 
   it("finds shared mechanics from rules text on the map", async () => {
     await openPage();
-    fireEvent.click(screen.getByRole("button", { name: "Map" }));
+    fireEvent.click(screen.getByRole("button", { name: "Synergy map" }));
     expect(await screen.findByRole("heading", { name: "Draw" })).toBeTruthy();
     expect(lookup.textCalls).toBe(1);
   });

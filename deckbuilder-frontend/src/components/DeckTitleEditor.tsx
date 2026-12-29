@@ -48,7 +48,7 @@ export function DeckTitleEditor({ name, description, isOwner, onSave }: Props) {
 
   if (!isOwner) {
     return (
-      <div>
+      <div className={styles.identity}>
         <h1 className={styles.title}>{name}</h1>
         {description.trim() ? <p className={styles.deckDesc}>{description}</p> : null}
       </div>
@@ -57,11 +57,15 @@ export function DeckTitleEditor({ name, description, isOwner, onSave }: Props) {
 
   if (!editing) {
     return (
-      <div>
+      <div className={styles.identity}>
         <button type="button" className={styles.titleBtn} onClick={() => setEditing(true)}>
           {name}
         </button>
-        <button type="button" className={styles.descBtn} onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className={description.trim() ? styles.descBtn : `${styles.descBtn} ${styles.descEmpty}`}
+          onClick={() => setEditing(true)}
+        >
           {description.trim() || "Add a description"}
         </button>
       </div>

@@ -1,6 +1,7 @@
 import { BrowserRouter, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { ButtonLabelLayer } from "./components/ButtonLabelLayer";
+import { RouteNotes } from "./layout/RouteNotes";
 import { RouteStage } from "./layout/RouteStage";
 import { fetchDeckIdentity } from "./services/deckService";
 import { paletteFromIdentity } from "./theme/themes";
@@ -46,6 +47,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <DeckThemeBridge />
+      <RouteNotes />
       <RouteStage />
       <ButtonLabelLayer />
     </BrowserRouter>

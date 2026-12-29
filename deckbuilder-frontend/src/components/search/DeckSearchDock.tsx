@@ -12,15 +12,12 @@ import { useDockWidth } from "../../hooks/useDockWidth";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { BottomSheet } from "../BottomSheet";
 import { FlowPanel } from "../../layout/FlowPanel";
+import { SEARCH_MODES } from "../../lib/search/modes";
 import styles from "./DeckSearchDock.module.css";
 
 export type SearchKind = "simple" | "standard" | "advanced";
 
-const MODES: { id: SearchKind; label: string }[] = [
-  { id: "simple", label: "Simple" },
-  { id: "standard", label: "Standard" },
-  { id: "advanced", label: "Advanced" },
-];
+const MODES = SEARCH_MODES.filter((mode): mode is Extract<typeof mode, { id: SearchKind }> => mode.id !== "explore");
 
 /** At this width and below there is no room beside the deck, so search fills the screen. */
 const SHEET_WIDTH = 900;
@@ -194,7 +191,7 @@ export function DeckSearchDock({
             </button>
           </div>
         ) : (
-          <FlowPanel id={active.mode} order={["simple", "standard", "advanced"]} kind="mode">
+          <FlowPanel id={active.mode} order={MODES.map((m) => m.id)} kind="mode">
             {active.mode === "advanced" ? (
               <AdvancedSearch
                 key={active.id}

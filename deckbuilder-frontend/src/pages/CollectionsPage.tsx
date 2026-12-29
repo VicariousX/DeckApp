@@ -19,6 +19,8 @@ import { CardTile, type TileTools } from "../components/CardTile";
 import { PillSwitch } from "../components/PillSwitch";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { CardSizeSlider, useCardSize } from "../components/CardSizeSlider";
+import { QuickAdd } from "../components/QuickAdd";
+import { fetchNamedCard } from "../lib/scryfallApi";
 import { ToolsMenu } from "../components/ToolsMenu";
 import {
   GroupPageShell,
@@ -54,6 +56,7 @@ export function CollectionsPage() {
   /** One change at a time, so quick clicks all count. */
   const saving = useRef<Promise<void>>(Promise.resolve());
   const waiting = useRef(0);
+  const [adding, setAdding] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"text" | "image">(() => getCollectionViewMode());
   const cardSize = useCardSize("collections");
@@ -151,6 +154,18 @@ export function CollectionsPage() {
     setCards(await listCollectionCards(selected.id));
   }
 
+  async function addByName(name: string): Promise<boolean> {
+    if (!selected) return false;
+    setAdding(true);
+    setStatus(null);
+    const { card, error: lookupError } = await fetchNamedCard(name);
+    const { error } = card ? await addCardToCollection(selected, card) : { error: lookupError ?? "Card not found." };
+    if (error) setStatus(error);
+    else await refreshCards();
+    setAdding(false);
+    return !error;
+  }
+
   const inspectNav = cards.filter((c) => c.scryfall_id);
   const inspectIndex = inspectNav.findIndex((c) => c.id === inspectId);
   const inspectCard =
@@ -230,7 +245,12 @@ export function CollectionsPage() {
               </div>
             </ToolsMenu>
           </div>
-              <p className={styles.muted}>{cards.length} cards</p>
+              <div className={styles.addSection}>
+                <div className={styles.addRow}>
+                  <QuickAdd key={selected.id} busy={adding} onAdd={addByName} />
+                </div>
+              </div>
+              <p className={styles.muted}>{cards.length} card{cards.length === 1 ? "" : "s"}</p>
               {viewMode === "image" ? (
                 <DrawerTileField>
                   <div className={styles.tileGrid} style={{ ["--card-size" as string]: `${cardSize}px` }}>

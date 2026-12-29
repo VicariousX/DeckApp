@@ -8,6 +8,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
 import { placeKey } from "./siteMap";
+import { SEARCH_MODES } from "../lib/search/modes";
 import styles from "./AppShell.module.css";
 
 const LAST_RESULTS = "deckapp.lastResults";
@@ -100,16 +101,6 @@ export function AppShell() {
       : modeParam === "simple" || location.pathname.startsWith("/search/simple")
         ? "simple"
         : "standard";
-  const searchLabel =
-    searchMode === "explore"
-      ? "Explore"
-      : searchMode === "advanced"
-      ? "Advanced"
-      : searchMode === "simple"
-        ? "Simple"
-        : searchMode === "standard"
-          ? "Standard"
-          : "Search";
 
   useEffect(() => {
     if (!searchOpen && !myOpen && !communityOpen) return;
@@ -220,15 +211,12 @@ export function AppShell() {
                 setCommunityOpen(false);
               }}
             >
-              {searchLabel}
+              Search
               <span className={`${styles.chevron} ${searchOpen ? styles.chevronOpen : ""}`} aria-hidden>▾</span>
             </Button>
             {searchOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                {menuLink("/search?mode=explore", "Explore")}
-                {menuLink("/search?mode=simple", "Simple")}
-                {menuLink("/search?mode=standard", "Standard")}
-                {menuLink("/search?mode=advanced", "Advanced")}
+                {SEARCH_MODES.map((mode) => menuLink(mode.to, mode.label))}
                 {lastResults && menuLink(lastResults, "Results")}
               </div>
             )}
@@ -258,7 +246,7 @@ export function AppShell() {
               </Button>
               {myOpen && (
                 <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                  {menuLink("/my-decks", "Decks")}
+                  {menuLink("/my-decks", "My decks")}
                   {menuLink("/drawers", "Drawers")}
                   {menuLink("/collections", "Collections")}
                   {menuLink("/combos", "Combos")}
@@ -291,7 +279,7 @@ export function AppShell() {
             {communityOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
                 {menuLink("/social", "Social")}
-                {menuLink("/decks", "Decks")}
+                {menuLink("/decks", "Public decks")}
                 {menuLink("/formats", "Formats")}
               </div>
             )}
@@ -338,16 +326,13 @@ export function AppShell() {
             <div className={styles.tabSheet} role="menu">
               {searchOpen && (
                 <>
-                  {menuLink("/search?mode=explore", "Explore")}
-                  {menuLink("/search?mode=simple", "Simple")}
-                  {menuLink("/search?mode=standard", "Standard")}
-                  {menuLink("/search?mode=advanced", "Advanced")}
+                  {SEARCH_MODES.map((mode) => menuLink(mode.to, mode.label))}
                   {lastResults && menuLink(lastResults, "Results")}
                 </>
               )}
               {myOpen && (
                 <>
-                  {menuLink("/my-decks", "Decks")}
+                  {menuLink("/my-decks", "My decks")}
                   {menuLink("/drawers", "Drawers")}
                   {menuLink("/collections", "Collections")}
                   {menuLink("/combos", "Combos")}
@@ -356,7 +341,7 @@ export function AppShell() {
               {communityOpen && (
                 <>
                   {menuLink("/social", "Social")}
-                  {menuLink("/decks", "Decks")}
+                  {menuLink("/decks", "Public decks")}
                   {menuLink("/formats", "Formats")}
                 </>
               )}
