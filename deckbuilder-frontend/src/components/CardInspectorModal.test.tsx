@@ -71,7 +71,7 @@ beforeEach(() => {
   closed.mockReset();
   rememberCards(cards);
   Element.prototype.animate = vi.fn() as never;
-  window.matchMedia ??= (() => ({ matches: false })) as never;
+  window.matchMedia = (() => ({ matches: false })) as never;
 });
 afterEach(cleanup);
 
@@ -122,6 +122,23 @@ describe("card modal", () => {
     expect(screen.getByText("2/2")).toBeTruthy();
     expect(screen.getByText("4/5")).toBeTruthy();
     expect(screen.getByText("Creature Werewolf")).toBeTruthy();
+  });
+
+  it("brings the tools out on hover or focus, and keeps them out where nothing hovers", async () => {
+    render(<Browse />);
+    const rail = () => screen.getByLabelText("Tools for Alpha", { selector: "[role=group]" });
+    expect(rail().hasAttribute("inert")).toBe(false);
+    cleanup();
+    window.matchMedia = ((query: string) => ({ matches: query.includes("hover") })) as never;
+    render(<Browse />);
+    const face = screen.getByRole("group", { name: "Alpha" });
+    expect(rail().hasAttribute("inert")).toBe(true);
+    fireEvent.pointerEnter(face);
+    expect(rail().hasAttribute("inert")).toBe(false);
+    fireEvent.pointerLeave(face);
+    await vi.waitFor(() => expect(rail().hasAttribute("inert")).toBe(true));
+    fireEvent.focus(face);
+    expect(rail().hasAttribute("inert")).toBe(false);
   });
 
   it("asks where the card goes from the Add button", async () => {

@@ -18,7 +18,6 @@ import { CardTools, type TileTools } from "./CardTools";
 import { WithAddTools } from "./inspector/ModalAdd";
 import { Modal } from "./Modal";
 import { readImageShown, writeImageShown } from "../lib/inspectorPrefs";
-import { useCardPrefs } from "../lib/cardPrefs";
 import { isTopOverlay } from "../lib/overlayManager";
 import { useIsMobile } from "../hooks/useIsMobile";
 import {
@@ -107,7 +106,19 @@ export function CardInspectorModal({
   focusToken,
 }: Props) {
   const isMobile = useIsMobile();
-  const { tools: toolLayout } = useCardPrefs();
+  // A touch screen has nothing to hover with, so there the tools stay out.
+  const [canHover] = useState(() => window.matchMedia("(hover: hover)").matches);
+  const [onCard, setOnCard] = useState(false);
+  const leaving = useRef(0);
+  useEffect(() => () => window.clearTimeout(leaving.current), []);
+  const wakeTools = () => {
+    window.clearTimeout(leaving.current);
+    setOnCard(true);
+  };
+  const restTools = () => {
+    window.clearTimeout(leaving.current);
+    leaving.current = window.setTimeout(() => setOnCard(false), 160);
+  };
   const docked = dock && !isMobile;
   useEffect(() => {
     if (!docked) return;
@@ -572,13 +583,13 @@ export function CardInspectorModal({
       Next →
     </button>
   );
-  /** The same tools as on a card in search, always out, in the style picked in Settings. */
+  /** The same tools as on a card in search. Always the rail: the space beside the card is free. */
   const cardTools = (own: TileTools) => (
     <CardTools
       tools={own}
       name={displayName}
-      open
-      layout={toolLayout}
+      open={!canHover || onCard}
+      layout="rail"
       side="right"
       onFlip={isMobile && twoFaced ? () => setFlippedId(flipped ? null : scryfallId) : undefined}
     />
@@ -613,7 +624,7 @@ export function CardInspectorModal({
         <div className={styles.layout}>
           {embed ? null : (
           <div
-            className={`${styles.visual} ${toolLayout === "tray" ? styles.withTray : styles.withRail}${
+            className={`${styles.visual}${
               !isMobile && !imageOpen ? ` ${styles.visualCollapsed}` : ""
             }`}
           >
@@ -622,7 +633,17 @@ export function CardInspectorModal({
               style={isMobile && cardReveal != null ? { height: cardReveal } : undefined}
             >
               <div className={styles.cardRow} ref={cardNatural}>
-                <div className={`${styles.cardFace}${twoFaced && !isMobile ? ` ${styles.cardFacePair}` : ""}`}>
+                <div
+                  className={`${styles.cardFace}${twoFaced && !isMobile ? ` ${styles.cardFacePair}` : ""}`}
+                  // Reaching the card with Tab brings its tools out too, so the keyboard can use them.
+                  tabIndex={canHover ? 0 : undefined}
+                  role="group"
+                  aria-label={displayName}
+                  onPointerEnter={wakeTools}
+                  onPointerLeave={restTools}
+                  onFocus={wakeTools}
+                  onBlur={restTools}
+                >
                   <div className={styles.cardArt}>
                   {displayCard ? (
                     <CardImage

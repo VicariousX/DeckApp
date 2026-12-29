@@ -81,6 +81,13 @@
   width: 186px;
 }
 
+/* With the seam, just enough room for the rail to stop short of the tabs. */
+@media (min-width: 769px) {
+  .cardRow {
+    padding-right: 0.45rem;
+  }
+}
+
 /* Hides and shows the card. It stands on the line between the card and the tabs. */
 .seam {
   align-self: center;
@@ -90,21 +97,6 @@
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
-}
-
-/* Room for the tools, which hang off the card's edge. */
-.withRail .cardRow {
-  padding-right: 2.2rem;
-}
-
-.withTray .cardRow {
-  padding-bottom: 2.8rem;
-}
-
-@media (max-width: 768px) {
-  .withRail .cardRow {
-    padding-right: 0;
-  }
 }
 
 .navHint {
