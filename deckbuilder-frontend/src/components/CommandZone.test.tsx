@@ -6,10 +6,12 @@ import type { DeckCard } from "../types/deck";
 import { DeckSettings } from "./CardSettings";
 import { CommandZone } from "./CommandZone";
 
+vi.mock("../auth/ArtPreferencesProvider", () => ({ useArtPreferences: () => ({ artByOracleId: new Map(), saveArtNotes: vi.fn() }) }));
+
 const card = (name: string) =>
   ({ id: name, oracle_id: name, scryfall_id: `${name}-print`, name, type_line: "Legendary Creature", mana_cost: null, quantity: 1, board: "commander" }) as DeckCard;
 
-const props = { empty: <p>Pick one</p>, imageFor: () => undefined, illegal: () => false, onOpen: vi.fn(), onMenu: vi.fn(), zoneRef: () => {} };
+const props = { empty: <p>Pick one</p>, imageFor: () => undefined, illegal: () => false, onOpen: vi.fn(), onMenu: vi.fn(), editing: false, onDone: vi.fn(), zoneRef: () => {} };
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

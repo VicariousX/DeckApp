@@ -64,6 +64,12 @@
   gap: inherit;
 }
 
+/* The page's own words step back while the art behind them is moved. */
+.masthead:has([data-editing]) > :not([data-art-layer]) {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
 .masthead > .topBar,
 .masthead > .header {
   position: relative;

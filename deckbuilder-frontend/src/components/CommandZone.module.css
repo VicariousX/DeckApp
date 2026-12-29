@@ -67,47 +67,7 @@
   line-height: 1;
 }
 
-/* Art */
-.art {
-  position: absolute;
-  display: flex;
-  pointer-events: none;
-}
-
-.art img {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 30%;
-}
-
-.art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
 /* Under the deck's name */
-.headerArt {
-  top: -1.25rem;
-  right: calc(-1 * var(--page-pad-x));
-  bottom: -0.6rem;
-  left: 25%;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
-  mask-image: linear-gradient(90deg, transparent, #000 35%);
-}
-
-/* Dark enough for the words and buttons on it, even over white art. */
-.headerArt::after {
-  background: linear-gradient(
-    90deg,
-    var(--color-bg),
-    color-mix(in srgb, var(--color-bg) 62%, transparent) 55%,
-    color-mix(in srgb, var(--color-bg) 74%, transparent)
-  );
-}
-
 .line {
   display: flex;
   flex-wrap: wrap;
@@ -131,6 +91,32 @@
   order: 3;
 }
 
+/* Quiet until it is wanted. */
+.adjust {
+  width: var(--control-h);
+  height: var(--control-h);
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.adjust:hover,
+.adjust:focus-visible,
+.zone:hover .adjust {
+  opacity: 1;
+}
+
+.banner .adjust {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+/* The words step back while the art is moved. */
+.banner:has([data-editing]) > :not([data-art-layer]) {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
 /* Above the cards */
 .banner {
   display: flex;
@@ -151,31 +137,8 @@
   gap: 0.5rem;
 }
 
-.banner > :not(.art, .drop) {
+.banner > :not([data-art-layer], .drop, .adjust) {
   position: relative;
-}
-
-.bannerArt {
-  inset: 0 0 0 40%;
-}
-
-.bannerArt::after {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface),
-    color-mix(in srgb, var(--color-surface) 45%, transparent) 50%,
-    transparent
-  );
-}
-
-/* A second name reaches further over the art. */
-.bannerArt:has(img + img)::after {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface),
-    color-mix(in srgb, var(--color-surface) 78%, transparent) 45%,
-    color-mix(in srgb, var(--color-surface) 45%, transparent)
-  );
 }
 
 .banner .cards {
@@ -213,23 +176,6 @@
 }
 
 @media (max-width: 768px) {
-  .headerArt {
-    top: -0.7rem;
-    left: calc(-1 * 0.85rem);
-    right: calc(-1 * 0.85rem);
-    bottom: -0.35rem;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .headerArt::after {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-bg) 72%, transparent),
-      color-mix(in srgb, var(--color-bg) 86%, transparent)
-    );
-  }
-
   .line {
     margin-top: 0;
     font-size: 0.92rem;
@@ -238,20 +184,6 @@
   .banner {
     min-height: 112px;
     padding: 0.6rem 0.85rem;
-  }
-
-  .bannerArt {
-    left: 22%;
-  }
-
-  .bannerArt::after,
-  .bannerArt:has(img + img)::after {
-    background: linear-gradient(
-      90deg,
-      var(--color-surface),
-      color-mix(in srgb, var(--color-surface) 72%, transparent) 55%,
-      color-mix(in srgb, var(--color-surface) 30%, transparent)
-    );
   }
 
   .banner .name {

@@ -108,7 +108,8 @@ import { LegalityDropdown } from "../components/LegalityDropdown";
 import { PanelTabs, type PanelTab } from "../components/PanelTabs";
 import { FlowPanel } from "../layout/FlowPanel";
 import { usePageTitle } from "../lib/pageTitle";
-import { CommandZone, CommanderArt } from "../components/CommandZone";
+import { CommandZone } from "../components/CommandZone";
+import { CommanderArt } from "../components/CommanderArt";
 import { CommanderHelp } from "../components/CommanderHelp";
 import { DeckBar } from "../components/DeckBar";
 import { DeckComboPanel } from "../components/DeckComboPanel";
@@ -461,6 +462,7 @@ export function DeckBuilderPage() {
   }
 
   const { commandZone: commandLook } = useCardPrefs();
+  const [artEditing, setArtEditing] = useState(false);
   const [commandZoneEl, setCommandZoneEl] = useState<HTMLElement | null>(null);
 
   function wrapTextList(node: ReactNode) {
@@ -1489,6 +1491,9 @@ export function DeckBuilderPage() {
       illegal={(card) => issuesByOracle.has(card.oracle_id.toLowerCase())}
       onOpen={(card) => openCardModal(card)}
       onMenu={(card, x, y) => setCtxMenu({ x, y, card })}
+      editing={artEditing}
+      onAdjust={isOwner ? () => setArtEditing(true) : undefined}
+      onDone={() => setArtEditing(false)}
       zoneRef={setCommandZoneEl}
     />
   );
@@ -1533,7 +1538,15 @@ export function DeckBuilderPage() {
         </div>
       )}
       <div className={styles.masthead}>
-      {headerZone && !initialLoading && <CommanderArt cards={commanders} look="header" />}
+      {headerZone && !initialLoading && (
+        <CommanderArt
+          cards={commanders}
+          look="header"
+          imageFor={(card) => imageUrls[card.id]}
+          editing={artEditing}
+          onDone={() => setArtEditing(false)}
+        />
+      )}
       <div className={styles.topBar}>
         <Link
           to={user || authLoading ? "/my-decks" : "/decks"}

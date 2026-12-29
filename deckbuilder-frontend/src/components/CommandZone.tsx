@@ -1,26 +1,10 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { DeckCard } from "../types/deck";
-import { scryfallCdnImage } from "../utils/scryfall";
+import { CommanderArt } from "./CommanderArt";
 import { DroppableRegion, boardDropId } from "./ImageDeckDnd";
 import { ManaCost } from "./ManaCost";
 import styles from "./CommandZone.module.css";
-
-function Art({ card }: { card: DeckCard }) {
-  const [failed, setFailed] = useState(false);
-  if (!card.scryfall_id || failed) return null;
-  return <img src={scryfallCdnImage(card.scryfall_id, "art_crop")} alt="" draggable={false} onError={() => setFailed(true)} />;
-}
-
-/** Commander art across the back of a header or banner. Partners share the width. */
-export function CommanderArt({ cards, look }: { cards: DeckCard[]; look: "header" | "banner" }) {
-  if (!cards.length) return null;
-  return (
-    <div className={`${styles.art} ${look === "header" ? styles.headerArt : styles.bannerArt}`} aria-hidden>
-      {cards.slice(0, 2).map((card) => <Art key={card.scryfall_id || card.id} card={card} />)}
-    </div>
-  );
-}
 
 type Props = {
   look: "header" | "banner";
@@ -31,12 +15,17 @@ type Props = {
   illegal: (card: DeckCard) => boolean;
   onOpen: (card: DeckCard) => void;
   onMenu: (card: DeckCard, x: number, y: number) => void;
+  /** The art is being moved. */
+  editing: boolean;
+  /** Left out for people who can't keep a position. */
+  onAdjust?: () => void;
+  onDone: () => void;
   /** Hands over the element that dragged cards can be dropped on. */
   zoneRef: (el: HTMLElement | null) => void;
 };
 
 /** The commander apart from the card list: a line under the deck's name, or a banner above the cards. */
-export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onMenu, zoneRef }: Props) {
+export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onMenu, editing, onAdjust, onDone, zoneRef }: Props) {
   const banner = look === "banner";
   return (
     <section
@@ -44,7 +33,7 @@ export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onM
       className={`${styles.zone} ${banner ? styles.banner : styles.line}${cards.length ? "" : ` ${styles.empty}`}`}
       aria-label={cards.length > 1 ? "Commanders" : "Commander"}
     >
-      {banner && <CommanderArt cards={cards} look="banner" />}
+      {banner && <CommanderArt cards={cards} look="banner" imageFor={imageFor} editing={editing} onDone={onDone} />}
       {(banner || !cards.length) && (
         <span className={styles.label}>{cards.length > 1 ? "Commanders" : "Commander"}</span>
       )}
@@ -87,6 +76,13 @@ export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onM
         </ul>
       ) : (
         empty
+      )}
+      {onAdjust && cards.length > 0 && !editing && (
+        <button type="button" className={`btn-icon ${styles.adjust}`} aria-label="Position the art" title="Position the art" onClick={onAdjust}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+          </svg>
+        </button>
       )}
     </section>
   );
