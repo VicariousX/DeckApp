@@ -83,6 +83,23 @@
   margin-bottom: -0.45rem;
 }
 
+/* Two commanders behind the deck's name take the full width, with the tabs under them. */
+@media (min-width: 769px) {
+  .header:has([data-dual]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1rem;
+  }
+
+  .header:has([data-dual]) > :first-child {
+    display: contents;
+  }
+
+  .header:has([data-dual]) > :first-child > :not(.meta) {
+    grid-column: 1 / -1;
+  }
+}
+
 .title {
   margin: 0;
   font-size: 1.55rem;

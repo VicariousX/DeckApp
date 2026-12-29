@@ -1,10 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
-import { artOnly, panFrame, readFrame, startFrame, tidyFrame, writeFrame, type ArtFrame } from "../lib/artFrame";
+import { artOnly, panFrame, placeFrame, readFrame, startFrame, writeFrame, zoomFrame, type ArtFrame, type Size } from "../lib/artFrame";
 import type { DeckCard } from "../types/deck";
 import styles from "./CommanderArt.module.css";
 
 type Draft = Record<string, ArtFrame | null>;
+
+/** A side that stops short of the space fades out instead of ending in a line. */
+function fades(at: Size & { left: number; top: number }, space: Size): CSSProperties {
+  const fade = (to: string, start: boolean, end: boolean) =>
+    `linear-gradient(${to}, ${start ? "transparent" : "#000"}, #000 14%, #000 86%, ${end ? "transparent" : "#000"})`;
+  const sides = [at.left > 1, at.left + at.width < space.width - 1, at.top > 1, at.top + at.height < space.height - 1];
+  if (!sides.includes(true)) return {};
+  const maskImage = `${fade("to right", sides[0], sides[1])}, ${fade("to bottom", sides[2], sides[3])}`;
+  return { maskImage, maskComposite: "intersect" };
+}
 
 type PaneProps = {
   src: string;
@@ -19,10 +29,10 @@ type PaneProps = {
 
 function Pane({ src, frame, editing, active, name, onActive, onFrame }: PaneProps) {
   const box = useRef<HTMLDivElement>(null);
-  const img = useRef<HTMLImageElement>(null);
   const [size, setSize] = useState<{ src: string; width: number; height: number } | null>(null);
   const [failed, setFailed] = useState("");
   const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const [space, setSpace] = useState<Size | null>(null);
   const shown = frame ?? (size?.src === src ? startFrame(size.width, size.height) : startFrame(4, 3));
 
   const change = useRef<(edit: (current: ArtFrame) => ArtFrame) => void>(() => {});
@@ -30,13 +40,26 @@ function Pane({ src, frame, editing, active, name, onActive, onFrame }: PaneProp
     change.current = (edit) => onFrame(edit, shown);
   });
 
-  function pan(dx: number, dy: number) {
+  const picture = size?.src === src ? size : null;
+  const at = picture && space ? placeFrame(shown, space, picture) : null;
+
+  useLayoutEffect(() => {
     const el = box.current;
-    const pic = img.current;
-    if (!el || !pic?.naturalWidth) return;
-    change.current((now) =>
-      panFrame(now, dx, dy, { width: el.clientWidth, height: el.clientHeight }, { width: pic.naturalWidth, height: pic.naturalHeight })
-    );
+    if (!el) return;
+    const measure = () => setSpace({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [failed]);
+
+  function pan(dx: number, dy: number) {
+    if (picture && space) change.current((now) => panFrame(now, dx, dy, space, picture));
+  }
+
+  function zoom(times: number) {
+    if (picture && space) change.current((now) => zoomFrame(now, times, space, picture));
   }
 
   // React's own wheel listener can't hold the page still.
@@ -46,7 +69,7 @@ function Pane({ src, frame, editing, active, name, onActive, onFrame }: PaneProp
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       onActive();
-      change.current((now) => tidyFrame({ ...now, zoom: now.zoom * Math.exp(-e.deltaY / 600) }));
+      zoom(Math.exp(-e.deltaY / 600));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -74,8 +97,7 @@ function Pane({ src, frame, editing, active, name, onActive, onFrame }: PaneProp
         fingers.current.set(e.pointerId, next);
         if (other) {
           const gap = (p: { x: number; y: number }) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y));
-          const ratio = gap(next) / gap(last);
-          change.current((now) => tidyFrame({ ...now, zoom: now.zoom * ratio }));
+          zoom(gap(next) / gap(last));
         } else {
           pan(next.x - last.x, next.y - last.y);
         }
@@ -84,15 +106,10 @@ function Pane({ src, frame, editing, active, name, onActive, onFrame }: PaneProp
       onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
     >
       <img
-        ref={img}
         src={src}
         alt=""
         draggable={false}
-        style={{
-          objectPosition: `${shown.x}% ${shown.y}%`,
-          transform: shown.zoom > 1 ? `scale(${shown.zoom})` : undefined,
-          transformOrigin: `${shown.x}% ${shown.y}%`,
-        }}
+        style={at && space ? { ...at, ...fades(at, space) } : { opacity: 0 }}
         onLoad={(e) => setSize({ src, width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
         onError={() => setFailed(src)}
       />
@@ -160,7 +177,7 @@ export function CommanderArt({ cards, look, imageFor, editing, onDone }: Props) 
     const picture = { width: pic.naturalWidth, height: pic.naturalHeight };
     setFrame(
       active.card.id,
-      (now) => (zoom !== 1 ? tidyFrame({ ...now, zoom: now.zoom * zoom }) : panFrame(now, dx, dy, box, picture)),
+      (now) => (zoom !== 1 ? zoomFrame(now, zoom, box, picture) : panFrame(now, dx, dy, box, picture)),
       active.frame ?? startFrame(picture.width, picture.height)
     );
   }
@@ -201,7 +218,7 @@ export function CommanderArt({ cards, look, imageFor, editing, onDone }: Props) 
         ref={root}
         data-art-layer=""
         data-editing={editing ? "" : undefined}
-        className={`${styles.art} ${look === "header" ? styles.headerArt : styles.bannerArt}${editing ? ` ${styles.editing}` : ""}`}
+        className={`${styles.art} ${look === "header" ? styles.headerArt : styles.bannerArt}${panes.length > 1 ? ` ${styles.dual}` : ""}${editing ? ` ${styles.editing}` : ""}`}
         aria-hidden={editing ? undefined : true}
       >
         {panes.map((pane) => (
@@ -228,7 +245,7 @@ export function CommanderArt({ cards, look, imageFor, editing, onDone }: Props) 
         >
           <span className={`${styles.hint}${problem ? "" : ` ${styles.tip}`}`} role="status">{problem ?? "Drag or use the arrow keys"}</span>
           <div className="btn-group">
-            <button type="button" className="btn-icon" aria-label="Zoom out" disabled={active?.frame?.zoom === 1} onClick={() => nudge(0, 0, 1 / 1.15)}>−</button>
+            <button type="button" className="btn-icon" aria-label="Zoom out" disabled={active?.frame?.zoom === 0} onClick={() => nudge(0, 0, 1 / 1.15)}>−</button>
             <button type="button" className="btn-icon" aria-label="Zoom in" onClick={() => nudge(0, 0, 1.15)}>+</button>
             <button type="button" className="btn-action" onClick={() => active && setDraft((prev) => ({ ...prev, [active.card.id]: null }))}>Reset</button>
             <button type="button" className="btn-action" onClick={close}>Cancel</button>

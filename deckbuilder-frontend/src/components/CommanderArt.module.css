@@ -6,6 +6,7 @@
 }
 
 .pane {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   height: 100%;
@@ -13,10 +14,9 @@
 }
 
 .pane img {
+  position: absolute;
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  max-width: none;
 }
 
 .art::after {
@@ -59,14 +59,58 @@
   );
 }
 
-/* A second name reaches further over the art. */
-.bannerArt:has(.pane + .pane)::after {
+/* Two commanders: name, art, name, art. Each art starts under the end of its own name. */
+.art.dual {
+  left: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.headerArt.dual {
+  left: calc(-1 * var(--page-pad-x));
+}
+
+.dual::after {
+  content: none;
+}
+
+.dual .pane {
+  flex: 0 0 38%;
+  margin-left: 12%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40%, #000 82%, transparent);
+}
+
+.dual .pane:last-child {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+
+.dual .pane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bannerArt.dual .pane::after {
   background: linear-gradient(
     90deg,
-    var(--color-surface),
-    color-mix(in srgb, var(--color-surface) 78%, transparent) 45%,
-    color-mix(in srgb, var(--color-surface) 45%, transparent)
+    color-mix(in srgb, var(--color-surface) 75%, transparent) 45%,
+    color-mix(in srgb, var(--color-surface) 10%, transparent) 80%
   );
+}
+
+.headerArt.dual .pane::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-bg) 78%, transparent) 40%,
+    color-mix(in srgb, var(--color-bg) 50%, transparent) 75%
+  );
+}
+
+.headerArt.dual .pane:last-child::after {
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
 }
 
 /* Moving the art */
@@ -84,14 +128,11 @@
   cursor: grabbing;
 }
 
-.editing .pane {
-  position: relative;
-}
-
-.active::after {
+.active::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   box-shadow: inset 0 0 0 2px var(--color-accent);
   pointer-events: none;
 }
@@ -148,14 +189,31 @@
     left: 22%;
   }
 
-  .bannerArt::after,
-  .bannerArt:has(img + img)::after {
+  .bannerArt::after {
     background: linear-gradient(
       90deg,
       var(--color-surface),
       color-mix(in srgb, var(--color-surface) 72%, transparent) 55%,
       color-mix(in srgb, var(--color-surface) 30%, transparent)
     );
+  }
+
+  /* One above the other, so each name keeps its art beside it. */
+  .art.dual {
+    flex-direction: column;
+  }
+
+  .headerArt.dual {
+    left: -0.85rem;
+  }
+
+  .dual .pane,
+  .dual .pane:last-child {
+    flex: 1 1 0;
+    width: auto;
+    margin-left: 26%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+    mask-image: linear-gradient(90deg, transparent, #000 45%);
   }
 
   .tip {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { artOnly, panFrame, readFrame, startFrame, writeFrame } from "./artFrame";
+import { artOnly, panFrame, placeFrame, readFrame, startFrame, writeFrame, zoomFrame } from "./artFrame";
 
 it("takes the art from a Scryfall card and leaves other pictures whole", () => {
   expect(artOnly("https://cards.scryfall.io/normal/front/a/b/ab12.jpg?17")).toBe("https://cards.scryfall.io/art_crop/front/a/b/ab12.jpg?17");
@@ -22,4 +22,16 @@ it("keeps a position for its own picture only", () => {
   expect(readFrame(saved, "https://a/other.png")).toBeNull();
   expect(readFrame("an old note", "https://a/front.png")).toBeNull();
   expect(startFrame(488, 680).zoom).toBeGreaterThan(1);
+});
+
+it("zooms out until the whole picture shows, and moves it from there", () => {
+  const box = { width: 1000, height: 200 }, picture = { width: 500, height: 1000 };
+  const fill = { x: 50, y: 50, zoom: 1 };
+  expect(placeFrame(fill, box, picture)).toMatchObject({ width: 1000, height: 2000, left: 0 });
+  const whole = zoomFrame(fill, 0.001, box, picture);
+  expect(whole.zoom).toBe(0);
+  expect(placeFrame(whole, box, picture)).toMatchObject({ width: 100, height: 200, left: 450, top: 0 });
+  expect(panFrame(whole, 90, 0, box, picture).x).toBe(60);
+  expect(zoomFrame(fill, 2, box, picture).zoom).toBe(2);
+  expect(placeFrame(zoomFrame(fill, 0.5, box, picture), box, picture).width).toBeCloseTo(500, -1);
 });

@@ -31,6 +31,7 @@ export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onM
     <section
       ref={zoneRef}
       className={`${styles.zone} ${banner ? styles.banner : styles.line}${cards.length ? "" : ` ${styles.empty}`}`}
+      data-dual={cards.length > 1 ? "" : undefined}
       aria-label={cards.length > 1 ? "Commanders" : "Commander"}
     >
       {banner && <CommanderArt cards={cards} look="banner" imageFor={imageFor} editing={editing} onDone={onDone} />}
