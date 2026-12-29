@@ -110,10 +110,30 @@ export function SocialPage() {
 
   useEffect(() => {
     if (!activeChat) return;
-    void listMessages(activeChat).then(setMessages);
+    let cancelled = false;
+    void listMessages(activeChat).then((rows) => {
+      if (!cancelled) setMessages(rows);
+    });
+    return () => {
+      cancelled = true;
+      setMessages([]);
+    };
   }, [activeChat]);
 
-  if (!loading && !user) return <Navigate to="/login" replace />;
+  // The panels below need the account, which arrives a moment after a direct link opens.
+  if (!user) return loading ? null : <Navigate to="/login" replace />;
+
+  async function openChat(opening: ReturnType<typeof startDm>) {
+    const chat = await opening;
+    if (chat.error !== undefined) {
+      setError(chat.error);
+      return;
+    }
+    setError(null);
+    setActiveChat(chat.id);
+    setParams({ tab: "messages" });
+    await refresh();
+  }
 
   async function onLookup(e: FormEvent) {
     e.preventDefault();
@@ -146,7 +166,12 @@ export function SocialPage() {
   async function onSend(e: FormEvent) {
     e.preventDefault();
     if (!user || !activeChat || !draft.trim()) return;
-    await sendMessage(activeChat, user.id, draft.trim());
+    const sent = await sendMessage(activeChat, user.id, draft.trim());
+    if (sent.error) {
+      setError(sent.error.message);
+      return;
+    }
+    setError(null);
     setDraft("");
     setMessages(await listMessages(activeChat));
   }
@@ -185,7 +210,7 @@ export function SocialPage() {
                   setError(res.error?.message ?? null);
                   void refresh();
                 })}>Add friend</button>
-                <button type="button" className="btn-action" onClick={() => user && void startDm(user.id, p.id, p.display_name).then(refresh)}>Message</button>
+                <button type="button" className="btn-action" onClick={() => void openChat(startDm(p.id))}>Message</button>
               </li>
             ))}
           </ul>
@@ -243,7 +268,7 @@ export function SocialPage() {
                       <button type="button" className="btn-action" onClick={() => user && void joinGroup(user.id, selectedGroup, group?.is_public === false)}>
                         {group?.is_public === false ? "Request to join" : "Join group"}
                       </button>
-                      <button type="button" className="btn-action" onClick={() => group && user && void joinGroupChat(user.id, group).then(() => setParams({ tab: "messages" }))}>Join Group Chat</button>
+                      <button type="button" className="btn-action" onClick={() => void openChat(joinGroupChat(selectedGroup))}>Join Group Chat</button>
                     </div>
                   </div>
                   <div className={styles.tabs}>

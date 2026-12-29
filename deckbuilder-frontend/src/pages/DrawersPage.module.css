@@ -87,7 +87,7 @@
     align-items: flex-start;
   }
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     padding: 0.55rem;

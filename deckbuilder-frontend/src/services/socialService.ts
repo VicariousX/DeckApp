@@ -139,30 +139,32 @@ export async function listConversations(userId: string): Promise<Conversation[]>
   const { data: memberships } = await supabase.from("conversation_members").select("conversation_id").eq("user_id", userId);
   const ids = (memberships ?? []).map((m) => m.conversation_id as string);
   if (!ids.length) return [];
-  const { data } = await supabase.from("conversations").select("id, kind, group_id, title").in("id", ids);
-  return (data ?? []) as Conversation[];
-}
-
-export async function startDm(userId: string, otherId: string, title: string) {
-  const { data, error } = await supabase.from("conversations").insert({ kind: "dm", title }).select("id").single();
-  if (error || !data) return { error: error?.message ?? "Could not start chat." };
-  await supabase.from("conversation_members").insert([
-    { conversation_id: data.id, user_id: userId },
-    { conversation_id: data.id, user_id: otherId },
+  const [{ data }, { data: members }] = await Promise.all([
+    supabase.from("conversations").select("id, kind, group_id, title").in("id", ids),
+    supabase.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids),
   ]);
-  return { id: data.id as string };
+  const chats = (data ?? []) as Conversation[];
+  // A direct message is named after the other person, so each side sees a different name.
+  const others = new Map((members ?? []).filter((m) => m.user_id !== userId).map((m) => [m.conversation_id as string, m.user_id as string]));
+  const dms = chats.filter((c) => c.kind === "dm");
+  const people = await listProfiles([...new Set(dms.flatMap((c) => others.get(c.id) ?? []))]);
+  const names = new Map(people.map((p) => [p.id, p.display_name]));
+  return chats.map((c) => (c.kind === "dm" ? { ...c, title: names.get(others.get(c.id) ?? "") ?? c.title } : c));
 }
 
-export async function joinGroupChat(userId: string, group: PlayGroup) {
-  const { data: existing } = await supabase.from("conversations").select("id").eq("group_id", group.id).eq("kind", "group").maybeSingle();
-  let id = existing?.id as string | undefined;
-  if (!id) {
-    const created = await supabase.from("conversations").insert({ kind: "group", group_id: group.id, title: group.name }).select("id").single();
-    id = created.data?.id as string | undefined;
-  }
-  if (!id) return { error: "Could not open group chat." };
-  await supabase.from("conversation_members").upsert({ conversation_id: id, user_id: userId });
-  return { id };
+type OpenedChat = { id: string; error?: undefined } | { id?: undefined; error: string };
+
+/** The database creates the chat with its members. See supabase/migrations/20261229_start_chats.sql. */
+export async function startDm(otherId: string): Promise<OpenedChat> {
+  const { data, error } = await supabase.rpc("start_dm", { other_user: otherId });
+  if (error || !data) return { error: error?.message ?? "Could not start chat." };
+  return { id: data as string };
+}
+
+export async function joinGroupChat(groupId: string): Promise<OpenedChat> {
+  const { data, error } = await supabase.rpc("open_group_chat", { play_group: groupId });
+  if (error || !data) return { error: error?.message ?? "Could not open group chat." };
+  return { id: data as string };
 }
 
 export async function listMessages(conversationId: string): Promise<Message[]> {
