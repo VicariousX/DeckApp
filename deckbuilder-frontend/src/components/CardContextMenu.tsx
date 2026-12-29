@@ -99,7 +99,7 @@ type Props = {
 const MODAL_ITEMS: { id: ModalJump; label: string }[] = [
   { id: "info:details", label: "Info" },
   { id: "info:rulings", label: "Rulings" },
-  { id: "places", label: "Places" },
+  { id: "places", label: "Keep" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork:prints", label: "Printings" },
   { id: "artwork:proxy", label: "Proxy" },

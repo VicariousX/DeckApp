@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DeckBoard, DeckTag } from "../../types/deck";
+import { Stepper } from "./Stepper";
 import type { CardInspectorDeckControls } from "./types";
 import styles from "../CardInspectorModal.module.css";
 
@@ -141,27 +142,12 @@ export function DeckControls({ deck, onRemove }: { deck: CardInspectorDeckContro
             </button>
           ))}
         </div>
-        <div className={styles.qtyControls}>
-          <button
-            type="button"
-            className={styles.qtyBtn}
-            disabled={!deck.isOwner}
-            aria-label="Decrease quantity"
-            onClick={() => deck.onQty(-1)}
-          >
-            −
-          </button>
-          <span className={styles.qtyValue}>{deck.card.quantity}</span>
-          <button
-            type="button"
-            className={styles.qtyBtn}
-            disabled={!deck.isOwner}
-            aria-label="Increase quantity"
-            onClick={() => deck.onQty(1)}
-          >
-            +
-          </button>
-        </div>
+        <Stepper
+          value={deck.card.quantity}
+          where="this deck"
+          disabled={!deck.isOwner}
+          onChange={(next) => deck.onQty(next - deck.card.quantity)}
+        />
       </div>
       <div className={styles.tagLane}>
         <DeckTagRows

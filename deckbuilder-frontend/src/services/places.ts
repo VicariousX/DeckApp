@@ -1,7 +1,7 @@
 import type { Collection } from "../types/collection";
 import type { DeckBoard } from "../types/deck";
 import type { ScryfallCard } from "../types/scryfallCard";
-import { oracleOf } from "./addTarget";
+import { lastUsed, oracleOf } from "./addTarget";
 import { addCardToCollection, listCollectionsContainingCard, removeCardFromCollection } from "./collectionService";
 import { addCardFromElsewhere, listDecksContainingOracle, takeCardFromDeck } from "./deckService";
 import { addOracleToDrawer, drawersContainingOracle, removeOracleFromDrawer, setDrawerCardTier } from "./drawerService";
@@ -14,6 +14,8 @@ export type Place = {
   name: string;
   /** Copies in a deck or collection, the tier in a drawer. */
   amount: number;
+  /** When it was last added to or changed. */
+  changed: number;
 } & (
   | { kind: "deck"; board: DeckBoard }
   | { kind: "drawer" }
@@ -40,6 +42,7 @@ export async function listPlaces(userId: string, card: ScryfallCard): Promise<{ 
       name: row.deck.name,
       board: row.board,
       amount: row.quantity,
+      changed: lastUsed("deck", row.deck),
     })),
     ...drawers.memberships.map((row): Place => ({
       kind: "drawer",
@@ -47,6 +50,7 @@ export async function listPlaces(userId: string, card: ScryfallCard): Promise<{ 
       id: row.drawer_id,
       name: row.name,
       amount: row.tier,
+      changed: lastUsed("drawer", { id: row.drawer_id, updated_at: row.updated_at }),
     })),
     ...collections.rows.map((row): Place => ({
       kind: "collection",
@@ -55,6 +59,7 @@ export async function listPlaces(userId: string, card: ScryfallCard): Promise<{ 
       name: row.collection.name,
       collection: row.collection,
       amount: row.quantity,
+      changed: lastUsed("collection", row.collection),
     })),
   ];
   places.sort((a, b) => a.name.localeCompare(b.name));

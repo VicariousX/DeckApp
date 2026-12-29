@@ -179,7 +179,7 @@ export function CardInspectorModal({
   const shellRef = useRef<HTMLDivElement | null>(null);
 
   const card = displayCard;
-  /** The Places tab reads nothing until it is opened, then keeps its place for that card. */
+  /** The Keep tab reads nothing until it is opened, then keeps its place for that card. */
   const [placesFor, setPlacesFor] = useState<string | null>(null);
   if (active === "places" && placesFor !== scryfallId) setPlacesFor(scryfallId);
   const placesOpened = placesFor === scryfallId;
@@ -213,7 +213,7 @@ export function CardInspectorModal({
       },
       {
         id: "places",
-        label: "Places",
+        label: "Keep",
         keepMounted: true,
         render: () => (
           <PlacesTab

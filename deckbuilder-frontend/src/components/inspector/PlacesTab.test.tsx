@@ -20,10 +20,10 @@ import { notePlacesChanged } from "../../services/places";
 import { PlacesTab } from "./PlacesTab";
 
 const card = { id: "p1", oracle_id: "o1", name: "Alpha", type_line: "Creature" } as ScryfallCard;
-const elves: Place = { kind: "deck", key: "deck:e:main", id: "e", name: "Elves", board: "main", amount: 2 };
-const removal: Place = { kind: "drawer", key: "drawer:r", id: "r", name: "Removal", amount: 1 };
+const elves: Place = { kind: "deck", key: "deck:e:main", id: "e", name: "Elves", board: "main", amount: 2, changed: 0 };
+const removal: Place = { kind: "drawer", key: "drawer:r", id: "r", name: "Removal", amount: 1, changed: 0 };
 const liked = {
-  kind: "collection", key: "collection:l", id: "l", name: "Liked", amount: 1, collection: { id: "l", quantity_counters: false },
+  kind: "collection", key: "collection:l", id: "l", name: "Liked", amount: 1, changed: 0, collection: { id: "l", quantity_counters: false },
 } as Place;
 
 const show = async (props: Partial<Parameters<typeof PlacesTab>[0]> = {}) => {
@@ -99,6 +99,36 @@ describe("places tab", () => {
     await click("Tier down in Removal");
     expect(onTier).toHaveBeenCalledWith(5);
     expect(api.setTier).not.toHaveBeenCalled();
+  });
+
+  it("folds a long list to the places used last, and shows them all on request", async () => {
+    const many = ["A", "B", "C", "D", "E", "F"].map((name, i): Place => ({
+      ...removal, key: `drawer:${name}`, id: name, name, changed: i,
+    }));
+    api.listPlaces.mockResolvedValue({ places: many, error: null });
+    await show({ drawer: { drawerId: "A", tier: 1, onTier: vi.fn(), onRemove: vi.fn() } });
+    const names = () => screen.getAllByLabelText(/^Tier in/).map((item) => item.getAttribute("aria-label")!.slice(8));
+    expect(names()).toEqual(["A", "F", "E"]);
+    await click("Show all drawers");
+    expect(names()).toEqual(["A", "B", "C", "D", "E", "F"]);
+    await click("Show fewer drawers");
+    expect(names()).toHaveLength(3);
+  });
+
+  it("lets the count in the open deck be typed over, by its owner only", async () => {
+    const onQty = vi.fn();
+    const deck = {
+      card: { quantity: 1, board: "main", tag_ids: [] } as never, deckId: "x", isOwner: true, tags: [],
+      onQty, onBoard: vi.fn(), onRemove: vi.fn(), onToggleTag: vi.fn(),
+    };
+    await show({ deck });
+    fireEvent.focus(field("Copies in this deck"));
+    fireEvent.change(field("Copies in this deck"), { target: { value: "4" } });
+    fireEvent.blur(field("Copies in this deck"));
+    expect(onQty).toHaveBeenCalledWith(3);
+    cleanup();
+    await show({ deck: { ...deck, isOwner: false } });
+    expect(field("Copies in this deck").tagName).toBe("SPAN");
   });
 
   it("asks a visitor to sign in", async () => {

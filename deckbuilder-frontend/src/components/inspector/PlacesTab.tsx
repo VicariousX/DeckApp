@@ -16,12 +16,12 @@ import {
 import type { DeckBoard } from "../../types/deck";
 import type { ScryfallCard } from "../../types/scryfallCard";
 import { Button } from "../Button";
-import { ToolNumber } from "../CardTools";
 import { ErrorNotice } from "../ErrorNotice";
 import { TargetPrompt } from "../TargetPrompt";
-import { DownIcon, MinusIcon, PlusIcon, TrashIcon, UpIcon } from "../ToolIcons";
+import { DownIcon, PlusIcon, TrashIcon, UpIcon } from "../ToolIcons";
 import { UsefulInPicker } from "../UsefulInPicker";
 import { DeckControls } from "./DeckControls";
+import { Stepper } from "./Stepper";
 import type { CardInspectorCollectionControls, CardInspectorDeckControls, CardInspectorDrawerControls } from "./types";
 import styles from "./PlacesTab.module.css";
 
@@ -32,6 +32,10 @@ const SECTIONS = [
   { kind: "drawer", title: "Drawers", manage: "/drawers", none: "Not in a drawer." },
   { kind: "collection", title: "Collections", manage: "/collections", none: "Not in a collection." },
 ] as const;
+
+/** A longer list than this folds to the few used last. */
+const FOLD_OVER = 4;
+const FOLDED = 3;
 
 type Props = {
   card: ScryfallCard | null;
@@ -73,6 +77,7 @@ function PlacesList({ userId, card, inDeck, drawer, collection, onLeave }: Omit<
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [useful, setUseful] = useState<string[]>([]);
+  const [whole, setWhole] = useState<Partial<Record<Place["kind"], boolean>>>({});
   const [usefulOpen, setUsefulOpen] = useState(false);
   const self = useRef({});
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -97,7 +102,10 @@ function PlacesList({ userId, card, inDeck, drawer, collection, onLeave }: Omit<
     setRows((now) => {
       if (found.error && now) return now;
       const held = new Set(found.places.map((place) => place.key));
-      return [...found.places, ...(now ?? []).filter((row) => row.out && !held.has(row.key))].sort((a, b) =>
+      // A row keeps its age from the first read, so saving never moves it.
+      const before = new Map((now ?? []).map((row) => [row.key, row.changed]));
+      const places = found.places.map((place) => ({ ...place, changed: before.get(place.key) ?? place.changed }));
+      return [...places, ...(now ?? []).filter((row) => row.out && !held.has(row.key))].sort((a, b) =>
         a.name.localeCompare(b.name)
       );
     });
@@ -191,31 +199,7 @@ function PlacesList({ userId, card, inDeck, drawer, collection, onLeave }: Omit<
     return (
       <span className={styles.controls}>
         {tier || counts ? (
-          <span className={`btn-group ${styles.step}`}>
-            <Button
-              kind="icon"
-              aria-label={tier ? `Tier up in ${row.name}` : `Take one out of ${row.name}`}
-              disabled={tier && amount <= 1}
-              onClick={() => set(amount - 1)}
-            >
-              {tier ? <UpIcon size={16} /> : <MinusIcon size={16} />}
-            </Button>
-            <ToolNumber
-              value={amount}
-              min={tier ? 1 : 0}
-              prefix={tier ? "T" : undefined}
-              label={tier ? `Tier in ${row.name}` : `Copies in ${row.name}`}
-              className={styles.number}
-              onCommit={set}
-            />
-            <Button
-              kind="icon"
-              aria-label={tier ? `Tier down in ${row.name}` : `Add one to ${row.name}`}
-              onClick={() => set(amount + 1)}
-            >
-              {tier ? <DownIcon size={16} /> : <PlusIcon size={16} />}
-            </Button>
-          </span>
+          <Stepper value={amount} tier={tier} where={row.name} onChange={set} />
         ) : null}
         {counts ? null : (
           <Button kind="icon" className={`is-danger ${styles.remove}`} aria-label={`Remove from ${row.name}`} title="Remove" onClick={remove}>
@@ -233,11 +217,21 @@ function PlacesList({ userId, card, inDeck, drawer, collection, onLeave }: Omit<
     <>
       {error ? <ErrorNotice message={error} /> : null}
       {SECTIONS.map(({ kind, title, manage, none }) => {
-        const here = listed.filter((row) => row.kind === kind);
+        const all = listed.filter((row) => row.kind === kind);
+        const folds = all.length > FOLD_OVER;
+        const here =
+          folds && !whole[kind]
+            ? [...all]
+                .sort((a, b) => Number(Boolean(fromPage(b))) - Number(Boolean(fromPage(a))) || b.changed - a.changed)
+                .slice(0, FOLDED)
+            : all;
         return (
           <section key={kind} className={styles.section} aria-label={title}>
             <header className={styles.head}>
-              <h3>{kind === "deck" && inDeck ? "Other decks" : title}</h3>
+              <h3>
+                {kind === "deck" && inDeck ? "Other decks" : title}
+                {folds ? <span>{all.length}</span> : null}
+              </h3>
               <Link to={manage} className={`btn-menu ${styles.manage}`} onClick={onLeave} aria-label={`Manage ${title.toLowerCase()}`}>
                 Manage →
               </Link>
@@ -255,6 +249,17 @@ function PlacesList({ userId, card, inDeck, drawer, collection, onLeave }: Omit<
                 {controls(row)}
               </div>
             ))}
+            {folds ? (
+              <Button
+                kind="menu"
+                className={styles.more}
+                aria-expanded={Boolean(whole[kind])}
+                aria-label={`${whole[kind] ? "Show fewer" : "Show all"} ${title.toLowerCase()}`}
+                onClick={() => setWhole({ ...whole, [kind]: !whole[kind] })}
+              >
+                {whole[kind] ? "Show fewer" : `Show all ${all.length}`}
+              </Button>
+            ) : null}
             {here.length ? null : (
               <p className={styles.quiet}>{!rows ? "Loading…" : kind === "deck" && inDeck ? "Not in another deck." : none}</p>
             )}

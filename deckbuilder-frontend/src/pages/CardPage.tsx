@@ -21,7 +21,7 @@ import styles from "./CardPage.module.css";
 
 const TABS: { id: InspectorTabId; label: string }[] = [
   { id: "info", label: "Info" },
-  { id: "places", label: "Places" },
+  { id: "places", label: "Keep" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork", label: "Artwork" },
 ];

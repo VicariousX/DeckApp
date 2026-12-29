@@ -87,20 +87,20 @@ describe("card modal", () => {
     expect(screen.getByText("Alpha text")).toBeTruthy();
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
-    expect(tab()).toBe("Places");
+    expect(tab()).toBe("Keep");
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
     expect(screen.getByRole("group", { name: "Beta" })).toBeTruthy();
-    expect(tab()).toBe("Places");
+    expect(tab()).toBe("Keep");
     expect(root()).toBe(before);
     fireEvent.keyDown(document.body, { key: "ArrowLeft" });
     expect(screen.getByRole("group", { name: "Alpha" })).toBeTruthy();
   });
 
-  it("reads no drawers until the Places tab is opened, and makes none", async () => {
+  it("reads no drawers until the Keep tab is opened, and makes none", async () => {
     render(<Browse />);
     await new Promise((done) => setTimeout(done, 20));
     expect(reads).toEqual([]);
-    fireEvent.click(screen.getByRole("tab", { name: "Places" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Keep" }));
     await vi.waitFor(() => expect(screen.getByText("Not in a drawer.")).toBeTruthy());
     expect(reads).toContain("drawers");
     expect(inserts).toEqual([]);

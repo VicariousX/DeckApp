@@ -153,6 +153,7 @@ export async function fetchDrawerCards(
 export type DrawerMembership = {
   drawer_id: string;
   name: string;
+  updated_at?: string;
   drawer_card_id: string;
   tier: number;
 };
@@ -166,11 +167,11 @@ export async function drawersContainingOracle(
 }> {
   const { data: drawers, error: dErr } = await supabase
     .from("drawers")
-    .select("id, name")
+    .select("id, name, updated_at")
     .eq("user_id", userId);
   if (dErr) return { memberships: [], error: dErr.message };
-  const names = new Map((drawers ?? []).map((d) => [d.id as string, d.name as string]));
-  const ids = [...names.keys()];
+  const byId = new Map((drawers ?? []).map((d) => [d.id as string, d as { name: string; updated_at?: string }]));
+  const ids = [...byId.keys()];
   if (ids.length === 0) return { memberships: [], error: null };
 
   const { data, error } = await supabase
@@ -183,7 +184,8 @@ export async function drawersContainingOracle(
     const row = r as { id: string; drawer_id: string; tier?: number | null };
     return {
       drawer_id: row.drawer_id,
-      name: names.get(row.drawer_id) ?? "Drawer",
+      name: byId.get(row.drawer_id)?.name ?? "Drawer",
+      updated_at: byId.get(row.drawer_id)?.updated_at,
       drawer_card_id: row.id,
       tier: typeof row.tier === "number" && row.tier >= 1 ? row.tier : 1,
     };
