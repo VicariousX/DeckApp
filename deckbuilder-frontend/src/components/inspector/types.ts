@@ -14,27 +14,21 @@ export type CardInspectorDeckControls = {
 };
 
 export type CardInspectorDrawerControls = {
-  drawerName: string;
+  drawerId: string;
   tier: number;
-  isOwner: boolean;
   onTier: (next: number) => void;
   onRemove: () => void;
 };
 
 export type CardInspectorCollectionControls = {
-  collectionName: string;
+  collectionId: string;
   quantity: number;
-  quantityCounters: boolean;
-  onAdd: () => void;
-  onRemove: () => void;
+  onChange: (by: number) => void;
 };
 
 export type InspectorTabId =
   | "info"
-  | "deck"
-  | "drawer"
-  | "drawers"
-  | "collections"
+  | "places"
   | "mechanics"
   | "artwork";
 

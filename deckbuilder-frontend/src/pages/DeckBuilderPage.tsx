@@ -1231,7 +1231,7 @@ export function DeckBuilderPage() {
     if (target.kind === "group") moveCardToBoard(source, target.board);
   }
 
-  function openCardModal(card: DeckCard, jump: ModalJump = "deck") {
+  function openCardModal(card: DeckCard, jump: ModalJump = "places") {
     setScrollJump(jump);
     setScrollToken((n) => n + 1);
     setScrollId(card.id);

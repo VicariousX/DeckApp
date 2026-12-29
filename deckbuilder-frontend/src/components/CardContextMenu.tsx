@@ -17,9 +17,7 @@ export type ModalJump =
   | "info"
   | "info:details"
   | "info:rulings"
-  | "deck"
-  | "drawers"
-  | "collections"
+  | "places"
   | "mechanics"
   | "artwork"
   | "artwork:prints"
@@ -28,10 +26,7 @@ export type ModalJump =
 
 export type InspectorTabName =
   | "info"
-  | "deck"
-  | "drawer"
-  | "drawers"
-  | "collections"
+  | "places"
   | "mechanics"
   | "artwork";
 
@@ -46,7 +41,6 @@ export function modalJumpFromState(
     if (artSub === "proxy") return "artwork:proxy";
     return "artwork";
   }
-  if (tab === "drawer") return "drawers";
   return tab;
 }
 
@@ -55,9 +49,7 @@ export function initialTabFromJump(jump: ModalJump): InspectorTabName {
   if (jump.startsWith("artwork")) return "artwork";
   if (jump.startsWith("info")) return "info";
   if (
-    jump === "deck" ||
-    jump === "drawers" ||
-    jump === "collections" ||
+    jump === "places" ||
     jump === "mechanics"
   ) {
     return jump;
@@ -107,9 +99,7 @@ type Props = {
 const MODAL_ITEMS: { id: ModalJump; label: string }[] = [
   { id: "info:details", label: "Info" },
   { id: "info:rulings", label: "Rulings" },
-  { id: "deck", label: "Deck" },
-  { id: "drawers", label: "Drawers" },
-  { id: "collections", label: "Collections" },
+  { id: "places", label: "Keep" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork:prints", label: "Printings" },
   { id: "artwork:proxy", label: "Proxy" },

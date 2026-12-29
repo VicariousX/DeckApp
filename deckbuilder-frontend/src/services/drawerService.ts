@@ -1,6 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
-import { ensureUserCardFromScryfall, type UserCard } from "./userCardService";
-import type { ScryfallCard } from "../types/scryfallCard";
+import { type UserCard } from "./userCardService";
 import type { Drawer, DrawerCard, DrawerCardView } from "../types/drawer";
 import { DEFAULT_DRAWER_NAMES } from "../types/drawer";
 
@@ -153,6 +152,8 @@ export async function fetchDrawerCards(
 /** Which drawers contain this oracle_id (for picker checks). */
 export type DrawerMembership = {
   drawer_id: string;
+  name: string;
+  updated_at?: string;
   drawer_card_id: string;
   tier: number;
 };
@@ -161,34 +162,35 @@ export async function drawersContainingOracle(
   userId: string,
   oracleId: string
 ): Promise<{
-  drawerIds: string[];
   memberships: DrawerMembership[];
   error: string | null;
 }> {
   const { data: drawers, error: dErr } = await supabase
     .from("drawers")
-    .select("id")
+    .select("id, name, updated_at")
     .eq("user_id", userId);
-  if (dErr) return { drawerIds: [], memberships: [], error: dErr.message };
-  const ids = (drawers ?? []).map((d) => (d as { id: string }).id);
-  if (ids.length === 0) return { drawerIds: [], memberships: [], error: null };
+  if (dErr) return { memberships: [], error: dErr.message };
+  const byId = new Map((drawers ?? []).map((d) => [d.id as string, d as { name: string; updated_at?: string }]));
+  const ids = [...byId.keys()];
+  if (ids.length === 0) return { memberships: [], error: null };
 
   const { data, error } = await supabase
     .from("drawer_cards")
     .select("id, drawer_id, tier")
     .eq("oracle_id", normOracle(oracleId))
     .in("drawer_id", ids);
-  if (error) return { drawerIds: [], memberships: [], error: error.message };
+  if (error) return { memberships: [], error: error.message };
   const memberships: DrawerMembership[] = (data ?? []).map((r) => {
     const row = r as { id: string; drawer_id: string; tier?: number | null };
     return {
       drawer_id: row.drawer_id,
+      name: byId.get(row.drawer_id)?.name ?? "Drawer",
+      updated_at: byId.get(row.drawer_id)?.updated_at,
       drawer_card_id: row.id,
       tier: typeof row.tier === "number" && row.tier >= 1 ? row.tier : 1,
     };
   });
   return {
-    drawerIds: memberships.map((m) => m.drawer_id),
     memberships,
     error: null,
   };
@@ -229,36 +231,6 @@ export async function removeOracleFromDrawer(
     .eq("oracle_id", normOracle(oracleId));
   return { error: error?.message ?? null };
 }
-
-/**
- * Ensure user_cards exists for this Scryfall card, then toggle drawer membership.
- */
-export async function toggleDrawerMembershipFromScryfall(
-  userId: string,
-  drawerId: string,
-  scryfallCard: ScryfallCard,
-  currentlyIn: boolean
-): Promise<{ error: string | null }> {
-  const { card, error: uErr } = await ensureUserCardFromScryfall(
-    userId,
-    scryfallCard
-  );
-  if (uErr || !card) return { error: uErr ?? "Could not save card." };
-  if (currentlyIn) {
-    return removeOracleFromDrawer(drawerId, card.oracle_id);
-  }
-  return addOracleToDrawer(drawerId, card.oracle_id);
-}
-
-export async function toggleDrawerMembershipByOracle(
-  drawerId: string,
-  oracleId: string,
-  currentlyIn: boolean
-): Promise<{ error: string | null }> {
-  if (currentlyIn) return removeOracleFromDrawer(drawerId, oracleId);
-  return addOracleToDrawer(drawerId, oracleId);
-}
-
 
 export async function setDrawerCardTier(
   drawerCardId: string,

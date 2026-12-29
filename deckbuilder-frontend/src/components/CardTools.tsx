@@ -19,11 +19,12 @@ export type TileTools = {
 };
 
 /** A number that can be typed over. Enter or leaving it saves, Escape puts the old one back. */
-function ToolNumber({ value, min, label, prefix, onCommit }: {
+export function ToolNumber({ value, min, label, prefix, className, onCommit }: {
   value: number;
   min: number;
   label: string;
   prefix?: string;
+  className?: string;
   onCommit: (next: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -46,7 +47,7 @@ function ToolNumber({ value, min, label, prefix, onCommit }: {
 
   return (
     <input
-      className={styles.number}
+      className={className ? `${styles.number} ${className}` : styles.number}
       inputMode="numeric"
       maxLength={4}
       aria-label={label}

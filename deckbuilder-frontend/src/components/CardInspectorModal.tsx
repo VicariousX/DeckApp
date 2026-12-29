@@ -7,7 +7,6 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Link } from "react-router-dom";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { fetchCardById, fetchRulings, peekCard, type ScryfallRuling } from "../lib/scryfallApi";
 import { cardArtPublicUrl } from "../services/cardArtService";
@@ -23,12 +22,10 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import {
   ArtworkTab,
   ART_SUBS,
-  CollectionsTab,
-  DeckTab,
-  DrawersTab,
   InfoTab,
   INFO_SUBS,
   MechanicsTab,
+  PlacesTab,
   SubTabRail,
   type CardInspectorCollectionControls,
   type CardInspectorDeckControls,
@@ -47,8 +44,6 @@ export type {
 } from "./inspector";
 
 type TabId = InspectorTabId;
-
-const NO_TAGS: string[] = [];
 
 type Props = {
   scryfallId: string;
@@ -170,7 +165,6 @@ export function CardInspectorModal({
   const [rulings, setRulings] = useState<ScryfallRuling[]>([]);
   const [rulingsError, setRulingsError] = useState<string | null>(null);
   const [rulingsLoading, setRulingsLoading] = useState(false);
-  const [usefulIn, setUsefulIn] = useState<{ oracle: string; tags: string[] } | null>(null);
   const panelMotion = useRef<HTMLDivElement>(null);
   const panelMotionSeen = useRef<string | null>(null);
   const DEFAULT_MODAL_SIZE = { w: 860, h: 700 };
@@ -185,12 +179,10 @@ export function CardInspectorModal({
   const shellRef = useRef<HTMLDivElement | null>(null);
 
   const card = displayCard;
-  const oracle = card ? (card.oracle_id ?? card.id).toLowerCase() : null;
-  const usefulInTags = usefulIn && usefulIn.oracle === oracle ? usefulIn.tags : NO_TAGS;
-  /** The Drawers tab reads nothing until it is opened, then keeps its place for that card. */
-  const [drawersFor, setDrawersFor] = useState<string | null>(null);
-  if (active === "drawers" && drawersFor !== scryfallId) setDrawersFor(scryfallId);
-  const drawersOpened = drawersFor === scryfallId;
+  /** The Keep tab reads nothing until it is opened, then keeps its place for that card. */
+  const [placesFor, setPlacesFor] = useState<string | null>(null);
+  if (active === "places" && placesFor !== scryfallId) setPlacesFor(scryfallId);
+  const placesOpened = placesFor === scryfallId;
   const twoFaced = Boolean(displayCard && isMultiCard(displayCard) && frontSrc && backSrc && frontSrc !== backSrc);
   const [flippedId, setFlippedId] = useState<string | null>(null);
   const flipped = flippedId === scryfallId;
@@ -220,50 +212,18 @@ export function CardInspectorModal({
         ),
       },
       {
-        id: "deck",
-        label: "Deck",
-        render: () => (
-          <DeckTab
-            deck={deck}
-            scryfallId={scryfallId}
-            oracleId={card?.oracle_id}
-            name={displayName}
-            typeLine={card?.type_line}
-            onRemove={handleRemove}
-          />
-        ),
-      },
-      {
-        id: "drawers",
-        label: "Drawers",
+        id: "places",
+        label: "Keep",
         keepMounted: true,
-        titleExtra: (
-          <Link to="/drawers" className={styles.manageLink} onClick={onClose}>
-            Manage drawers →
-          </Link>
-        ),
         render: () => (
-          <DrawersTab
-            card={card}
-            usefulInTags={usefulInTags}
-            onUsefulInChange={(tags) => oracle && setUsefulIn({ oracle, tags })}
+          <PlacesTab
+            // The printing the page shows, not the art picked for it: some collections keep printings apart.
+            card={baseCard}
+            deck={deck}
             drawer={drawer}
-          />
-        ),
-      },
-      {
-        id: "collections",
-        label: "Collections",
-        titleExtra: (
-          <Link to="/collections" className={styles.manageLink} onClick={onClose}>
-            Manage collections →
-          </Link>
-        ),
-        render: () => (
-          <CollectionsTab
-            card={card}
-            name={displayName}
             collection={collection}
+            onRemoveFromDeck={handleRemove}
+            onLeave={onClose}
           />
         ),
       },
@@ -301,8 +261,8 @@ export function CardInspectorModal({
     deck,
     drawer,
     collection,
+    baseCard,
     card,
-    usefulInTags,
   ]);
 
   const activeIndex = Math.max(
@@ -394,25 +354,6 @@ export function CardInspectorModal({
       cancelled = true;
     };
   }, [scryfallId, baseCard, preferred, preferredId]);
-
-  // Load Useful-in tags for the Drawers tab
-  useEffect(() => {
-    if (!oracle || !drawersOpened) return;
-    let cancelled = false;
-    (async () => {
-      const { supabase } = await import("../lib/supabaseClient");
-      const { data } = await supabase
-        .from("user_cards")
-        .select("useful_in")
-        .eq("oracle_id", oracle)
-        .maybeSingle();
-      if (cancelled) return;
-      setUsefulIn({ oracle, tags: (data as { useful_in?: string[] | null } | null)?.useful_in ?? [] });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [oracle, drawersOpened]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -664,7 +605,7 @@ export function CardInspectorModal({
                   )}
                   </div>
                   {displayCard ? (
-                    tools ? cardTools(tools) : <WithAddTools card={displayCard}>{cardTools}</WithAddTools>
+                    tools ? cardTools(tools) : <WithAddTools card={baseCard ?? displayCard}>{cardTools}</WithAddTools>
                   ) : null}
                 </div>
               </div>
@@ -806,7 +747,7 @@ export function CardInspectorModal({
               )}
 
               {tabs.map((tab) => {
-                if (tab.id !== active && !(tab.keepMounted && drawersOpened)) return null;
+                if (tab.id !== active && !(tab.keepMounted && placesOpened)) return null;
                 const subId = tab.subTabs
                   ? subByTab[tab.id] ?? tab.subTabs[0]?.id ?? null
                   : null;

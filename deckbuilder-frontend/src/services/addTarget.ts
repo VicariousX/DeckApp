@@ -73,6 +73,11 @@ export function noteTargetUsed(target: AddTarget) {
   }
 }
 
+/** When a group was last added to from here, or changed at all. */
+export function lastUsed(kind: TargetKind, row: { id: string; updated_at?: string }, used = readUsed()) {
+  return Math.max(used[`${kind}:${row.id}`] ?? 0, Date.parse(row.updated_at ?? "") || 0);
+}
+
 /** Every group of the account, the most recently used or changed first. */
 export async function listTargets(userId: string): Promise<{ options: TargetOption[]; error: string | null }> {
   const [decks, drawers, collections] = await Promise.all([listMyDecks(userId), listDrawers(userId), listMyCollections(userId)]);
@@ -82,7 +87,7 @@ export async function listTargets(userId: string): Promise<{ options: TargetOpti
     id: row.id,
     name: row.name,
     note,
-    changed: Math.max(used[`${kind}:${row.id}`] ?? 0, Date.parse(row.updated_at ?? "") || 0),
+    changed: lastUsed(kind, row, used),
   });
   const options = [
     ...decks.decks.map((deck) => option("deck", deck, deck.format)),

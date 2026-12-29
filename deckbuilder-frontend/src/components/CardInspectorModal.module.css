@@ -298,14 +298,6 @@
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
-.manageLink {
-  composes: btn-menu from global;
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 .panelScroll {
   flex: 1;
   min-height: 0;
@@ -500,85 +492,6 @@
   cursor: pointer;
 }
 
-.deckSuggest {
-  position: relative;
-}
-
-.deckSuggestList {
-  max-height: 9.5rem;
-  margin-top: 0.25rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  padding: 0.15rem 0.55rem;
-}
-
-.otherDecks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.15rem;
-}
-
-.disclose {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.45rem 0 0.15rem;
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.discloseMark {
-  color: var(--color-text-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.memberRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.4rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
-  font: inherit;
-  font-weight: 650;
-  text-align: left;
-  cursor: pointer;
-}
-
-.memberLine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
-  color: var(--color-text);
-  font-weight: 650;
-}
-
-.stripName {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-}
-
-button.memberRow:disabled {
-  cursor: not-allowed;
-}
-
 .deckGroup {
   padding: 0.4rem 0.55rem;
   border-radius: var(--radius-card);
@@ -609,40 +522,6 @@ button.memberRow:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.qtyControls {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.qtyBtn {
-  composes: btn-icon from global;
-  width: 1.6rem;
-  height: 1.6rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pillBtn {
-  composes: btn-action from global;
-  min-height: 1.6rem;
-  padding: 0 0.55rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pillBtn:disabled,
-.qtyBtn:disabled {
-  cursor: not-allowed;
-}
-
-.qtyValue {
-  min-width: 1.4rem;
-  text-align: center;
-  font-weight: 700;
 }
 
 .boardSelect {
@@ -898,25 +777,6 @@ button.memberRow:disabled {
   color: var(--color-text-muted);
 }
 
-.usefulInBlock {
-  padding-bottom: 0.35rem;
-}
-
-.drawersBlock {
-  margin-top: 0.65rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 75%, var(--color-accent) 10%);
-}
-
-.drawersBlockLabel {
-  margin: 0 0 0.45rem;
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 @media (max-width: 768px) {
   .shell {
     overflow: hidden;
@@ -958,47 +818,14 @@ button.memberRow:disabled {
   }
 }
 
-.addDeckList {
+.deckControls {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 0.35rem;
+}
+
+.deckControls h3 {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.deckFill {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  gap: 0.35rem;
-}
-
-.deckPicker {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding-right: 0.1rem;
-}
-.addDeckBtn {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-align: left;
-  font: inherit;
-  font-weight: 650;
-  padding: 0.45rem 0.65rem;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-.addDeckBtn:hover {
-  border-color: var(--color-accent);
 }
 
 @media (max-width: 768px) {

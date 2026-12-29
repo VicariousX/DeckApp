@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScryfallCard } from "../types/scryfallCard";
 
 const reads = vi.hoisted(() => [] as string[]);
+const inserts = vi.hoisted(() => [] as string[]);
 const prefs = vi.hoisted(() => ({ artByOracleId: new Map(), preferredPrintings: new Map(), artRevision: 0 }));
 
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
@@ -20,7 +21,10 @@ vi.mock("../lib/supabaseClient", () => ({
         then: (done: (value: typeof answer) => unknown) => Promise.resolve(answer).then(done),
         maybeSingle: async () => ({ data: null, error: null }),
       };
-      for (const name of ["select", "eq", "in", "order", "insert"]) query[name] = () => query;
+      for (const name of ["select", "eq", "in", "or", "order", "insert"]) query[name] = () => {
+        if (name === "insert") inserts.push(table);
+        return query;
+      };
       return query;
     },
   },
@@ -68,6 +72,7 @@ const root = () => document.querySelector("[data-modal-root]");
 
 beforeEach(() => {
   reads.length = 0;
+  inserts.length = 0;
   closed.mockReset();
   rememberCards(cards);
   Element.prototype.animate = vi.fn() as never;
@@ -82,27 +87,29 @@ describe("card modal", () => {
     expect(screen.getByText("Alpha text")).toBeTruthy();
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
-    expect(tab()).toBe("Deck");
+    expect(tab()).toBe("Keep");
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
-    expect(screen.getByText("Add Beta to a deck")).toBeTruthy();
-    expect(tab()).toBe("Deck");
+    expect(screen.getByRole("group", { name: "Beta" })).toBeTruthy();
+    expect(tab()).toBe("Keep");
     expect(root()).toBe(before);
     fireEvent.keyDown(document.body, { key: "ArrowLeft" });
-    expect(screen.getByText("Add Alpha to a deck")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Alpha" })).toBeTruthy();
   });
 
-  it("reads no drawers until the Drawers tab is opened", async () => {
+  it("reads no drawers until the Keep tab is opened, and makes none", async () => {
     render(<Browse />);
     await new Promise((done) => setTimeout(done, 20));
     expect(reads).toEqual([]);
-    fireEvent.click(screen.getByRole("tab", { name: "Drawers" }));
-    await vi.waitFor(() => expect(reads).toContain("drawers"));
+    fireEvent.click(screen.getByRole("tab", { name: "Keep" }));
+    await vi.waitFor(() => expect(screen.getByText("Not in a drawer.")).toBeTruthy());
+    expect(reads).toContain("drawers");
+    expect(inserts).toEqual([]);
   });
 
   it("lets Escape leave a field before it closes the modal", () => {
     render(<Browse />);
-    fireEvent.click(screen.getByRole("tab", { name: "Deck" }));
-    const field = screen.getByLabelText("Add to a deck");
+    const field = document.createElement("input");
+    document.querySelector("[data-own-escape]")!.append(field);
     field.focus();
     fireEvent.keyDown(field, { key: "Escape" });
     expect(closed).not.toHaveBeenCalled();

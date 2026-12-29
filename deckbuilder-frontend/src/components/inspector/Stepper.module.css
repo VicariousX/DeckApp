@@ -1,0 +1,38 @@
+.step {
+  flex-shrink: 0;
+  display: flex;
+  height: 2rem;
+}
+
+.step > button {
+  width: 2rem;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+}
+
+.step > button:disabled {
+  cursor: default;
+}
+
+.step > .number {
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 100%;
+}
+
+.fixed {
+  min-width: 2rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+@media (pointer: coarse) {
+  .step {
+    height: 2.5rem;
+  }
+
+  .step > button {
+    width: 2.5rem;
+  }
+}
