@@ -249,6 +249,16 @@ describe("other screens", () => {
     await takeCardFromDeck(deckId, oracle_id);
     expect(saved()).toEqual(["1 Island @main"]);
   });
+
+  it("takes several copies, from the board they went to first", async () => {
+    const { oracle_id } = card("Ponder");
+    await addCardToDeck(deckId, card("Ponder", 3));
+    await addCardToDeck(deckId, card("Ponder", 2, "maybe"));
+    await takeCardFromDeck(deckId, oracle_id, { board: "main" });
+    expect(saved()).toEqual(["2 Ponder @main", "2 Ponder @maybe"]);
+    await takeCardFromDeck(deckId, oracle_id, { board: "main", copies: 3 });
+    expect(saved()).toEqual(["1 Ponder @maybe"]);
+  });
 });
 
 describe("a bad connection", () => {

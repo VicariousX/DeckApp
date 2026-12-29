@@ -1,7 +1,5 @@
-import { Link } from "react-router-dom";
 import type { DrawerCardView } from "../types/drawer";
 import { CardTile } from "./CardTile";
-import styles from "./DrawerCardTile.module.css";
 
 type Props = {
   card: DrawerCardView;
@@ -12,7 +10,7 @@ type Props = {
   onContextMenu?: (e: { preventDefault: () => void; clientX: number; clientY: number }) => void;
 };
 
-/** Drawer roll-out: Card Page, tier, flip, remove. */
+/** A card in a drawer: its tier, and its own way out, since the tier is not a number of copies. */
 export function DrawerCardTile({
   card,
   showTierMark,
@@ -32,52 +30,7 @@ export function DrawerCardTile({
       ear={showTierMark ? card.tier ?? 1 : undefined}
       onOpen={onOpen}
       onContextMenu={onContextMenu}
-      top={
-        card.scryfall_id ? (
-          <Link className={`${styles.slide} ${styles.nameSlide}`} to={`/card/${card.scryfall_id}`}>
-            Card Page
-          </Link>
-        ) : undefined
-      }
-      right={[
-        <>
-          <span className={styles.railLabel}>Tier</span>
-          <button
-            type="button"
-            className={styles.tinyBtn}
-            disabled={(card.tier ?? 1) <= 1}
-            onClick={(e) => {
-              e.stopPropagation();
-              onTier((card.tier ?? 1) - 1);
-            }}
-          >
-            ↑
-          </button>
-          <span className={styles.tierVal}>{card.tier ?? 1}</span>
-          <button
-            type="button"
-            className={styles.tinyBtn}
-            onClick={(e) => {
-              e.stopPropagation();
-              onTier((card.tier ?? 1) + 1);
-            }}
-          >
-            ↓
-          </button>
-        </>,
-      ]}
-      bottom={
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center" }}
-        >
-          Remove
-        </button>
-      }
+      tools={{ tier: card.tier ?? 1, onTier, onRemove, removeLabel: "Remove from this drawer" }}
     />
   );
 }

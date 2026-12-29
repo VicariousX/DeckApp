@@ -139,62 +139,56 @@ export async function listCollectionCards(collectionId: string): Promise<Collect
   return (data ?? []) as CollectionCard[];
 }
 
-export async function addCardToCollection(
+type CollectedCard = {
+  id: string;
+  oracle_id?: string | null;
+  name: string;
+  image_uris?: { normal?: string | null } | null;
+  card_faces?: { image_uris?: { normal?: string | null } | null }[] | null;
+};
+
+/** Changes how many of a card a collection holds, from what it holds now. */
+async function changeInCollection(
   collection: Collection,
-  card: { id: string; oracle_id?: string | null; name: string; image_uris?: { normal?: string | null } | null; card_faces?: { image_uris?: { normal?: string | null } | null }[] | null }
+  card: Omit<CollectedCard, "name"> & { name?: string },
+  next: (held: number) => number
 ): Promise<{ quantity: number; error: string | null }> {
   const identity = identityFor(collection, card);
-  const image = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal || null;
-  const existing = await supabase
+  const { data: row, error: readError } = await supabase
     .from("collection_cards")
     .select("*")
     .eq("collection_id", collection.id)
     .eq("identity", identity)
     .maybeSingle();
-  if (existing.data) {
-    if (!collection.quantity_counters) return { quantity: 1, error: null };
-    const next = (existing.data.quantity ?? 1) + 1;
-    const { error } = await supabase
-      .from("collection_cards")
-      .update({ quantity: next })
-      .eq("id", existing.data.id);
-    return { quantity: next, error: error?.message ?? null };
-  }
-  const { error } = await supabase.from("collection_cards").insert({
-    collection_id: collection.id,
-    oracle_id: card.oracle_id || card.id,
-    scryfall_id: card.id,
-    identity,
-    name: card.name,
-    image_url: image,
-    quantity: 1,
-  });
-  return { quantity: 1, error: error?.message ?? null };
+  if (readError) return { quantity: 0, error: readError.message };
+  const held = row ? ((row as CollectionCard).quantity ?? 1) : 0;
+  const wanted = Math.max(0, Math.floor(next(held)));
+  const quantity = collection.quantity_counters ? wanted : Math.min(1, wanted);
+  if (quantity === held) return { quantity, error: null };
+  const table = supabase.from("collection_cards");
+  const { error } = !row
+    ? await table.insert({
+        collection_id: collection.id,
+        oracle_id: card.oracle_id || card.id,
+        scryfall_id: card.id,
+        identity,
+        name: card.name ?? "",
+        image_url: card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal || null,
+        quantity,
+      })
+    : quantity
+      ? await table.update({ quantity }).eq("id", (row as CollectionCard).id)
+      : await table.delete().eq("id", (row as CollectionCard).id);
+  return { quantity: error ? held : quantity, error: error?.message ?? null };
 }
 
-export async function removeCardFromCollection(
-  collection: Collection,
-  card: { id: string; oracle_id?: string | null }
-): Promise<{ quantity: number; error: string | null }> {
-  const identity = identityFor(collection, card);
-  const existing = await supabase
-    .from("collection_cards")
-    .select("*")
-    .eq("collection_id", collection.id)
-    .eq("identity", identity)
-    .maybeSingle();
-  if (!existing.data) return { quantity: 0, error: null };
-  const qty = existing.data.quantity ?? 1;
-  if (collection.quantity_counters && qty > 1) {
-    const next = qty - 1;
-    const { error } = await supabase
-      .from("collection_cards")
-      .update({ quantity: next })
-      .eq("id", existing.data.id);
-    return { quantity: next, error: error?.message ?? null };
-  }
-  const { error } = await supabase.from("collection_cards").delete().eq("id", existing.data.id);
-  return { quantity: 0, error: error?.message ?? null };
+export function addCardToCollection(collection: Collection, card: CollectedCard, copies = 1) {
+  return changeInCollection(collection, card, (held) => held + copies);
+}
+
+/** Without quantity counters this takes the card out whole. */
+export function removeCardFromCollection(collection: Collection, card: { id: string; oracle_id?: string | null }, copies = 1) {
+  return changeInCollection(collection, card, (held) => (collection.quantity_counters ? held - copies : 0));
 }
 
 export type CollectionPresence = {

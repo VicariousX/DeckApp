@@ -29,9 +29,10 @@ type CardResultProps = {
   viewMode?: "image" | "text";
   browseMode?: "catalog" | "scroll";
   previewFirst?: boolean;
-  onAddToDeck?: (card: ScryfallCard) => void;
+  /** Return false when the page says itself what became of the card. */
+  onAddToDeck?: (card: ScryfallCard) => void | false;
   countInDeck?: (card: ScryfallCard) => number;
-  onUndoAdd?: (card: ScryfallCard) => void;
+  onUndoAdd?: (card: ScryfallCard) => void | false;
   onReachEnd?: () => void;
   onReachStart?: () => void;
   onEnterScroll?: () => void;
@@ -141,13 +142,7 @@ export function CardResult({
   const pendingPage = useRef<"next" | "prev" | null>(null);
   const [enterFrom, setEnterFrom] = useState<"up" | "down" | null>(null);
   const stableId = useRef<string | null>(null);
-  const [optimisticQty, setOptimisticQty] = useState<Record<string, number>>({});
-  const [addedToast, setAddedToast] = useState<{
-    name: string;
-    count: number;
-    card: ScryfallCard;
-    kind: "added" | "removed";
-  } | null>(null);
+  const [addedToast, setAddedToast] = useState<{ kind: "added" | "removed" } | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [modalJump, setModalJump] = useState<ModalJump>("info");
   const [ctx, setCtx] = useState<{ x: number; y: number; index: number } | null>(
@@ -449,11 +444,7 @@ export function CardResult({
           onEntered={() => setEnterFrom(null)}
           onSwipeRight={() => {
             if (!onAddToDeck) return;
-            const id = preview.display.oracle_id || preview.display.id;
-            const count = (optimisticQty[id] ?? countInDeck?.(preview.display) ?? 0) + 1;
-            setOptimisticQty((m) => ({ ...m, [id]: count }));
-            onAddToDeck(preview.display);
-            setAddedToast({ name: preview.display.name, count, card: preview.display, kind: "added" });
+            if (onAddToDeck(preview.display) !== false) setAddedToast({ kind: "added" });
           }}
           keepOpenOnRight
           nextSrc={
@@ -491,9 +482,9 @@ export function CardResult({
             }
           }}
           rightLabel="Add"
-          leftLabel={((optimisticQty[preview.display.oracle_id || preview.display.id] ?? countInDeck?.(preview.display)) ?? 0) > 0 ? "−1" : ""}
+          leftLabel={(countInDeck?.(preview.display) ?? 0) > 0 ? "−1" : ""}
           toast={addedToast ? (addedToast.kind === "removed" ? "Card removed" : "Card added") : null}
-          addedQty={optimisticQty[preview.display.oracle_id || preview.display.id] ?? countInDeck?.(preview.display) ?? 0}
+          addedQty={countInDeck?.(preview.display) ?? 0}
           presenceOnly={presenceOnly}
           onActivate={() => setSelectedIndex(previewIndex)}
           onLongPress={() => {
@@ -504,17 +495,8 @@ export function CardResult({
             });
           }}
           onSwipeLeft={() => {
-            const id = preview.display.oracle_id || preview.display.id;
-            const count = optimisticQty[id] ?? countInDeck?.(preview.display) ?? 0;
-            if (count <= 0 || !onUndoAdd) return;
-            setOptimisticQty((m) => ({ ...m, [id]: count - 1 }));
-            onUndoAdd(preview.display);
-            setAddedToast({
-              name: preview.display.name,
-              count: count - 1,
-              card: preview.display,
-              kind: "removed",
-            });
+            if (!onUndoAdd || (countInDeck?.(preview.display) ?? 0) <= 0) return;
+            if (onUndoAdd(preview.display) !== false) setAddedToast({ kind: "removed" });
           }}
           hint={art.on && art.frame ? `${art.index + 1} of ${art.frames.length} · ${art.frame.label} · swipe up or down for the next card` : "Swipe right to add · left to remove · up/down next card · tap for details"}
         />

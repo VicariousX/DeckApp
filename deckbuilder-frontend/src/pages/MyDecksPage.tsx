@@ -16,7 +16,6 @@ import {
   updateDeck,
   type DeckCover,
 } from "../services/deckService";
-import { setTargetable } from "../services/searchTargetService";
 import { hasBranches, pruneBranches } from "../services/deckHistory";
 import {
   deleteFolder,
@@ -440,19 +439,6 @@ export function MyDecksPage() {
                   }}
                 >
                   Rename
-                </Button>
-                <Button
-                  type="button"
-                  kind="menu"
-                  className={styles.menuLink}
-                  role="menuitem"
-                  onClick={() => {
-                    if (!user) return;
-                    void setTargetable(user.id, { kind: "deck", id: deck.id, name: deck.name }, true);
-                    setMenuId(null);
-                  }}
-                >
-                  Make search target
                 </Button>
                 <Button type="button" kind="menu" className={`is-danger ${styles.menuDanger}`} role="menuitem" onClick={() => onDelete(deck.id, deck.name)}>
                   Delete

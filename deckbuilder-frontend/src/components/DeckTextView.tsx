@@ -19,6 +19,8 @@ type Props = {
   groupMode: "type" | "tag" | "none" | "grid";
   addTargetBoard: DeckBoard;
   freshKey?: string | null;
+  /** Cards that came in from other pages, marked during this visit. */
+  newKeys?: ReadonlySet<string>;
   isOwner: boolean;
   issuesByOracle: Map<string, unknown[]>;
   expandedId: string | null;
@@ -39,7 +41,7 @@ function cardKey(card: DeckCard) {
 }
 
 export function DeckTextView({
-  displaySections, groupMode, addTargetBoard, freshKey, isOwner, issuesByOracle,
+  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, issuesByOracle,
   expandedId, oracleById, imageFor,
   onToggleOracle, onCardContext, onQty, onMore,
   dragList, onRenameColumn, onAddColumn, onRemoveColumn,
@@ -148,6 +150,7 @@ export function DeckTextView({
                             key={c.id}
                             card={c}
                             fresh={freshKey === cardKey(c)}
+                            isNew={newKeys?.has(cardKey(c))}
                             drag={Boolean(dragList) && columnar}
                             illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
                             open={expandedId === c.id}
@@ -237,6 +240,7 @@ export function DeckTextView({
 function TextRow(props: {
   card: DeckCard;
   fresh?: boolean;
+  isNew?: boolean;
   drag?: boolean;
   illegal: boolean;
   open: boolean;
@@ -255,6 +259,7 @@ function TextRow(props: {
 function DraggableTextRow(props: {
   card: DeckCard;
   fresh?: boolean;
+  isNew?: boolean;
   illegal: boolean;
   open: boolean;
   oracle: string | undefined;
@@ -286,11 +291,12 @@ function DraggableTextRow(props: {
 }
 
 function TextRowBody({
-  card, fresh, illegal, open, oracle, image, onToggle, onContext, onMore,
+  card, fresh, isNew, illegal, open, oracle, image, onToggle, onContext, onMore,
   rowRef, dragging, over, dragProps,
 }: {
   card: DeckCard;
   fresh?: boolean;
+  isNew?: boolean;
   illegal: boolean;
   open: boolean;
   oracle: string | undefined;
@@ -334,7 +340,7 @@ function TextRowBody({
     <li
       ref={rowRef}
       data-deck-card={cardKey(card)}
-      className={`${styles.cardRow}${dragProps ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${over && !dragging ? ` ${styles.cardRowDrop}` : ""}${fresh ? ` ${styles.cardFresh}` : ""}`}
+      className={`${styles.cardRow}${dragProps ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${over && !dragging ? ` ${styles.cardRowDrop}` : ""}${fresh ? ` ${styles.cardFresh}` : ""}${isNew ? ` ${styles.rowNew}` : ""}`}
       style={dragging ? { opacity: 0.35 } : undefined}
       {...dragProps}
     >
@@ -359,6 +365,7 @@ function TextRowBody({
           >
             {card.name}
           </button>
+          {isNew ? <span className={styles.newMark}>New</span> : null}
           <ManaCost cost={card.mana_cost} size={14} />
           {card.quantity > 1 ? <span className={styles.qtyMark}>×{card.quantity}</span> : null}
           <button

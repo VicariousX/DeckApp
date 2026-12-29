@@ -12,7 +12,7 @@ import {
 import { PasswordSetForm } from "./PasswordSetForm";
 import styles from "../LoginPage.module.css";
 import { ThemesPanel } from "../../components/ThemesPanel";
-import { HapticToggle } from "../../components/HapticToggle";
+import { CardSettings, DeckSettings } from "../../components/CardSettings";
 import { ProfileTagsManager } from "../../components/ProfileTagsManager";
 import { BulkDataPanel } from "../../components/BulkDataPanel";
 import {
@@ -24,11 +24,22 @@ import { CardInspectorModal } from "../../components/CardInspectorModal";
 import { isProxyAdmin } from "../../lib/proxyAdmin";
 import { scryfallPauseLeft } from "../../lib/scryfallPause";
 
-type AccountSection = "profile" | "tags" | "themes" | "data" | "random" | "password" | "scryfall";
+type AccountSection = "profile" | "tags" | "themes" | "cards" | "decks" | "data" | "random" | "password" | "scryfall";
+
+/** Settings is one place with three parts, each with its own address. */
+const SETTINGS = [
+  ["themes", "Themes"],
+  ["cards", "Cards"],
+  ["decks", "Decks"],
+] as const;
+const isSettings = (section: AccountSection) => SETTINGS.some(([id]) => id === section);
 
 function sectionFromSearch(raw: string | null): AccountSection {
+  if (raw === "settings") return "themes";
   if (
     raw === "themes" ||
+    raw === "cards" ||
+    raw === "decks" ||
     raw === "password" ||
     raw === "profile" ||
     raw === "tags" ||
@@ -165,7 +176,7 @@ export function AccountPanel() {
               [
                 ["profile", "Profile"],
                 ["tags", "Tags"],
-                ["themes", "Themes"],
+                ["themes", "Settings"],
                 ["data", "Card data"],
                 ["random", "Random history"],
                 ["password", "Password"],
@@ -174,8 +185,8 @@ export function AccountPanel() {
               <Button
                 key={id}
                 kind="menu"
-                data-selected={section === id ? "" : undefined}
-                className={`${styles.accountNavBtn} ${section === id ? styles.accountNavBtnActive : ""}`}
+                data-selected={section === id || (id === "themes" && isSettings(section)) ? "" : undefined}
+                className={`${styles.accountNavBtn} ${section === id || (id === "themes" && isSettings(section)) ? styles.accountNavBtnActive : ""}`}
                 onClick={() => goSection(id)}
               >
                 {label}
@@ -222,7 +233,6 @@ export function AccountPanel() {
               Your display name shows in the header. Avatar accepts an image URL
               for now (upload support can come later).
             </p>
-            <HapticToggle />
             <form onSubmit={onSaveProfile}>
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="display-name">
@@ -273,7 +283,21 @@ export function AccountPanel() {
 
         {section === "tags" && <ProfileTagsManager />}
 
+        {isSettings(section) && (
+          <>
+            <h1 className={styles.title}>Settings</h1>
+            <div className={styles.settingsTabs} role="group" aria-label="Settings">
+              {SETTINGS.map(([id, label]) => (
+                <Button key={id} kind="choice" aria-pressed={section === id} onClick={() => goSection(id)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
         {section === "themes" && <ThemesPanel />}
+        {section === "cards" && <CardSettings />}
+        {section === "decks" && <DeckSettings />}
 
         {section === "data" && (
           <>

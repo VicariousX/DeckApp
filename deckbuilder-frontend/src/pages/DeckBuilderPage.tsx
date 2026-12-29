@@ -97,7 +97,6 @@ import {
   syncDeckColor,
   updateDeck,
 } from "../services/deckService";
-import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { branchTree, loadBranchParent, loadHistory, rememberBranchNode, rememberDeck, renameBranchLabel, saveBranchParent, type DeckSnapshot } from "../services/deckHistory";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
 import { ColorPips } from "../components/ColorPips";
@@ -117,6 +116,8 @@ import { DeckTextView } from "../components/DeckTextView";
 import { DeckCardActions } from "../components/DeckCardActions";
 import { DeckTagsPanel } from "../components/DeckTagsPanel";
 import { canViewDeck } from "../lib/deck/deckAccess";
+import { NewCardsReview } from "../components/NewCardsReview";
+import { useNewCards } from "../hooks/useNewCards";
 import { DeckUnavailable } from "../components/DeckUnavailable";
 import { DeckTitleEditor } from "../components/DeckTitleEditor";
 import { DeckScrollStage } from "../components/DeckScrollStage";
@@ -129,6 +130,8 @@ import { BUILTIN_FORMATS, resolveFormat, type HouseFormat } from "../lib/formats
 import { loadHouseFormats, loadRemoteHouseFormats, saveHouseFormats } from "../services/houseFormatService";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./DeckBuilderPage.module.css";
+
+const NO_CARDS: DeckCard[] = [];
 
 type GroupMode = "type" | "tag" | "none" | "grid";
 
@@ -467,6 +470,8 @@ export function DeckBuilderPage() {
 
 
   const isOwner = Boolean(user && detail && detail.deck.user_id === user.id);
+
+  const newCards = useNewCards(detail?.deck.id ?? null, isOwner && user ? user.id : null, detail?.cards ?? NO_CARDS);
 
   const boardCounts = useMemo(() => {
     const counts: Record<DeckBoard, number> = {
@@ -908,11 +913,6 @@ export function DeckBuilderPage() {
     if (err || !deck) return err ?? "Could not update the deck.";
     session?.patchDeck({ name: deck.name, description: deck.description, updated_at: deck.updated_at });
     renameBranchLabel(id, deck.name);
-    if (user) {
-      const targets = await loadSearchTargets(user.id);
-      const hit = targets.find((t) => t.kind === "deck" && t.id === id);
-      if (hit && hit.name !== deck.name) await setTargetable(user.id, { ...hit, name: deck.name }, true);
-    }
     return null;
   }
 
@@ -1679,6 +1679,7 @@ export function DeckBuilderPage() {
               groupMode={groupMode}
               addTargetBoard={addTargetBoard}
               freshKey={fresh?.key ?? null}
+              newKeys={newCards.keys}
               displaySections={displaySections}
               listLayouts={listLayouts}
               deckId={detail.deck.id}
@@ -1726,6 +1727,7 @@ export function DeckBuilderPage() {
               groupMode={groupMode}
               addTargetBoard={addTargetBoard}
               freshKey={fresh?.key ?? null}
+              newKeys={newCards.keys}
               isOwner={isOwner}
               issuesByOracle={issuesByOracle}
               expandedId={expandedOracleId}
@@ -1745,6 +1747,17 @@ export function DeckBuilderPage() {
           )}
           </FlowPanel>
         </>
+      )}
+
+      {newCards.review.length > 0 && (
+        <NewCardsReview
+          key={detail?.deck.id}
+          items={newCards.review}
+          imageFor={(c) => imageUrls[c.id]}
+          onQty={onQty}
+          onBoard={moveCardToBoard}
+          onDone={newCards.finish}
+        />
       )}
 
       <DeckCardActions

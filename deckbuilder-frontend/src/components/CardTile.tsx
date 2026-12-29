@@ -10,12 +10,14 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
-import { useIsMobile } from "../hooks/useIsMobile";
+import { useCardPrefs } from "../lib/cardPrefs";
+import { CardTools, type TileTools } from "./CardTools";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { fetchCardById } from "../lib/scryfallApi";
 import { getFaceImage, isMultiCard } from "../utils/scryfall";
 import styles from "./DrawerCardTile.module.css";
+
+export type { TileTools };
 
 const HOLD_MS = 1000;
 
@@ -87,12 +89,10 @@ type Props = {
   ear?: ReactNode;
   onOpen: () => void;
   onContextMenu?: (e: { preventDefault: () => void; clientX: number; clientY: number }) => void;
-  /** Top slide. Defaults to a Card Page link when scryfallId is set. */
-  top?: ReactNode;
-  /** Right-edge slides, top to bottom. */
-  right?: ReactNode[];
-  /** Bottom slide. */
-  bottom?: ReactNode;
+  /** What can be done with the card here. Flip and the card page come by themselves. */
+  tools?: TileTools;
+  /** Leave the card page out where it would lead away from work in progress. */
+  page?: boolean;
   /** When true, resolve preferred/custom art. Pass a ready imageUrl to skip the fetch. */
   resolveArt?: boolean;
 };
@@ -102,13 +102,16 @@ export function CardTile({
   ear,
   onOpen,
   onContextMenu,
-  top,
-  right,
-  bottom,
+  tools = {},
+  page = true,
   resolveArt = true,
 }: Props) {
   const id = useId();
-  const isMobile = useIsMobile();
+  const layout = useCardPrefs().tools;
+  const tileRef = useRef<HTMLDivElement | null>(null);
+  const [side, setSide] = useState<"right" | "left" | "inside">("right");
+  /** What the current press found: a finger has no hover, so its first tap only wakes the card. */
+  const press = useRef<{ touch: boolean; awake: boolean }>({ touch: false, awake: false });
   const { awake, wake: wakeField, scheduleSleep: sleepField } = useContext(AwakeCtx);
   const open = awake === id;
   const faceRef = useRef<HTMLButtonElement | null>(null);
@@ -150,7 +153,12 @@ export function CardTile({
   const shown = shownFace === "back" && back ? back : front;
 
   function wake() {
-    setHovered(true);
+    const box = tileRef.current?.getBoundingClientRect();
+    if (box) {
+      const width = window.matchMedia("(pointer: coarse)").matches ? 46 : 38;
+      const room = document.documentElement.clientWidth;
+      setSide(box.right + width <= room ? "right" : box.left >= width ? "left" : "inside");
+    }
     wakeField(id);
   }
 
@@ -187,51 +195,61 @@ export function CardTile({
         }
     : undefined;
 
-  const topNode =
-    top ??
-    (face.scryfallId ? (
-      <Link className={`${styles.slide} ${styles.nameSlide}`} to={`/card/${face.scryfallId}`}>
-        Card Page
-      </Link>
-    ) : null);
-
   return (
     <div
+      ref={tileRef}
       className={`${styles.tile}${open ? ` ${styles.tileLive}` : ""}`}
-      onPointerEnter={wake}
-      onPointerMove={onMove}
-      onPointerLeave={scheduleSleep}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "touch") return;
+        setHovered(true);
+        wake();
+      }}
+      onPointerDown={(e) => {
+        press.current = { touch: e.pointerType === "touch", awake: open };
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "touch") onMove(e);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "touch") return;
+        // Someone typing a number keeps the tools until they are done.
+        if (tileRef.current?.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement) {
+          setHovered(false);
+          setTilt(null);
+        } else scheduleSleep();
+      }}
+      onFocus={(e) => {
+        if (e.target.matches(":focus-visible")) wake();
+      }}
+      onBlur={(e) => {
+        if (!hovered && !press.current.touch && !tileRef.current?.contains(e.relatedTarget)) scheduleSleep();
+      }}
       onContextMenu={(e) => {
         if (!onContextMenu) return;
         e.preventDefault();
         onContextMenu(e);
       }}
     >
-      {!isMobile && topNode}
-      {!isMobile && right?.map((node, i) => (
-        <div key={i} className={`${styles.slide} ${styles.tierSlide}`} style={{ top: `${8 + i * 28}%` }}>
-          {node}
-        </div>
-      ))}
-      {!isMobile && multi && back && (
-        <button
-          type="button"
-          className={`${styles.slide} ${styles.flipSlide}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShownFace((f) => (f === "front" ? "back" : "front"));
-          }}
-        >
-          Flip
-        </button>
-      )}
-      {!isMobile && bottom && <div className={`${styles.slide} ${styles.removeSlide}`}>{bottom}</div>}
+      <CardTools
+        tools={tools}
+        name={face.name}
+        open={open}
+        layout={layout}
+        side={side}
+        pageTo={page && face.scryfallId ? `/card/${face.scryfallId}` : undefined}
+        onFlip={multi && back ? () => setShownFace((f) => (f === "front" ? "back" : "front")) : undefined}
+      />
       <button
         ref={faceRef}
         type="button"
         className={`${styles.artBtn}${open ? ` ${styles.artAwake}` : ""}`}
         style={tiltStyle}
-        onClick={onOpen}
+        onClick={() => {
+          const { touch, awake: wasAwake } = press.current;
+          press.current = { touch: false, awake: false };
+          if (touch && !wasAwake) wake();
+          else onOpen();
+        }}
         aria-label={face.name}
       >
         {shown ? (

@@ -24,7 +24,6 @@ export function ThemesPanel() {
   return (
     <div className={styles.page} data-paint-controls>
       <header className={styles.intro}>
-        <h1 className={styles.title}>Themes</h1>
         <p className={styles.note}>Tap a theme and you’re done. The rest is there if you want it.</p>
         {saveError && (
           <p className={styles.note} role="status">

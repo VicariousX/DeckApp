@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { addCardToDeck, listMyDecks } from "../services/deckService";
+import { addCardFromElsewhere, listMyDecks } from "../services/deckService";
 import { listDrawers } from "../services/drawerService";
 import { listMyCollections } from "../services/collectionService";
 import { addToGroup } from "../services/membershipService";
@@ -195,15 +195,15 @@ export function CardContextMenu({
   }, [x, y, fly, quantity, tier, status, linkChoices]);
 
   async function addToDeck(deckId: string) {
-    const { error } = await addCardToDeck(deckId, {
+    const { error } = await addCardFromElsewhere(deckId, {
       oracle_id: target.oracleId || target.scryfallId,
       scryfall_id: target.scryfallId,
       name: target.name,
       type_line: target.typeLine || "",
       quantity: 1,
-      board: "maybe",
+      board: "main",
     });
-    setStatus(error ?? "Added to maybeboard");
+    setStatus(error ?? "Added to the main board");
   }
 
   async function addToDrawer(drawerId: string) {
