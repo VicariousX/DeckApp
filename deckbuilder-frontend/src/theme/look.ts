@@ -23,6 +23,8 @@ export type Look = {
   shape: Shape;
   /** The plate behind the name in the top bar. */
   logoShape: LogoShape;
+  /** When one half of the name needs an outline, the other gets it too. */
+  logoPair: boolean;
   /** What panels have around them. */
   panels: PanelEffect[];
   /** The look, effects and colors of each type of button. */
@@ -71,6 +73,7 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   scene: (value, all) => sceneUnderSimple(all) ?? readScene(value) ?? sceneFromRecipe(all.recipe),
   shape: (_, all) => finish(all)?.shape,
   logoShape: (_, all) => finish(all)?.logoShape,
+  logoPair: (_, all) => finish(all)?.logoPair,
   panels: (_, all) => finish(all)?.panels,
   buttonTypes: (_, all) => finish(all)?.buttonTypes,
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),

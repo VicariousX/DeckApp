@@ -284,7 +284,8 @@ html[data-tone][data-slot-bar="active"] [data-chrome-bar] {
   position: relative;
   display: inline-block;
 }
-[data-logo]::before {
+[data-logo]::before,
+[data-logo]::after {
   content: attr(data-logo-text);
   position: absolute;
   inset: 0;
@@ -296,6 +297,9 @@ html[data-tone][data-slot-bar="active"] [data-chrome-bar] {
 [data-logo="app"] > span { color: var(--role-app, var(--color-text)); }
 [data-logo="deck"]::before { -webkit-text-stroke-color: var(--logo-deck-edge, transparent); }
 [data-logo="app"]::before { -webkit-text-stroke-color: var(--logo-app-edge, transparent); }
+/* Keeps the letters apart from an outline in nearly their own color. */
+[data-logo="deck"]::after { -webkit-text-stroke: 0.1em var(--logo-deck-gap, transparent); }
+[data-logo="app"]::after { -webkit-text-stroke: 0.1em var(--logo-app-gap, transparent); }
 
 /* The plate at the end of the bar. It hangs a little below it, in a shape of its own. */
 html .logo-notch {

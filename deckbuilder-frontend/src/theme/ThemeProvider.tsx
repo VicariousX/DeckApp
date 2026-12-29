@@ -34,6 +34,7 @@ type Setters = {
   setScene: (scene: Scene) => void;
   setShape: (shape: Shape) => void;
   setLogoShape: (shape: LogoShape) => void;
+  setLogoPair: (on: boolean) => void;
   setPanels: (panels: PanelEffect[]) => void;
   setButtonType: (type: ButtonType, change: Partial<ButtonDesign>) => void;
   setLabelMode: (on: boolean) => void;
@@ -71,7 +72,7 @@ type ButtonLabelContextValue = {
 const ButtonLabelContext = createContext<ButtonLabelContextValue | null>(null);
 
 /** These are always saved together, as an account from before gets all of them from what it had. */
-const finishOf = ({ shape, logoShape, panels, buttonTypes }: Look) => ({ shape, logoShape, panels, buttonTypes });
+const finishOf = ({ shape, logoShape, logoPair, panels, buttonTypes }: Look) => ({ shape, logoShape, logoPair, panels, buttonTypes });
 
 function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[]): Setters {
   const set = (change: Partial<Look>) => store.update(change);
@@ -98,6 +99,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     setScene: (scene) => store.update((look) => ({ scene, backdrop: look.backdrop })),
     setShape: (shape) => store.update((look) => ({ ...finishOf(look), shape })),
     setLogoShape: (logoShape) => store.update((look) => ({ ...finishOf(look), logoShape })),
+    setLogoPair: (logoPair) => store.update((look) => ({ ...finishOf(look), logoPair })),
     setPanels: (panels) => store.update((look) => ({ ...finishOf(look), panels })),
     setButtonType: (type, change) =>
       store.update((look) => {

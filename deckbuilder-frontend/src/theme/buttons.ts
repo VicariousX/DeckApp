@@ -137,12 +137,12 @@ export function readButtonTypes(value: unknown): ButtonTypes | undefined {
   ) as ButtonTypes;
 }
 
-export type Finish = { shape: Shape; logoShape: LogoShape; panels: PanelEffect[]; buttonTypes: ButtonTypes };
-export const DEFAULT_FINISH: Finish = { shape: "soft", logoShape: "soft", panels: ["shadow"], buttonTypes: DEFAULT_BUTTONS };
+export type Finish = { shape: Shape; logoShape: LogoShape; logoPair: boolean; panels: PanelEffect[]; buttonTypes: ButtonTypes };
+export const DEFAULT_FINISH: Finish = { shape: "soft", logoShape: "soft", logoPair: false, panels: ["shadow"], buttonTypes: DEFAULT_BUTTONS };
 
 const tinted = { action: design("tint", ["lift"]), icon: design("tint", ["lift"]) };
 /** The four styles there were for a day, which set all of this at once. */
-const OLD_STYLES: Record<string, Omit<Finish, "logoShape">> = {
+const OLD_STYLES: Record<string, Omit<Finish, "logoShape" | "logoPair">> = {
   soft: DEFAULT_FINISH,
   pill: { shape: "round", panels: ["shadow"], buttonTypes: { ...DEFAULT_BUTTONS, main: design("solid", ["lift"]), ...tinted } },
   sharp: {
@@ -178,16 +178,16 @@ export function readFinish(all: Record<string, unknown>, edited: boolean): Finis
   const panels = readPanels(all.panels) ?? old?.panels;
   const buttonTypes = readButtonTypes(all.buttonTypes) ?? base?.buttonTypes;
   const logoShape = idIn(LOGO_SHAPES, all.logoShape);
-  if (!shape && !logoShape && !panels && !buttonTypes) return undefined;
+  if (!shape && !logoShape && typeof all.logoPair !== "boolean" && !panels && !buttonTypes) return undefined;
   // Until it had a shape of its own, the name's plate took the site's.
-  return { shape: shape ?? "soft", logoShape: logoShape ?? shape ?? "soft", panels: panels ?? DEFAULT_FINISH.panels, buttonTypes: buttonTypes ?? DEFAULT_BUTTONS };
+  return { shape: shape ?? "soft", logoShape: logoShape ?? shape ?? "soft", logoPair: all.logoPair === true, panels: panels ?? DEFAULT_FINISH.panels, buttonTypes: buttonTypes ?? DEFAULT_BUTTONS };
 }
 
 type OldState = { shape?: string; fill?: string; effect?: string; alive?: string };
 type OldLook = { rest?: OldState; hover?: OldState; form?: string; tempo?: string };
 
 /** The closest match for buttons made in the editor there was until December 2026, which set each state by hand. */
-export function fromOldButtons(value: unknown): Omit<Finish, "logoShape"> {
+export function fromOldButtons(value: unknown): Omit<Finish, "logoShape" | "logoPair"> {
   const raw = (value && typeof value === "object" ? value : {}) as { primary?: OldLook; support?: OldLook } & OldLook;
   const main: OldLook = raw.primary ?? raw;
   const shape = main.rest?.shape ?? main.form;
@@ -259,7 +259,7 @@ export function buttonColors(type: ButtonType, own: Pick<ButtonDesign, "color" |
   };
 }
 
-export function applyFinish({ shape, logoShape, panels, buttonTypes }: Finish, paint: Paint) {
+export function applyFinish({ shape, logoShape, panels, buttonTypes }: Omit<Finish, "logoPair">, paint: Paint) {
   const root = document.documentElement;
   root.dataset.shape = shape;
   root.dataset.logoShape = logoShape;

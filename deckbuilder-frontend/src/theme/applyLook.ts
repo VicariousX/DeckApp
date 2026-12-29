@@ -13,7 +13,7 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "shape" | "logoShape" | "panels" | "buttonTypes">,
+  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "shape" | "logoShape" | "logoPair" | "panels" | "buttonTypes">,
   theme: AppThemeId,
   colors: string[]
 ) {
@@ -27,7 +27,7 @@ export function applyLook(
   if (look.backdrop !== "plain" && onPage(look.themeScope) && look.mode === "standard") {
     root.style.setProperty("--color-text-muted", mutedOver(look.scene, colors, { bg: lit.bg, text: tuned.text, muted: tuned.muted }));
   }
-  applySlots(colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
+  applySlots(colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope, look.logoPair);
   // Crisp draws every line as clearly as the ones around fields.
   if (look.shape === "crisp") root.style.setProperty("--color-border", root.style.getPropertyValue("--color-border-strong"));
   root.dataset.themeScope = look.themeScope;
@@ -109,28 +109,42 @@ function writeFlow(colors: string[]) {
 
 /**
  * The name's colors on its plate, which is as light as the page. The colors stay as they are.
- * The half that is hard to see there gets an outline, in the color of the page's text.
+ * The half that is hard to see there gets an outline, in the color of the page's text. With `pair`
+ * the other half gets it too. A half as light or dark as its outline has a gap in between, or the
+ * outline would only make its letters fatter.
  */
-export function logoColors(colors: string[], [deck, app]: SimpleSlots, plate: string, text: string) {
+export function logoColors(colors: string[], [deck, app]: SimpleSlots, plate: string, text: string, pair = false) {
   const ink = inkOn(plate, text);
   const half = (choice: SlotChoice) => {
-    if (choice === "standard" || !colors.length) return { color: ink, edge: "transparent" };
+    if (choice === "standard" || !colors.length) return { shown: [ink], outlined: false };
     const shown = choice === "active" ? colors.slice(0, 5) : [colors[Math.min(choice, colors.length - 1)]];
-    return { color: shown[0], edge: shown.some((color) => contrast(color, plate) < 3) ? ink : "transparent" };
+    return { shown, outlined: shown.some((color) => contrast(color, plate) < 3) };
   };
-  return { plate, deck: half(deck), app: half(app) };
+  const halves = [half(deck), half(app)];
+  const both = pair && halves.some((item) => item.outlined);
+  const [first, second] = halves.map(({ shown, outlined }) => {
+    const edged = outlined || both;
+    return {
+      color: shown[0],
+      edge: edged ? ink : "transparent",
+      gap: edged && shown.some((color) => contrast(color, ink) < 1.8) ? plate : "transparent",
+    };
+  });
+  return { plate, deck: first, app: second };
 }
 
-function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope) {
+function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope, pair: boolean) {
   const root = document.documentElement;
   const { surface, border, text } = stage;
   const count = Math.max(1, colors.length);
   const shown = onButtons(scope);
   writeFlow(shown ? colors : []);
-  const logo = logoColors(colors, shown ? slots : ["standard", "standard", ...slots.slice(2)] as SimpleSlots, stage.bg, text);
+  const logo = logoColors(colors, shown ? slots : ["standard", "standard", ...slots.slice(2)] as SimpleSlots, stage.bg, text, pair);
   root.style.setProperty("--logo-plate", logo.plate);
   root.style.setProperty("--logo-deck-edge", logo.deck.edge);
   root.style.setProperty("--logo-app-edge", logo.app.edge);
+  root.style.setProperty("--logo-deck-gap", logo.deck.gap);
+  root.style.setProperty("--logo-app-gap", logo.app.gap);
   if (colors.length) root.style.setProperty("--logo-drift", driftOf(colors.slice(0, 5)));
   SLOT_ROLES.forEach((role, index) => {
     const flag = slotFlag(role);

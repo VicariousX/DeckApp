@@ -362,9 +362,21 @@ describe("telling themes apart", () => {
     // The color itself is never changed.
     expect(logoColors(["#0e68ab", "#f4efe2"], [1, "standard", 0, 0, 0], "#f6f4ef", "#14161c")).toEqual({
       plate: "#f6f4ef",
-      deck: { color: "#f4efe2", edge: "#14161c" },
-      app: { color: "#14161c", edge: "transparent" },
+      deck: { color: "#f4efe2", edge: "#14161c", gap: "transparent" },
+      app: { color: "#14161c", edge: "transparent", gap: "transparent" },
     });
+  });
+
+  it("outlines both halves of the name when asked, but only if one needs it", async () => {
+    const name = (slots: [0 | 1 | "standard", 0 | 1 | "standard"], pair: boolean) => logoColors(["#0e68ab", "#f4efe2"], [...slots, 0, 0, 0], "#f6f4ef", "#14161c", pair);
+    expect(name([1, 0], true)).toMatchObject({ deck: { edge: "#14161c" }, app: { color: "#0e68ab", edge: "#14161c", gap: "transparent" } });
+    expect(name([1, "standard"], true).app).toEqual({ color: "#14161c", edge: "#14161c", gap: "#f6f4ef" });
+    expect(name([0, "standard"], true)).toEqual(name([0, "standard"], false));
+    open();
+    await pass(1_000);
+    act(() => ui.setLogoPair(true));
+    await pass(1_000);
+    expect(world.studio).toMatchObject({ logoPair: true, logoShape: "soft" });
   });
 
   it("keeps the shape of the name's plate apart from the site's", async () => {

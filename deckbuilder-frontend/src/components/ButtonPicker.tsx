@@ -67,7 +67,7 @@ function Bar({ children }: { children: ReactNode }) {
 
 /** The color of the bar and of the name, and the shape of the plate it stands on. */
 export function BarPicker() {
-  const { logoShape, setLogoShape } = useTheme();
+  const { logoShape, setLogoShape, logoPair, setLogoPair } = useTheme();
   return (
     <div className={styles.root}>
       <div className={`${styles.sample} ${styles.barOnly}`} aria-hidden>
@@ -82,6 +82,10 @@ export function BarPicker() {
         <SlotRow slot="deck" />
         <SlotRow slot="app" />
         <OneOf label="Logo shape" items={LOGO_SHAPES} value={logoShape} onPick={setLogoShape} />
+        <label className={styles.show}>
+          <input type="checkbox" checked={logoPair} onChange={(event) => setLogoPair(event.target.checked)} />
+          When Deck or App needs an outline, outline both
+        </label>
       </div>
     </div>
   );
