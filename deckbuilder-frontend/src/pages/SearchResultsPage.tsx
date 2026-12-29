@@ -207,7 +207,7 @@ export function SearchResultsPage() {
         onReachEnd={onReachEnd}
         onReachStart={onReachStart}
         presenceOnly={adding.single}
-        addTargetName={adding.target?.name}
+        toolsFor={(card) => addTools(adding, card)}
         countInDeck={adding.countOf}
         onAddToDeck={adding.add}
         onUndoAdd={adding.remove}

@@ -9,7 +9,7 @@ import type { CardFaceView } from "./CardImage";
 
 import styles from "./CardResult.module.css";
 import { CardEnlargeOverlay, CardImage } from "./CardImage";
-import { CardTileField } from "./CardTile";
+import { CardTileField, type TileTools } from "./CardTile";
 import { CardInspectorModal } from "./CardInspectorModal";
 import { pushOverlayEntry } from "../lib/overlayManager";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -38,8 +38,8 @@ type CardResultProps = {
   onEnterScroll?: () => void;
   onExitScroll?: () => void;
   presenceOnly?: boolean;
-  /** Where adds go, when that is already settled. */
-  addTargetName?: string;
+  /** The page's add tools for a card, shown on the opened card too. */
+  toolsFor?: (card: ScryfallCard) => TileTools;
   scrollStartIndex?: number;
   /** When set, catalog mode renders this instead of the default result card. */
   catalogTile?: (
@@ -130,7 +130,7 @@ export function CardResult({
   onEnterScroll,
   onExitScroll,
   presenceOnly = false,
-  addTargetName,
+  toolsFor,
   scrollStartIndex = 0,
   catalogTile,
 }: CardResultProps) {
@@ -564,17 +564,7 @@ export function CardResult({
 
       {selected && selectedIndex != null && (
         <CardInspectorModal
-          tools={
-            onAddToDeck
-              ? {
-                  onAdd: () => void onAddToDeck(selected.display),
-                  onLess: onUndoAdd && (() => void onUndoAdd(selected.display)),
-                  count: countInDeck?.(selected.display) ?? 0,
-                  single: presenceOnly,
-                  target: addTargetName,
-                }
-              : undefined
-          }
+          tools={toolsFor?.(selected.display)}
           initialTab={initialTabFromJump(modalJump)}
           initialInfoSub={modalJump === "info:rulings" ? "rulings" : "details"}
           initialArtSub={modalJump === "artwork:upload" ? "upload" : modalJump === "artwork:proxy" ? "proxy" : "prints"}

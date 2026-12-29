@@ -70,77 +70,54 @@
   cursor: pointer;
 }
 
-/* Both sides at once still have to fit under Add and its count. */
+/* The tools come out from behind the card, as they do in search. */
+.cardArt {
+  position: relative;
+  z-index: 2;
+}
+
+/* Both sides at once still have to fit, with a tray under them. */
 .cardFace.cardFacePair {
-  width: 182px;
+  width: 186px;
 }
 
-.addTools {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.addBtn,
-.flipBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: var(--control-h);
-  padding: 0 0.7rem;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
+/* Hides and shows the card. It stands on the line between the card and the tabs. */
+.seam {
+  align-self: center;
+  width: 1.1rem;
+  height: 3.5rem;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
   cursor: pointer;
 }
 
-.addCount {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-  font-size: 0.78rem;
-  font-weight: 650;
+/* Room for the tools, which hang off the card's edge. */
+.withRail .cardRow {
+  padding-right: 2.2rem;
 }
 
-.addCount span {
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+.withTray .cardRow {
+  padding-bottom: 2.8rem;
 }
 
-.lessBtn {
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  cursor: pointer;
-}
-
-.cardSide {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+@media (max-width: 768px) {
+  .withRail .cardRow {
+    padding-right: 0;
+  }
 }
 
 .navHint {
   flex: 1;
-  text-align: center;
+  padding-left: 0.25rem;
   font-size: 0.68rem;
   color: var(--color-text-muted);
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0.4rem;
   min-height: 0;
   flex: 1;
   overflow: hidden;
@@ -155,14 +132,10 @@
 
 .visual {
   min-width: 0;
-  width: 200px;
-  max-width: 200px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   overflow: visible;
-  gap: 0.6rem;
-  padding: 0 0.25rem 0.5rem;
 }
 
 .visual :global(img) {
@@ -248,7 +221,7 @@
 
 .cardFace {
   position: relative;
-  width: min(200px, 100%);
+  width: 200px;
   flex: 0 1 auto;
 }
 
@@ -1121,7 +1094,7 @@ button.memberRow:disabled {
   }
 }
 
-.visualCollapsed .cardRow {
+.visualCollapsed {
   display: none;
 }
 

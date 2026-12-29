@@ -162,6 +162,13 @@ export function SearchResultsPanel({
         onEnterScroll={() => setBrowseMode("scroll")}
         onExitScroll={() => setBrowseMode("catalog")}
         onAddToDeck={onAddToDeck}
+        toolsFor={(card) => {
+          const n = countInDeck?.(card) ?? 0;
+          return {
+            onAdd: onAddToDeck && (() => void onAddToDeck(card)),
+            ...(n > 0 ? { count: n, onLess: onUndoAdd && (() => void onUndoAdd(card)) } : {}),
+          };
+        }}
         catalogTile={
           browseMode === "catalog"
             ? (card, _index, open, onContext) => {

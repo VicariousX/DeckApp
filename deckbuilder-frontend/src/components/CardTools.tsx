@@ -105,8 +105,13 @@ export function CardTools({ tools, name, open, layout, side, pageTo, onFlip }: {
   const counted = count != null && onCount;
   const parts: ReactNode[] = [];
   const add = onAdd ? button("add", "Add", <PlusIcon />, onAdd) : null;
-  const less = counted ? button("less", "Take one out", <MinusIcon />, onLess ?? (() => onCount(count - 1))) : null;
-  const number = counted ? <ToolNumber key="count" value={count} min={0} label={`Copies of ${name}`} onCommit={onCount} /> : null;
+  const takeOne = onLess ?? (counted ? () => onCount(count - 1) : null);
+  const less = count != null && takeOne ? button("less", "Take one out", <MinusIcon />, takeOne) : null;
+  const number = counted ? (
+    <ToolNumber key="count" value={count} min={0} label={`Copies of ${name}`} onCommit={onCount} />
+  ) : count != null ? (
+    <span key="count" className={`${styles.number} ${styles.fixed}`} aria-label={`${count} of ${name}`}>{count}</span>
+  ) : null;
   // Up the rail is more, and so is right along the tray.
   parts.push(...(layout === "rail" ? [add, number, less] : [less, number, add]));
   if (tier != null && onTier) {

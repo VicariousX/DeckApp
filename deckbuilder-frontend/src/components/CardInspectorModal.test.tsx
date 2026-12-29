@@ -126,9 +126,9 @@ describe("card modal", () => {
 
   it("asks where the card goes from the Add button", async () => {
     render(<Browse />);
-    fireEvent.click(screen.getByLabelText("Add Alpha"));
+    fireEvent.click(screen.getByLabelText("Add: Alpha"));
     await vi.waitFor(() => expect(document.querySelectorAll("[data-modal-root]").length).toBe(2));
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
-    expect(screen.getByLabelText("Add Alpha")).toBeTruthy();
+    expect(screen.getByLabelText("Add: Alpha")).toBeTruthy();
   });
 });

@@ -14,10 +14,11 @@ import { cardArtPublicUrl } from "../services/cardArtService";
 import type { ScryfallCard } from "../types/scryfallCard";
 import { getFaceImage, isMultiCard } from "../utils/scryfall";
 import { CardImage } from "./CardImage";
-import { ModalAdd, ModalAddTools, type ModalTools } from "./inspector/ModalAdd";
-import { FlipIcon } from "./ToolIcons";
+import { CardTools, type TileTools } from "./CardTools";
+import { WithAddTools } from "./inspector/ModalAdd";
 import { Modal } from "./Modal";
 import { readImageShown, writeImageShown } from "../lib/inspectorPrefs";
+import { useCardPrefs } from "../lib/cardPrefs";
 import { isTopOverlay } from "../lib/overlayManager";
 import { useIsMobile } from "../hooks/useIsMobile";
 import {
@@ -72,7 +73,7 @@ type Props = {
     artSub: "upload" | "prints" | "proxy"
   ) => void;
   /** The page's own add tools. Without them the modal asks where the card should go. */
-  tools?: ModalTools;
+  tools?: TileTools;
   /** Wide deck page: panel on the right instead of a covering dialog. */
   dock?: boolean;
   /** Render the tabs in place. The parent owns the card, the scrim, and closing. */
@@ -106,6 +107,7 @@ export function CardInspectorModal({
   focusToken,
 }: Props) {
   const isMobile = useIsMobile();
+  const { tools: toolLayout } = useCardPrefs();
   const docked = dock && !isMobile;
   useEffect(() => {
     if (!docked) return;
@@ -570,9 +572,17 @@ export function CardInspectorModal({
       Next →
     </button>
   );
-  const add = displayCard ? (
-    tools ? <ModalAddTools tools={tools} name={displayName} /> : <ModalAdd card={displayCard} />
-  ) : null;
+  /** The same tools as on a card in search, always out, in the style picked in Settings. */
+  const cardTools = (own: TileTools) => (
+    <CardTools
+      tools={own}
+      name={displayName}
+      open
+      layout={toolLayout}
+      side="right"
+      onFlip={isMobile && twoFaced ? () => setFlippedId(flipped ? null : scryfallId) : undefined}
+    />
+  );
 
   const shell = (
       <div
@@ -591,18 +601,6 @@ export function CardInspectorModal({
           </div>
         ) : (
           <div className={styles.navRow}>
-            <button
-              type="button"
-              className={styles.navBtn}
-              onClick={() => {
-                const next = !imageOpen;
-                setImageOpen(next);
-                writeImageShown(next);
-              }}
-              aria-expanded={imageOpen}
-            >
-              {imageOpen ? "Hide card" : "Show card"}
-            </button>
             <span className={styles.navHint}>{several ? "← → cards · ↑ ↓ tabs · Esc" : "↑ ↓ tabs · Esc"}</span>
             {several ? prevButton : null}
             {several ? nextButton : null}
@@ -614,28 +612,18 @@ export function CardInspectorModal({
 
         <div className={styles.layout}>
           {embed ? null : (
-          <div className={`${styles.visual}${!isMobile && !imageOpen ? ` ${styles.visualCollapsed}` : ""}`}>
-            {isMobile ? null : add}
+          <div
+            className={`${styles.visual} ${toolLayout === "tray" ? styles.withTray : styles.withRail}${
+              !isMobile && !imageOpen ? ` ${styles.visualCollapsed}` : ""
+            }`}
+          >
             <div
               className={styles.cardClip}
               style={isMobile && cardReveal != null ? { height: cardReveal } : undefined}
             >
               <div className={styles.cardRow} ref={cardNatural}>
-                {isMobile ? (
-                  <div className={styles.cardSide}>
-                    {twoFaced ? (
-                      <button
-                        type="button"
-                        className={`btn-action ${styles.flipBtn}`}
-                        onClick={() => setFlippedId(flipped ? null : scryfallId)}
-                        aria-label={flipped ? "Show the front" : "Show the other side"}
-                      >
-                        <FlipIcon /> Flip
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
                 <div className={`${styles.cardFace}${twoFaced && !isMobile ? ` ${styles.cardFacePair}` : ""}`}>
+                  <div className={styles.cardArt}>
                   {displayCard ? (
                     <CardImage
                       key={`${displayCard.id}:${artRevision}`}
@@ -653,8 +641,11 @@ export function CardInspectorModal({
                   ) : (
                     <div className={styles.imagePlaceholder}>{loading ? "Loading…" : displayName}</div>
                   )}
+                  </div>
+                  {displayCard ? (
+                    tools ? cardTools(tools) : <WithAddTools card={displayCard}>{cardTools}</WithAddTools>
+                  ) : null}
                 </div>
-                {isMobile ? <div className={styles.cardSide}>{add}</div> : null}
               </div>
             </div>
             {isMobile ? (
@@ -698,6 +689,22 @@ export function CardInspectorModal({
               </div>
             ) : null}
           </div>
+          )}
+
+          {embed || isMobile ? null : (
+            <button
+              type="button"
+              className={`btn-icon ${styles.seam}`}
+              onClick={() => {
+                const next = !imageOpen;
+                setImageOpen(next);
+                writeImageShown(next);
+              }}
+              aria-label={imageOpen ? "Hide card" : "Show card"}
+              title={imageOpen ? "Hide card" : "Show card"}
+            >
+              {imageOpen ? "‹" : "›"}
+            </button>
           )}
 
           <div className={styles.body}>
