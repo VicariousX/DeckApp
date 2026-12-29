@@ -2908,10 +2908,6 @@
     gap: 0.5rem;
     width: 100%;
   }
-  /* Out of the way of the cards; dragging a card brings up its own places to drop it. */
-  .emptyBoardRow {
-    order: 9;
-  }
   .textBoardLayout {
     gap: 0.6rem;
   }

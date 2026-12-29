@@ -338,22 +338,6 @@ export function DeckImageView({
           return (
             <>
             {panel === "deck" && <CommandDrop zone={isOwner ? commandZone : null} />}
-            {isOwner && parked.length > 0 && (
-              <div className={styles.emptyBoardRow}>
-                {parked.map((board) => (
-                  <DroppableRegion
-                    key={board.id}
-                    id={boardDropId(board.id)}
-                    dataBoard={board.id}
-                    className={styles.emptyBoardChip}
-                    activeClassName={styles.stackColumnDropActive}
-                    disabled={!isOwner}
-                  >
-                    {board.label}
-                  </DroppableRegion>
-                ))}
-              </div>
-            )}
             {visible.map((board) => {
           const layout = listLayouts[board.id] ?? getListColumnLayout(deckId, board.id);
 
@@ -483,6 +467,22 @@ export function DeckImageView({
             </DroppableRegion>
           );
         })}
+            {isOwner && parked.length > 0 && (
+              <div className={styles.emptyBoardRow}>
+                {parked.map((board) => (
+                  <DroppableRegion
+                    key={board.id}
+                    id={boardDropId(board.id)}
+                    dataBoard={board.id}
+                    className={styles.emptyBoardChip}
+                    activeClassName={styles.stackColumnDropActive}
+                    disabled={!isOwner}
+                  >
+                    {board.label}
+                  </DroppableRegion>
+                ))}
+              </div>
+            )}
             </>
           );
         })()}

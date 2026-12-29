@@ -116,21 +116,6 @@ export function DeckTextView({
   return (
     <div className={styles.textBoardLayout}>
       {dragList && <CommandDrop zone={commandZone} />}
-      {isOwner && parked.length > 0 && (
-        <div className={styles.emptyBoardRow}>
-          {parked.map((board) => (
-            <DroppableRegion
-              key={board.id}
-              id={boardDropId(board.id)}
-              className={styles.emptyBoardChip}
-              activeClassName={styles.listColDrop}
-              disabled={!isOwner}
-            >
-              {board.label}
-            </DroppableRegion>
-          ))}
-        </div>
-      )}
       {visible.map((board) => {
         const columnar = groupMode === "none";
         const commandFirst = command && board.id === "main" ? command : null;
@@ -248,6 +233,21 @@ export function DeckTextView({
           </section>
         );
       })}
+      {isOwner && parked.length > 0 && (
+        <div className={styles.emptyBoardRow}>
+          {parked.map((board) => (
+            <DroppableRegion
+              key={board.id}
+              id={boardDropId(board.id)}
+              className={styles.emptyBoardChip}
+              activeClassName={styles.listColDrop}
+              disabled={!isOwner}
+            >
+              {board.label}
+            </DroppableRegion>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
