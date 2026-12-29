@@ -10,12 +10,6 @@
   gap: 0.35rem;
 }
 
-.title {
-  margin: 0;
-  font-size: 1.6rem;
-  letter-spacing: -0.03em;
-}
-
 .note {
   margin: 0;
   max-width: 62rem;

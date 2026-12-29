@@ -133,11 +133,8 @@ export function LandingPage() {
 
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>Community</h2>
-            <a href="https://discord.com/invite/placeholder" className={`${styles.lead} btn-menu`} target="_blank" rel="noreferrer">
-              Discord
-            </a>
+            <Button to="/social" kind="menu" className={styles.lead}>Social</Button>
             <div className={styles.links}>
-              <Button to="/social" kind="menu" className={styles.link}>Social</Button>
               <Button to="/formats" kind="menu" className={styles.link}>Formats</Button>
               <Button to="/decks" kind="menu" className={styles.link}>Decks</Button>
             </div>

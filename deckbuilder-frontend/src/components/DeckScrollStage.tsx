@@ -80,7 +80,6 @@ type Props = {
   inTarget?: (card: DeckCard) => boolean;
   onToggleTarget?: (card: DeckCard) => void;
   onTargetSwipe?: (card: DeckCard, dir: "add" | "remove") => void;
-  targetToast?: string | null;
   onArtBridge?: (api: ScrollArtBridge | null) => void;
 };
 
@@ -129,7 +128,6 @@ export function DeckScrollStage({
   inTarget,
   onToggleTarget,
   onTargetSwipe,
-  targetToast,
   onArtBridge,
 }: Props) {
   const isMobile = useIsMobile();
@@ -789,7 +787,6 @@ export function DeckScrollStage({
         keepOpenOnRight
         rightLabel={explore ? (isMobile ? (inTarget?.(current) ? "Remove" : "Add") : "Add") : "Open"}
         leftLabel={explore ? (isMobile ? (hidden ? "Open" : "Hide") : "Remove") : "Hide"}
-        toast={explore ? targetToast : undefined}
         hint={
           explore
             ? isMobile

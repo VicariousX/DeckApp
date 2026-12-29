@@ -359,6 +359,21 @@ a.accountNavBtn::after {
   }
 }
 
+.settingsTabs {
+  composes: btn-group from global;
+  display: flex;
+  max-width: 22rem;
+  height: var(--control-h-primary);
+  margin: 0.9rem 0 1.4rem;
+}
+
+.settingsTabs button {
+  flex: 1;
+  font-size: 0.92rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .themeToggle {
   display: flex;
   align-items: center;

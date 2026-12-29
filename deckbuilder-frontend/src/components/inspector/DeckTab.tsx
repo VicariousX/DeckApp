@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import {
-  addCardToDeck,
+  addCardFromElsewhere,
   createDeck,
   listMyDecks,
 } from "../../services/deckService";
@@ -174,7 +174,7 @@ function AddToDeckPanel({
     const board = boardForNewCard(typeLine || "");
     const deck = (decks ?? []).find((item) => item.id === deckId);
     setBusy(true);
-    const { card, error } = await addCardToDeck(deckId, {
+    const { card, error } = await addCardFromElsewhere(deckId, {
       oracle_id: oracleId || scryfallId,
       scryfall_id: scryfallId,
       name,
@@ -210,7 +210,7 @@ function AddToDeckPanel({
       setStatus(error ?? "Could not create deck.");
       return;
     }
-    const added = await addCardToDeck(deck.id, {
+    const added = await addCardFromElsewhere(deck.id, {
       oracle_id: oracleId || scryfallId,
       scryfall_id: scryfallId,
       name,

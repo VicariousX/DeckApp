@@ -42,7 +42,8 @@ export function AppShell() {
 
   useEffect(() => {
     const header = headerRef.current;
-    const tabs = sheetRef.current;
+    // The bar itself: it is fixed, so the wrapper around it has no height.
+    const tabs = sheetRef.current?.querySelector("nav") ?? null;
     const write = () => {
       document.documentElement.style.setProperty("--app-header-h", `${header?.offsetHeight ?? 0}px`);
       const shown = Boolean(tabs && getComputedStyle(tabs).display !== "none");

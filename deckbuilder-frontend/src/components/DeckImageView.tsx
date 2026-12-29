@@ -34,6 +34,8 @@ type Props = {
   groupMode: string;
   addTargetBoard?: DeckBoard;
   freshKey?: string | null;
+  /** Cards that came in from other pages, marked during this visit. */
+  newKeys?: ReadonlySet<string>;
   displaySections: DisplaySection[];
   listLayouts: Partial<Record<DeckBoard, ListColumnLayout>>;
   deckId: string;
@@ -72,7 +74,7 @@ function cardsInColumn(
 }
 
 export function DeckImageView({
-  panel, isOwner, isMobile, groupMode, addTargetBoard, freshKey, displaySections, listLayouts, deckId,
+  panel, isOwner, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
   issuesByOracle, mobileDropZones, desktopDropZones, tokenCards, stackImageSrc, looksMultiFace,
   onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
@@ -193,7 +195,7 @@ export function DeckImageView({
         card={c}
         stackIndex={variant === "stack" ? index : undefined}
         disabled={!isOwner}
-        className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}${freshKey === `${c.oracle_id.toLowerCase()}:${c.board}` ? ` ${styles.cardFresh}` : ""}`}
+        className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}${freshKey === `${c.oracle_id.toLowerCase()}:${c.board}` ? ` ${styles.cardFresh}` : ""}${newKeys?.has(`${c.oracle_id.toLowerCase()}:${c.board}`) ? ` ${styles.cardNew}` : ""}`}
         onPointerUp={() => {
           if (!isMobile || variant !== "stack") return;
           setPeekCard((cur) => (cur?.id === c.id ? null : c));

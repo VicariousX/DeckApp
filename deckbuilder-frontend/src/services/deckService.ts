@@ -1,3 +1,4 @@
+import { noteNewCard } from "./newCards";
 import { supabase } from "../lib/supabaseClient";
 import { normalizeColorIdentity, type ColorLetter } from "../lib/cards/cardSort";
 import { fetchCollectionByIds } from "../lib/scryfallApi";
@@ -247,6 +248,8 @@ type DeckSaves = {
   /** Another screen has written to this deck. */
   changedElsewhere: (deckId: string) => void;
   forget: (deckId: string) => void;
+  /** The deck page is showing this deck. */
+  onScreen: (deckId: string) => boolean;
 };
 
 let deckSaves: DeckSaves | null = null;
@@ -487,6 +490,49 @@ export async function listDecksContainingOracle(
     });
   }
   return { rows, error: null };
+}
+
+const TAKE_ORDER: DeckBoard[] = ["maybe", "side", "main", "commander"];
+
+/** Take copies out of a deck from a screen other than the deck page: first from the board given, then the maybeboard. */
+export async function takeCardFromDeck(
+  deckId: string,
+  oracleId: string,
+  { board, copies = 1 }: { board?: DeckBoard; copies?: number } = {}
+): Promise<{ error: string | null }> {
+  await settleDeck(deckId);
+  const { data, error } = await supabase
+    .from("deck_cards")
+    .select("id, name, board, quantity")
+    .eq("deck_id", deckId)
+    .eq("oracle_id", oracleId.toLowerCase());
+  if (error) return { error: error.message };
+  const rank = (row: { board: DeckBoard }) => (row.board === board ? -1 : TAKE_ORDER.indexOf(row.board));
+  const rows = (data ?? []) as Pick<DeckCard, "id" | "name" | "board" | "quantity">[];
+  let left = copies;
+  for (const row of rows.sort((a, b) => rank(a) - rank(b))) {
+    if (left <= 0) break;
+    const taken = Math.min(left, row.quantity);
+    const result = await setCardQuantity(row.id, row.quantity - taken);
+    if (result.error) return result;
+    left -= taken;
+    void noteNewCard(deckId, { oracle: oracleId, board: row.board, name: row.name, quantity: -taken });
+  }
+  return { error: null };
+}
+
+/** Add a card from a page that isn't the deck, so the deck can point it out when it is next opened. */
+export async function addCardFromElsewhere(deckId: string, input: AddDeckCardInput) {
+  const result = await addCardToDeck(deckId, input);
+  if (result.card && !deckSaves?.onScreen(deckId)) {
+    void noteNewCard(deckId, {
+      oracle: result.card.oracle_id,
+      board: result.card.board,
+      name: result.card.name,
+      quantity: input.quantity ?? 1,
+    });
+  }
+  return result;
 }
 
 /** Set a card's quantity from a screen other than the deck page. Zero removes it. */

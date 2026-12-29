@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
@@ -12,11 +12,10 @@ import {
   updateCollection,
   type CollectionCard,
 } from "../services/collectionService";
-import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { getCollectionViewMode, setCollectionViewMode } from "../lib/deckPreferences";
 import type { Collection, CollectionInput, CollectionOwnership } from "../types/collection";
 import { DrawerTileField } from "../components/DrawerCardTile";
-import { CardTile } from "../components/CardTile";
+import { CardTile, type TileTools } from "../components/CardTile";
 import { PillSwitch } from "../components/PillSwitch";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { CardSizeSlider, useCardSize } from "../components/CardSizeSlider";
@@ -52,11 +51,13 @@ export function CollectionsPage() {
   const [cards, setCards] = useState<CollectionCard[]>([]);
   const [draft, setDraft] = useState<CollectionInput>(EMPTY);
   const [creating, setCreating] = useState(false);
+  /** One change at a time, so quick clicks all count. */
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
   const [status, setStatus] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"text" | "image">(() => getCollectionViewMode());
   const cardSize = useCardSize("collections");
   const [inspectId, setInspectId] = useState<string | null>(null);
-  const [targetable, setTargetableOn] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -82,12 +83,33 @@ export function CollectionsPage() {
       is_default: selected.is_default,
     });
     void listCollectionCards(selected.id).then(setCards);
-    if (user) {
-      void loadSearchTargets(user.id).then((list) =>
-        setTargetableOn(list.some((t) => t.kind === "collection" && t.id === selected.id))
-      );
-    }
   }, [selected?.id, user]);
+
+  function cardTools(collection: Collection, card: CollectionCard): TileTools {
+    const it = { id: card.scryfall_id || card.oracle_id, oracle_id: card.oracle_id, name: card.name };
+    const change = (copies: number) => {
+      const counted = collection.quantity_counters;
+      setCards((list) =>
+        list.flatMap((row) => {
+          if (row.id !== card.id) return [row];
+          const quantity = counted ? row.quantity + copies : 0;
+          return quantity > 0 ? [{ ...row, quantity }] : [];
+        })
+      );
+      waiting.current += 1;
+      saving.current = saving.current.then(async () => {
+        const { error } = await (copies > 0
+          ? addCardToCollection(collection, it, copies)
+          : removeCardFromCollection(collection, it, -copies)
+        ).catch(() => ({ error: "Could not save." }));
+        if (error) setStatus(error);
+        waiting.current -= 1;
+        if (!waiting.current) await refreshCards();
+      });
+    };
+    if (!collection.quantity_counters) return { onRemove: () => change(-1), removeLabel: "Remove from this collection" };
+    return { onAdd: () => change(1), count: card.quantity, onCount: (next) => change(next - card.quantity) };
+  }
 
   async function onCreate(e: FormEvent) {
     e.preventDefault();
@@ -203,15 +225,6 @@ export function CollectionsPage() {
                 <PillSwitch checked={draft.print_specific} onChange={(on) => setDraft((d) => ({ ...d, print_specific: on }))} label="Print specific" />
                 <PillSwitch checked={draft.quantity_counters} onChange={(on) => setDraft((d) => ({ ...d, quantity_counters: on }))} label="Quantity counters" />
                 <PillSwitch checked={draft.is_public} onChange={(on) => setDraft((d) => ({ ...d, is_public: on }))} label="Public" />
-                <PillSwitch
-                  checked={targetable}
-                  onChange={(on) => {
-                    if (!user || !selected) return;
-                    setTargetableOn(on);
-                    void setTargetable(user.id, { kind: "collection", id: selected.id, name: selected.name }, on);
-                  }}
-                  label="Search target"
-                />
                 <Button type="button" kind="main" className={styles.primaryBtn} onClick={() => void saveSettings()}>Save</Button>
                 <button type="button" className={`is-danger ${styles.ghostBtn}`} onClick={() => void remove()}>Delete</button>
               </div>
@@ -234,28 +247,7 @@ export function CollectionsPage() {
                         onOpen={() => {
                           if (card.scryfall_id) setInspectId(card.id);
                         }}
-                        right={[
-                          selected.quantity_counters ? (
-                            <span key="qty" className={styles.drawerCount}>×{card.quantity}</span>
-                          ) : (
-                            <span key="check">✓</span>
-                          ),
-                        ]}
-                        bottom={
-                          <button className="btn-action is-danger"
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void removeCardFromCollection(selected, {
-                                id: card.scryfall_id || card.oracle_id,
-                                oracle_id: card.oracle_id,
-                              }).then(() => refreshCards());
-                            }}
-                            style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center" }}
-                          >
-                            Remove
-                          </button>
-                        }
+                        tools={cardTools(selected, card)}
                       />
                     ))}
                   </div>

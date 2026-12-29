@@ -8,7 +8,7 @@ import {
   removeCardFromCollection,
 } from "./collectionService";
 import {
-  addCardToDeck,
+  addCardFromElsewhere,
   listDecksContainingOracle,
   setCardQuantity,
 } from "./deckService";
@@ -111,13 +111,13 @@ export async function addToGroup(
   opts?: { board?: DeckBoard; collection?: Collection }
 ): Promise<{ error: string | null }> {
   if (kind === "deck") {
-    const { error } = await addCardToDeck(groupId, {
+    const { error } = await addCardFromElsewhere(groupId, {
       oracle_id: card.oracleId,
       scryfall_id: card.scryfallId || card.oracleId,
       name: card.name,
       type_line: "",
       quantity: 1,
-      board: opts?.board ?? "maybe",
+      board: opts?.board ?? "main",
     });
     return { error };
   }

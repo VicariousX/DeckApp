@@ -173,8 +173,8 @@ export function SearchResultsPanel({
                         scryfallId: card.id,
                         oracleId: card.oracle_id,
                       }}
-                      // The name tab would slide up over the Add button of the card above.
-                      top={false}
+                      // Adding stays in the row below, and the card page would leave the deck.
+                      page={false}
                       onOpen={open}
                       onContextMenu={onContext}
                     />

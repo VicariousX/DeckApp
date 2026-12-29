@@ -1,28 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../components/Button";
-import { useAuth } from "../auth/AuthProvider";
-import {
-  addCardToCollection,
-  listCollectionCards,
-  listMyCollections,
-  removeCardFromCollection,
-} from "../services/collectionService";
-import { addCardToDeck } from "../services/deckService";
-import {
-  addOracleToDrawer,
-  fetchDrawerCards,
-  removeOracleFromDrawer,
-} from "../services/drawerService";
-import { ensureUserCardFromScryfall } from "../services/userCardService";
-import { loadSearchTargets, loadLastTarget, saveLastTarget, loadPinnedTargets, togglePinnedTarget, type SearchTargetRef } from "../services/searchTargetService";
+import { addTools, useAddTarget } from "../hooks/useAddTarget";
 import { readMeta } from "../lib/catalog/db";
 import { applyCatalogTier, getCatalogProgress, subscribeCatalog } from "../lib/catalog/manager";
 import { readCatalogTier } from "../lib/catalog/preference";
 import type { CatalogMeta, CatalogProgress } from "../lib/catalog/types";
-import { fetchDeckDetail } from "../services/deckService";
 import { CardTile } from "../components/CardTile";
 import { CardResult } from "../components/CardResult";
+import { LockIcon } from "../components/ToolIcons";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { registerSettings } from "../components/SettingsDrawer";
 import { SearchPageSettings } from "../components/SearchPageSettings";
@@ -65,37 +51,10 @@ const SORT_OPTIONS: { key: string; label: string }[] = [
 ];
 
 export function SearchResultsPage() {
-  const { user } = useAuth();
+  const adding = useAddTarget();
   const [params, setParams] = useSearchParams();
   const [browseMode, setBrowseMode] = useState<"text" | "catalog" | "scroll">("catalog");
   const lastMode = useRef<"text" | "catalog">("catalog");
-  const [targets, setTargets] = useState<SearchTargetRef[]>([]);
-  const [targetKey, setTargetKey] = useState("");
-  const [pinned, setPinned] = useState<string[]>(() => loadPinnedTargets());
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [presenceOnly, setPresenceOnly] = useState(false);
-  const [showTargetChip, setShowTargetChip] = useState(true);
-  const target = targets.find((t) => `${t.kind}:${t.id}` === targetKey) ?? null;
-
-  useEffect(() => {
-    if (!user) return;
-    void loadSearchTargets(user.id).then((list) => {
-      setTargets(list);
-      const last = loadLastTarget();
-      const valid = last && list.some((t) => `${t.kind}:${t.id}` === last);
-      setTargetKey((cur) => cur || (valid ? last : list[0] ? `${list[0].kind}:${list[0].id}` : ""));
-    });
-  }, [user]);
-
-  function onTargetChange(key: string) {
-    setTargetKey(key);
-    saveLastTarget(key);
-  }
-
-  function onTogglePin(key: string) {
-    setPinned(togglePinnedTarget(key));
-  }
-
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
   const [catalogProgress, setCatalogProgress] = useState<CatalogProgress>(() => getCatalogProgress());
   useEffect(() => {
@@ -113,48 +72,6 @@ export function SearchResultsPage() {
     void applyCatalogTier(tier, { force: true });
   }
 
-  useEffect(() => {
-    if (!user || !target) {
-      setCounts({});
-      return;
-    }
-    let cancel = false;
-    void (async () => {
-      if (target.kind === "collection") {
-        const { collections } = await listMyCollections(user.id);
-        const collection = collections.find((c) => c.id === target.id);
-        setPresenceOnly(collection ? !collection.quantity_counters : false);
-        const rows = await listCollectionCards(target.id);
-        if (cancel) return;
-        const next: Record<string, number> = {};
-        for (const row of rows) next[row.identity] = row.quantity;
-        setCounts(next);
-      } else if (target.kind === "drawer") {
-        setPresenceOnly(false);
-        const { cards: rows } = await fetchDrawerCards(target.id, user.id);
-        if (cancel) return;
-        const next: Record<string, number> = {};
-        for (const row of rows) next[row.oracle_id] = row.tier ?? 1;
-        setCounts(next);
-      } else if (target.kind === "deck") {
-        setPresenceOnly(false);
-        const { detail } = await fetchDeckDetail(target.id);
-        if (cancel) return;
-        const next: Record<string, number> = {};
-        for (const row of detail?.cards ?? []) {
-          const key = row.oracle_id || row.scryfall_id;
-          if (key) next[key] = (next[key] ?? 0) + (row.quantity ?? 1);
-        }
-        setCounts(next);
-      } else {
-        setPresenceOnly(false);
-        setCounts({});
-      }
-    })();
-    return () => {
-      cancel = true;
-    };
-  }, [user, target?.kind, target?.id]);
   const q = params.get("q") ?? "";
   const mode = params.get("mode") === "advanced" ? "advanced" : params.get("mode") === "simple" ? "simple" : "standard";
   const nParam = parseInt(params.get("n") ?? "30", 10);
@@ -219,13 +136,6 @@ export function SearchResultsPage() {
       pageSize,
       pageSizes: PAGE_SIZES,
       setPageSize: (n) => patch({ n: String(n), page: "1" }),
-      targets,
-      targetKey,
-      setTarget: onTargetChange,
-      pinned,
-      togglePin: onTogglePin,
-      showTargetChip,
-      setShowTargetChip,
     });
   });
 
@@ -250,13 +160,16 @@ export function SearchResultsPage() {
           <p className={resultStyles.count}>
             {countLabel}
           </p>
-          {showTargetChip && (
-            <span className={resultStyles.targetChip}>
-              {target ? `${target.kind} · ${target.name}` : "No target"}
-              <button className="btn-icon" type="button" aria-label="Hide target indicator" onClick={() => setShowTargetChip(false)}>
-                ×
-              </button>
-            </span>
+          {adding.locked && (
+            <Button
+              kind="action"
+              className={resultStyles.lockChip}
+              title="Unlock, so the next add asks where to put the card"
+              aria-label={`Unlock ${adding.locked.name}`}
+              onClick={adding.unlock}
+            >
+              <LockIcon size={14} /> {adding.locked.name}
+            </Button>
           )}
         </div>
       </div>
@@ -291,136 +204,19 @@ export function SearchResultsPage() {
         onExitScroll={() => setBrowseMode(lastMode.current)}
         onReachEnd={onReachEnd}
         onReachStart={onReachStart}
-        presenceOnly={presenceOnly}
-        countInDeck={(card) => {
-          const key = card.oracle_id || card.id;
-          return counts[key] ?? counts[card.id] ?? 0;
-        }}
-        onAddToDeck={target && user ? (card) => {
-          const key = card.oracle_id || card.id;
-          if (target.kind === "collection") {
-            setCounts((m) => ({ ...m, [key]: presenceOnly ? 1 : (m[key] ?? 0) + 1 }));
-            void listMyCollections(user.id).then(({ collections }) => {
-              const collection = collections.find((c) => c.id === target.id);
-              if (collection) void addCardToCollection(collection, card);
-            });
-          } else if (target.kind === "drawer") {
-            setCounts((m) => ({ ...m, [key]: m[key] ?? 1 }));
-            void ensureUserCardFromScryfall(user.id, card).then(({ card: uc }) => {
-              if (uc) void addOracleToDrawer(target.id, uc.oracle_id);
-            });
-          } else {
-            setCounts((m) => ({ ...m, [key]: (m[key] ?? 0) + 1 }));
-            void addCardToDeck(target.id, {
-              oracle_id: key,
-              scryfall_id: card.id,
-              name: card.name,
-              type_line: card.type_line ?? "",
-              quantity: 1,
-              board: "maybe",
-            });
-          }
-        } : undefined}
-        onUndoAdd={target && user ? (card) => {
-          const key = card.oracle_id || card.id;
-          setCounts((m) => ({ ...m, [key]: Math.max(0, (m[key] ?? 1) - 1) }));
-          if (target.kind === "collection") {
-            void listMyCollections(user.id).then(({ collections }) => {
-              const collection = collections.find((c) => c.id === target.id);
-              if (collection) void removeCardFromCollection(collection, card);
-            });
-          } else if (target.kind === "drawer") {
-            void removeOracleFromDrawer(target.id, key);
-          }
-        } : undefined}
+        presenceOnly={adding.single}
+        countInDeck={adding.countOf}
+        onAddToDeck={adding.add}
+        onUndoAdd={adding.remove}
         catalogTile={browseMode === "catalog" ? (card, _index, open, onContext) => {
-          const key = card.oracle_id || card.id;
-          const n = counts[key] ?? counts[card.id] ?? 0;
-          const present = n > 0;
-          const ear = !present
-            ? undefined
-            : target?.kind === "drawer"
-              ? n
-              : presenceOnly
-                ? "✓"
-                : n;
-          const addMark = presenceOnly ? "✓" : "+";
+          const n = adding.countOf(card);
           return (
             <CardTile
               face={{ name: card.name, imageUrl: card.image_uris?.normal, scryfallId: card.id, oracleId: card.oracle_id }}
-              ear={ear}
+              ear={n > 0 ? (adding.single ? "✓" : n) : undefined}
               onOpen={open}
               onContextMenu={onContext}
-              right={target ? [
-                <button
-                  key="add"
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const add = target.kind === "collection"
-                      ? () => {
-                          setCounts((m) => ({ ...m, [key]: presenceOnly ? 1 : (m[key] ?? 0) + 1 }));
-                          void listMyCollections(user!.id).then(({ collections }) => {
-                            const collection = collections.find((c) => c.id === target.id);
-                            if (collection) void addCardToCollection(collection, card);
-                          });
-                        }
-                      : target.kind === "drawer"
-                        ? () => {
-                            setCounts((m) => ({ ...m, [key]: m[key] ?? 1 }));
-                            void ensureUserCardFromScryfall(user!.id, card).then(({ card: uc }) => {
-                              if (uc) void addOracleToDrawer(target.id, uc.oracle_id);
-                            });
-                          }
-                        : () => {
-                            setCounts((m) => ({ ...m, [key]: (m[key] ?? 0) + 1 }));
-                            void addCardToDeck(target.id, {
-                              oracle_id: key,
-                              scryfall_id: card.id,
-                              name: card.name,
-                              type_line: card.type_line ?? "",
-                              quantity: 1,
-                              board: "maybe",
-                            });
-                          };
-                    add();
-                  }}
-                  style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center", fontWeight: 700 }}
-                  aria-label="Add to target"
-                >
-                  {addMark}
-                </button>,
-              ] : undefined}
-              bottom={target && present ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setCounts((m) => ({ ...m, [key]: Math.max(0, (m[key] ?? 1) - 1) }));
-                    if (target.kind === "collection") {
-                      void listMyCollections(user!.id).then(({ collections }) => {
-                        const collection = collections.find((c) => c.id === target.id);
-                        if (collection) void removeCardFromCollection(collection, card);
-                      });
-                    } else if (target.kind === "drawer") {
-                      void removeOracleFromDrawer(target.id, key);
-                    } else {
-                      void addCardToDeck(target.id, {
-                        oracle_id: key,
-                        scryfall_id: card.id,
-                        name: card.name,
-                        type_line: card.type_line ?? "",
-                        quantity: Math.max(0, n - 1),
-                        board: "maybe",
-                      });
-                    }
-                  }}
-                  style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center" }}
-                  aria-label="Remove from target"
-                >
-                  Remove
-                </button>
-              ) : undefined}
+              tools={addTools(adding, card)}
             />
           );
         } : undefined}
@@ -446,6 +242,7 @@ export function SearchResultsPage() {
           {searching ? "Loading…" : "Next"}
         </Button>
       </div>
+      {adding.ui}
     </div>
   );
 }

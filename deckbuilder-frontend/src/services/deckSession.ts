@@ -482,6 +482,7 @@ registerDeckSaves({
   forget: (deckId) => {
     sessions.delete(deckId);
   },
+  onScreen: (deckId) => sessions.get(deckId)?.watched ?? false,
 });
 
 if (typeof window !== "undefined") {

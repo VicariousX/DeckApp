@@ -24,7 +24,6 @@ import { BulkCardImport } from "../components/BulkCardImport";
 import type { BulkResolvedEntry } from "../lib/cards/importList";
 import { TextExportMenu } from "../components/TextExportMenu";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { PillSwitch } from "../components/PillSwitch";
 import {
   CARD_SORT_OPTIONS,
   sortCardsBy,
@@ -39,7 +38,6 @@ import {
   setDrawerViewMode,
   type DrawerViewMode,
 } from "../lib/deckPreferences";
-import { loadSearchTargets, setTargetable } from "../services/searchTargetService";
 import { CardInspectorModal } from "../components/CardInspectorModal";
 import { CardSizeSlider, useCardSize } from "../components/CardSizeSlider";
 import { ToolsMenu } from "../components/ToolsMenu";
@@ -89,7 +87,6 @@ export function DrawersPage() {
   } | null>(null);
   const [enhanceCard, setEnhanceCard] = useState<DrawerCardView | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [targetable, setTargetableOn] = useState(false);
   const [sortKey, setSortKey] = useState<CardSortKey>(() => {
     const k = getDrawerSortKey();
     return (CARD_SORT_OPTIONS.some((o) => o.id === k) ? k : "name") as CardSortKey;
@@ -143,10 +140,6 @@ export function DrawersPage() {
       if (err) setError(err);
       setCards(list);
       setCardsLoading(false);
-      const targets = await loadSearchTargets(user!.id);
-      if (!cancelled) {
-        setTargetableOn(targets.some((t) => t.kind === "drawer" && t.id === selectedId));
-      }
     }
     void load();
     return () => {
@@ -511,15 +504,6 @@ export function DrawersPage() {
                         <button type="button" className={styles.dangerBtn} onClick={() => setDeleteTarget(selected)}>
                           Delete
                         </button>
-                        <PillSwitch
-                          checked={targetable}
-                          onChange={(on) => {
-                            if (!user) return;
-                            setTargetableOn(on);
-                            void setTargetable(user.id, { kind: "drawer", id: selected.id, name: selected.name }, on);
-                          }}
-                          label="Search target"
-                        />
                       </div>
                     </ToolsMenu>
                   </>

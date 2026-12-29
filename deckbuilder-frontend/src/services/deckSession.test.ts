@@ -3,7 +3,7 @@ import { FakeSupabase, gate, type FakeRequest } from "../test/fakeSupabase";
 import { savedList, seedCard, seedDeck, seedTag, USER_ID } from "../test/seedDeck";
 import { addCards, cardKey, moveToBoard, placeBeside, setQuantity, toggleTag, type NewCard } from "../lib/deck/deckState";
 import { DeckSession, deckSession } from "./deckSession";
-import { addCardToDeck, fetchDeckDetail } from "./deckService";
+import { addCardToDeck, fetchDeckDetail, takeCardFromDeck } from "./deckService";
 import type { DeckBoard } from "../types/deck";
 
 let db: FakeSupabase;
@@ -235,6 +235,29 @@ describe("other screens", () => {
     await session.settled();
     expect(shown()).toEqual(["1 a @main", "5 Island @main"]);
     stop();
+  });
+
+  it("take one copy at a time, maybeboard first, and leave other cards alone", async () => {
+    const oracle_id = "00000000-0000-4000-8000-0000000000aa";
+    seedCard(db, deckId, "Ponder", { oracle_id });
+    seedCard(db, deckId, "Ponder", { oracle_id, board: "maybe", quantity: 2 });
+    seedCard(db, deckId, "Island");
+    await takeCardFromDeck(deckId, oracle_id);
+    expect(saved()).toEqual(["1 Island @main", "1 Ponder @main", "1 Ponder @maybe"]);
+    await takeCardFromDeck(deckId, oracle_id);
+    expect(saved()).toEqual(["1 Island @main", "1 Ponder @main"]);
+    await takeCardFromDeck(deckId, oracle_id);
+    expect(saved()).toEqual(["1 Island @main"]);
+  });
+
+  it("takes several copies, from the board they went to first", async () => {
+    const { oracle_id } = card("Ponder");
+    await addCardToDeck(deckId, card("Ponder", 3));
+    await addCardToDeck(deckId, card("Ponder", 2, "maybe"));
+    await takeCardFromDeck(deckId, oracle_id, { board: "main" });
+    expect(saved()).toEqual(["2 Ponder @main", "2 Ponder @maybe"]);
+    await takeCardFromDeck(deckId, oracle_id, { board: "main", copies: 3 });
+    expect(saved()).toEqual(["1 Ponder @maybe"]);
   });
 });
 

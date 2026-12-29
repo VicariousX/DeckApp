@@ -1,0 +1,64 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.part h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.part p,
+.where {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.looks {
+  composes: btn-group from global;
+  display: flex;
+  max-width: 22rem;
+}
+
+.looks button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 0.6rem 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.drawing {
+  width: 4rem;
+  height: 4rem;
+}
+
+.cardPart {
+  fill: var(--color-surface);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.toolPart {
+  fill: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface));
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.dot {
+  fill: currentColor;
+}

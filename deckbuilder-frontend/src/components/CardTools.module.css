@@ -1,0 +1,127 @@
+/* The card's tools, tucked behind it until the card is awake. */
+.tools {
+  --tool: 2.1rem;
+  --tuck: 12px;
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  background: color-mix(in srgb, var(--color-surface) 92%, var(--color-accent) 8%);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+  visibility: hidden;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 220ms;
+}
+
+.open {
+  visibility: visible;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.rail {
+  top: 4%;
+  max-height: 92%;
+  width: calc(var(--tool) + var(--tuck));
+  flex-direction: column;
+}
+
+.right {
+  left: calc(100% - var(--tuck));
+  padding-left: calc(var(--tuck) - 1px);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  transform: translateX(-100%);
+}
+
+.left {
+  right: calc(100% - var(--tuck));
+  padding-right: calc(var(--tuck) - 1px);
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+  transform: translateX(100%);
+}
+
+/* No room on either side, so it lies on the card's edge. */
+.inside {
+  z-index: 4;
+  right: 0;
+  width: var(--tool);
+  border-radius: var(--radius-control);
+  transform: translateX(30%);
+}
+
+.tray {
+  top: calc(100% - var(--tuck));
+  left: 4%;
+  right: 4%;
+  height: calc(var(--tool) + var(--tuck));
+  padding-top: calc(var(--tuck) - 1px);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  transform: translateY(-100%);
+}
+
+.open.rail,
+.open.tray {
+  transform: none;
+}
+
+.tool,
+.number {
+  flex: 1 1 var(--tool);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool {
+  cursor: pointer;
+}
+
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.number {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--color-text-accent);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 750;
+  text-align: center;
+  cursor: text;
+}
+
+.rail .number {
+  /* Inputs keep their own height unless told, so short rails can shrink them. */
+  height: var(--tool);
+}
+
+.number:hover,
+.number:focus {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+@media (pointer: coarse) {
+  .tools {
+    --tool: 2.6rem;
+  }
+
+  /* Anything smaller makes a phone zoom in on the field. */
+  .number {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools,
+  .open {
+    transition: none;
+  }
+}

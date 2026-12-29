@@ -44,6 +44,10 @@ import styles from "./SocialPage.module.css";
 type Tab = "friends" | "groups" | "messages" | "sleeves";
 type GroupTab = "formats" | "rules" | "submissions" | "members";
 
+function otherPerson(friendship: Friendship, me: string) {
+  return friendship.requester_id === me ? friendship.addressee_id : friendship.requester_id;
+}
+
 export function SocialPage() {
   const { user, loading } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -74,6 +78,11 @@ export function SocialPage() {
   const [reviewId, setReviewId] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
 
+  async function learnNames(ids: string[]) {
+    const people = await listProfiles([...new Set(ids)]);
+    setNames((known) => ({ ...known, ...Object.fromEntries(people.map((p) => [p.id, p.display_name])) }));
+  }
+
   async function refresh() {
     if (!user) return;
     await ensureProfile(user.id, getDisplayName(user));
@@ -83,6 +92,7 @@ export function SocialPage() {
       listConversations(user.id),
     ]);
     setFriends(friendRows);
+    void learnNames(friendRows.map((f) => otherPerson(f, user.id)));
     setGroups(groupRows);
     setConversations(chats);
     if (!selectedGroup && groupRows[0]) setSelectedGroup(groupRows[0].id);
@@ -103,8 +113,7 @@ export function SocialPage() {
       setMembers(memberRows);
       setVotes(await listVotes(rows.map((r) => r.id)));
       setReviewId(rows.find((r) => (r.status ?? "open") === "open")?.id ?? "");
-      const people = await listProfiles(memberRows.map((m) => m.user_id));
-      setNames(Object.fromEntries(people.map((p) => [p.id, p.display_name])));
+      await learnNames(memberRows.map((m) => m.user_id));
     });
   }, [selectedGroup]);
 
@@ -112,7 +121,9 @@ export function SocialPage() {
     if (!activeChat) return;
     let cancelled = false;
     void listMessages(activeChat).then((rows) => {
-      if (!cancelled) setMessages(rows);
+      if (cancelled) return;
+      setMessages(rows);
+      void learnNames(rows.map((m) => m.sender_id));
     });
     return () => {
       cancelled = true;
@@ -219,7 +230,12 @@ export function SocialPage() {
           <ul>
             {friends.map((f) => (
               <li key={f.id}>
-                <span>{f.status === "accepted" ? "Friend" : f.addressee_id === user?.id ? "Request" : "Pending"}</span>
+                <span>
+                  <strong>{names[otherPerson(f, user.id)] || "Player"}</strong>
+                  <span className={styles.muted}>
+                    {f.status === "accepted" ? "Friend" : f.addressee_id === user.id ? "Wants to be your friend" : "Request sent"}
+                  </span>
+                </span>
                 {f.status === "pending" && f.addressee_id === user?.id && (
                   <button type="button" className="btn-main" onClick={() => void acceptFriend(f.id).then(refresh)}>Accept</button>
                 )}
@@ -466,8 +482,11 @@ export function SocialPage() {
           <div>
             <ul className={styles.thread}>
               {messages.map((m) => (
-                <li key={m.id} className={m.sender_id === user?.id ? styles.mine : ""}>
-                  <span>{m.body}</span>
+                <li key={m.id} className={m.sender_id === user.id ? styles.mine : ""}>
+                  <span>
+                    <strong className={styles.sender}>{m.sender_id === user.id ? "You" : names[m.sender_id] || "Player"}</strong>
+                    {m.body}
+                  </span>
                 </li>
               ))}
             </ul>

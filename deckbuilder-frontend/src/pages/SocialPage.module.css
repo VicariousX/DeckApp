@@ -41,7 +41,7 @@
   min-height: var(--control-h);
   padding: 0 0.75rem;
 }
-.row button, .stack button {
+.row button, .stack button, .panel li button, .groupMain li button {
   font: inherit;
   min-height: var(--control-h);
   padding: 0 0.75rem;
@@ -89,7 +89,11 @@
 .stack { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.8rem 0; }
 .messages, .workspace, .review { display: grid; grid-template-columns: 240px 1fr; gap: 1.25rem; }
 .messages aside, .review aside, .groupRail { display: flex; flex-direction: column; gap: 0.55rem; }
-.mine { justify-content: flex-end; }
+.panel li > span .muted { display: block; margin: 0.1rem 0 0; }
+.panel li > span:first-child { margin-right: auto; }
+.thread + .row { margin-top: 0.8rem; }
+.thread .mine { justify-content: flex-end; text-align: right; }
+.sender { display: block; margin-bottom: 0.15rem; font-size: 0.78rem; color: var(--color-text-muted); }
 .sleeveGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

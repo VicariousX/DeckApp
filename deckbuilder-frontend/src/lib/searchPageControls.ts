@@ -1,5 +1,3 @@
-import type { SearchTargetRef } from "../services/searchTargetService";
-
 export type SearchBrowse = "text" | "catalog" | "scroll";
 
 export type SearchPageControls = {
@@ -13,13 +11,6 @@ export type SearchPageControls = {
   pageSize: number;
   pageSizes: number[];
   setPageSize: (n: number) => void;
-  targets: SearchTargetRef[];
-  targetKey: string;
-  setTarget: (key: string) => void;
-  pinned: string[];
-  togglePin: (key: string) => void;
-  showTargetChip: boolean;
-  setShowTargetChip: (on: boolean) => void;
 };
 
 let current: SearchPageControls | null = null;
