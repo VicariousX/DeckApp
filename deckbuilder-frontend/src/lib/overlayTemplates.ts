@@ -104,7 +104,7 @@ function uid(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-function normalize(el: Partial<OverlayElement> & { id: string; type: OverlayElementType }): OverlayElement {
+export function normalizeElement(el: Partial<OverlayElement> & { id: string; type: OverlayElementType }): OverlayElement {
   const borderSource: ColorSource = el.borderSource ?? (el.useArtBorder ? "art" : "custom");
   return {
     id: el.id,
@@ -163,7 +163,7 @@ export function defaultFullArtTemplate(): OverlayTemplate {
     name: "Full Art",
     updatedAt: new Date().toISOString(),
     elements: [
-      normalize({
+      normalizeElement({
         id: "name",
         type: "name",
         x: 24,
@@ -186,7 +186,7 @@ export function defaultFullArtTemplate(): OverlayTemplate {
         highlightSpread: 8,
         zIndex: 1,
       }),
-      normalize({
+      normalizeElement({
         id: "mana",
         type: "mana",
         x: 480,
@@ -200,7 +200,7 @@ export function defaultFullArtTemplate(): OverlayTemplate {
         verticalAlign: "middle",
         zIndex: 2,
       }),
-      normalize({
+      normalizeElement({
         id: "type",
         type: "typeLine",
         x: 24,
@@ -221,7 +221,7 @@ export function defaultFullArtTemplate(): OverlayTemplate {
         highlightSpread: 6,
         zIndex: 1,
       }),
-      normalize({
+      normalizeElement({
         id: "rules",
         type: "rules",
         x: 32,
@@ -240,7 +240,7 @@ export function defaultFullArtTemplate(): OverlayTemplate {
         cornerRadius: 6,
         zIndex: 1,
       }),
-      normalize({
+      normalizeElement({
         id: "pt",
         type: "pt",
         x: 600,
@@ -271,7 +271,7 @@ export function loadTemplates(): OverlayTemplate[] {
     if (!Array.isArray(parsed) || parsed.length === 0) return [defaultFullArtTemplate()];
     return parsed.map((t) => ({
       ...t,
-      elements: (t.elements || []).map((e) => normalize(e)),
+      elements: (t.elements || []).map((e) => normalizeElement(e)),
     }));
   } catch {
     return [defaultFullArtTemplate()];
@@ -284,7 +284,7 @@ export function saveTemplates(templates: OverlayTemplate[]): void {
 
 export function upsertTemplate(template: OverlayTemplate): OverlayTemplate[] {
   const all = loadTemplates();
-  const next = { ...template, updatedAt: new Date().toISOString(), elements: template.elements.map((e) => normalize(e)) };
+  const next = { ...template, updatedAt: new Date().toISOString(), elements: template.elements.map((e) => normalizeElement(e)) };
   const idx = all.findIndex((t) => t.id === next.id);
   if (idx >= 0) all[idx] = next;
   else all.push(next);
@@ -300,7 +300,7 @@ export function deleteTemplate(id: string): OverlayTemplate[] {
 }
 
 export function newElement(type: OverlayElementType, z = 0): OverlayElement {
-  return normalize({
+  return normalizeElement({
     id: uid(),
     type,
     x: 40,

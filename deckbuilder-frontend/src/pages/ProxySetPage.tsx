@@ -6,6 +6,7 @@ import { useCardNames } from "../hooks/useCardNames";
 import { fetchNamedCard } from "../lib/scryfallApi";
 import {
   deleteProxyCard,
+  saveProxyBack,
   ensureDefaultProxySet,
   listProxyCards,
   upsertProxyCard,
@@ -144,7 +145,7 @@ export function ProxySetPage() {
         oracle_id: oracleId,
         name: card.name,
         image_url: image,
-        back_image_url: back || null,
+        back_image_url: back || undefined,
       });
       setBusy(false);
       if (saveErr) {
@@ -164,18 +165,19 @@ export function ProxySetPage() {
     }
   }
 
-  async function saveCreated(oracleId: string, name: string, blob: Blob) {
+  async function saveCreated(oracleId: string, name: string, blob: Blob, side: "front" | "back") {
     if (!set) throw new Error("No proxy set.");
     const file = new File([blob], "proxy.png", { type: "image/png" });
-    const image = await uploadToR2({ file }, oracleId, "front");
-    const { error: saveErr } = await upsertProxyCard(set.id, {
-      oracle_id: oracleId,
-      name,
-      image_url: image,
-      back_image_url: null,
-    });
+    // Checked before the upload, so a back is never stored without its front.
+    if (side === "back" && !cards.some((c) => c.oracle_id === oracleId.toLowerCase())) {
+      throw new Error("Save the front of this card first.");
+    }
+    const image = await uploadToR2({ file }, oracleId, side);
+    const { error: saveErr } =
+      side === "back"
+        ? await saveProxyBack(set.id, oracleId, image)
+        : await upsertProxyCard(set.id, { oracle_id: oracleId, name, image_url: image });
     if (saveErr) throw new Error(saveErr);
-    setInfo(`${name} added from the creator.`);
     await refresh(set.id);
   }
 

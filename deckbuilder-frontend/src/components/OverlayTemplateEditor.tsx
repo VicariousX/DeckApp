@@ -7,7 +7,6 @@ import {
   deleteTemplate,
   loadTemplates,
   newElement,
-  renderTemplate,
   resolveColor,
   saveTemplates,
   upsertTemplate,
@@ -20,6 +19,8 @@ import {
 import { deleteTemplateRemote, loadTemplatesRemote, upsertTemplateRemote } from "../lib/overlayTemplateService";
 import { useCardNames } from "../hooks/useCardNames";
 import { fetchNamedCard } from "../lib/scryfallApi";
+import { fieldsFromCard } from "../lib/proxyCard";
+import { drawProxy } from "../lib/proxyRender";
 
 const PREVIEW_W = 420;
 const SCALE = PREVIEW_W / CARD_W;
@@ -83,13 +84,7 @@ export function OverlayTemplateEditor() {
       setInfo(error ?? "Card not found.");
       return;
     }
-    setPreviewFields({
-      name: card.name,
-      mana: card.mana_cost || "",
-      typeLine: card.type_line || "",
-      rules: card.oracle_text || "",
-      pt: card.power && card.toughness ? `${card.power}/${card.toughness}` : card.loyalty || "",
-    });
+    setPreviewFields(fieldsFromCard(card));
     setPreviewCardName(card.name);
     setQuery("");
     setView("preview");
@@ -118,8 +113,6 @@ export function OverlayTemplateEditor() {
   useEffect(() => {
     const canvas = previewCanvas.current;
     if (!canvas || view !== "preview") return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
     let cancelled = false;
     const template: OverlayTemplate = {
       id: currentId || "preview",
@@ -128,9 +121,9 @@ export function OverlayTemplateEditor() {
       updatedAt: new Date().toISOString(),
     };
     async function run(img: HTMLImageElement | null) {
-      if (!ctx || cancelled) return;
+      if (!canvas || cancelled) return;
       const artColor = img ? averageColor(img) : "#5a5a5a";
-      await renderTemplate(ctx, template, previewFields, img, { x: 0, y: 0 }, 1, artColor);
+      await drawProxy(canvas, { template, fields: previewFields, art: img, offset: { x: 0, y: 0 }, scale: 1, artColor });
     }
     if (sampleUrl && showSample) {
       const img = new Image();

@@ -7,12 +7,13 @@ import {
   CARD_H,
   CARD_W,
   loadTemplates,
-  renderTemplate,
   saveTemplates,
   type OverlayTemplate,
   type ProxyFields,
 } from "../lib/overlayTemplates";
 import { loadTemplatesRemote } from "../lib/overlayTemplateService";
+import { fieldsFromCard, hasBackFace, namesFromList } from "../lib/proxyCard";
+import { drawProxy, proxyBlob } from "../lib/proxyRender";
 import type { ScryfallCard } from "../types/scryfallCard";
 import styles from "../pages/LoginPage.module.css";
 
@@ -75,7 +76,7 @@ function withDefaults(list: StylePreset[]): StylePreset[] {
 export function ProxyCreator({
   onSave,
 }: {
-  onSave: (oracleId: string, name: string, blob: Blob) => Promise<void>;
+  onSave: (oracleId: string, name: string, blob: Blob, side: "front" | "back") => Promise<void>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [query, setQuery] = useState("");
@@ -89,6 +90,8 @@ export function ProxyCreator({
     pt: "",
   });
   const [artUrl, setArtUrl] = useState<string | null>(null);
+  const [art, setArt] = useState<HTMLImageElement | null>(null);
+  const [saved, setSaved] = useState("");
   const [borderColor, setBorderColor] = useState("#5a5a5a");
   const [prompt, setPrompt] = useState("");
   const [presets, setPresets] = useState<StylePreset[]>([]);
@@ -172,22 +175,7 @@ export function ProxyCreator({
   }
 
   function applyFace(c: ScryfallCard, index: number) {
-    const faces = (c as ScryfallCard & { card_faces?: Array<{ name?: string; mana_cost?: string; type_line?: string; oracle_text?: string; power?: string; toughness?: string; loyalty?: string; flavor_text?: string; artist?: string }> }).card_faces;
-    const face = faces && faces[index] ? faces[index] : null;
-    const flavor = face?.flavor_text || (c as ScryfallCard & { flavor_text?: string }).flavor_text || "";
-    const artist = face?.artist || (c as ScryfallCard & { artist?: string }).artist || "";
-    setFields({
-      name: face?.name || c.name,
-      mana: face?.mana_cost || c.mana_cost || "",
-      typeLine: face?.type_line || c.type_line || "",
-      rules: face?.oracle_text || c.oracle_text || "",
-      pt: face?.power && face?.toughness ? `${face.power}/${face.toughness}` : face?.loyalty || (c.power && c.toughness ? `${c.power}/${c.toughness}` : c.loyalty || ""),
-      flavor,
-      artist,
-      setSymbol: (c as ScryfallCard & { set?: string }).set?.toUpperCase() || "",
-      watermark: (c as ScryfallCard & { watermark?: string }).watermark || "",
-      collector: `${(c as ScryfallCard & { collector_number?: string }).collector_number || ""} ${(c as ScryfallCard & { set?: string }).set || ""}`.trim(),
-    });
+    setFields(fieldsFromCard(c, index === 1 ? "back" : "front"));
   }
 
   function setArtFromFile(file: File) {
@@ -224,65 +212,6 @@ export function ProxyCreator({
     }
   }
 
-  async function generateWithPerchance(promptText: string): Promise<string> {
-    // Official Image API v1: hidden iframe + postMessage. Returns a permanent URL.
-    // Warm-up once so Cloudflare is happy for this origin.
-    await new Promise<void>((resolve) => {
-      const warm = document.createElement("iframe");
-      warm.src = "https://perchance.org";
-      warm.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;";
-      warm.onload = () => { warm.remove(); resolve(); };
-      warm.onerror = () => { warm.remove(); resolve(); };
-      document.body.appendChild(warm);
-      setTimeout(() => { warm.remove(); resolve(); }, 8000);
-    });
-
-    const id = Math.random().toString(36).slice(2);
-    const params = new URLSearchParams({
-      prompt: promptText,
-      format: "json",
-      id,
-      resolution: "512x768",
-    });
-
-    return new Promise<string>((resolve, reject) => {
-      const frame = document.createElement("iframe");
-      frame.src = `https://perchance.org/perchance-ai-api?${params.toString()}`;
-      frame.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;";
-      let settled = false;
-
-      function cleanup() {
-        window.removeEventListener("message", onMsg);
-        frame.remove();
-      }
-      function finishOk(value: string) {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        resolve(value);
-      }
-      function finishErr(err: Error) {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        reject(err);
-      }
-
-      function onMsg(e: MessageEvent) {
-        const d = e.data as { api?: string; result?: { id?: string; ok?: boolean; url?: string; error?: string } } | null;
-        if (!d || d.api !== "perchance-image-api" || !d.result || d.result.id !== id) return;
-        if (d.result.ok && d.result.url) finishOk(d.result.url);
-        else finishErr(new Error(d.result.error || "Perchance generation failed."));
-      }
-
-      window.addEventListener("message", onMsg);
-      document.body.appendChild(frame);
-
-      // Hard timeout — Perchance can be slow or challenge the iframe.
-      setTimeout(() => finishErr(new Error("Perchance timed out. Try again in a moment.")), 90000);
-    });
-  }
-
   function buildPrompt(userPrompt: string): string {
     const preset = presets.find((x) => x.id === activePresetId);
     const palette = paletteFromCard(card);
@@ -316,35 +245,30 @@ export function ProxyCreator({
     }
   }
 
+  // The art is loaded once per image, so a border color picked by hand is kept while the art is moved.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !template) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!artUrl) return;
     let cancelled = false;
-
-    async function run(img: HTMLImageElement | null) {
-      if (!ctx || cancelled || !template) return;
-      await renderTemplate(ctx, template, fields, img, artOffset, artScale, borderColor);
-    }
-
-    if (artUrl) {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        if (cancelled) return;
-        setBorderColor(averageColor(img));
-        void run(img);
-      };
-      img.onerror = () => void run(null);
-      img.src = artUrl;
-    } else {
-      void run(null);
-    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      setArt(img);
+      setBorderColor(averageColor(img));
+    };
+    img.onerror = () => {
+      if (!cancelled) setError("That image could not be opened.");
+    };
+    img.src = artUrl;
     return () => {
       cancelled = true;
     };
-  }, [artUrl, fields, borderColor, artScale, artOffset, template]);
+  }, [artUrl]);
+
+  useEffect(() => {
+    if (!canvasRef.current || !template) return;
+    void drawProxy(canvasRef.current, { template, fields, art, offset: artOffset, scale: artScale, artColor: borderColor });
+  }, [art, fields, borderColor, artScale, artOffset, template]);
 
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -371,8 +295,9 @@ export function ProxyCreator({
     });
   }
   function onPointerUp() {
-    if (drag.current) {
-      setArtHistory((h) => [...h.slice(-20), { scale: artScale, offset: artOffset }]);
+    const from = drag.current;
+    if (from && (from.ox !== artOffset.x || from.oy !== artOffset.y)) {
+      setArtHistory((h) => [...h.slice(-20), { scale: artScale, offset: { x: from.ox, y: from.oy } }]);
     }
     drag.current = null;
   }
@@ -386,19 +311,15 @@ export function ProxyCreator({
   }
 
   async function save() {
-    if (!card || !canvasRef.current) return;
+    if (!card || !template) return;
     setBusy(true);
     setError(null);
+    setSaved("");
+    const back = hasBackFace(card) && faceIndex === 1;
     try {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvasRef.current!.toBlob((b) => resolve(b), "image/png")
-      );
-      if (!blob) throw new Error("Could not export canvas.");
-      const safe = (fields.name || card.name).replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "");
-      const tpl = templates.find((t) => t.id === templateId)?.name || "template";
-      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-      const named = new File([blob], `${safe}_${tpl}_${stamp}.png`, { type: "image/png" });
-      await onSave(card.oracle_id || card.id, fields.name || card.name, named);
+      const blob = await proxyBlob({ template, fields, art, offset: artOffset, scale: artScale, artColor: borderColor });
+      await onSave(card.oracle_id || card.id, card.name, blob, back ? "back" : "front");
+      setSaved(`${fields.name || card.name} saved to the proxy set.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed.");
     } finally {
@@ -406,47 +327,42 @@ export function ProxyCreator({
     }
   }
 
-  function parseDecklist(raw: string): string[] {
-    return raw
-      .split(/\r?\n/)
-      .map((line) => line.replace(/^\s*\d+\s*[x×]?\s*/i, "").replace(/\s*\(.*$/, "").trim())
-      .filter((n) => n && !n.startsWith("//") && !n.startsWith("#"));
-  }
-
   async function runBatch() {
-    const names = parseDecklist(batchList);
-    if (!names.length) {
+    const names = namesFromList(batchList);
+    if (!names.length || !template) {
       setError("No cards in the list.");
       return;
     }
     setBusy(true);
     setError(null);
-    let done = 0;
-    for (const name of names) {
-      setBatchProgress(`${done + 1}/${names.length}: ${name}`);
+    const missed: string[] = [];
+    for (const [i, name] of names.entries()) {
+      setBatchProgress(`${i + 1}/${names.length}: ${name}`);
       try {
-        await loadCard(name);
-        // Wait a tick for the canvas to render.
-        await new Promise((r) => setTimeout(r, 400));
-        if (canvasRef.current && card) {
-          const blob = await new Promise<Blob | null>((resolve) =>
-            canvasRef.current!.toBlob((b) => resolve(b), "image/png")
-          );
-          if (blob) {
-            const safe = name.replace(/[^a-z0-9]+/gi, "_");
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `${safe}.png`;
-            a.click();
-            URL.revokeObjectURL(a.href);
-          }
-        }
+        const { card: found } = await fetchNamedCard(name);
+        if (!found) throw new Error("Card not found.");
+        const blob = await proxyBlob({
+          template,
+          fields: fieldsFromCard(found),
+          art,
+          offset: artOffset,
+          scale: artScale,
+          artColor: borderColor,
+        });
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = `${name.replace(/[^a-z0-9]+/gi, "_")}.png`;
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       } catch {
-        // continue
+        missed.push(name);
       }
-      done++;
     }
-    setBatchProgress(`Done: ${done} cards`);
+    const made = names.length - missed.length;
+    setBatchProgress(
+      `${made} of ${names.length} downloaded.${missed.length ? ` Not made: ${missed.join(", ")}.` : ""}`
+    );
     setBusy(false);
   }
 
@@ -752,10 +668,10 @@ export function ProxyCreator({
                 <input className={styles.input} value={fields.artist || ""} onChange={(e) => setFields((f) => ({ ...f, artist: e.target.value }))} />
               </div>
             </div>
-            {card && (card as ScryfallCard & { card_faces?: unknown[] }).card_faces && (card as ScryfallCard & { card_faces?: unknown[] }).card_faces!.length > 1 && (
+            {card && hasBackFace(card) && (
               <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                 <span className={styles.label}>Face</span>
-                {(card as ScryfallCard & { card_faces?: Array<{ name?: string }> }).card_faces!.map((f, i) => (
+                {card.card_faces!.slice(0, 2).map((f, i) => (
                   <button
                     key={i}
                     type="button"
@@ -790,6 +706,7 @@ export function ProxyCreator({
           >
             {busy ? "Saving…" : "Save to proxy set"}
           </button>
+          {saved && <p className={styles.subtitle} role="status">{saved}</p>}
           {error && <p className={styles.subtitle} style={{ color: "var(--danger, #c44)" }}>{error}</p>}
         </div>
 

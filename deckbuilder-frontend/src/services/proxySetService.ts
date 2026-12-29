@@ -88,26 +88,43 @@ export async function fetchProxyForOracle(oracleId: string): Promise<{ card: Pro
   return { card: (data as ProxySetCard) ?? null, error: null };
 }
 
+/** Saves a card's images. A back that is left out keeps the one already saved. */
 export async function upsertProxyCard(
   setId: string,
   input: { oracle_id: string; name: string; image_url: string; back_image_url?: string | null }
 ): Promise<{ card: ProxySetCard | null; error: string | null }> {
+  const row: Record<string, unknown> = {
+    set_id: setId,
+    oracle_id: input.oracle_id.toLowerCase(),
+    name: input.name,
+    image_url: input.image_url.trim(),
+  };
+  if (input.back_image_url !== undefined) row.back_image_url = input.back_image_url?.trim() || null;
   const { data, error } = await supabase
     .from("proxy_set_cards")
-    .upsert(
-      {
-        set_id: setId,
-        oracle_id: input.oracle_id.toLowerCase(),
-        name: input.name,
-        image_url: input.image_url.trim(),
-        back_image_url: input.back_image_url?.trim() || null,
-      },
-      { onConflict: "set_id,oracle_id" }
-    )
+    .upsert(row, { onConflict: "set_id,oracle_id" })
     .select("*")
     .maybeSingle();
   if (error) return { card: null, error: error.message };
   return { card: (data as ProxySetCard) ?? null, error: null };
+}
+
+/** Saves only the back of a card whose front is already in the set. */
+export async function saveProxyBack(
+  setId: string,
+  oracleId: string,
+  imageUrl: string
+): Promise<{ card: ProxySetCard | null; error: string | null }> {
+  const { data, error } = await supabase
+    .from("proxy_set_cards")
+    .update({ back_image_url: imageUrl })
+    .eq("set_id", setId)
+    .eq("oracle_id", oracleId.toLowerCase())
+    .select("*")
+    .maybeSingle();
+  if (error) return { card: null, error: error.message };
+  if (!data) return { card: null, error: "Save the front of this card first." };
+  return { card: data as ProxySetCard, error: null };
 }
 
 export async function deleteProxyCard(id: string): Promise<{ error: string | null }> {
