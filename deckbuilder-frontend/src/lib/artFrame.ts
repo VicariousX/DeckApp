@@ -1,3 +1,6 @@
+import type { UserCardArt } from "../types/deckAppCard";
+import { scryfallCdnImage } from "../utils/scryfall";
+
 /**
  * How a picture sits in a wider space: which part shows (0 to 100, like object-position) and how close.
  * Zoom 0 shows the whole picture, 1 fills the space, and more goes closer. The same numbers
@@ -28,6 +31,18 @@ export function artOnly(cardImage: string): string {
     /^(https:\/\/cards\.scryfall\.io\/)(?:small|normal|large|png|border_crop)(\/.+?)\.(?:jpg|png)/,
     "$1art_crop$2.jpg"
   );
+}
+
+/** The picture someone chose for a card: their own upload or proxy, then their printing, then the deck's. */
+export function chosenArt(
+  art: Pick<UserCardArt, "custom_front_path" | "preferred_scryfall_id" | "updated_at"> | null | undefined,
+  deckPrinting: string,
+  publicUrl: (path: string) => string
+): string {
+  const upload = art?.custom_front_path ? publicUrl(art.custom_front_path) : "";
+  // A new upload can reuse the old address, so the date keeps an old copy from showing.
+  if (upload) return `${upload}?v=${Date.parse(art?.updated_at ?? "") || 0}`;
+  return scryfallCdnImage(art?.preferred_scryfall_id || deckPrinting, "art_crop");
 }
 
 export type Size = { width: number; height: number };

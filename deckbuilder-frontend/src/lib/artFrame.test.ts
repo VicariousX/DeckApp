@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { artOnly, panFrame, placeFrame, readFrame, startFrame, writeFrame, zoomFrame } from "./artFrame";
+import { artOnly, chosenArt, panFrame, placeFrame, readFrame, startFrame, writeFrame, zoomFrame } from "./artFrame";
 
 it("takes the art from a Scryfall card and leaves other pictures whole", () => {
   expect(artOnly("https://cards.scryfall.io/normal/front/a/b/ab12.jpg?17")).toBe("https://cards.scryfall.io/art_crop/front/a/b/ab12.jpg?17");
@@ -34,4 +34,14 @@ it("zooms out until the whole picture shows, and moves it from there", () => {
   expect(panFrame(whole, 90, 0, box, picture).x).toBe(60);
   expect(zoomFrame(fill, 2, box, picture).zoom).toBe(2);
   expect(placeFrame(zoomFrame(fill, 0.5, box, picture), box, picture).width).toBeCloseTo(500, -1);
+});
+
+it("puts an upload before a printing, and a printing before the deck's own", () => {
+  const url = (path: string) => `https://store/${path}`;
+  const row = { custom_front_path: "me/front.png", preferred_scryfall_id: "cd34", updated_at: "2026-01-01T00:00:00Z" };
+  expect(chosenArt(row, "ab12", url)).toMatch(/^https:\/\/store\/me\/front\.png\?v=\d+$/);
+  expect(chosenArt({ ...row, custom_front_path: null }, "ab12", url)).toBe("https://cards.scryfall.io/art_crop/front/c/d/cd34.jpg");
+  expect(chosenArt(undefined, "ab12", url)).toBe("https://cards.scryfall.io/art_crop/front/a/b/ab12.jpg");
+  const saved = writeFrame("https://store/me/front.png", { x: 1, y: 2, zoom: 1 });
+  expect(readFrame(saved, chosenArt(row, "ab12", url))).toEqual({ x: 1, y: 2, zoom: 1 });
 });
