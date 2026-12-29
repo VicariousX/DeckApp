@@ -16,7 +16,9 @@ export type OverlayElementType =
   | "setSymbol"
   | "watermark"
   | "collector"
-  | "frameImage";
+  | "frameImage"
+  /** A plain box to sit behind other parts. */
+  | "panel";
 export type ColorSource = "custom" | "art" | "invert";
 
 export type OverlayElement = {
@@ -263,6 +265,40 @@ export function defaultFullArtTemplate(): OverlayTemplate {
   };
 }
 
+/** The look of the Cosmic Ink cards: a dark panel edged in the art's color, and a small footer. */
+export function cosmicInkTemplate(): OverlayTemplate {
+  const plain = {
+    background: "transparent",
+    backgroundOpacity: 0,
+    color: "#ffffff",
+    textShadow: "#000000",
+    textOutline: "#000000",
+    textOutlineWidth: 2,
+    lineHeight: 1.25,
+  } as const;
+  const panel = {
+    background: "#0a0a10",
+    backgroundOpacity: 0.72,
+    borderSource: "art",
+    borderWidth: 2,
+    cornerRadius: 14,
+  } as const;
+  return {
+    id: "cosmic-ink",
+    name: "Cosmic Ink",
+    updatedAt: "",
+    elements: [
+      normalizeElement({ ...plain, id: "name", type: "name", x: 28, y: 18, width: 480, height: 56, fontSize: 40, fontWeight: "bold", fitText: true, zIndex: 2 }),
+      normalizeElement({ ...plain, id: "mana", type: "mana", x: 500, y: 18, width: 224, height: 48, fontSize: 34, textAlign: "right", zIndex: 2 }),
+      normalizeElement({ ...panel, id: "panel", type: "panel", x: 36, y: 770, width: 676, height: 226, zIndex: 1 }),
+      normalizeElement({ ...plain, id: "type", type: "typeLine", x: 60, y: 780, width: 620, height: 40, fontSize: 25, fontWeight: "bold", fitText: true, zIndex: 2 }),
+      normalizeElement({ ...plain, id: "rules", type: "rules", x: 60, y: 818, width: 628, height: 164, fontSize: 25, fitText: true, verticalAlign: "top", textShadow: "", textOutline: "", textOutlineWidth: 0, zIndex: 2 }),
+      normalizeElement({ ...plain, ...panel, id: "pt", type: "pt", x: 616, y: 976, width: 88, height: 46, fontSize: 32, fontWeight: "bold", textAlign: "center", backgroundOpacity: 0.9, cornerRadius: 10, padding: 4, zIndex: 3 }),
+      normalizeElement({ ...plain, id: "footer", type: "customText", customText: "DeckApp Cosmic Ink", x: 28, y: 1000, width: 400, height: 34, fontSize: 18, colorOpacity: 0.8, zIndex: 2 }),
+    ],
+  };
+}
+
 export function loadTemplates(): OverlayTemplate[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -280,23 +316,6 @@ export function loadTemplates(): OverlayTemplate[] {
 
 export function saveTemplates(templates: OverlayTemplate[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
-}
-
-export function upsertTemplate(template: OverlayTemplate): OverlayTemplate[] {
-  const all = loadTemplates();
-  const next = { ...template, updatedAt: new Date().toISOString(), elements: template.elements.map((e) => normalizeElement(e)) };
-  const idx = all.findIndex((t) => t.id === next.id);
-  if (idx >= 0) all[idx] = next;
-  else all.push(next);
-  saveTemplates(all);
-  return all;
-}
-
-export function deleteTemplate(id: string): OverlayTemplate[] {
-  const all = loadTemplates().filter((t) => t.id !== id);
-  if (all.length === 0) all.push(defaultFullArtTemplate());
-  saveTemplates(all);
-  return all;
 }
 
 export function newElement(type: OverlayElementType, z = 0): OverlayElement {
@@ -779,6 +798,7 @@ function textFor(el: OverlayElement, fields: ProxyFields): string {
 /** True when an element has nothing to show for this card. Empty elements are not drawn. */
 export function elementHasContent(el: OverlayElement, fields: ProxyFields): boolean {
   if (el.type === "mana") return parseManaCost(fields.mana).length > 0;
+  if (el.type === "panel") return true;
   if (el.type === "frameImage") return !!(fields.frameImageUrl || el.customText);
   return textFor(el, fields).trim().length > 0;
 }

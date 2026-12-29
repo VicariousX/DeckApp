@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import type { OverlayTemplate, ProxyFields } from "../lib/overlayTemplates";
 
 export type ProxySet = {
   id: string;
@@ -17,6 +18,22 @@ export type ProxySetCard = {
   image_url: string;
   back_image_url: string | null;
 };
+
+export type SavedSide = {
+  /** The finished image this made. A different one in the set means the design is out of date. */
+  image_url: string;
+  art_url: string;
+  /** The image is the whole card, with no template over it. */
+  finished: boolean;
+  template: OverlayTemplate | null;
+  fields: ProxyFields;
+  hide_reminders: boolean;
+  offset: { x: number; y: number };
+  scale: number;
+  art_color: string;
+};
+
+export type ProxyCardDesign = { front?: SavedSide; back?: SavedSide };
 
 const DEFAULT_CODE = "PROXY";
 
@@ -109,22 +126,27 @@ export async function upsertProxyCard(
   return { card: (data as ProxySetCard) ?? null, error: null };
 }
 
-/** Saves only the back of a card whose front is already in the set. */
-export async function saveProxyBack(
-  setId: string,
-  oracleId: string,
-  imageUrl: string
-): Promise<{ card: ProxySetCard | null; error: string | null }> {
-  const { data, error } = await supabase
-    .from("proxy_set_cards")
-    .update({ back_image_url: imageUrl })
-    .eq("set_id", setId)
-    .eq("oracle_id", oracleId.toLowerCase())
-    .select("*")
-    .maybeSingle();
-  if (error) return { card: null, error: error.message };
-  if (!data) return { card: null, error: "Save the front of this card first." };
-  return { card: data as ProxySetCard, error: null };
+/** How a saved proxy was made, stored on Cloudflare beside its images. Empty for proxies without one. */
+export async function loadProxyDesign(card: ProxySetCard): Promise<ProxyCardDesign> {
+  const key = encodeURIComponent(`proxy/${card.oracle_id.toLowerCase()}/design.json`);
+  const res = await fetch(`/api/proxy-art/file?key=${key}&v=${Date.now()}`);
+  if (res.status === 404) return {};
+  if (!res.ok) throw new Error("This proxy's design could not be loaded. Try again in a moment.");
+  const design = (await res.json()) as ProxyCardDesign;
+  return {
+    front: design.front?.image_url === card.image_url ? design.front : undefined,
+    back: design.back?.image_url === card.back_image_url ? design.back : undefined,
+  };
+}
+
+/** True when the design was stored. The card itself is already saved by then. */
+export async function saveProxyDesign(oracleId: string, design: ProxyCardDesign): Promise<boolean> {
+  const body = new FormData();
+  body.set("oracle_id", oracleId);
+  body.set("side", "design");
+  body.set("design", JSON.stringify(design));
+  const res = await fetch("/api/proxy-art", { method: "POST", body }).catch(() => null);
+  return Boolean(res?.ok);
 }
 
 export async function deleteProxyCard(id: string): Promise<{ error: string | null }> {

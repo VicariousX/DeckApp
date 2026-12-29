@@ -74,8 +74,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!bucket) return json({ error: "R2 binding PROXY_ART is not configured." }, 500);
   const form = await context.request.formData();
   const oracle = String(form.get("oracle_id") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
-  const side = form.get("side") === "back" ? "back" : "front";
+  const wanted = form.get("side");
+  // Source art gets a name of its own each time, so trying new art never changes a saved card.
+  const side = wanted === "art" ? `art-${Date.now()}` : wanted === "back" ? "back" : "front";
   if (!oracle) return json({ error: "oracle_id is required." }, 400);
+  if (wanted === "design") {
+    // How the card was made, kept next to its images so it can be reopened.
+    const design = String(form.get("design") || "");
+    if (design.length > 200_000) return json({ error: "The design is too large." }, 400);
+    try {
+      JSON.parse(design);
+    } catch {
+      return json({ error: "The design is not valid." }, 400);
+    }
+    const key = `proxy/${oracle}/design.json`;
+    await bucket.put(key, design, { httpMetadata: { contentType: "application/json" } });
+    return json({ key });
+  }
   let buffer: ArrayBuffer;
   let contentType: string;
   const file = form.get("file");
