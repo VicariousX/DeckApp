@@ -3,147 +3,196 @@ import type { SlotChoice } from "./simple";
 
 /** What a button is for. That alone decides its type, whatever page it is on. */
 export type ButtonType = "main" | "action" | "icon" | "choice" | "menu";
+export type HoverEffect = "color" | "moving" | "outline" | "line" | "bold" | "glow" | "lift";
+/** What a button has all the time, on top of its look. */
+export type RestEffect = "glow" | "shadow";
 
-export type HoverEffect = "none" | "color" | "glow" | "lift";
-export type Corners = "soft" | "round" | "square";
+/** One look, any number of effects. Colors are numbers in the theme; without one, the theme's own part for it is used. */
+export type ButtonDesign = { look: string; rest: RestEffect[]; hover: HoverEffect[]; color?: number; over?: number };
+export type ButtonTypes = Record<ButtonType, ButtonDesign>;
 
-const LOOKS = {
-  main: ["solid", "glow", "moving"],
-  action: ["outline", "tint", "words"],
-  icon: ["bare", "outline", "tint"],
-  choice: ["fill", "line", "outline"],
-  menu: ["bold", "fill", "line"],
-} as const;
+type Option<T extends string = string> = { id: T; label: string };
 
-export type ButtonLookOf<T extends ButtonType> = (typeof LOOKS)[T][number];
-export type ButtonTypes = { [T in ButtonType]: { look: ButtonLookOf<T>; hover: HoverEffect } };
+export const BUTTON_TYPES: {
+  id: ButtonType;
+  label: string;
+  hint: string;
+  /** What the look changes, when it isn't the button itself. */
+  lookLabel?: string;
+  looks: Option[];
+  /** Named like the looks, so one that appears under the mouse can be the one that stays. */
+  hovers: Option<HoverEffect>[];
+}[] = [
+  {
+    id: "main",
+    label: "Main",
+    hint: "The one filled button that moves you forward, such as Play, Save and New deck.",
+    looks: [{ id: "solid", label: "Solid" }, { id: "shaded", label: "Shaded" }, { id: "ring", label: "Ringed" }],
+    hovers: [{ id: "color", label: "Color" }, { id: "moving", label: "Moving" }, { id: "glow", label: "Glow" }, { id: "lift", label: "Lift" }],
+  },
+  {
+    id: "action",
+    label: "Action",
+    hint: "Every other button with words that does something, such as Export, Shuffle and Cancel.",
+    looks: [{ id: "outline", label: "Outline" }, { id: "tint", label: "Tint" }, { id: "words", label: "Words only" }],
+    hovers: [{ id: "outline", label: "Outline" }, { id: "color", label: "Tint" }, { id: "line", label: "Underline" }, { id: "glow", label: "Glow" }, { id: "lift", label: "Lift" }],
+  },
+  {
+    id: "icon",
+    label: "Icon",
+    hint: "Small buttons with a symbol and no words, such as undo, more, close, plus and minus.",
+    looks: [{ id: "bare", label: "Bare" }, { id: "outline", label: "Outline" }, { id: "tint", label: "Tint" }],
+    hovers: [{ id: "outline", label: "Outline" }, { id: "color", label: "Tint" }, { id: "glow", label: "Glow" }, { id: "lift", label: "Lift" }],
+  },
+  {
+    id: "choice",
+    label: "Choice",
+    hint: "Pick one or switch it on: tabs, filters and colors.",
+    lookLabel: "The picked one",
+    looks: [{ id: "fill", label: "Filled" }, { id: "line", label: "Underline" }, { id: "outline", label: "Outline" }],
+    hovers: [{ id: "color", label: "Filled" }, { id: "line", label: "Underline" }, { id: "outline", label: "Outline" }, { id: "glow", label: "Glow" }, { id: "lift", label: "Lift" }],
+  },
+  {
+    id: "menu",
+    label: "Menu",
+    hint: "Takes you somewhere: the whole top bar, menus, side menus and back links.",
+    lookLabel: "Where you are",
+    looks: [{ id: "bold", label: "Bold" }, { id: "fill", label: "Highlight" }, { id: "line", label: "Underline" }],
+    hovers: [{ id: "bold", label: "Bold" }, { id: "color", label: "Highlight" }, { id: "line", label: "Underline" }, { id: "glow", label: "Glow" }, { id: "lift", label: "Lift" }],
+  },
+];
 
-const LOOK_LABELS: Record<string, string> = {
-  solid: "Solid",
-  glow: "Glow",
-  moving: "Moving",
-  outline: "Outline",
-  tint: "Tint",
-  words: "Words only",
-  bare: "Bare",
-  fill: "Filled",
-  line: "Underline",
-  bold: "Bold",
+export const RESTS: Option<RestEffect>[] = [
+  { id: "glow", label: "Glow" },
+  { id: "shadow", label: "Shadow" },
+];
+
+/** The corners of the whole site, and how clear its lines are. */
+export type Shape = "soft" | "round" | "crisp";
+export const SHAPES: { id: Shape; label: string; hint: string }[] = [
+  { id: "soft", label: "Soft", hint: "Gentle corners." },
+  { id: "round", label: "Round", hint: "Very round corners everywhere." },
+  { id: "crisp", label: "Crisp", hint: "Square corners and clear lines." },
+];
+
+export type PanelEffect = "shadow" | "glow";
+export const PANEL_EFFECTS: Option<PanelEffect>[] = [
+  { id: "shadow", label: "Shadow" },
+  { id: "glow", label: "Glow" },
+];
+
+const design = (look: string, hover: HoverEffect[], rest: RestEffect[] = []): ButtonDesign => ({ look, rest, hover });
+
+export const DEFAULT_BUTTONS: ButtonTypes = {
+  main: design("solid", ["color", "glow"]),
+  action: design("outline", ["color"]),
+  icon: design("bare", ["color"]),
+  choice: design("fill", ["color"]),
+  menu: design("fill", ["color"]),
 };
 
-export const BUTTON_TYPES: { id: ButtonType; label: string; hint: string; /** What the look changes, when it isn't the button itself. */ lookLabel?: string }[] = [
-  { id: "main", label: "Main", hint: "The one filled button that moves you forward, such as Play, Save and New deck." },
-  { id: "action", label: "Action", hint: "Every other button with words that does something, such as Export, Shuffle and Cancel." },
-  { id: "icon", label: "Icon", hint: "Small buttons with a symbol and no words, such as undo, more, close, plus and minus." },
-  { id: "choice", label: "Choice", hint: "Pick one or switch it on: tabs, filters and colors.", lookLabel: "The picked one" },
-  { id: "menu", label: "Menu", hint: "Takes you somewhere: the whole top bar, menus, side menus and back links.", lookLabel: "Where you are" },
-];
+const TYPES = BUTTON_TYPES.map((item) => item.id);
+const idIn = <T extends string>(list: readonly Option<T>[], value: unknown) => list.find((item) => item.id === value)?.id;
+/** The effects in a list, in the order they are offered. One name by itself also counts, as it was saved for a while. */
+function effects<T extends string>(list: readonly Option<T>[], value: unknown): T[] | undefined {
+  if (value === undefined) return undefined;
+  const names: unknown[] = Array.isArray(value) ? value : [value];
+  return list.filter((item) => names.includes(item.id)).map((item) => item.id);
+}
+const colorNumber = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 5 ? value : undefined);
 
-export const looksOf = (type: ButtonType) =>
-  LOOKS[type].map((id) => ({ id, label: type === "menu" && id === "fill" ? "Highlight" : LOOK_LABELS[id] }));
+export const readShape = (value: unknown) => idIn(SHAPES, value);
+export const readPanels = (value: unknown) => effects(PANEL_EFFECTS, value);
 
-export const HOVERS: { id: HoverEffect; label: string }[] = [
-  { id: "none", label: "None" },
-  { id: "color", label: "Color" },
-  { id: "glow", label: "Glow" },
-  { id: "lift", label: "Lift" },
-];
-
-export const CORNERS: { id: Corners; label: string }[] = [
-  { id: "soft", label: "Soft" },
-  { id: "round", label: "Round" },
-  { id: "square", label: "Square" },
-];
-
-/** A ready-made look for the whole site. Panel shadows and lines are in styles.css, by the same id. */
-export type SiteStyle = "soft" | "pill" | "sharp" | "glow";
-
-export const SITE_STYLES: { id: SiteStyle; label: string; hint: string; corners: Corners; buttons: ButtonTypes }[] = [
-  {
-    id: "soft",
-    label: "Soft",
-    hint: "Gentle corners and shadows, outlined buttons.",
-    corners: "soft",
-    buttons: buttonSet("solid glow", "outline color", "bare color", "fill color", "fill color"),
-  },
-  {
-    id: "pill",
-    label: "Round",
-    hint: "Very round everywhere, buttons filled with a tint that rise under the mouse.",
-    corners: "round",
-    buttons: buttonSet("solid lift", "tint lift", "tint lift", "fill color", "fill color"),
-  },
-  {
-    id: "sharp",
-    label: "Crisp",
-    hint: "Square corners and clear lines, no soft shadows.",
-    corners: "square",
-    buttons: buttonSet("solid color", "outline color", "outline color", "line color", "line color"),
-  },
-  {
-    id: "glow",
-    label: "Glow",
-    hint: "Panels and main buttons light up in the theme’s color.",
-    corners: "soft",
-    buttons: buttonSet("glow glow", "outline glow", "bare glow", "outline color", "bold color"),
-  },
-];
-
-function buttonSet(...parts: string[]): ButtonTypes {
+export function readButtonTypes(value: unknown): ButtonTypes | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Partial<Record<ButtonType, Record<string, unknown>>>;
   return Object.fromEntries(
-    (Object.keys(LOOKS) as ButtonType[]).map((type, index) => {
-      const [look, hover] = parts[index].split(" ");
-      return [type, { look, hover }];
+    BUTTON_TYPES.map(({ id, looks, hovers }) => {
+      const base = DEFAULT_BUTTONS[id];
+      const own = raw[id] ?? {};
+      const hover = effects(hovers, own.hover) ?? base.hover;
+      // For a day, glowing and moving were looks of the main button.
+      const [glowing, moving] = [id === "main" && own.look === "glow", id === "main" && own.look === "moving"];
+      const out: ButtonDesign = {
+        look: idIn(looks, own.look) ?? base.look,
+        rest: glowing ? ["glow"] : effects(RESTS, own.rest) ?? base.rest,
+        hover: moving && !hover.includes("moving") ? ["moving", ...hover] : hover,
+      };
+      const [color, over] = [colorNumber(own.color), colorNumber(own.over)];
+      if (color !== undefined) out.color = color;
+      if (over !== undefined) out.over = over;
+      return [id, out];
     })
   ) as ButtonTypes;
 }
 
-export const styleById = (id: SiteStyle) => SITE_STYLES.find((item) => item.id === id) ?? SITE_STYLES[0];
+export type Finish = { shape: Shape; panels: PanelEffect[]; buttonTypes: ButtonTypes };
+export const DEFAULT_FINISH: Finish = { shape: "soft", panels: ["shadow"], buttonTypes: DEFAULT_BUTTONS };
 
-const oneOf = <T extends string>(list: readonly { id: T }[], value: unknown) => list.find((item) => item.id === value)?.id;
+const tinted = { action: design("tint", ["lift"]), icon: design("tint", ["lift"]) };
+/** The four styles there were for a day, which set all of this at once. */
+const OLD_STYLES: Record<string, Finish> = {
+  soft: DEFAULT_FINISH,
+  pill: { shape: "round", panels: ["shadow"], buttonTypes: { ...DEFAULT_BUTTONS, main: design("solid", ["lift"]), ...tinted } },
+  sharp: {
+    shape: "crisp",
+    panels: [],
+    buttonTypes: {
+      main: design("solid", ["color"]),
+      action: design("outline", ["color"]),
+      icon: design("outline", ["color"]),
+      choice: design("line", ["color"]),
+      menu: design("line", ["color"]),
+    },
+  },
+  glow: {
+    shape: "soft",
+    panels: ["glow"],
+    buttonTypes: {
+      main: design("solid", ["glow"], ["glow"]),
+      action: design("outline", ["glow"]),
+      icon: design("bare", ["glow"]),
+      choice: design("outline", ["color"]),
+      menu: design("bold", ["color"]),
+    },
+  },
+};
 
-export const readSiteStyle = (value: unknown) => oneOf(SITE_STYLES, value);
-export const readCorners = (value: unknown) => oneOf(CORNERS, value);
-
-export function readButtonTypes(value: unknown): ButtonTypes | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const raw = value as Partial<Record<ButtonType, { look?: unknown; hover?: unknown }>>;
-  const base = SITE_STYLES[0].buttons;
-  return Object.fromEntries(
-    (Object.keys(LOOKS) as ButtonType[]).map((type) => [
-      type,
-      {
-        look: (LOOKS[type] as readonly string[]).find((look) => look === raw[type]?.look) ?? base[type].look,
-        hover: oneOf(HOVERS, raw[type]?.hover) ?? base[type].hover,
-      },
-    ])
-  ) as ButtonTypes;
+/** Shape, panels and buttons from a saved look, whichever way it kept them. Undefined if it never chose any. */
+export function readFinish(all: Record<string, unknown>, edited: boolean): Finish | undefined {
+  const old = OLD_STYLES[String(all.style)] ?? OLD_STYLES[String(all.buttonStyle)];
+  const base = edited && all.buttons ? fromOldButtons(all.buttons) : old;
+  const corners: Record<string, Shape> = { soft: "soft", round: "round", square: "crisp" };
+  const shape = readShape(all.shape) ?? corners[String(all.corners)] ?? base?.shape;
+  const panels = readPanels(all.panels) ?? old?.panels;
+  const buttonTypes = readButtonTypes(all.buttonTypes) ?? base?.buttonTypes;
+  if (!shape && !panels && !buttonTypes) return undefined;
+  return { shape: shape ?? "soft", panels: panels ?? DEFAULT_FINISH.panels, buttonTypes: buttonTypes ?? DEFAULT_BUTTONS };
 }
 
 type OldState = { shape?: string; fill?: string; effect?: string; alive?: string };
 type OldLook = { rest?: OldState; hover?: OldState; form?: string; tempo?: string };
 
 /** The closest match for buttons made in the editor there was until December 2026, which set each state by hand. */
-export function fromOldButtons(value: unknown): { corners: Corners; buttons: ButtonTypes } {
+export function fromOldButtons(value: unknown): Finish {
   const raw = (value && typeof value === "object" ? value : {}) as { primary?: OldLook; support?: OldLook } & OldLook;
   const main: OldLook = raw.primary ?? raw;
   const shape = main.rest?.shape ?? main.form;
-  const effect = (look: OldLook | undefined, fallback: HoverEffect): HoverEffect => {
+  const effect = (look: OldLook | undefined): HoverEffect => {
     const name = look?.hover?.effect;
-    return name === "glow" ? "glow" : name === "raised" ? "lift" : name === "fade" ? "color" : fallback;
+    return name === "glow" ? "glow" : name === "raised" ? "lift" : "color";
   };
-  const tinted = !!raw.support?.rest?.fill && raw.support.rest.fill !== "none";
-  const base = SITE_STYLES[0].buttons;
+  const moving = main.rest?.alive === "drift" || main.tempo === "drift";
+  const look = raw.support?.rest?.fill && raw.support.rest.fill !== "none" ? "tint" : null;
   return {
-    corners: shape === "pill" ? "round" : shape === "sharp" ? "square" : "soft",
-    buttons: {
-      ...base,
-      main: {
-        look: main.rest?.alive === "drift" || main.tempo === "drift" ? "moving" : main.rest?.effect === "glow" ? "glow" : "solid",
-        hover: effect(main, "color"),
-      },
-      action: { look: tinted ? "tint" : "outline", hover: effect(raw.support, "color") },
-      icon: { look: tinted ? "tint" : "bare", hover: "color" },
+    shape: shape === "pill" ? "round" : shape === "sharp" ? "crisp" : "soft",
+    panels: DEFAULT_FINISH.panels,
+    buttonTypes: {
+      ...DEFAULT_BUTTONS,
+      main: design("solid", [...(moving ? ["moving" as const] : []), effect(main)], main.rest?.effect === "glow" ? ["glow"] : []),
+      action: design(look ?? "outline", [effect(raw.support)]),
+      icon: design(look ?? "bare", ["color"]),
     },
   };
 }
@@ -159,45 +208,64 @@ type Paint = {
   text: string;
 };
 
-/** Every color a button can take, worked out so that its label can be read. */
-export function buttonColors({ colors, slots, themed, bg, surface, text }: Paint): Record<string, string> {
+/** Every color a type of button can take, worked out so that its label can be read. */
+export function buttonColors(type: ButtonType, own: Pick<ButtonDesign, "color" | "over">, { colors, slots, themed, bg, surface, text }: Paint): Record<string, string> {
   const pick = (choice: SlotChoice, fallback: string) =>
     typeof choice === "number" ? colors[Math.min(choice, colors.length - 1)] ?? fallback : fallback;
-  const fill = themed ? pick(slots[1], colors[0]) : text;
-  const hover = themed ? pick(slots[2], colors[1] ?? fill) : mix(text, bg, 0.3);
-  const bar = themed ? pick(slots[0], colors[0]) : text;
+  const picks = type === "choice" || type === "menu";
+  const fill = themed ? pick(own.color ?? slots[picks ? 0 : 1], colors[0]) : text;
+  const hover = themed ? pick(own.over ?? slots[2], colors[1] ?? fill) : mix(text, bg, 0.3);
   const ink = inkOn(fill, text);
   const fillHover = contrast(hover, fill) >= 1.25 ? hover : mix(fill, ink, 0.2);
   /** As much of a color as the text on it can take. */
   const wash = (color: string, most: number) => {
     let amount = most;
     while (amount > 0.06 && contrast(text, mix(surface, color, amount)) < 5) amount -= 0.02;
-    return mix(surface, color, amount);
+    const washed = mix(surface, color, amount);
+    // White on a white panel shows nothing, so some of the text color stands in.
+    return contrast(washed, surface) >= 1.08 ? washed : mix(surface, text, most / 2);
   };
   return {
     "--btn-fill": fill,
     "--btn-ink": ink,
+    // The low end of a shaded button moves away from its label, so the label only gets clearer.
+    "--btn-deep": mix(fill, contrast(ink, "#000000") > contrast(ink, "#ffffff") ? "#000000" : "#ffffff", 0.32),
     "--btn-fill-hover": fillHover,
     "--btn-ink-hover": inkOn(fillHover, text),
     // The outline of a main button. Clear, unless its color would melt into the page.
     "--fill-edge": contrast(fill, bg) >= 3 ? "transparent" : standOut(fill, text, [bg], 3),
+    "--btn-line-own": own.color === undefined || !themed ? "var(--btn-line)" : standOut(fill, text, [bg, surface], 3),
+    "--btn-mark": standOut(own.color === undefined ? hover : fill, text, [bg, surface], 3),
     "--btn-line-hover": standOut(hover, text, [bg, surface], 3),
     "--btn-tint": wash(fill, 0.26),
     "--btn-tint-hover": wash(hover, 0.44),
     "--btn-wash": wash(hover, 0.2),
     "--btn-shine": standOut(fill, text, [bg], 2),
-    "--nav-bg": wash(bar, 0.16),
-    "--nav-ink": text,
+    "--btn-shine-hover": standOut(hover, text, [bg], 2),
+    "--btn-picked-line": own.color === undefined || !themed ? text : standOut(fill, text, [bg, surface], 3),
+    "--btn-picked": wash(fill, own.color === undefined ? 0.16 : 0.34),
   };
 }
 
-export function applyButtons(buttons: ButtonTypes, corners: Corners, paint: Paint) {
+export function applyFinish({ shape, panels, buttonTypes }: Finish, paint: Paint) {
   const root = document.documentElement;
-  for (const { id } of BUTTON_TYPES) {
-    const name = `${id[0].toUpperCase()}${id.slice(1)}`;
-    root.dataset[`look${name}`] = buttons[id].look;
-    root.dataset[`hover${name}`] = buttons[id].hover;
+  root.dataset.shape = shape;
+  root.dataset.panels = panels.join(" ");
+  let tag = document.getElementById("button-colors") as HTMLStyleElement | null;
+  if (!tag) {
+    tag = document.createElement("style");
+    tag.id = "button-colors";
+    document.head.appendChild(tag);
   }
-  root.dataset.corners = corners;
-  for (const [name, value] of Object.entries(buttonColors(paint))) root.style.setProperty(name, value);
+  tag.textContent = TYPES.map((type) => {
+    const { look, rest, hover, ...own } = buttonTypes[type];
+    const name = `${type[0].toUpperCase()}${type.slice(1)}`;
+    root.dataset[`look${name}`] = look;
+    root.dataset[`rest${name}`] = rest.join(" ");
+    root.dataset[`hover${name}`] = hover.join(" ");
+    const colors = Object.entries(buttonColors(type, own, paint)).map(([key, value]) => `${key}:${value}`);
+    return `.btn-${type}{${colors.join(";")}}`;
+  }).join("");
+  root.style.setProperty("--nav-bg", buttonColors("choice", {}, paint)["--btn-picked"]);
+  root.style.setProperty("--nav-ink", paint.text);
 }

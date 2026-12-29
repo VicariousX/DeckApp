@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
-import { BUTTON_TYPES, buttonColors, HOVERS, looksOf, SITE_STYLES, styleById } from "./buttons";
+import { liveColors, logoColors } from "./applyLook";
+import { BUTTON_TYPES, buttonColors, DEFAULT_BUTTONS } from "./buttons";
 import { DEFAULT_LOOK, type Look } from "./look";
 import type { PaintPreset } from "./presets";
 import { castSlots, litStage, ribbonOf } from "./cast";
@@ -173,17 +174,17 @@ describe("a look from when there were two modes", () => {
 
   it("starts with the soft glow and a readable name, and saves nothing", async () => {
     await load({});
-    expect(ui).toMatchObject({ backdrop: "scene", scene: DEFAULT_LOOK.scene, style: "soft", corners: "soft", buttonTypes: DEFAULT_LOOK.buttonTypes, simpleSlots: autoSlots(1) });
+    expect(ui).toMatchObject({ backdrop: "scene", scene: DEFAULT_LOOK.scene, shape: "soft", panels: ["shadow"], buttonTypes: DEFAULT_LOOK.buttonTypes, simpleSlots: autoSlots(1) });
   });
 
   it("keeps Studio's picture, buttons and Image-Map", async () => {
     await load({ simple: false, simpleDesign: "blank", scene: glass, buttons: pill, mode: "sky" });
-    expect(ui).toMatchObject({ backdrop: "scene", scene: glass, corners: "round", mode: "sky" });
+    expect(ui).toMatchObject({ backdrop: "scene", scene: glass, shape: "round", mode: "sky" });
   });
 
   it("keeps what Simple showed, not the Studio settings behind it", async () => {
     await load({ simple: true, simpleDesign: "blank", scene: glass, buttons: pill, mode: "sky" });
-    expect(ui).toMatchObject({ backdrop: "plain", corners: "soft", buttonTypes: DEFAULT_LOOK.buttonTypes, mode: "standard" });
+    expect(ui).toMatchObject({ backdrop: "plain", shape: "soft", buttonTypes: DEFAULT_LOOK.buttonTypes, mode: "standard" });
   });
 
   it("moves buttons from the old editor to the closest of the new choices", async () => {
@@ -193,15 +194,19 @@ describe("a look from when there were two modes", () => {
     };
     await load({ style: "glow", ownButtons: true, buttons: edited });
     expect(ui).toMatchObject({
-      style: "glow",
-      corners: "square",
-      buttonTypes: { main: { look: "moving", hover: "lift" }, action: { look: "tint", hover: "glow" }, icon: { look: "tint" } },
+      shape: "crisp",
+      panels: ["glow"],
+      buttonTypes: { main: { look: "solid", hover: ["moving", "lift"] }, action: { look: "tint", hover: ["glow"] }, icon: { look: "tint" } },
     });
   });
 
-  it("gives a style picked earlier the buttons that go with it now", async () => {
-    await load({ style: "sharp", corners: "square" });
-    expect(ui).toMatchObject({ corners: "square", buttonTypes: styleById("sharp").buttons });
+  it("splits a style picked earlier into its shape, panels and buttons", async () => {
+    await load({ style: "glow", corners: "round", buttonTypes: { main: { look: "moving", hover: "lift" }, menu: { look: "bold", hover: "none" } } });
+    expect(ui).toMatchObject({
+      shape: "round",
+      panels: ["glow"],
+      buttonTypes: { main: { look: "solid", hover: ["moving", "lift"] }, menu: { look: "bold", hover: [] }, action: DEFAULT_BUTTONS.action },
+    });
   });
 
   it("holds on to a background picked since, on an account that still has the old settings", async () => {
@@ -218,16 +223,16 @@ describe("a look from when there were two modes", () => {
   });
 });
 
-describe("the style of the whole site", () => {
-  it("is on the page, and reads the button look an account chose before styles covered the whole site", async () => {
+describe("the shape of the whole site", () => {
+  it("is on the page, and reads the button look an account chose before", async () => {
     world.studio = { buttonStyle: "sharp" };
     open();
     await pass(1_000);
-    expect(ui).toMatchObject({ style: "sharp", corners: "square" });
-    expect(document.documentElement.dataset.style).toBe("sharp");
-    act(() => ui.setStyle("soft"));
+    expect(ui).toMatchObject({ shape: "crisp", panels: [] });
+    expect(document.documentElement.dataset.shape).toBe("crisp");
+    act(() => ui.setShape("soft"));
     await pass(1_000);
-    expect(world.studio).toMatchObject({ style: "soft", corners: "soft", buttonTypes: DEFAULT_LOOK.buttonTypes });
+    expect(world.studio).toMatchObject({ shape: "soft", panels: [], buttonTypes: { choice: { look: "line" } } });
   });
 });
 
@@ -301,10 +306,8 @@ describe("every theme at every light level", () => {
         check("accent", css("--color-accent"), bg, 3);
         check("label", css("--color-on-accent"), css("--color-accent"), 4.5);
         check("line", css("--color-border-strong"), bg, 3);
-        if (css("--fill-edge") !== "transparent") check("edge", css("--fill-edge"), bg, 3);
         for (const part of ["deck", "app"]) {
-          check(`${part} on the bar`, css(`--role-${part}`), css("--role-bar") || css("--color-surface"), 3);
-          check(`${part} on the page`, css(`--page-${part}`), bg, 3);
+          check(`${part} on its plate`, css(`--role-${part}`), css("--logo-plate"), 3);
         }
       });
     }
@@ -313,19 +316,46 @@ describe("every theme at every light level", () => {
 });
 
 describe("telling themes apart", () => {
-  it("keeps every button's label readable, at rest and under the mouse", () => {
-    const faint: string[] = [];
+  it("keeps every button's label readable, in every color it can be given", () => {
+    const faint = new Set<string>();
     STAGES.forEach((stage, index) => {
       for (const theme of THEMES) {
         const page = litStage(index, "tan", theme.colors);
         const slots = castSlots(theme.colors, litStage(index, "tan").bg);
-        const c = buttonColors({ colors: theme.colors, slots: [slots[2], slots[3], slots[4]], themed: true, bg: page.bg, surface: page.surface, text: page.text });
-        const pairs = [["--btn-ink", "--btn-fill"], ["--btn-ink-hover", "--btn-fill-hover"], ["--nav-ink", "--nav-bg"]].map(([ink, fill]) => [c[ink], c[fill], fill]);
-        for (const fill of ["--btn-tint", "--btn-tint-hover", "--btn-wash"]) pairs.push([page.text, c[fill], fill]);
-        for (const [ink, fill, name] of pairs) if (contrast(ink, fill) < 4.5) faint.push(`${stage.id} ${theme.id} ${name} ${contrast(ink, fill).toFixed(2)}`);
+        for (const { id } of BUTTON_TYPES)
+          for (const color of [undefined, ...theme.colors.keys()]) {
+            const c = buttonColors(id, { color, over: color }, { colors: theme.colors, slots: [slots[2], slots[3], slots[4]], themed: true, bg: page.bg, surface: page.surface, text: page.text });
+            const check = (ink: string, on: string, least = 4.5) => {
+              if (contrast(ink, c[on] ?? on) < least) faint.add(`${stage.id} ${theme.id} ${id} ${color} ${on}`);
+            };
+            check(c["--btn-ink"], "--btn-fill");
+            check(c["--btn-ink"], "--btn-deep");
+            check(c["--btn-ink-hover"], "--btn-fill-hover");
+            for (const fill of ["--btn-tint", "--btn-tint-hover", "--btn-wash", "--btn-picked"]) check(page.text, fill);
+            if (c["--fill-edge"] !== "transparent") check(c["--fill-edge"], page.bg, 3);
+          }
       }
     });
+    expect([...faint]).toEqual([]);
+  });
+
+  it("shows the name in any two colors, and one ink on a live bar", () => {
+    const faint: string[] = [];
+    for (const theme of THEMES) {
+      const live = liveColors(theme.colors);
+      for (const color of live.colors) if (contrast(live.ink, color) < 4.5) faint.push(`${theme.id} live ${color}`);
+      const choices = ["standard" as const, "active" as const, ...theme.colors.keys()];
+      for (const stage of STAGES)
+        for (const deck of choices)
+          for (const app of choices) {
+            const logo = logoColors(theme.colors, [deck, app, 0, 0, 0], stage.bg, stage.text);
+            const shown = [logo.deck, logo.app, ...(deck === "active" || app === "active" ? logo.all : [])];
+            if (shown.some((color) => contrast(color, logo.plate) < 3)) faint.push(`${theme.id} ${stage.id} ${deck} ${app}`);
+          }
+    }
     expect(faint).toEqual([]);
+    // A color that shows on one of the plates is never changed.
+    expect(logoColors(["#0e68ab", "#f4efe2"], [1, "standard", 0, 0, 0], "#f6f4ef", "#14161c")).toMatchObject({ plate: "#14161c", deck: "#f4efe2" });
   });
 
   it("gives every theme its own mix of bar, buttons, accents, page and line", () => {
@@ -348,38 +378,38 @@ describe("telling themes apart", () => {
 });
 
 describe("buttons and saved looks", () => {
-  it("changes one type and leaves the rest of the style, until a style is picked again", async () => {
+  it("stacks effects, and leaves the buttons alone when the shape changes", async () => {
     open();
     await pass(200);
-    act(() => ui.setStyle("pill"));
-    act(() => ui.setButtonType("menu", { hover: "none" }));
-    act(() => ui.setCorners("square"));
-    const { buttons } = styleById("pill");
-    expect(ui).toMatchObject({ style: "pill", corners: "square", buttonTypes: { ...buttons, menu: { ...buttons.menu, hover: "none" } } });
-    expect(document.documentElement.dataset).toMatchObject({ corners: "square", hoverMenu: "none", hoverMain: "lift", lookAction: "tint" });
-    act(() => ui.setStyle("pill"));
-    expect(ui).toMatchObject({ corners: "round", buttonTypes: buttons });
+    act(() => ui.setButtonType("menu", { hover: ["line", "glow"], rest: ["shadow"] }));
+    act(() => ui.setShape("crisp"));
+    act(() => ui.setPanels(["shadow", "glow"]));
+    expect(ui).toMatchObject({ shape: "crisp", buttonTypes: { ...DEFAULT_BUTTONS, menu: { look: "fill", hover: ["line", "glow"], rest: ["shadow"] } } });
+    expect(document.documentElement.dataset).toMatchObject({ shape: "crisp", panels: "shadow glow", hoverMenu: "line glow", restMenu: "shadow" });
+    act(() => ui.setButtonType("menu", { hover: [] }));
+    expect(document.documentElement.dataset.hoverMenu).toBe("");
   });
 
   it("keeps a changed button on the account", async () => {
     const first = open();
     await pass(200);
-    act(() => ui.setButtonType("icon", { look: "outline", hover: "lift" }));
+    act(() => ui.setButtonType("icon", { look: "outline", hover: ["lift"], color: 1 }));
     await pass(1_000);
     first.unmount();
     localStorage.clear();
     open();
     await pass(1_000);
-    expect(ui.buttonTypes.icon).toEqual({ look: "outline", hover: "lift" });
+    expect(ui.buttonTypes.icon).toEqual({ look: "outline", rest: [], hover: ["lift"], color: 1 });
+    act(() => ui.setButtonType("icon", { color: undefined }));
+    await pass(1_000);
+    expect(JSON.parse(JSON.stringify(world.studio)).buttonTypes.icon).toEqual({ look: "outline", rest: [], hover: ["lift"] });
   });
 
-  it("offers every look and hover effect it uses, no hover included", () => {
-    expect(HOVERS[0].id).toBe("none");
-    for (const { buttons } of SITE_STYLES)
-      for (const { id } of BUTTON_TYPES) {
-        expect(looksOf(id).map((look) => look.id)).toContain(buttons[id].look);
-        expect(HOVERS.map((hover) => hover.id)).toContain(buttons[id].hover);
-      }
+  it("offers every look and effect it starts with", () => {
+    for (const { id, looks, hovers } of BUTTON_TYPES) {
+      expect(looks.map((item) => item.id)).toContain(DEFAULT_BUTTONS[id].look);
+      expect(hovers.map((item) => item.id)).toEqual(expect.arrayContaining(DEFAULT_BUTTONS[id].hover));
+    }
   });
 
   it("brings back everything about a saved look", async () => {
@@ -387,17 +417,17 @@ describe("buttons and saved looks", () => {
     await pass(200);
     act(() => ui.setTheme("ember"));
     act(() => ui.setBackground("embers"));
-    act(() => ui.setStyle("sharp"));
-    act(() => ui.setButtonType("main", { hover: "lift" }));
+    act(() => ui.setShape("crisp"));
+    act(() => ui.setButtonType("main", { hover: ["lift"] }));
     act(() => ui.setSimpleSlot(2, "standard"));
     act(() => ui.setStage(3));
-    const kept = { theme: ui.theme, stage: ui.stage, backdrop: ui.backdrop, scene: ui.scene, style: ui.style, corners: ui.corners, buttonTypes: ui.buttonTypes, simpleSlots: ui.simpleSlots };
+    const kept = { theme: ui.theme, stage: ui.stage, backdrop: ui.backdrop, scene: ui.scene, shape: ui.shape, panels: ui.panels, buttonTypes: ui.buttonTypes, simpleSlots: ui.simpleSlots };
     act(() => ui.savePreset("Calm"));
     await pass(1_000);
     act(() => ui.setTheme("tide"));
     act(() => ui.setStage(0));
     act(() => ui.resetLook());
-    expect(ui).toMatchObject({ backdrop: "scene", style: "soft" });
+    expect(ui).toMatchObject({ backdrop: "scene", shape: "soft" });
     act(() => ui.applyPreset(ui.presets[0].id));
     expect(ui).toMatchObject(kept);
   });
@@ -408,11 +438,11 @@ describe("buttons and saved looks", () => {
     open();
     await pass(1_000);
     act(() => ui.applyPreset("studio"));
-    expect(ui).toMatchObject({ backdrop: "scene", scene: { style: "glass" }, corners: "square" });
+    expect(ui).toMatchObject({ backdrop: "scene", scene: { style: "glass" }, shape: "crisp" });
     act(() => ui.applyPreset("simple"));
-    expect(ui).toMatchObject({ backdrop: "flow", themeScope: "buttons", corners: "soft" });
+    expect(ui).toMatchObject({ backdrop: "flow", themeScope: "buttons", shape: "soft" });
     act(() => ui.applyPreset("part"));
-    expect(ui).toMatchObject({ backdrop: "flow", corners: "square" });
+    expect(ui).toMatchObject({ backdrop: "flow", shape: "crisp" });
   });
 });
 

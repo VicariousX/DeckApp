@@ -1,10 +1,10 @@
 /** The five places a theme color can be put by hand. */
 export const COLOR_SLOTS = [
-  { id: "deck", label: "Name: Deck" },
-  { id: "app", label: "Name: App" },
-  { id: "bar", label: "Top bar" },
+  { id: "deck", label: "Deck" },
+  { id: "app", label: "App" },
+  { id: "bar", label: "Bar" },
   { id: "button", label: "Buttons" },
-  { id: "hover", label: "Hover and links" },
+  { id: "hover", label: "Links" },
 ] as const;
 
 /** The first slots, the name and the bar, can also go without a theme color. */

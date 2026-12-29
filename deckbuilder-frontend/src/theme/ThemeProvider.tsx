@@ -15,7 +15,7 @@ import { keepTrying } from "../lib/retry";
 import { applyLook } from "./applyLook";
 import type { ButtonLabelMap } from "./buttonLabels";
 import type { BackgroundId } from "./background";
-import { fromOldButtons, styleById, type ButtonType, type ButtonTypes, type Corners, type SiteStyle } from "./buttons";
+import { DEFAULT_FINISH, fromOldButtons, type ButtonDesign, type ButtonType, type PanelEffect, type Shape } from "./buttons";
 import { changeTheme, DEFAULT_LOOK, slotsFor, type Look } from "./look";
 import { LookStore } from "./lookStore";
 import { PRESET_LIMIT, type PaintPreset } from "./presets";
@@ -32,10 +32,9 @@ type Setters = {
   setStage: (stage: number) => void;
   setLampTint: (tint: Look["lampTint"]) => void;
   setScene: (scene: Scene) => void;
-  /** The whole site takes the style: panels, corners and every type of button. */
-  setStyle: (style: SiteStyle) => void;
-  setCorners: (corners: Corners) => void;
-  setButtonType: <T extends ButtonType>(type: T, change: Partial<ButtonTypes[T]>) => void;
+  setShape: (shape: Shape) => void;
+  setPanels: (panels: PanelEffect[]) => void;
+  setButtonType: (type: ButtonType, change: Partial<ButtonDesign>) => void;
   setLabelMode: (on: boolean) => void;
   setButtonLabel: (key: string, level: ButtonType | null) => void;
   setSimpleSlot: (index: number, choice: SlotChoice) => void;
@@ -70,7 +69,8 @@ type ButtonLabelContextValue = {
 
 const ButtonLabelContext = createContext<ButtonLabelContextValue | null>(null);
 
-const plainStyle = { style: DEFAULT_LOOK.style, corners: DEFAULT_LOOK.corners, buttonTypes: DEFAULT_LOOK.buttonTypes };
+/** These are always saved together, as an account from before gets all of them from what it had. */
+const finishOf = ({ shape, panels, buttonTypes }: Look) => ({ shape, panels, buttonTypes });
 
 function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[]): Setters {
   const set = (change: Partial<Look>) => store.update(change);
@@ -95,15 +95,13 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     setStage: (stage) => set({ stage: Math.round(Math.min(STAGES.length - 1, Math.max(0, stage))) }),
     setLampTint: (tint) => set({ lampTint: readLampTint(tint) }),
     setScene: (scene) => store.update((look) => ({ scene, backdrop: look.backdrop })),
-    setStyle: (style) => set({ style, corners: styleById(style).corners, buttonTypes: styleById(style).buttons }),
-    // These go together, as an account from before the five types gets all of them from what it had.
-    setCorners: (corners) => store.update(({ style, buttonTypes }) => ({ style, corners, buttonTypes })),
+    setShape: (shape) => store.update((look) => ({ ...finishOf(look), shape })),
+    setPanels: (panels) => store.update((look) => ({ ...finishOf(look), panels })),
     setButtonType: (type, change) =>
-      store.update(({ style, corners, buttonTypes }) => ({
-        style,
-        corners,
-        buttonTypes: { ...buttonTypes, [type]: { ...buttonTypes[type], ...change } },
-      })),
+      store.update((look) => {
+        const { buttonTypes, ...rest } = finishOf(look);
+        return { ...rest, buttonTypes: { ...buttonTypes, [type]: { ...buttonTypes[type], ...change } } };
+      }),
     setLabelMode: (labelMode) => set({ labelMode }),
     setButtonLabel(key, level) {
       store.update((look) => {
@@ -126,7 +124,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         mode: "standard",
         backdrop: DEFAULT_LOOK.backdrop,
         scene: DEFAULT_SCENE,
-        ...plainStyle,
+        ...DEFAULT_FINISH,
         simpleSlots: autoSlots(themeById(look.theme).colors.length),
         themeScope: "both",
       }));
@@ -147,7 +145,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
           lampTint,
           scene,
           recipe: [],
-          more: { backdrop: look.backdrop, style: look.style, corners: look.corners, buttonTypes: look.buttonTypes, slots, scope: look.themeScope },
+          more: { backdrop: look.backdrop, ...finishOf(look), slots, scope: look.themeScope },
         };
         const others = presets.filter((item) => item.name !== trimmed);
         return { presets: [preset, ...others].slice(0, PRESET_LIMIT) };
@@ -179,7 +177,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
             mode: "standard",
             backdrop: design === "blank" ? "plain" : design === "flow" ? "flow" : "scene",
             scene: DEFAULT_SCENE,
-            ...plainStyle,
+            ...DEFAULT_FINISH,
             simpleSlots: slots,
             themeScope: scope,
           };
@@ -187,7 +185,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         const old = fromOldButtons(preset.buttons);
         return {
           ...(preset.kind === "button" ? {} : { ...theme, ...light, mode: preset.mode, backdrop: "scene" as const, scene: preset.scene }),
-          ...(preset.kind === "background" ? {} : { style: look.style, corners: old.corners, buttonTypes: old.buttons }),
+          ...(preset.kind === "background" ? {} : { ...old, panels: look.panels }),
         };
       });
     },

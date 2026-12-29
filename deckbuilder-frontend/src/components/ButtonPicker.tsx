@@ -1,9 +1,15 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { BUTTON_TYPES, CORNERS, HOVERS, looksOf, type ButtonType } from "../theme/buttons";
+import { BUTTON_TYPES, RESTS, type ButtonType } from "../theme/buttons";
+import { onButtons } from "../theme/simple";
 import { useTheme } from "../theme/ThemeProvider";
+import { ColorRow, SlotRow } from "./ColorRow";
+import { Logo } from "./Logo";
 import styles from "./ButtonPicker.module.css";
 
-function Row<T extends string>({ label, items, value, onPick }: { label: string; items: { id: T; label: string }[]; value: T; onPick: (id: T) => void }) {
+type Option<T> = { id: T; label: string };
+
+/** One of these. */
+function OneOf<T extends string>({ label, items, value, onPick }: { label: string; items: Option<T>[]; value: T; onPick: (id: T) => void }) {
   return (
     <div className={styles.row}>
       <span>{label}</span>
@@ -18,13 +24,66 @@ function Row<T extends string>({ label, items, value, onPick }: { label: string;
   );
 }
 
-export function CornerPicker() {
-  const { corners, setCorners } = useTheme();
-  return <Row label="Corners" items={CORNERS} value={corners} onPick={setCorners} />;
+/** Any number of these together, or none. */
+export function AnyOf<T extends string>({ label, items, value, onPick }: { label: string; items: Option<T>[]; value: T[]; onPick: (ids: T[]) => void }) {
+  return (
+    <div className={styles.row}>
+      <span>{label}</span>
+      <div className={styles.options} role="group" aria-label={`${label}, any number`}>
+        {items.map((item) => {
+          const on = value.includes(item.id);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-choice
+              className={`${styles.option} ${styles.many}`}
+              aria-pressed={on}
+              onClick={() => onPick(on ? value.filter((id) => id !== item.id) : [...value, item.id])}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 const COG =
   "M19.14 12.94a7 7 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.22-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7 7 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.58-.22 1.12-.54 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z";
+
+/** The top bar in miniature. */
+function Bar({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.bar} data-chrome-bar="">
+      <span className={`logo-plate ${styles.logo}`}>
+        <Logo />
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** The color of the bar and of the name, which stands on a plate of its own so that every color shows. */
+export function BarPicker() {
+  return (
+    <div className={styles.root}>
+      <div className={`${styles.sample} ${styles.barOnly}`} aria-hidden>
+        <Bar>
+          <span className={`btn-menu ${styles.button}`}>Search</span>
+          <span className={`btn-menu is-selected ${styles.button}`}>My ▾</span>
+          <span className={`btn-menu ${styles.button}`}>You</span>
+        </Bar>
+      </div>
+      <div className={styles.settings}>
+        <SlotRow slot="bar" />
+        <SlotRow slot="deck" />
+        <SlotRow slot="app" />
+      </div>
+    </div>
+  );
+}
 
 /** A deck page in miniature, made of the site's real button classes, so it looks and hovers as the site does. */
 function Sample({ type, onPick }: { type: ButtonType; onPick: (type: ButtonType) => void }) {
@@ -39,13 +98,12 @@ function Sample({ type, onPick }: { type: ButtonType; onPick: (type: ButtonType)
   }
   return (
     <div className={styles.sample} data-lit={type} aria-hidden onClick={pick}>
-      <div className={styles.bar} data-chrome-bar="">
-        <b>DeckApp</b>
+      <Bar>
         {b("menu", "Search")}
         {b("menu", "My ▾", true)}
         {b("menu", "You")}
         {b("menu", <svg viewBox="0 0 24 24"><path fill="currentColor" d={COG} /></svg>)}
-      </div>
+      </Bar>
       <div className={styles.screen}>
         <div className={styles.line}>
           {b("menu", "← My decks")}
@@ -71,10 +129,13 @@ function Sample({ type, onPick }: { type: ButtonType; onPick: (type: ButtonType)
 
 /** One type of button at a time: what it is for, how it looks, and what it does under the mouse. */
 export function ButtonPicker() {
-  const { buttonTypes, setButtonType } = useTheme();
+  const { buttonTypes, setButtonType, activeColors, themeScope } = useTheme();
   const [type, setType] = useState<ButtonType>("main");
   const [showing, setShowing] = useState(false);
   const about = BUTTON_TYPES.find((item) => item.id === type)!;
+  const design = buttonTypes[type];
+  const several = onButtons(themeScope) && activeColors.length > 1;
+  const auto = { id: undefined, label: "Theme’s pick" };
 
   useEffect(() => {
     if (!showing) return;
@@ -96,19 +157,28 @@ export function ButtonPicker() {
             </button>
           ))}
         </div>
-        <p className={styles.hint}>{about.hint}</p>
-        <Row
-          label={about.lookLabel ?? "Look"}
-          items={looksOf(type)}
-          value={buttonTypes[type].look}
-          onPick={(look) => setButtonType(type, { look } as never)}
-        />
-        <Row label="On hover" items={HOVERS} value={buttonTypes[type].hover} onPick={(hover) => setButtonType(type, { hover } as never)} />
-        <p className={styles.touch}>Point at the sample to try it. Phones have no mouse, so they don’t show it.</p>
         <label className={styles.show}>
           <input type="checkbox" checked={showing} onChange={(event) => setShowing(event.target.checked)} />
           Show the {about.label} buttons on this page
         </label>
+        <p className={styles.hint}>{about.hint}</p>
+        <OneOf label={about.lookLabel ?? "Look"} items={about.looks} value={design.look} onPick={(look) => setButtonType(type, { look })} />
+        <AnyOf label={about.lookLabel ? "Its effects" : "Always"} items={RESTS} value={design.rest} onPick={(rest) => setButtonType(type, { rest })} />
+        {several && <ColorRow label="Color" before={auto} value={design.color} onPick={(color) => setButtonType(type, { color })} />}
+        <AnyOf
+          label="On hover"
+          // One color has nowhere to move to.
+          items={about.hovers.filter((item) => item.id !== "moving" || several)}
+          value={design.hover}
+          onPick={(hover) => setButtonType(type, { hover })}
+        />
+        {several && design.hover.length > 0 && (
+          <ColorRow label="Hover color" before={auto} value={design.over} onPick={(over) => setButtonType(type, { over })} />
+        )}
+        <p className={styles.touch}>
+          {type === "menu" && several && "In the top bar, these take the color of the bar’s text. "}
+          Pick as many effects as you like. Point at the sample to try the hover ones; phones have no mouse, so they don’t show them.
+        </p>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { backdropFrom, mapWasHidden, sceneUnderSimple, type Backdrop } from "./background";
 import { castSlots, litStage } from "./cast";
-import { fromOldButtons, readButtonTypes, readCorners, readSiteStyle, styleById, type ButtonTypes, type Corners, type SiteStyle } from "./buttons";
+import { DEFAULT_FINISH, readFinish, type ButtonTypes, type PanelEffect, type Shape } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import { readPresets, type PaintPreset } from "./presets";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
@@ -19,10 +19,11 @@ export type Look = {
   backdrop: Backdrop;
   /** The drawn picture. Its strength, size and seed also set the moving backgrounds. */
   scene: Scene;
-  /** The style picked last. It sets the panels' shadows and lines, and started off the two below. */
-  style: SiteStyle;
-  corners: Corners;
-  /** The look and hover effect of each type of button. */
+  /** The corners of the whole site. */
+  shape: Shape;
+  /** What panels have around them. */
+  panels: PanelEffect[];
+  /** The look, effects and colors of each type of button. */
   buttonTypes: ButtonTypes;
   presets: PaintPreset[];
   buttonLabels: ButtonLabelMap;
@@ -41,9 +42,7 @@ export const DEFAULT_LOOK: Look = {
   lampTint: "tan",
   backdrop: "scene",
   scene: DEFAULT_SCENE,
-  style: "soft",
-  corners: styleById("soft").corners,
-  buttonTypes: styleById("soft").buttons,
+  ...DEFAULT_FINISH,
   presets: [],
   buttonLabels: {},
   labelMode: false,
@@ -68,9 +67,9 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   lampTint: (value) => (value ? readLampTint(value) : undefined),
   backdrop: (_, all) => backdropFrom(all),
   scene: (value, all) => sceneUnderSimple(all) ?? readScene(value) ?? sceneFromRecipe(all.recipe),
-  style: (value, all) => readSiteStyle(value) ?? readSiteStyle(all.buttonStyle),
-  corners: (value, all) => readCorners(value) ?? before(all)?.corners,
-  buttonTypes: (value, all) => readButtonTypes(value) ?? before(all)?.buttons,
+  shape: (_, all) => finish(all)?.shape,
+  panels: (_, all) => finish(all)?.panels,
+  buttonTypes: (_, all) => finish(all)?.buttonTypes,
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),
   buttonLabels: (value) => (value && typeof value === "object" ? readButtonLabels(value) : undefined),
   labelMode: bool,
@@ -79,16 +78,16 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   deckOverride: bool,
 };
 
-/** What an account's buttons looked like before there were five types, or undefined if it never chose. */
-function before(all: Record<string, unknown>) {
-  const style = readSiteStyle(all.style) ?? readSiteStyle(all.buttonStyle);
+function finish(all: Record<string, unknown>) {
+  const styled = all.style !== undefined || (all.buttonStyle !== undefined && all.buttonStyle !== "custom");
   // Only Studio showed edited buttons, until the styles came. Then a switch did.
-  const edited = all.ownButtons === true || all.buttonStyle === "custom" || (all.simple === false && all.ownButtons === undefined && !style);
-  if (edited && all.buttons) return fromOldButtons(all.buttons);
-  const moving = Array.isArray(all.simpleSlots) && all.simpleSlots[3] === "active";
-  if (!style && !moving) return undefined;
-  const { corners, buttons } = styleById(style ?? "soft");
-  return { corners, buttons: moving ? { ...buttons, main: { ...buttons.main, look: "moving" as const } } : buttons };
+  const edited = all.ownButtons === true || all.buttonStyle === "custom" || (all.simple === false && all.ownButtons === undefined && !styled);
+  const found = readFinish(all, edited);
+  // Before the button types, a main button moved because its color did.
+  if (all.buttonTypes || !Array.isArray(all.simpleSlots) || all.simpleSlots[3] !== "active") return found;
+  const { buttonTypes, ...rest } = found ?? DEFAULT_FINISH;
+  const { main } = buttonTypes;
+  return { ...rest, buttonTypes: { ...buttonTypes, main: { ...main, hover: ["moving" as const, ...main.hover.filter((item) => item !== "moving")] } } };
 }
 
 /** The parts of a saved look that are present and valid. */

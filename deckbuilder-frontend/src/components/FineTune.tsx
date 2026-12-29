@@ -3,8 +3,9 @@ import { useAuth } from "../auth/AuthProvider";
 import { MapOverviewContext } from "../layout/RouteStage";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { BACKGROUNDS } from "../theme/background";
-import { COLOR_SLOTS, onButtons, onPage, PLAIN_SLOTS, scopeOf, type SlotChoice } from "../theme/simple";
+import { onButtons, onPage, scopeOf } from "../theme/simple";
 import { useTheme } from "../theme/ThemeProvider";
+import { SlotRow } from "./ColorRow";
 import { useBackground } from "./LookPickers";
 import { SkyPlotter } from "./SkyPlotter";
 import styles from "./FineTune.module.css";
@@ -30,47 +31,35 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
   );
 }
 
-function ColorRow({ index }: { index: number }) {
-  const { activeColors: colors, simpleSlots, setSimpleSlot } = useTheme();
-  const slot = COLOR_SLOTS[index];
-  const choice = simpleSlots[index];
-  const chosen = typeof choice === "number" ? Math.min(choice, colors.length - 1) : choice;
-  const word = (id: SlotChoice, label: string) => (
-    <button type="button" data-choice className={styles.word} aria-pressed={chosen === id} onClick={() => setSimpleSlot(index, id)}>
-      {label}
-    </button>
-  );
-  return (
-    <div className={styles.row}>
-      <span>{slot.label}</span>
-      <div className={styles.colors} role="group" aria-label={`${slot.label} color`}>
-        {index < PLAIN_SLOTS && word("standard", "Plain")}
-        {colors.map((color, swatch) => (
-          <button
-            key={swatch}
-            type="button"
-            data-choice
-            className={styles.swatch}
-            style={{ background: color }}
-            aria-label={`Color ${swatch + 1}`}
-            aria-pressed={chosen === swatch}
-            onClick={() => setSimpleSlot(index, swatch)}
-          />
-        ))}
-        {colors.length > 1 && index < PLAIN_SLOTS && word("active", "Shifting")}
+/** The settings of the background that is on, right under the picker. */
+export function BackgroundTuning() {
+  const { scene, setScene } = useTheme();
+  const map = useContext(MapOverviewContext);
+  const background = useBackground();
+  const size = BACKGROUNDS.find((item) => item.id === background)?.size;
+  if (background === "map")
+    return (
+      <div className={styles.part}>
+        <button type="button" className={styles.action} onClick={map.openOverview}>
+          Open the map
+        </button>
+        <SkyPlotter />
       </div>
+    );
+  if (!size) return null;
+  return (
+    <div className={styles.scales}>
+      <Scale label="Strength" value={scene.strength} onChange={(strength) => setScene({ ...scene, strength })} />
+      <Scale label={size} value={scene.size} onChange={(next) => setScene({ ...scene, size: next })} />
     </div>
   );
 }
 
-/** Everything beyond the four choices on the Themes page. Closed until someone wants it. */
+/** What few people need: whether the theme's colors show at all. Closed until someone wants it. */
 export function FineTune() {
-  const { scene, setScene, themeScope, setThemeScope, deckOverride, setDeckOverride, labelMode, setLabelMode } = useTheme();
+  const { themeScope, setThemeScope, deckOverride, setDeckOverride, labelMode, setLabelMode } = useTheme();
   const { user } = useAuth();
-  const map = useContext(MapOverviewContext);
   const [open, setOpen] = useState(false);
-  const background = useBackground();
-  const size = BACKGROUNDS.find((item) => item.id === background)?.size;
   const [painted, tinted] = [onButtons(themeScope), onPage(themeScope)];
 
   return (
@@ -78,41 +67,18 @@ export function FineTune() {
       <button type="button" className={styles.head} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>
           Fine-tune
-          <small>Strength, and colors for each part</small>
+          <small>Where the theme’s colors show</small>
         </span>
         <b>{open ? "Hide" : "Show"}</b>
       </button>
       {open && (
         <div className={styles.body}>
-          {size && (
-            <div className={styles.part}>
-              <h3>Background</h3>
-              <Scale label="Strength" value={scene.strength} onChange={(strength) => setScene({ ...scene, strength })} />
-              <Scale label={size} value={scene.size} onChange={(next) => setScene({ ...scene, size: next })} />
-            </div>
-          )}
-          {background === "map" && (
-            <div className={styles.part}>
-              <h3>Image-Map</h3>
-              <button type="button" className={styles.action} onClick={map.openOverview}>
-                Open the map
-              </button>
-              <SkyPlotter />
-            </div>
-          )}
           <div className={styles.part}>
-            <h3>Where colors show</h3>
-            <Switch label="Theme colors on the bar and buttons" on={painted} onChange={(on) => setThemeScope(scopeOf(on, tinted))} />
-            <Switch label="Theme colors behind the page" on={tinted} onChange={(on) => setThemeScope(scopeOf(painted, on))} />
+            <Switch label="On the bar and buttons" on={painted} onChange={(on) => setThemeScope(scopeOf(on, tinted))} />
+            <Switch label="Behind the page" on={tinted} onChange={(on) => setThemeScope(scopeOf(painted, on))} />
             <Switch label="An open deck uses its own colors" on={deckOverride} onChange={setDeckOverride} />
+            {painted && <SlotRow slot="hover" />}
           </div>
-          {painted && (
-            <div className={styles.part}>
-              <h3>Color for each part</h3>
-              {COLOR_SLOTS.map((slot, index) => <ColorRow key={slot.id} index={index} />)}
-              <p>Shifting moves through the theme’s colors. For buttons, that is the Moving look above. A name turns plain when its color would be lost on the bar.</p>
-            </div>
-          )}
           {isProxyAdmin(user) && (
             <div className={styles.part}>
               <h3>Owner</h3>

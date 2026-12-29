@@ -63,7 +63,7 @@
 
 .looks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem;
   width: 100%;
 }
@@ -114,6 +114,13 @@
   background: var(--color-bg);
 }
 
+/* Corners of full size would make small things look rounder than they are. */
+.page[data-shape="soft"] {
+  --btn-radius: 5px;
+  --radius-control: 5px;
+  --radius-md: 9px;
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -125,8 +132,8 @@
   box-shadow: var(--shadow-md);
 }
 
-.page[data-style="sharp"] .panel,
-.page[data-style="sharp"] .field {
+.page[data-shape="crisp"] .panel,
+.page[data-shape="crisp"] .field {
   border-color: var(--color-border-strong);
 }
 
@@ -142,28 +149,10 @@
   gap: 0.35rem;
 }
 
-.sampleMain,
-.sampleAction {
+.sampleButton {
   flex: 1;
   padding: 0.25rem 0;
-  border: 1px solid var(--fill-edge, transparent);
-  border-radius: var(--btn-radius);
-  background: var(--btn-fill);
-  color: var(--btn-ink);
-  box-shadow: var(--main-rest-shadow);
   font-size: 0.72rem;
-}
-
-.sampleAction {
-  border-color: var(--action-line);
-  background: var(--action-bg);
-  color: var(--color-text);
-  box-shadow: none;
-}
-
-/* A corner of full size would round off a button this small. */
-.page[data-corners="soft"] :is(.sampleMain, .sampleAction) {
-  border-radius: 7px;
 }
 
 .hint {
@@ -180,7 +169,18 @@
   }
 
   .looks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
+  }
+
+  .page {
+    padding: 0.4rem;
+  }
+
+  .panel {
+    padding: 0.4rem;
+  }
+
+  .pair > :last-child {
+    display: none;
   }
 }

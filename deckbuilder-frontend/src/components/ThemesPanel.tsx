@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { shuffled } from "../theme/scene";
+import { onButtons } from "../theme/simple";
 import { useTheme } from "../theme/ThemeProvider";
 import { BackgroundPreview } from "./BackgroundPreview";
 import { Button } from "./Button";
-import { ButtonPicker, CornerPicker } from "./ButtonPicker";
-import { FineTune } from "./FineTune";
-import { BackgroundPicker, LightPicker, StylePicker, useBackground } from "./LookPickers";
+import { BarPicker, ButtonPicker } from "./ButtonPicker";
+import { BackgroundTuning, FineTune } from "./FineTune";
+import { BackgroundPicker, LightPicker, ShapePicker, useBackground } from "./LookPickers";
 import { PresetList } from "./PresetList";
 import { LockedThemes, MyThemes } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { scene, setScene, resetLook, claimFrom, saveError } = useTheme();
+  const { themeScope, scene, setScene, resetLook, claimFrom, saveError } = useTheme();
   const background = useBackground();
   const [previewing, setPreviewing] = useState(false);
 
@@ -58,14 +59,21 @@ export function ThemesPanel() {
           </div>
         </div>
         <BackgroundPicker />
+        <BackgroundTuning />
         {previewing && <BackgroundPreview onClose={() => setPreviewing(false)} />}
       </section>
 
       <section className={styles.part}>
-        <h2>Style</h2>
-        <StylePicker />
-        <CornerPicker />
+        <h2>Shape and panels</h2>
+        <ShapePicker />
       </section>
+
+      {onButtons(themeScope) && (
+        <section className={styles.part}>
+          <h2>Top bar and name</h2>
+          <BarPicker />
+        </section>
+      )}
 
       <section className={styles.part}>
         <h2>Buttons</h2>

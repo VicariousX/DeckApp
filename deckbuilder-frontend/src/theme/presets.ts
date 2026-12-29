@@ -1,5 +1,5 @@
 import { readBackdrop, type Backdrop } from "./background";
-import { fromOldButtons, readButtonTypes, readCorners, readSiteStyle, styleById, type ButtonTypes, type Corners, type SiteStyle } from "./buttons";
+import { DEFAULT_FINISH, readFinish, type Finish } from "./buttons";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
 import { readSimpleSlots, readThemeScope, type SimpleSlots, type ThemeScope } from "./simple";
 import { readLampTint, type LampTintId } from "./stages";
@@ -20,7 +20,7 @@ export type PaintPreset = {
   /** Buttons made in the editor there was before the five types. */
   buttons?: unknown;
   /** The rest of the look. Missing on presets from before December 2026. */
-  more?: { backdrop: Backdrop; style: SiteStyle; corners: Corners; buttonTypes: ButtonTypes; slots: SimpleSlots; scope: ThemeScope };
+  more?: Finish & { backdrop: Backdrop; slots: SimpleSlots; scope: ThemeScope };
   /** Set on a look saved in the Simple mode there was before that. */
   simple?: { design: unknown; slots: SimpleSlots; scope: ThemeScope };
 };
@@ -36,14 +36,10 @@ function readSimple(value: unknown): PaintPreset["simple"] {
 function readMore(value: unknown, buttons: unknown): PaintPreset["more"] {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
-  const style = readSiteStyle(raw.style) ?? readSiteStyle(raw.buttonStyle) ?? "soft";
   const edited = raw.ownButtons === true || raw.buttonStyle === "custom";
-  const start = edited ? fromOldButtons(buttons) : styleById(style);
   return {
     backdrop: readBackdrop(raw.backdrop) ?? "scene",
-    style,
-    corners: readCorners(raw.corners) ?? start.corners,
-    buttonTypes: readButtonTypes(raw.buttonTypes) ?? start.buttons,
+    ...(readFinish({ ...raw, buttons }, edited) ?? DEFAULT_FINISH),
     slots: readSimpleSlots(raw.slots, 5),
     scope: readThemeScope(raw.scope),
   };

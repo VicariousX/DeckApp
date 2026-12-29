@@ -5,6 +5,7 @@ import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
 import { Button } from "../components/Button";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
+import { Logo } from "../components/Logo";
 import styles from "./LandingPage.module.css";
 import transitions from "../styles/pageTransitions.module.css";
 
@@ -44,9 +45,8 @@ export function LandingPage() {
         <div className={styles.glow} aria-hidden />
 
         <div className={styles.hero}>
-          <p className={styles.eyebrow}>
-            <span className={styles.deck} data-logo="deck">Deck</span>
-            <span className={styles.app} data-logo="app">App</span>
+          <p className={`logo-plate ${styles.eyebrow}`}>
+            <Logo />
           </p>
           <h1 className={styles.title}>
             Build better

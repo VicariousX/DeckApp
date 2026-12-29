@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { Button } from "../components/Button";
+import { Logo } from "../components/Logo";
 import { SettingsButton, SettingsDrawer } from "../components/SettingsDrawer";
 import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
@@ -192,8 +193,8 @@ export function AppShell() {
       <div className={styles.headerWrap}>
       <header ref={headerRef} className={styles.header} data-chrome-bar="">
         <div className={styles.brandGroup}>
-          <NavLink to="/" className={styles.brand} data-logo="deck" end>
-            Deck<span className={styles.brandAccent} data-logo="app">App</span>
+          <NavLink to="/" className={`logo-plate ${styles.brand}`} end>
+            <Logo />
           </NavLink>
           {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
             <NavLink to={`/deck/${lastDeck.id}`} className={`btn-menu ${styles.returnChip}`} title={lastDeck.name}>

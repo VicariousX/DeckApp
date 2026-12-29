@@ -1,5 +1,5 @@
 import { applyAccent, writeAccent, type AccentTone } from "./accent";
-import { applyButtons } from "./buttons";
+import { applyFinish } from "./buttons";
 import { adjustStage, contrast, inkOn, mix, standOut } from "./contrast";
 import type { AppMode, Look } from "./look";
 import { litStage, ribbonOf } from "./cast";
@@ -13,7 +13,7 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "style" | "corners" | "buttonTypes">,
+  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "shape" | "panels" | "buttonTypes">,
   theme: AppThemeId,
   colors: string[]
 ) {
@@ -26,14 +26,13 @@ export function applyLook(
     root.style.setProperty("--color-text-muted", mutedOver(look.scene, colors, { bg: lit.bg, text: tuned.text, muted: tuned.muted }));
   }
   applySlots(colors, look.simpleSlots, { ...lit, border: tuned.border, text: tuned.text }, look.themeScope);
-  root.dataset.style = look.style;
   // Crisp draws every line as clearly as the ones around fields.
-  if (look.style === "sharp") root.style.setProperty("--color-border", root.style.getPropertyValue("--color-border-strong"));
+  if (look.shape === "crisp") root.style.setProperty("--color-border", root.style.getPropertyValue("--color-border-strong"));
   root.dataset.themeScope = look.themeScope;
   root.dataset.theme = theme;
   for (const id of THEME_IDS) root.classList.toggle(`theme-${id}`, id === theme);
   const [, , bar, button, hover] = look.simpleSlots;
-  applyButtons(look.buttonTypes, look.corners, {
+  applyFinish(look, {
     colors,
     slots: [bar, button, hover],
     themed: onButtons(look.themeScope),
@@ -70,56 +69,74 @@ function slotFlag(role: string) {
   return `slot${role[0].toUpperCase()}${role.slice(1)}`;
 }
 
-function writeFlow(colors: string[], text: string) {
-  let tag = document.getElementById("simple-flow") as HTMLStyleElement | null;
-  if (!tag) {
-    tag = document.createElement("style");
-    tag.id = "simple-flow";
-    document.head.appendChild(tag);
-  }
+const PLATES = ["#f6f4ef", "#14161c"];
+
+/** The colors one after another, twice over so that the start and the end meet. */
+function driftOf(colors: string[]) {
+  const n = colors.length;
+  const stops = Array.from({ length: n * 2 + 1 }, (_, step) => `${colors[step % n]} ${(step / (n * 2)) * 100}%`);
+  return `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`;
+}
+
+/**
+ * The theme's colors on the move, for a live bar and a moving button. Several of them are in view
+ * at once, so one ink has to work on all: each color is deepened, or lightened, just enough for it.
+ */
+export function liveColors(colors: string[]) {
+  const [light, dark] = PLATES.map((ink) => {
+    const away = contrast(ink, "#000000") > contrast(ink, "#ffffff") ? "#000000" : "#ffffff";
+    return { ink, colors: colors.map((color) => standOut(color, away, [ink], 5.2)) };
+  });
+  const kept = (set: typeof light) => set.colors.filter((color, index) => color === colors[index]).length;
+  return kept(light) >= kept(dark) ? light : dark;
+}
+
+function writeFlow(colors: string[]) {
   const root = document.documentElement;
   const n = Math.max(1, Math.min(5, colors.length));
   root.style.setProperty("--simple-n", String(n));
   root.style.setProperty("--simple-speed", `${Math.max(10, n * 3)}s`);
   if (n < 2) {
-    tag.textContent = "";
-    root.style.removeProperty("--simple-drift");
+    root.style.removeProperty("--live-drift");
     return;
   }
-  const tone = (step: number) => colors[((step % n) + n) % n];
-  const stops: string[] = [];
-  for (let step = 0; step <= n * 2; step += 1) {
-    const at = (step / (n * 2)) * 100;
-    stops.push(`${tone(step)} ${at}%`);
-  }
-  const gradient = `linear-gradient(90deg in oklch shorter hue, ${stops.join(", ")})`;
-  const frames = Array.from({ length: n + 1 }, (_, step) => {
-    const at = (step / n) * 100;
-    return `${at}%{color:${inkOn(tone(step), text)}}`;
-  });
-  tag.textContent = `:root{--simple-drift:${gradient}}@keyframes simple-ink{${frames.join("")}}`;
+  const live = liveColors(colors.slice(0, n));
+  root.style.setProperty("--live-drift", driftOf(live.colors));
+  root.style.setProperty("--live-ink", live.ink);
 }
 
-/** A color that would vanish behind the name gives way to plain ink. */
-function nameOn(background: string, color: string | undefined, text: string) {
-  return color && contrast(color, background) >= 4.5 ? color : inkOn(background, text);
+/**
+ * The plate behind the name, and the name's two colors. The plate looks like the page if both colors
+ * show on that, or else it is the dark or light one they show on best. What still falls short, such
+ * as black next to white, is moved just far enough.
+ */
+export function logoColors(colors: string[], [deck, app]: SimpleSlots, page: string, text: string) {
+  const wanted = [deck, app].map((choice) =>
+    choice === "active" ? colors : typeof choice === "number" ? colors.slice(Math.min(choice, colors.length - 1)).slice(0, 1) : []
+  );
+  const worst = (plate: string) => Math.min(21, ...wanted.flat().map((color) => contrast(color, plate)));
+  const plate = worst(page) >= 3 ? page : [page, ...PLATES].reduce((best, next) => (worst(next) > worst(best) ? next : best));
+  const ink = inkOn(plate, text);
+  const fit = (list: string[]) => list.map((color) => standOut(color, ink, [plate], 3));
+  return { plate, deck: fit(wanted[0])[0] ?? ink, app: fit(wanted[1])[0] ?? ink, all: fit(colors) };
 }
 
 function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope) {
   const root = document.documentElement;
   const { surface, border, text } = stage;
   const count = Math.max(1, colors.length);
-  const barChoice = slots[2];
-  const barColor = typeof barChoice === "number" ? colors[Math.min(barChoice, count - 1)] ?? surface : surface;
   const shown = onButtons(scope);
-  writeFlow(shown ? colors : [], text);
+  writeFlow(shown ? colors : []);
+  const logo = logoColors(colors, shown ? slots : ["standard", "standard", ...slots.slice(2)] as SimpleSlots, stage.bg, text);
+  root.style.setProperty("--logo-plate", logo.plate);
+  if (logo.all.length) root.style.setProperty("--logo-drift", driftOf(logo.all.slice(0, 5)));
   SLOT_ROLES.forEach((role, index) => {
     const flag = slotFlag(role);
     root.style.removeProperty(`--role-${role}`);
     root.style.removeProperty(`--role-${role}-ink`);
-    root.style.removeProperty(`--page-${role}`);
     if (!shown) {
       delete root.dataset[flag];
+      if (index < 2) root.style.setProperty(`--role-${role}`, logo.deck);
       return;
     }
     const choice = slots[index];
@@ -129,10 +146,8 @@ function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: T
     }
     const color = typeof choice === "number" ? colors[Math.min(choice, count - 1)] ?? colors[0] : index < 2 ? undefined : colors[0];
     if (index < 2) {
-      // The name sits on the bar, and on the page itself on the landing screen.
       root.dataset[flag] = color ? "color" : "standard";
-      root.style.setProperty(`--role-${role}`, nameOn(barColor, color, text));
-      root.style.setProperty(`--page-${role}`, nameOn(stage.bg, color, text));
+      root.style.setProperty(`--role-${role}`, index ? logo.app : logo.deck);
       return;
     }
     root.dataset[flag] = choice === "standard" ? "standard" : "color";

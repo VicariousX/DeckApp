@@ -1,9 +1,10 @@
 import { BACKGROUNDS, type BackgroundId } from "../theme/background";
-import { SITE_STYLES, styleById } from "../theme/buttons";
+import { PANEL_EFFECTS, SHAPES } from "../theme/buttons";
 import { litStage } from "../theme/cast";
 import { onPage } from "../theme/simple";
 import { LAMP_TINTS, STAGES } from "../theme/stages";
 import { useTheme } from "../theme/ThemeProvider";
+import { AnyOf } from "./ButtonPicker";
 import { LiveScene } from "./LiveScene";
 import { StudioScene } from "./StudioScene";
 import styles from "./LookPickers.module.css";
@@ -79,37 +80,20 @@ export function BackgroundPicker() {
   );
 }
 
-/** One choice for the shape of the whole site. Each tile is a small page drawn in that style. */
-export function StylePicker() {
-  const { style, corners, buttonTypes, setStyle } = useTheme();
-  const own = styleById(style);
-  // Once a corner or a button is changed, no style is on. Tapping one again brings it back whole.
-  const untouched = corners === own.corners && JSON.stringify(buttonTypes) === JSON.stringify(own.buttons);
+/** The corners of the whole site, and what its panels have around them. */
+export function ShapePicker() {
+  const { shape, setShape, panels, setPanels } = useTheme();
   return (
     <div className={styles.stack}>
-      <div className={styles.looks} role="group" aria-label="Style">
-        {SITE_STYLES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-choice
-            className={styles.tile}
-            aria-pressed={untouched && style === item.id}
-            onClick={() => setStyle(item.id)}
-          >
-            <span
-              className={styles.page}
-              data-style={item.id}
-              data-corners={item.corners}
-              data-look-main={item.buttons.main.look}
-              data-look-action={item.buttons.action.look}
-              aria-hidden
-            >
+      <div className={styles.looks} role="group" aria-label="Shape">
+        {SHAPES.map((item) => (
+          <button key={item.id} type="button" data-choice className={styles.tile} aria-pressed={shape === item.id} onClick={() => setShape(item.id)}>
+            <span className={styles.page} data-shape={item.id} aria-hidden>
               <span className={styles.panel}>
                 <span className={styles.field} />
                 <span className={styles.pair}>
-                  <span className={styles.sampleMain}>Save</span>
-                  <span className={styles.sampleAction}>Edit</span>
+                  <span className={`btn-main ${styles.sampleButton}`}>Save</span>
+                  <span className={`btn-action ${styles.sampleButton}`}>Edit</span>
                 </span>
               </span>
             </span>
@@ -117,10 +101,8 @@ export function StylePicker() {
           </button>
         ))}
       </div>
-      <p className={styles.hint}>
-        {untouched ? own.hint : `Your own mix, started from ${own.label}. Tap a style to go back to it.`} It changes panels, cards,
-        fields and buttons together. The colors come from your theme.
-      </p>
+      <p className={styles.hint}>{SHAPES.find((item) => item.id === shape)?.hint} It shapes panels, fields and buttons on every page.</p>
+      <AnyOf label="Panels" items={PANEL_EFFECTS} value={panels} onPick={setPanels} />
     </div>
   );
 }
