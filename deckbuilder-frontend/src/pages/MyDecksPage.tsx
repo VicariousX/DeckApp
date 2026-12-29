@@ -5,7 +5,7 @@ import { ColorPips } from "../components/ColorPips";
 import { Button } from "../components/Button";
 import { useThemeUnlocks } from "../components/ThemeUnlockNotice";
 import { colorIdentitySortKey } from "../lib/cards/cardSort";
-import { scryfallCdnImage } from "../utils/scryfall";
+import { CoverArt } from "../components/CoverArt";
 import {
   createDeck,
   deleteDeck,
@@ -55,10 +55,6 @@ function stored(key: string, fallback: string) {
   } catch {
     return fallback;
   }
-}
-
-function artCrop(scryfallId: string) {
-  return scryfallCdnImage(scryfallId, "art_crop");
 }
 
 function formatLabel(format: string, houses: HouseFormat[]) {
@@ -678,7 +674,7 @@ export function MyDecksPage() {
                 ) : (
                   <Link to={`/deck/${deck.id}`} className={styles.coverLink}>
                     {art ? (
-                      <img className={styles.art} src={artCrop(art.scryfallId)} alt="" />
+                      <CoverArt className={styles.art} cover={art} />
                     ) : (
                       <span className={styles.artEmpty} aria-hidden="true" />
                     )}
@@ -721,7 +717,7 @@ export function MyDecksPage() {
                 ) : (
                   <Link to={`/deck/${deck.id}`} className={styles.rowMain}>
                     {art ? (
-                      <img className={styles.thumb} src={artCrop(art.scryfallId)} alt="" />
+                      <CoverArt className={styles.thumb} cover={art} />
                     ) : (
                       <span className={styles.thumbEmpty} aria-hidden="true" />
                     )}
