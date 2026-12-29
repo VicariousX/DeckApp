@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
@@ -35,6 +35,7 @@ import {
   type Proposal,
   type Vote,
 } from "../services/socialService";
+import { watchMessages } from "../services/messageFeed";
 import { HouseFormatEditor } from "../components/HouseFormatEditor";
 import { CardSleevesPanel } from "../components/CardSleevesPanel";
 import { blankHouseFormat, listGroupFormats, loadHouseFormats, saveGroupFormat, saveHouseFormats, saveRemoteHouseFormat } from "../services/houseFormatService";
@@ -46,6 +47,12 @@ type GroupTab = "formats" | "rules" | "submissions" | "members";
 
 function otherPerson(friendship: Friendship, me: string) {
   return friendship.requester_id === me ? friendship.addressee_id : friendship.requester_id;
+}
+
+/** Adds messages without repeating any, since the same one can arrive live and in a reload. */
+function mergeMessages(known: Message[], rows: Message[]): Message[] {
+  const byId = new Map([...known, ...rows].map((m) => [m.id, m]));
+  return [...byId.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 
 export function SocialPage() {
@@ -62,6 +69,8 @@ export function SocialPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [unread, setUnread] = useState<string[]>([]);
+  const followThread = useRef(false);
   const [lookup, setLookup] = useState("");
   const [groupName, setGroupName] = useState("");
   const [proposalTitle, setProposalTitle] = useState("");
@@ -96,8 +105,54 @@ export function SocialPage() {
     setGroups(groupRows);
     setConversations(chats);
     if (!selectedGroup && groupRows[0]) setSelectedGroup(groupRows[0].id);
-    if (!activeChat && chats[0]) setActiveChat(chats[0].id);
+    setActiveChat((current) => current || (chats[0]?.id ?? ""));
   }
+
+  async function loadMessages(chatId: string) {
+    const rows = await listMessages(chatId);
+    showMessages(rows);
+    void learnNames(rows.map((m) => m.sender_id));
+  }
+
+  function showMessages(rows: Message[]) {
+    // Keep the newest message in view, unless the reader has scrolled up.
+    const page = document.documentElement;
+    followThread.current = page.scrollHeight - page.scrollTop - page.clientHeight < 80;
+    setMessages((known) => mergeMessages(known, rows));
+  }
+
+  async function reloadChats() {
+    if (!user) return;
+    const chats = await listConversations(user.id);
+    setConversations(chats);
+    setActiveChat((current) => current || (chats[0]?.id ?? ""));
+  }
+
+  const onLiveMessage = useEffectEvent((message: Message) => {
+    if (!conversations.some((c) => c.id === message.conversation_id)) void reloadChats();
+    if (message.conversation_id === activeChat) {
+      showMessages([message]);
+      if (!names[message.sender_id]) void learnNames([message.sender_id]);
+    } else if (message.sender_id !== user?.id) {
+      setUnread((ids) => [...new Set([...ids, message.conversation_id])]);
+    }
+  });
+
+  const onCatchUp = useEffectEvent(() => {
+    void reloadChats();
+    if (activeChat) void loadMessages(activeChat);
+  });
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    return watchMessages({ onMessage: (message) => onLiveMessage(message), onCatchUp: () => onCatchUp() });
+  }, [userId]);
+
+  useLayoutEffect(() => {
+    if (followThread.current && tab === "messages") window.scrollTo(0, document.documentElement.scrollHeight);
+    followThread.current = false;
+  }, [messages, tab]);
 
   useEffect(() => {
     void refresh();
@@ -122,12 +177,13 @@ export function SocialPage() {
     let cancelled = false;
     void listMessages(activeChat).then((rows) => {
       if (cancelled) return;
-      setMessages(rows);
+      setMessages((known) => mergeMessages(known, rows));
       void learnNames(rows.map((m) => m.sender_id));
     });
     return () => {
       cancelled = true;
       setMessages([]);
+      setUnread((ids) => ids.filter((id) => id !== activeChat));
     };
   }, [activeChat]);
 
@@ -184,7 +240,7 @@ export function SocialPage() {
     }
     setError(null);
     setDraft("");
-    setMessages(await listMessages(activeChat));
+    await loadMessages(activeChat);
   }
 
   return (
@@ -475,13 +531,14 @@ export function SocialPage() {
             {conversations.map((c) => (
               <button key={c.id} type="button" className={activeChat === c.id ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setActiveChat(c.id)}>
                 {c.title || (c.kind === "group" ? "Group chat" : "Direct message")}
+                {unread.includes(c.id) && c.id !== activeChat && <span className={styles.unread}>New</span>}
               </button>
             ))}
             {conversations.length === 0 && <p className={styles.muted}>No chats yet. Message a friend or join a play group chat.</p>}
           </aside>
           <div>
             <ul className={styles.thread}>
-              {messages.map((m) => (
+              {messages.filter((m) => m.conversation_id === activeChat).map((m) => (
                 <li key={m.id} className={m.sender_id === user.id ? styles.mine : ""}>
                   <span>
                     <strong className={styles.sender}>{m.sender_id === user.id ? "You" : names[m.sender_id] || "Player"}</strong>

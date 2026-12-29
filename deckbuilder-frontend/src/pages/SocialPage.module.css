@@ -92,7 +92,8 @@
 .panel li > span .muted { display: block; margin: 0.1rem 0 0; }
 .panel li > span:first-child { margin-right: auto; }
 .thread + .row { margin-top: 0.8rem; }
-.thread .mine { justify-content: flex-end; text-align: right; }
+.thread .unread { margin-left: 0.45rem; font-size: 0.72rem; font-weight: 750; }
+.mine { justify-content: flex-end; text-align: right; }
 .sender { display: block; margin-bottom: 0.15rem; font-size: 0.78rem; color: var(--color-text-muted); }
 .sleeveGrid {
   display: grid;
