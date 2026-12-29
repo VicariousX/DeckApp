@@ -8,7 +8,7 @@ import {
   listMyCollections,
   removeCardFromCollection,
 } from "../services/collectionService";
-import { addCardToDeck } from "../services/deckService";
+import { addCardToDeck, takeCardFromDeck } from "../services/deckService";
 import {
   addOracleToDrawer,
   fetchDrawerCards,
@@ -75,6 +75,9 @@ export function SearchResultsPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [presenceOnly, setPresenceOnly] = useState(false);
   const [showTargetChip, setShowTargetChip] = useState(true);
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const [targetError, setTargetError] = useState<string | null>(null);
+  const [recount, setRecount] = useState(0);
   const target = targets.find((t) => `${t.kind}:${t.id}` === targetKey) ?? null;
 
   useEffect(() => {
@@ -154,7 +157,7 @@ export function SearchResultsPage() {
     return () => {
       cancel = true;
     };
-  }, [user, target?.kind, target?.id]);
+  }, [user, target?.kind, target?.id, recount]);
   const q = params.get("q") ?? "";
   const mode = params.get("mode") === "advanced" ? "advanced" : params.get("mode") === "simple" ? "simple" : "standard";
   const nParam = parseInt(params.get("n") ?? "30", 10);
@@ -240,6 +243,65 @@ export function SearchResultsPage() {
     };
   }, []);
 
+  /** Some collections count each printing, so their counts go by the printing's id. */
+  function countKey(card: ScryfallCard) {
+    const oracle = card.oracle_id || card.id;
+    return oracle in counts || !(card.id in counts) ? oracle : card.id;
+  }
+
+  /** One change at a time, so quick clicks can't overwrite each other. */
+  function saveToTarget(work: () => Promise<{ error: string | null }>) {
+    saving.current = saving.current.then(async () => {
+      const { error } = await work().catch((e: unknown) => ({ error: e instanceof Error ? e.message : "Could not save." }));
+      setTargetError(error);
+      if (error) setRecount((n) => n + 1);
+    });
+  }
+
+  function addToTarget(card: ScryfallCard) {
+    if (!user || !target) return;
+    const key = card.oracle_id || card.id;
+    const shown = countKey(card);
+    if (target.kind === "drawer") setCounts((m) => ({ ...m, [shown]: m[shown] || 1 }));
+    else setCounts((m) => ({ ...m, [shown]: presenceOnly ? 1 : (m[shown] ?? 0) + 1 }));
+    saveToTarget(async () => {
+      if (target.kind === "collection") {
+        const { collections, error } = await listMyCollections(user.id);
+        const collection = collections.find((c) => c.id === target.id);
+        return collection ? addCardToCollection(collection, card) : { error: error ?? "Collection not found." };
+      }
+      if (target.kind === "drawer") {
+        const { card: owned, error } = await ensureUserCardFromScryfall(user.id, card);
+        return owned ? addOracleToDrawer(target.id, owned.oracle_id) : { error: error ?? "Could not save the card." };
+      }
+      return addCardToDeck(target.id, {
+        oracle_id: key,
+        scryfall_id: card.id,
+        name: card.name,
+        type_line: card.type_line ?? "",
+        quantity: 1,
+        board: "maybe",
+      });
+    });
+  }
+
+  function removeFromTarget(card: ScryfallCard) {
+    if (!user || !target) return;
+    const key = card.oracle_id || card.id;
+    const shown = countKey(card);
+    if (!counts[shown]) return;
+    setCounts((m) => ({ ...m, [shown]: target.kind === "drawer" ? 0 : Math.max(0, (m[shown] ?? 0) - 1) }));
+    saveToTarget(async () => {
+      if (target.kind === "collection") {
+        const { collections, error } = await listMyCollections(user.id);
+        const collection = collections.find((c) => c.id === target.id);
+        return collection ? removeCardFromCollection(collection, card) : { error: error ?? "Collection not found." };
+      }
+      if (target.kind === "drawer") return removeOracleFromDrawer(target.id, key);
+      return takeCardFromDeck(target.id, key);
+    });
+  }
+
   return (
     <div className={`${transitions.page} ${styles.page}`}>
       <div className={resultStyles.meta}>
@@ -275,6 +337,7 @@ export function SearchResultsPage() {
         </p>
       )}
       {failed && <ErrorNotice message={errorMessage} />}
+      {targetError && <ErrorNotice message={targetError} />}
       {!searching && !failed && sorted.length === 0 && (
         <p className={resultStyles.query}>No cards matched. <Link className="btn-menu" to={editTo}>Edit search</Link></p>
       )}
@@ -296,43 +359,8 @@ export function SearchResultsPage() {
           const key = card.oracle_id || card.id;
           return counts[key] ?? counts[card.id] ?? 0;
         }}
-        onAddToDeck={target && user ? (card) => {
-          const key = card.oracle_id || card.id;
-          if (target.kind === "collection") {
-            setCounts((m) => ({ ...m, [key]: presenceOnly ? 1 : (m[key] ?? 0) + 1 }));
-            void listMyCollections(user.id).then(({ collections }) => {
-              const collection = collections.find((c) => c.id === target.id);
-              if (collection) void addCardToCollection(collection, card);
-            });
-          } else if (target.kind === "drawer") {
-            setCounts((m) => ({ ...m, [key]: m[key] ?? 1 }));
-            void ensureUserCardFromScryfall(user.id, card).then(({ card: uc }) => {
-              if (uc) void addOracleToDrawer(target.id, uc.oracle_id);
-            });
-          } else {
-            setCounts((m) => ({ ...m, [key]: (m[key] ?? 0) + 1 }));
-            void addCardToDeck(target.id, {
-              oracle_id: key,
-              scryfall_id: card.id,
-              name: card.name,
-              type_line: card.type_line ?? "",
-              quantity: 1,
-              board: "maybe",
-            });
-          }
-        } : undefined}
-        onUndoAdd={target && user ? (card) => {
-          const key = card.oracle_id || card.id;
-          setCounts((m) => ({ ...m, [key]: Math.max(0, (m[key] ?? 1) - 1) }));
-          if (target.kind === "collection") {
-            void listMyCollections(user.id).then(({ collections }) => {
-              const collection = collections.find((c) => c.id === target.id);
-              if (collection) void removeCardFromCollection(collection, card);
-            });
-          } else if (target.kind === "drawer") {
-            void removeOracleFromDrawer(target.id, key);
-          }
-        } : undefined}
+        onAddToDeck={target && user ? addToTarget : undefined}
+        onUndoAdd={target && user ? removeFromTarget : undefined}
         catalogTile={browseMode === "catalog" ? (card, _index, open, onContext) => {
           const key = card.oracle_id || card.id;
           const n = counts[key] ?? counts[card.id] ?? 0;
@@ -357,33 +385,7 @@ export function SearchResultsPage() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    const add = target.kind === "collection"
-                      ? () => {
-                          setCounts((m) => ({ ...m, [key]: presenceOnly ? 1 : (m[key] ?? 0) + 1 }));
-                          void listMyCollections(user!.id).then(({ collections }) => {
-                            const collection = collections.find((c) => c.id === target.id);
-                            if (collection) void addCardToCollection(collection, card);
-                          });
-                        }
-                      : target.kind === "drawer"
-                        ? () => {
-                            setCounts((m) => ({ ...m, [key]: m[key] ?? 1 }));
-                            void ensureUserCardFromScryfall(user!.id, card).then(({ card: uc }) => {
-                              if (uc) void addOracleToDrawer(target.id, uc.oracle_id);
-                            });
-                          }
-                        : () => {
-                            setCounts((m) => ({ ...m, [key]: (m[key] ?? 0) + 1 }));
-                            void addCardToDeck(target.id, {
-                              oracle_id: key,
-                              scryfall_id: card.id,
-                              name: card.name,
-                              type_line: card.type_line ?? "",
-                              quantity: 1,
-                              board: "maybe",
-                            });
-                          };
-                    add();
+                    addToTarget(card);
                   }}
                   style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center", fontWeight: 700 }}
                   aria-label="Add to target"
@@ -396,24 +398,7 @@ export function SearchResultsPage() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setCounts((m) => ({ ...m, [key]: Math.max(0, (m[key] ?? 1) - 1) }));
-                    if (target.kind === "collection") {
-                      void listMyCollections(user!.id).then(({ collections }) => {
-                        const collection = collections.find((c) => c.id === target.id);
-                        if (collection) void removeCardFromCollection(collection, card);
-                      });
-                    } else if (target.kind === "drawer") {
-                      void removeOracleFromDrawer(target.id, key);
-                    } else {
-                      void addCardToDeck(target.id, {
-                        oracle_id: key,
-                        scryfall_id: card.id,
-                        name: card.name,
-                        type_line: card.type_line ?? "",
-                        quantity: Math.max(0, n - 1),
-                        board: "maybe",
-                      });
-                    }
+                    removeFromTarget(card);
                   }}
                   style={{ all: "unset", cursor: "pointer", width: "100%", textAlign: "center" }}
                   aria-label="Remove from target"

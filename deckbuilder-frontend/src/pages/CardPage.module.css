@@ -57,9 +57,13 @@
   }
 
   .visual {
-    max-width: min(280px, 72vw);
+    width: min(280px, 72vw);
     margin: 0 auto;
     position: static;
+  }
+
+  .imageFrame > * {
+    margin-inline: auto;
   }
 }
 

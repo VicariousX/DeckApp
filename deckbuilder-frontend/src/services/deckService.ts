@@ -489,6 +489,22 @@ export async function listDecksContainingOracle(
   return { rows, error: null };
 }
 
+const TAKE_ORDER: DeckBoard[] = ["maybe", "side", "main", "commander"];
+
+/** Take one copy out of a deck from a screen other than the deck page, maybeboard first. */
+export async function takeCardFromDeck(deckId: string, oracleId: string): Promise<{ error: string | null }> {
+  await settleDeck(deckId);
+  const { data, error } = await supabase
+    .from("deck_cards")
+    .select("id, board, quantity")
+    .eq("deck_id", deckId)
+    .eq("oracle_id", oracleId.toLowerCase());
+  if (error) return { error: error.message };
+  const rows = (data ?? []) as Pick<DeckCard, "id" | "board" | "quantity">[];
+  const row = rows.sort((a, b) => TAKE_ORDER.indexOf(a.board) - TAKE_ORDER.indexOf(b.board))[0];
+  return row ? setCardQuantity(row.id, row.quantity - 1) : { error: null };
+}
+
 /** Set a card's quantity from a screen other than the deck page. Zero removes it. */
 export async function setCardQuantity(
   cardId: string,

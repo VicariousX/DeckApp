@@ -16,6 +16,7 @@ import { BranchToolPage } from "../pages/BranchToolPage";
 import { ProxySetPage } from "../pages/ProxySetPage";
 import { PlaytestPage } from "../pages/PlaytestPage";
 import { SocialPage } from "../pages/SocialPage";
+import { NotFoundPage } from "../pages/NotFoundPage";
 
 function SimpleSearchRedirect() {
   const [params] = useSearchParams();
@@ -51,6 +52,7 @@ export function AppRoutes({ location }: { location: Location }) {
         <Route path="/deck/:id/branches" element={<BranchToolPage />} />
         <Route path="/play/:id" element={<PlaytestPage />} />
         <Route path="/proxy-set" element={<ProxySetPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
