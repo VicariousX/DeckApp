@@ -98,6 +98,11 @@
   cursor: text;
 }
 
+.number.fixed {
+  background: none;
+  cursor: default;
+}
+
 .rail .number {
   /* Inputs keep their own height unless told, so short rails can shrink them. */
   height: var(--tool);

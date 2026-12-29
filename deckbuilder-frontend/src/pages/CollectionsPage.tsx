@@ -293,7 +293,6 @@ export function CollectionsPage() {
           )}
       {inspectCard?.scryfall_id && selected && (
         <CardInspectorModal
-          key={inspectCard.id}
           initialTab="collections"
           scryfallId={inspectCard.scryfall_id}
           name={inspectCard.name}

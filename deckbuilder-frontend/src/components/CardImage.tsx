@@ -37,6 +37,8 @@ type CardImageProps = {
   hideFaceBadge?: boolean;
   /** Hide Flip / Both controls (modal always-both). */
   hideControls?: boolean;
+  /** The side to show, when the parent holds that choice. */
+  view?: CardFaceView;
   /** HTML5 drag payload for Scryfall/Archidekt-style drops. Default on. */
   exportDrag?: boolean;
 };
@@ -554,6 +556,7 @@ export function CardImage({
   tilt = false,
   hideFaceBadge = false,
   hideControls = false,
+  view: fixedView,
   exportDrag = true,
 }: CardImageProps) {
   const multi = isMultiCard(card);
@@ -561,7 +564,7 @@ export function CardImage({
   const defaultView: CardFaceView =
     (hideControls || bothLayout === "stack") && multi ? "both" : "front";
   const [userView, setUserView] = useState<CardFaceView | null>(null);
-  const view = userView ?? defaultView;
+  const view = fixedView ?? userView ?? defaultView;
   const [enlarged, setEnlarged] = useState<{
     face: 0 | 1;
   } | null>(null);

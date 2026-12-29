@@ -858,7 +858,6 @@ export function DrawersPage() {
       )}
       {inspectCard && inspectCard.scryfall_id && (
         <CardInspectorModal
-          key={inspectCard.id}
           initialTab={initialTabFromJump(modalJump)}
           initialInfoSub={modalJump === "info:rulings" ? "rulings" : "details"}
           initialArtSub={modalJump === "artwork:upload" ? "upload" : modalJump === "artwork:proxy" ? "proxy" : "prints"}

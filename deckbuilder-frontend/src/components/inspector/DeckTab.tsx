@@ -431,6 +431,11 @@ export function DeckTab({
           addingTag ? (
             <form
               className={styles.tagCreate}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                setNewTagName("");
+                setAddingTag(false);
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 const next = newTagName.trim();

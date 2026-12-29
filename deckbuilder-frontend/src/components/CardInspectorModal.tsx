@@ -1,13 +1,24 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Link } from "react-router-dom";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
-import { fetchCardById, fetchRulings, type ScryfallRuling } from "../lib/scryfallApi";
+import { fetchCardById, fetchRulings, peekCard, type ScryfallRuling } from "../lib/scryfallApi";
 import { cardArtPublicUrl } from "../services/cardArtService";
 import type { ScryfallCard } from "../types/scryfallCard";
 import { getFaceImage, isMultiCard } from "../utils/scryfall";
 import { CardImage } from "./CardImage";
+import { CardTools, type TileTools } from "./CardTools";
+import { WithAddTools } from "./inspector/ModalAdd";
 import { Modal } from "./Modal";
 import { readImageShown, writeImageShown } from "../lib/inspectorPrefs";
+import { isTopOverlay } from "../lib/overlayManager";
 import { useIsMobile } from "../hooks/useIsMobile";
 import {
   ArtworkTab,
@@ -37,6 +48,8 @@ export type {
 
 type TabId = InspectorTabId;
 
+const NO_TAGS: string[] = [];
+
 type Props = {
   scryfallId: string;
   name?: string;
@@ -58,6 +71,8 @@ type Props = {
     infoSub: "details" | "rulings",
     artSub: "upload" | "prints" | "proxy"
   ) => void;
+  /** The page's own add tools. Without them the modal asks where the card should go. */
+  tools?: TileTools;
   /** Wide deck page: panel on the right instead of a covering dialog. */
   dock?: boolean;
   /** Render the tabs in place. The parent owns the card, the scrim, and closing. */
@@ -84,12 +99,26 @@ export function CardInspectorModal({
   initialInfoSub = "details",
   initialArtSub = "prints",
   onTabChange,
+  tools,
   dock = false,
   embed = false,
   focusJump,
   focusToken,
 }: Props) {
   const isMobile = useIsMobile();
+  // A touch screen has nothing to hover with, so there the tools stay out.
+  const [canHover] = useState(() => window.matchMedia("(hover: hover)").matches);
+  const [onCard, setOnCard] = useState(false);
+  const leaving = useRef(0);
+  useEffect(() => () => window.clearTimeout(leaving.current), []);
+  const wakeTools = () => {
+    window.clearTimeout(leaving.current);
+    setOnCard(true);
+  };
+  const restTools = () => {
+    window.clearTimeout(leaving.current);
+    leaving.current = window.setTimeout(() => setOnCard(false), 160);
+  };
   const docked = dock && !isMobile;
   useEffect(() => {
     if (!docked) return;
@@ -97,10 +126,26 @@ export function CardInspectorModal({
     return () => document.body.classList.remove("deck-inspector-dock");
   }, [docked]);
   const { artByOracleId, preferredPrintings, artRevision } = useArtPreferences();
-  const [baseCard, setBaseCard] = useState<ScryfallCard | null>(null);
-  const [displayCard, setDisplayCard] = useState<ScryfallCard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
+  const [, readAgain] = useReducer((n: number) => n + 1, 0);
+  // Read during render, so moving to another card never shows the last one's details.
+  const baseCard = peekCard(scryfallId);
+  const art = baseCard ? artByOracleId.get((baseCard.oracle_id ?? baseCard.id).toLowerCase()) : undefined;
+  const preferredId = art?.preferred_scryfall_id ? String(art.preferred_scryfall_id).toLowerCase() : null;
+  const preferred: ScryfallCard | null =
+    !baseCard || !preferredId || preferredId === baseCard.id.toLowerCase()
+      ? baseCard
+      : preferredPrintings.get(preferredId) ?? peekCard(preferredId);
+  const displayCard = preferred ?? baseCard;
+  const error = !baseCard && failed?.id === scryfallId ? failed.message : null;
+  const loading = !baseCard && !error;
+  // Custom art first, then the preferred printing, then the picture the page already shows.
+  const customFront = art?.custom_front_path ? cardArtPublicUrl(art.custom_front_path) : "";
+  const customBack = art?.custom_back_path ? cardArtPublicUrl(art.custom_back_path) : "";
+  const frontSrc =
+    customFront || (preferred && getFaceImage(preferred, 0)) || imageUrl || (baseCard && getFaceImage(baseCard, 0)) || undefined;
+  const backSrc =
+    customBack || (displayCard && isMultiCard(displayCard) && getFaceImage(displayCard, 1)) || imageUrlBack || undefined;
   const [active, setActive] = useState<TabId>(initialTab);
   const [subByTab, setSubByTab] = useState<Record<string, string>>({
     info: initialInfoSub,
@@ -125,7 +170,7 @@ export function CardInspectorModal({
   const [rulings, setRulings] = useState<ScryfallRuling[]>([]);
   const [rulingsError, setRulingsError] = useState<string | null>(null);
   const [rulingsLoading, setRulingsLoading] = useState(false);
-  const [usefulInTags, setUsefulInTags] = useState<string[]>([]);
+  const [usefulIn, setUsefulIn] = useState<{ oracle: string; tags: string[] } | null>(null);
   const panelMotion = useRef<HTMLDivElement>(null);
   const panelMotionSeen = useRef<string | null>(null);
   const DEFAULT_MODAL_SIZE = { w: 860, h: 700 };
@@ -139,10 +184,16 @@ export function CardInspectorModal({
   }>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
 
-  const [frontSrc, setFrontSrc] = useState<string | undefined>(imageUrl);
-  const [backSrc, setBackSrc] = useState<string | undefined>(imageUrlBack);
-
-  const card = displayCard ?? baseCard;
+  const card = displayCard;
+  const oracle = card ? (card.oracle_id ?? card.id).toLowerCase() : null;
+  const usefulInTags = usefulIn && usefulIn.oracle === oracle ? usefulIn.tags : NO_TAGS;
+  /** The Drawers tab reads nothing until it is opened, then keeps its place for that card. */
+  const [drawersFor, setDrawersFor] = useState<string | null>(null);
+  if (active === "drawers" && drawersFor !== scryfallId) setDrawersFor(scryfallId);
+  const drawersOpened = drawersFor === scryfallId;
+  const twoFaced = Boolean(displayCard && isMultiCard(displayCard) && frontSrc && backSrc && frontSrc !== backSrc);
+  const [flippedId, setFlippedId] = useState<string | null>(null);
+  const flipped = flippedId === scryfallId;
   const displayName = card?.name ?? name ?? "Card";
 
   const tabs = useMemo<InspectorTab[]>(() => {
@@ -195,7 +246,7 @@ export function CardInspectorModal({
           <DrawersTab
             card={card}
             usefulInTags={usefulInTags}
-            onUsefulInChange={setUsefulInTags}
+            onUsefulInChange={(tags) => oracle && setUsefulIn({ oracle, tags })}
             drawer={drawer}
           />
         ),
@@ -329,79 +380,24 @@ export function CardInspectorModal({
     };
   }, [active, infoSub, scryfallId, displayCard, baseCard]);
 
-  // Load base + preferred printing so both faces use the same preferred art
+  // Each answer lands in the card cache, which the render above reads from.
   useEffect(() => {
+    const missing = !baseCard ? scryfallId : !preferred ? preferredId : null;
+    if (!missing) return;
     let cancelled = false;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      const { card: c, error: err } = await fetchCardById(scryfallId);
+    void fetchCardById(missing).then(({ card: found, error: err }) => {
       if (cancelled) return;
-      if (err || !c) {
-        setError(err ?? "Could not load card details.");
-        setBaseCard(null);
-        setDisplayCard(null);
-        setLoading(false);
-        return;
-      }
-      setBaseCard(c);
-
-      const oracleId = (c.oracle_id ?? c.id).toLowerCase();
-      const art = artByOracleId.get(oracleId);
-      let display: ScryfallCard = c;
-
-      if (art?.preferred_scryfall_id) {
-        const prefId = String(art.preferred_scryfall_id).toLowerCase();
-        if (prefId !== String(c.id).toLowerCase()) {
-          let pref = preferredPrintings.get(prefId);
-          if (!pref) {
-            const { card: prefCard } = await fetchCardById(prefId);
-            if (cancelled) return;
-            pref = prefCard ?? undefined;
-          }
-          if (pref) display = pref;
-        }
-      }
-
-      setDisplayCard(display);
-
-      // Resolve per-face URLs (custom > preferred printing faces)
-      const customFront = art?.custom_front_path
-        ? cardArtPublicUrl(art.custom_front_path)
-        : "";
-      const customBack = art?.custom_back_path
-        ? cardArtPublicUrl(art.custom_back_path)
-        : "";
-
-      // Preferred/custom art wins over the caller's stale imageUrl prop
-      setFrontSrc(
-        customFront ||
-          getFaceImage(display, 0) ||
-          imageUrl ||
-          undefined
-      );
-      setBackSrc(
-        customBack ||
-          (isMultiCard(display) ? getFaceImage(display, 1) || undefined : undefined) ||
-          imageUrlBack
-      );
-
-      setLoading(false);
-    }
-    void load();
+      if (found) readAgain();
+      else if (missing === scryfallId) setFailed({ id: scryfallId, message: err ?? "Could not load card details." });
+    });
     return () => {
       cancelled = true;
     };
-  }, [scryfallId, artByOracleId, preferredPrintings, artRevision, imageUrl, imageUrlBack]);
+  }, [scryfallId, baseCard, preferred, preferredId]);
 
-  // Load Useful-in tags for drawers tab
+  // Load Useful-in tags for the Drawers tab
   useEffect(() => {
-    const card = displayCard ?? baseCard;
-    if (!card) {
-      setUsefulInTags([]);
-      return;
-    }
-    const oracle = String(card.oracle_id ?? card.id).toLowerCase();
+    if (!oracle || !drawersOpened) return;
     let cancelled = false;
     (async () => {
       const { supabase } = await import("../lib/supabaseClient");
@@ -411,14 +407,12 @@ export function CardInspectorModal({
         .eq("oracle_id", oracle)
         .maybeSingle();
       if (cancelled) return;
-      const u = (data as { useful_in?: string[] | null } | null)?.useful_in;
-      setUsefulInTags(u && u.length ? u : []);
+      setUsefulIn({ oracle, tags: (data as { useful_in?: string[] | null } | null)?.useful_in ?? [] });
     })();
     return () => {
       cancelled = true;
     };
-  }, [displayCard, baseCard]);
-
+  }, [oracle, drawersOpened]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -430,17 +424,21 @@ export function CardInspectorModal({
             target.tagName === "SELECT" ||
             target.isContentEditable)
       );
-      if (!typing && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      if (typing) return;
+      const side = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      // Beside a deck's cards, up and down already change the card, so left and right take the tabs.
+      if (embed) {
+        if (!side) return;
         e.preventDefault();
-        const dir = e.key === "ArrowLeft" ? -1 : 1;
-        const next = Math.min(tabs.length - 1, Math.max(0, activeIndex + dir));
+        const next = Math.min(tabs.length - 1, Math.max(0, activeIndex + side));
         if (next !== activeIndex) setActive(tabs[next].id);
         return;
       }
-      if (embed || typing) return;
-      if (e.key === "Escape") {
+      if (!isTopOverlay(shellRef.current)) return;
+      if (side) {
         e.preventDefault();
-        onClose();
+        if (side < 0 && hasPrev) onPrev?.();
+        if (side > 0 && hasNext) onNext?.();
         return;
       }
       if (e.key === "ArrowUp") {
@@ -567,119 +565,108 @@ export function CardInspectorModal({
     selectTab(tabs[next].id);
   }
 
+  /** Escape leaves the field being typed in, and only then the card. */
+  function onFieldEscape(e: ReactKeyboardEvent) {
+    if (e.key !== "Escape" || !(e.target instanceof HTMLElement) || !e.currentTarget.contains(e.target)) return;
+    e.stopPropagation();
+    e.target.blur();
+  }
+
+  const several = hasPrev || hasNext;
+  const prevButton = (
+    <button type="button" className={styles.navBtn} disabled={!hasPrev} onClick={onPrev} aria-label="Previous card">
+      ← Prev
+    </button>
+  );
+  const nextButton = (
+    <button type="button" className={styles.navBtn} disabled={!hasNext} onClick={onNext} aria-label="Next card">
+      Next →
+    </button>
+  );
+  /** The same tools as on a card in search. Always the rail: the space beside the card is free. */
+  const cardTools = (own: TileTools) => (
+    <CardTools
+      tools={own}
+      name={displayName}
+      open={!canHover || onCard}
+      layout="rail"
+      side="right"
+      onFlip={isMobile && twoFaced ? () => setFlippedId(flipped ? null : scryfallId) : undefined}
+    />
+  );
+
   const shell = (
-      <div className={`${styles.shell}${embed ? ` ${styles.embed}` : ""}`} ref={shellRef}>
-        {isMobile ? (
+      <div
+        className={`${styles.shell}${embed ? ` ${styles.embed}` : ""}`}
+        ref={shellRef}
+        data-own-escape=""
+        onKeyDown={onFieldEscape}
+      >
+        {embed ? null : isMobile ? (
           <div className={styles.mobileNav}>
-            <button
-              type="button"
-              className={styles.navBtn}
-              disabled={!hasPrev}
-              onClick={onPrev}
-              aria-label="Previous card"
-            >
-              ← Prev
-            </button>
+            {prevButton}
             <button type="button" className={styles.closeText} onClick={onClose}>
               Close
             </button>
-            <button
-              type="button"
-              className={styles.navBtn}
-              disabled={!hasNext}
-              onClick={onNext}
-              aria-label="Next card"
-            >
-              Next →
-            </button>
+            {nextButton}
           </div>
         ) : (
-          (hasPrev || hasNext) && (
-            <div className={styles.navRow}>
-              <button
-                type="button"
-                className={styles.navBtn}
-                disabled={!hasPrev}
-                onClick={onPrev}
-                aria-label="Previous card"
-              >
-                ← Prev
-              </button>
-              <span className={styles.navHint}>←→ cards · Esc</span>
-              <button
-                type="button"
-                className={styles.navBtn}
-                disabled={!hasNext}
-                onClick={onNext}
-                aria-label="Next card"
-              >
-                Next →
-              </button>
-            </div>
-          )
+          <div className={styles.navRow}>
+            <span className={styles.navHint}>{several ? "← → cards · ↑ ↓ tabs · Esc" : "↑ ↓ tabs · Esc"}</span>
+            {several ? prevButton : null}
+            {several ? nextButton : null}
+            <button type="button" className={styles.navClose} onClick={onClose} aria-label="Close">
+              ✕
+            </button>
+          </div>
         )}
 
         <div className={styles.layout}>
-          <div className={`${styles.visual}${!isMobile && !imageOpen ? ` ${styles.visualCollapsed}` : ""}`}>
-            {!isMobile ? (
-              <button
-                type="button"
-                className={styles.collapseChip}
-                onClick={() => {
-                  const next = !imageOpen;
-                  setImageOpen(next);
-                  writeImageShown(next);
-                }}
-                aria-expanded={imageOpen}
-              >
-                {imageOpen ? "Hide card" : "Show card"}
-              </button>
-            ) : null}
+          {embed ? null : (
+          <div
+            className={`${styles.visual}${
+              !isMobile && !imageOpen ? ` ${styles.visualCollapsed}` : ""
+            }`}
+          >
             <div
               className={styles.cardClip}
               style={isMobile && cardReveal != null ? { height: cardReveal } : undefined}
             >
               <div className={styles.cardRow} ref={cardNatural}>
-                {isMobile && deck?.isOwner ? (
-                  <button
-                    type="button"
-                    className={`btn-action is-danger ${styles.quickBtn} ${styles.sideRemove}`}
-                    onClick={deck.onRemove}
-                  >
-                    Remove
-                  </button>
-                ) : null}
-                <div className={styles.cardFace}>
-                  {loading && (
-                    <div className={styles.imagePlaceholder}>Loading…</div>
-                  )}
-                  {!loading && displayCard && (
+                <div
+                  className={`${styles.cardFace}${twoFaced && !isMobile ? ` ${styles.cardFacePair}` : ""}`}
+                  // Reaching the card with Tab brings its tools out too, so the keyboard can use them.
+                  tabIndex={canHover ? 0 : undefined}
+                  role="group"
+                  aria-label={displayName}
+                  onPointerEnter={wakeTools}
+                  onPointerLeave={restTools}
+                  onFocus={wakeTools}
+                  onBlur={restTools}
+                >
+                  <div className={styles.cardArt}>
+                  {displayCard ? (
                     <CardImage
                       key={`${displayCard.id}:${artRevision}`}
                       card={displayCard}
                       overrideFrontSrc={frontSrc}
                       overrideBackSrc={backSrc}
                       bothLayout="stack"
+                      view={isMobile || !twoFaced ? (flipped ? "back" : "front") : undefined}
                       tilt
                       hideFaceBadge
                       hideControls
                     />
+                  ) : frontSrc ? (
+                    <img src={frontSrc} alt={displayName} className={styles.image} />
+                  ) : (
+                    <div className={styles.imagePlaceholder}>{loading ? "Loading…" : displayName}</div>
                   )}
-                  {!loading && !displayCard && (
-                    frontSrc ? (
-                      <img src={frontSrc} alt={displayName} className={styles.image} />
-                    ) : (
-                      <div className={styles.imagePlaceholder}>{displayName}</div>
-                    )
-                  )}
-                </div>
-                {isMobile && deck?.isOwner ? (
-                  <div className={styles.sideQty}>
-                    <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(1)} aria-label="Increase">+</button>
-                    <span>{deck.card.quantity}</span>
-                    <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(-1)} aria-label="Decrease">−</button>
                   </div>
-                ) : null}
+                  {displayCard ? (
+                    tools ? cardTools(tools) : <WithAddTools card={displayCard}>{cardTools}</WithAddTools>
+                  ) : null}
+                </div>
               </div>
             </div>
             {isMobile ? (
@@ -722,15 +709,24 @@ export function CardInspectorModal({
                 )}
               </div>
             ) : null}
-            {!isMobile && deck?.isOwner && (
-              <div className={styles.quickQty}>
-                <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(-1)} aria-label="Decrease">−</button>
-                <span>{deck.card.quantity}</span>
-                <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(1)} aria-label="Increase">+</button>
-                <button type="button" className={`btn-action is-danger ${styles.quickBtn} ${styles.quickRemove}`} onClick={deck.onRemove}>Remove</button>
-              </div>
-            )}
           </div>
+          )}
+
+          {embed || isMobile ? null : (
+            <button
+              type="button"
+              className={`btn-icon ${styles.seam}`}
+              onClick={() => {
+                const next = !imageOpen;
+                setImageOpen(next);
+                writeImageShown(next);
+              }}
+              aria-label={imageOpen ? "Hide card" : "Show card"}
+              title={imageOpen ? "Hide card" : "Show card"}
+            >
+              {imageOpen ? "‹" : "›"}
+            </button>
+          )}
 
           <div className={styles.body}>
             <div
@@ -810,14 +806,15 @@ export function CardInspectorModal({
               )}
 
               {tabs.map((tab) => {
-                if (!tab.keepMounted && tab.id !== active) return null;
+                if (tab.id !== active && !(tab.keepMounted && drawersOpened)) return null;
                 const subId = tab.subTabs
                   ? subByTab[tab.id] ?? tab.subTabs[0]?.id ?? null
                   : null;
                 const hidden = tab.keepMounted && tab.id !== active;
                 return (
                   <div
-                    key={tab.id}
+                    // A new card starts at the top with empty fields. Beside a deck the panel stays as it was.
+                    key={embed ? tab.id : `${tab.id}:${scryfallId}`}
                     ref={tab.id === active ? panelMotion : undefined}
                     className={styles.panelScroll}
                     data-panel-scroll=""
@@ -831,11 +828,13 @@ export function CardInspectorModal({
             </div>
           </div>
         </div>
-        <div
-          className={styles.resizeHandle}
-          onPointerDown={onResizePointerDown}
-          title="Drag to resize"
-        />
+        {embed ? null : (
+          <div
+            className={styles.resizeHandle}
+            onPointerDown={onResizePointerDown}
+            title="Drag to resize"
+          />
+        )}
       </div>
   );
 
@@ -843,7 +842,7 @@ export function CardInspectorModal({
   return (
     <Modal
       onClose={onClose}
-      hideClose={isMobile}
+      hideClose
       dock={docked}
       style={
         isMobile || docked
