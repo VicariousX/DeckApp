@@ -1,19 +1,11 @@
 import { Link } from "react-router-dom";
+import { SEARCH_MODES, type SearchModeId } from "../lib/search/modes";
 import styles from "./SearchModeSwitch.module.css";
-
-const MODES = [
-  { id: "simple", label: "Simple", to: "/search?mode=simple" },
-  { id: "standard", label: "Standard", to: "/search?mode=standard" },
-  { id: "advanced", label: "Advanced", to: "/search?mode=advanced" },
-  { id: "explore", label: "Explore", to: "/search?mode=explore" },
-] as const;
-
-export type SearchModeId = (typeof MODES)[number]["id"];
 
 export function SearchModeSwitch({ mode }: { mode: SearchModeId }) {
   return (
     <div className={styles.switch} role="tablist" aria-label="Search mode">
-      {MODES.map((item) => (
+      {SEARCH_MODES.map((item) => (
         <Link
           key={item.id}
           to={item.to}

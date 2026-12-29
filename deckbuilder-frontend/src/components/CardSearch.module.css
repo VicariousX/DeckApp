@@ -78,7 +78,7 @@
   padding: 0.35rem;
   list-style: none;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
   max-height: 18rem;
@@ -151,4 +151,15 @@
 
 .suggestItemActive {
   composes: is-selected from global;
+}
+
+.looking {
+  padding: 0.75rem 0.9rem;
+}
+
+/* The hint is about keys a phone does not have. */
+@media (hover: none) and (pointer: coarse) {
+  .searchHint {
+    display: none;
+  }
 }

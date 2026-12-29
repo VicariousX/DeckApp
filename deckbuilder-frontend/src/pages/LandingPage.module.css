@@ -66,17 +66,16 @@
 
 .modes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
 .mode {
   --menu-line: var(--color-border);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 4.6rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 3.6rem;
   padding: 0.7rem 0.75rem;
 }
 
@@ -100,17 +99,8 @@
   color: var(--color-text-muted);
 }
 
-.mode:hover span,
-.mode:hover .go {
+.mode:hover span {
   color: var(--nav-ink);
-}
-
-.go {
-  flex-shrink: 0;
-  font-style: normal;
-  font-size: 1rem;
-  color: var(--color-text-accent);
-  opacity: 0.4;
 }
 
 .lead {
@@ -236,12 +226,9 @@ a.titleAccent:hover {
     grid-template-columns: 1fr;
   }
 
-  .modes {
-    grid-template-columns: 1fr;
-  }
-
   .mode {
     min-height: 0;
+    padding: 0.6rem;
   }
 }
 
@@ -299,8 +286,7 @@ a.titleAccent:hover {
 
   .mode,
   .link,
-  .lead,
-  .go {
+  .lead {
     transition:
       translate 0.28s cubic-bezier(0.22, 1, 0.36, 1),
       border-color 0.28s ease,
@@ -318,10 +304,6 @@ a.titleAccent:hover {
 
   
 
-  .mode:hover .go {
-    opacity: 1;
-    translate: 4px 0;
-  }
 
   
 

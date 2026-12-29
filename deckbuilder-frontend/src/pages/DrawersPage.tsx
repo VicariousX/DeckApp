@@ -19,7 +19,6 @@ import { ManaCost } from "../components/ManaCost";
 import { fetchNamedCard } from "../lib/scryfallApi";
 import { parseExternalCardDrop } from "../lib/cardDrag";
 import { ensureUserCardFromScryfall } from "../services/userCardService";
-import { useCardNames } from "../hooks/useCardNames";
 import { BulkCardImport } from "../components/BulkCardImport";
 import type { BulkResolvedEntry } from "../lib/cards/importList";
 import { TextExportMenu } from "../components/TextExportMenu";
@@ -62,6 +61,8 @@ import {
   ViewModeToggle,
 } from "../components/GroupBrowser";
 import transitions from "../styles/pageTransitions.module.css";
+import { AddNotice, type AddNoticeState } from "../components/AddNotice";
+import { QuickAdd } from "../components/QuickAdd";
 import styles from "./DrawersPage.module.css";
 
 export function DrawersPage() {
@@ -91,9 +92,6 @@ export function DrawersPage() {
     const k = getDrawerSortKey();
     return (CARD_SORT_OPTIONS.some((o) => o.id === k) ? k : "name") as CardSortKey;
   });
-  const [query, setQuery] = useState("");
-  const suggestions = useCardNames(query, 10);
-  const [suggestOpen, setSuggestOpen] = useState(false);
   const [addBusy, setAddBusy] = useState(false);
   const [lightbox, setLightbox] = useState<{ src: string; name: string } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -102,7 +100,10 @@ export function DrawersPage() {
   const [filterMaxTier, setFilterMaxTier] = useState<number | "">("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [deleteTarget, setDeleteTarget] = useState<Drawer | null>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+
+  const [notice, setNotice] = useState<AddNoticeState | null>(null);
+  const shownDrawer = useRef(selectedId);
+  shownDrawer.current = selectedId;
 
   const loadDrawers = useCallback(async () => {
     if (!user) return;
@@ -185,13 +186,36 @@ export function DrawersPage() {
     }
   }
 
-  async function onRemoveCard(oracleId: string) {
-    if (!selectedId) return;
-    const { error: err } = await removeOracleFromDrawer(selectedId, oracleId);
+  /** Undoes a removal, back in the same tier. */
+  async function putBack(drawerId: string, card: DrawerCardView) {
+    if (!user) return;
+    const { error: err } = await addOracleToDrawer(drawerId, card.oracle_id);
     if (err) {
       setError(err);
       return;
     }
+    let { cards: list } = await fetchDrawerCards(drawerId, user.id);
+    const row = list.find((c) => c.oracle_id === card.oracle_id);
+    const tier = card.tier ?? 1;
+    if (row && (row.tier ?? 1) !== tier) {
+      const { error: tierErr } = await setDrawerCardTier(row.id, tier);
+      if (tierErr) setError(tierErr);
+      else list = list.map((c) => (c.id === row.id ? { ...c, tier } : c));
+    }
+    setDrawers((prev) => prev.map((d) => (d.id === drawerId ? { ...d, card_count: list.length } : d)));
+    if (shownDrawer.current === drawerId) setCards(list);
+  }
+
+  async function onRemoveCard(oracleId: string) {
+    if (!selectedId) return;
+    const drawerId = selectedId;
+    const gone = cards.find((c) => c.oracle_id === oracleId);
+    const { error: err } = await removeOracleFromDrawer(drawerId, oracleId);
+    if (err) {
+      setError(err);
+      return;
+    }
+    if (gone) setNotice({ text: `Removed ${gone.name} from this drawer.`, undo: () => void putBack(drawerId, gone) });
     setCards((prev) => prev.filter((c) => c.oracle_id !== oracleId));
     setInspectId((id) => {
       const cur = cards.find((c) => c.id === id);
@@ -207,34 +231,21 @@ export function DrawersPage() {
   }
 
 
-  useEffect(() => {
-    function onDoc(e: MouseEvent) {
-      if (!wrapRef.current?.contains(e.target as Node)) setSuggestOpen(false);
-    }
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
-
-  useEffect(() => {
-    setQuery("");
-    setSuggestOpen(false);
-  }, [selectedId]);
-
-  async function addByName(name: string) {
-    if (!user || !selectedId || !name.trim()) return;
+  async function addByName(name: string): Promise<boolean> {
+    if (!user || !selectedId || !name.trim()) return false;
     setAddBusy(true);
     setError(null);
     const { card, error: fetchErr } = await fetchNamedCard(name.trim());
     if (fetchErr || !card) {
       setError(fetchErr ?? "Card not found.");
       setAddBusy(false);
-      return;
+      return false;
     }
-    await addScryfallCard(card, false);
+    return addScryfallCard(card, false);
   }
 
-  async function addScryfallCard(card: ScryfallCard, manageBusy = true) {
-    if (!user || !selectedId) return;
+  async function addScryfallCard(card: ScryfallCard, manageBusy = true): Promise<boolean> {
+    if (!user || !selectedId) return false;
     if (manageBusy) {
       setAddBusy(true);
       setError(null);
@@ -243,16 +254,14 @@ export function DrawersPage() {
     if (uErr || !uc) {
       setError(uErr ?? "Could not save card.");
       setAddBusy(false);
-      return;
+      return false;
     }
     const { error: aErr } = await addOracleToDrawer(selectedId, uc.oracle_id);
     setAddBusy(false);
     if (aErr) {
       setError(aErr);
-      return;
+      return false;
     }
-    setQuery("");
-    setSuggestOpen(false);
     const { cards: list, error: cErr } = await fetchDrawerCards(selectedId, user.id);
     if (cErr) setError(cErr);
     setCards(list);
@@ -261,6 +270,7 @@ export function DrawersPage() {
         d.id === selectedId ? { ...d, card_count: list.length } : d
       )
     );
+    return true;
   }
 
 
@@ -512,51 +522,8 @@ export function DrawersPage() {
 
 
               <div className={styles.addSection}>
-                <div className={styles.addRow} ref={wrapRef}>
-                  <div className={styles.inputWrap}>
-                    <input
-                      className={styles.input}
-                      value={query}
-                      onChange={(e) => {
-                        setQuery(e.target.value);
-                        setSuggestOpen(true);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          void addByName(query.trim());
-                        }
-                      }}
-                      onFocus={() => setSuggestOpen(true)}
-                      placeholder="Quick add card…"
-                      autoComplete="off"
-                      disabled={addBusy}
-                    />
-                    {suggestOpen && suggestions.length > 0 && (
-                      <ul className={styles.suggestList}>
-                        {suggestions.map((n) => (
-                          <li key={n}>
-                            <button
-                              type="button"
-                              className={`btn-menu ${styles.suggestItem}`}
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => void addByName(n)}
-                            >
-                              {n}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className={(styles.primaryBtn + " btn-action")}
-                    disabled={addBusy || !query.trim()}
-                    onClick={() => void addByName(query.trim())}
-                  >
-                    {addBusy ? "Adding…" : "Add"}
-                  </button>
+                <div className={styles.addRow}>
+                  <QuickAdd key={selectedId} busy={addBusy} onAdd={addByName} />
                   <DeckSearchToggle
                     open={searchOpen}
                     onToggle={() => setSearchOpen((v) => !v)}
@@ -925,6 +892,7 @@ export function DrawersPage() {
           }
         />
       )}
+      {notice && <AddNotice notice={notice} locked={false} onToggleLock={() => {}} onDone={() => setNotice(null)} />}
       {deleteTarget && (
         <ConfirmDialog
           title={`Delete ${deleteTarget.name}?`}

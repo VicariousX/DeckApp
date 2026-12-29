@@ -107,6 +107,10 @@ import { useThemeUnlocks } from "../components/ThemeUnlockNotice";
 import { LegalityDropdown } from "../components/LegalityDropdown";
 import { PanelTabs, type PanelTab } from "../components/PanelTabs";
 import { FlowPanel } from "../layout/FlowPanel";
+import { usePageTitle } from "../lib/pageTitle";
+import { CommandZone } from "../components/CommandZone";
+import { CommanderArt } from "../components/CommanderArt";
+import { CommanderHelp } from "../components/CommanderHelp";
 import { DeckBar } from "../components/DeckBar";
 import { DeckComboPanel } from "../components/DeckComboPanel";
 import { LibraryTool, type DeckTool } from "../components/LibraryTool";
@@ -117,6 +121,7 @@ import { DeckCardActions } from "../components/DeckCardActions";
 import { DeckTagsPanel } from "../components/DeckTagsPanel";
 import { canViewDeck } from "../lib/deck/deckAccess";
 import { NewCardsReview } from "../components/NewCardsReview";
+import { useCardPrefs } from "../lib/cardPrefs";
 import { useNewCards } from "../hooks/useNewCards";
 import { DeckUnavailable } from "../components/DeckUnavailable";
 import { DeckTitleEditor } from "../components/DeckTitleEditor";
@@ -143,7 +148,7 @@ const BOARDS: { id: DeckBoard; label: string }[] = [
 ];
 
 const PANEL_TABS: { id: PanelTab; label: string }[] = [
-  { id: "deck", label: "Deck" },
+  { id: "deck", label: "Cards" },
   { id: "stats", label: "Stats" },
   { id: "combos", label: "Combos" },
   { id: "tokens", label: "Tokens" },
@@ -288,6 +293,8 @@ export function DeckBuilderPage() {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<CardSuggestion[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [looking, setLooking] = useState(false);
+  const [focusCall, setFocusCall] = useState(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const suggestionsRef = useRef<CardSuggestion[]>([]);
@@ -310,11 +317,17 @@ export function DeckBuilderPage() {
     const q = query.trim();
     if (q.length < 2) {
       setSuggestions([]);
+      setLooking(false);
       return;
     }
+    // A slow answer to an earlier spelling must not replace a newer one.
+    let stale = false;
     debounceRef.current = setTimeout(async () => {
       if (panel === "tokens") {
+        setLooking(true);
         const { names } = await fetchTokenAutocomplete(q);
+        if (stale) return;
+        setLooking(false);
         const cards = names.slice(0, 8).map((name) => ({
           id: "",
           oracle_id: "",
@@ -330,11 +343,15 @@ export function DeckBuilderPage() {
         setSuggestOpen(cards.length > 0);
         return;
       }
+      setLooking(true);
       const { cards } = await fetchCardSuggestions(q);
+      if (stale) return;
+      setLooking(false);
       setSuggestions(cards.slice(0, 8));
       setSuggestOpen(cards.length > 0);
     }, 200);
     return () => {
+      stale = true;
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [query, panel]);
@@ -443,6 +460,10 @@ export function DeckBuilderPage() {
     }
     patchTab({ group: mode as DeckGroupMode });
   }
+
+  const { commandZone: commandLook } = useCardPrefs();
+  const [artEditing, setArtEditing] = useState(false);
+  const [commandZoneEl, setCommandZoneEl] = useState<HTMLElement | null>(null);
 
   function wrapTextList(node: ReactNode) {
     if (groupMode !== "none" || !isOwner) return node;
@@ -973,6 +994,8 @@ export function DeckBuilderPage() {
     if (row && image) setImageUrls((prev) => (prev[row.id] ? prev : { ...prev, [row.id]: image }));
     if (row && oracleText) setOracleCache((prev) => (prev[row.id] ? prev : { ...prev, [row.id]: oracleText }));
     setFresh({ key: `${oracle}:${board}`, n: Date.now() });
+    // One commander is the usual number, so the next card goes back to the main deck.
+    if (board === "commander") setAddTargetBoard("main");
     if (user && "set" in card && card.set) void ensureUserCardFromScryfall(user.id, card as ScryfallCard);
   }
 
@@ -1432,6 +1455,50 @@ export function DeckBuilderPage() {
     }
   }
 
+  usePageTitle(detail?.deck.name);
+  const titleEditor = detail && (
+    <DeckTitleEditor
+      name={detail.deck.name}
+      description={detail.deck.description ?? ""}
+      isOwner={isOwner}
+      onSave={onSaveIdentity}
+    />
+  );
+  const commanderHelp = (
+    <CommanderHelp
+      cards={detail?.cards ?? []}
+      onChoose={() => {
+        setAddTargetBoard("commander");
+        setFocusCall((n) => n + 1);
+      }}
+      onUse={(card) => moveCardToBoard(card, "commander")}
+    />
+  );
+  const commanders = detail?.cards.filter((card) => card.board === "commander") ?? [];
+  // A format without commanders keeps no empty place for one.
+  const hasZone = commanders.length > 0 || formatRule.commanderRequired;
+  const commandGroup =
+    commandLook === "group" &&
+    (commanders.length === 0
+      ? formatRule.commanderRequired
+      : boardSections.some((board) => board.id === "commander" && board.cards.length > 0));
+  const commandZone = commandLook !== "group" && hasZone && (
+    <CommandZone
+      look={commandLook}
+      cards={commanders}
+      empty={isOwner ? commanderHelp : <span>No commander.</span>}
+      imageFor={(card) => imageUrls[card.id]}
+      illegal={(card) => issuesByOracle.has(card.oracle_id.toLowerCase())}
+      onOpen={(card) => openCardModal(card)}
+      onMenu={(card, x, y) => setCtxMenu({ x, y, card })}
+      editing={artEditing}
+      onAdjust={isOwner ? () => setArtEditing(true) : undefined}
+      onDone={() => setArtEditing(false)}
+      zoneRef={setCommandZoneEl}
+    />
+  );
+  const headerZone = commandLook === "header" && !missing ? commandZone : null;
+
   return (
     <div
       className={`${transitions.page} ${styles.page}`}
@@ -1470,14 +1537,27 @@ export function DeckBuilderPage() {
           ))}
         </div>
       )}
+      <div className={styles.masthead}>
+      {headerZone && !initialLoading && (
+        <CommanderArt
+          cards={commanders}
+          look="header"
+          imageFor={(card) => imageUrls[card.id]}
+          editing={artEditing}
+          onDone={() => setArtEditing(false)}
+        />
+      )}
       <div className={styles.topBar}>
-        <Link to={user || authLoading ? "/my-decks" : "/decks"} className={`btn-menu ${styles.backLink}`}>
-          {user || authLoading ? "← My decks" : "← Public decks"}
+        <Link
+          to={user || authLoading ? "/my-decks" : "/decks"}
+          className={`btn-menu ${styles.backLink}`}
+          aria-label={user || authLoading ? "Back to My decks" : "Back to Public decks"}
+        >
+          ←<span className={styles.backText}>{user || authLoading ? " My decks" : " Public decks"}</span>
         </Link>
+        {isMobile && !initialLoading && detail && titleEditor}
         <div className={styles.topBarRight}>
-          {legalityIssues.length > 0 && (
-            <LegalityDropdown issues={legalityIssues} />
-          )}
+          {!isMobile && <LegalityDropdown issues={legalityIssues} />}
           {id && !missing && (
             <Button to={`/play/${id}`} kind="main" className={styles.primaryBtn}>
               Play
@@ -1499,16 +1579,12 @@ export function DeckBuilderPage() {
       {problem && !missing && <ErrorNotice message={problem} onDismiss={() => session?.dismissProblem()} />}
       {missing && <DeckUnavailable signedIn={Boolean(user)} />}
 
+      {!initialLoading && detail && isMobile && headerZone}
       {!initialLoading && detail && (
-        <>
           <header className={styles.header}>
             <div>
-              <DeckTitleEditor
-                name={detail.deck.name}
-                description={detail.deck.description ?? ""}
-                isOwner={isOwner}
-                onSave={onSaveIdentity}
-              />
+              {!isMobile && titleEditor}
+              {!isMobile && headerZone}
               <p className={styles.meta}>
                 <span className={styles.format}>{formatRule.name}</span>
                 {(detail.deck.colors_known || commanderColorIdentity.length > 0) && (
@@ -1520,6 +1596,7 @@ export function DeckBuilderPage() {
                   {deckCards.length} unique
                 </span>
               </p>
+              {isMobile && <LegalityDropdown issues={legalityIssues} />}
             </div>
             <PanelTabs
               tabs={isOwner ? PANEL_TABS : PANEL_TABS.filter((tab) => tab.id !== "combos")}
@@ -1528,7 +1605,11 @@ export function DeckBuilderPage() {
               onChange={setPanel}
             />
           </header>
+      )}
+      </div>
 
+      {!initialLoading && detail && (
+        <>
           <DeckBar
             panel={panel}
             add={isOwner ? {
@@ -1539,6 +1620,9 @@ export function DeckBuilderPage() {
               board: addTargetBoard,
               searchOpen,
               tokenBusy,
+              looking,
+              startOpen: detail.cards.length === 0,
+              focusCall,
               onQuery: setQuery,
               onAdd: (name) => void addByName(name),
               onPick: pickSuggestion,
@@ -1669,12 +1753,16 @@ export function DeckBuilderPage() {
             />
           )}
 
+          {panel === "deck" && commandLook === "banner" && commandZone}
           {(panel === "deck" || panel === "tokens") && (
             <FlowPanel id={`${viewMode}:${groupMode}`} kind="mode">
             {viewMode === "image" && (
             <DeckImageView
               panel={panel}
               isOwner={isOwner}
+              commandGroup={commandGroup}
+              commandZone={commandZoneEl}
+              commanderHelp={commanderHelp}
               isMobile={isMobile}
               groupMode={groupMode}
               addTargetBoard={addTargetBoard}
@@ -1729,6 +1817,9 @@ export function DeckBuilderPage() {
               freshKey={fresh?.key ?? null}
               newKeys={newCards.keys}
               isOwner={isOwner}
+              commandGroup={commandGroup}
+              commandZone={commandZoneEl}
+              commanderHelp={commanderHelp}
               issuesByOracle={issuesByOracle}
               expandedId={expandedOracleId}
               oracleById={oracleCache}

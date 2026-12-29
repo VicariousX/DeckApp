@@ -1,7 +1,7 @@
 import { MECHANICS, mechanicById } from "../mechanics/catalog";
 import { weightSlots, effectiveWeights } from "./tune";
 import type { FeedTune } from "./tune";
-import { sampleMarks, type FeedSignal } from "../../services/feedService";
+import { sampleMarks, type FeedSignal, type MarkSample } from "../../services/feedService";
 
 export type FeedPick = {
   oracleId: string;
@@ -15,10 +15,18 @@ export type FeedCursor = {
   salt: number;
   seen: Set<string>;
   offsets: Map<string, number>;
+  /** Marks already fetched and not used yet, by mechanic and side. */
+  ready: Map<string, MarkSample[]>;
 };
 
+type Side = "cause" | "benefit" | null;
+
+const SAMPLE = 12;
+/** How many mechanics to look ahead when the planned ones came up short. */
+const AHEAD = 8;
+
 export function freshCursor(): FeedCursor {
-  return { salt: Math.floor(Math.random() * 1_000_000) + 1, seen: new Set(), offsets: new Map() };
+  return { salt: Math.floor(Math.random() * 1_000_000) + 1, seen: new Set(), offsets: new Map(), ready: new Map() };
 }
 
 function shuffle(ids: string[], salt: number): string[] {
@@ -40,22 +48,42 @@ function noteFor(reason: "new" | "synergy", relation: string | null, name: strin
   return `Pays off your ${name}`;
 }
 
+const keyOf = (mechanicId: string, relation: Side) => `${mechanicId}:${relation ?? "any"}`;
+
+async function refill(cursor: FeedCursor, mechanicId: string, relation: Side) {
+  const key = keyOf(mechanicId, relation);
+  const offset = cursor.offsets.get(key) ?? Math.floor(cursor.salt % 17);
+  const rows = await sampleMarks(mechanicId, relation, offset, SAMPLE);
+  // Past the last mark, so the next round starts over.
+  cursor.offsets.set(key, rows.length ? offset + rows.length : 0);
+  cursor.ready.set(key, rows);
+}
+
+/** Fetches the marks for several mechanics at once, so picking from them does not wait on each in turn. */
+async function warm(cursor: FeedCursor, wanted: { id: string; relation: Side }[]) {
+  const missing = new Map(
+    wanted.filter((item) => !cursor.ready.has(keyOf(item.id, item.relation))).map((item) => [keyOf(item.id, item.relation), item])
+  );
+  await Promise.all([...missing.values()].map((item) => refill(cursor, item.id, item.relation)));
+}
+
 async function take(
   cursor: FeedCursor,
   owned: Set<string>,
   skipOwned: boolean,
   mechanicId: string,
-  relation: "cause" | "benefit" | null,
+  relation: Side,
   reason: "new" | "synergy",
   cooling: Set<string>
 ): Promise<FeedPick | null> {
-  const key = `${mechanicId}:${relation ?? "any"}`;
-  const offset = cursor.offsets.get(key) ?? Math.floor((cursor.salt % 17));
-  const rows = await sampleMarks(mechanicId, relation, offset, 12);
-  cursor.offsets.set(key, offset + rows.length);
+  const key = keyOf(mechanicId, relation);
+  if (!cursor.ready.has(key)) await refill(cursor, mechanicId, relation);
+  const rows = cursor.ready.get(key) ?? [];
   const def = mechanicById(mechanicId);
   const name = def?.name ?? mechanicId;
-  for (const row of rows) {
+  while (rows.length) {
+    const row = rows.shift()!;
+    if (!rows.length) cursor.ready.delete(key);
     const oracleId = row.oracle_id.toLowerCase();
     if (cursor.seen.has(oracleId) || cooling.has(oracleId)) continue;
     if (skipOwned && owned.has(oracleId)) continue;
@@ -68,7 +96,7 @@ async function take(
       note: noteFor(reason, relation, name),
     };
   }
-  if (!rows.length) cursor.offsets.set(key, 0);
+  cursor.ready.delete(key);
   return null;
 }
 
@@ -81,7 +109,9 @@ export async function pullFeed(
 ): Promise<{ picks: FeedPick[]; thin: boolean }> {
   const picks: FeedPick[] = [];
   const shareOf = new Map(effectiveWeights(tune.weights ?? {}).map((row) => [row.id, Math.round(row.effective)]));
-  for (const slot of weightSlots(tune.weights ?? {}, count)) {
+  const slots = weightSlots(tune.weights ?? {}, count);
+  await warm(cursor, slots.filter((slot) => slot.slots > 0).map((slot) => ({ id: slot.id, relation: null })));
+  for (const slot of slots) {
     const share = shareOf.get(slot.id) ?? 0;
     for (let index = 0; index < slot.slots; index += 1) {
       const pick = await take(cursor, signal.owned, tune.skipOwned, slot.id, null, "new", cooling);
@@ -106,15 +136,23 @@ export async function pullFeed(
   );
   const fresh = unused.length ? unused : shuffle(MECHANICS.map((item) => item.id), cursor.salt + 3);
 
+  let freshIndex = cursor.seen.size % fresh.length;
+  const ahead = (many: number) =>
+    Array.from({ length: Math.min(many, fresh.length) }, (_, step) => ({
+      id: fresh[(freshIndex + step) % fresh.length],
+      relation: null,
+    }));
+  await warm(cursor, [...synergy.slice(0, synergySlots), ...ahead(room - (synergy.length ? synergySlots : 0))]);
+
   for (let slot = 0; slot < synergySlots && synergy.length; slot += 1) {
     const target = synergy[slot % synergy.length];
     const pick = await take(cursor, signal.owned, tune.skipOwned, target.id, target.relation, "synergy", cooling);
     if (pick) picks.push(pick);
   }
-  let freshIndex = cursor.seen.size % fresh.length;
   let misses = 0;
   while (picks.length < count && misses < fresh.length) {
     const mechanicId = fresh[freshIndex % fresh.length];
+    if (!cursor.ready.has(keyOf(mechanicId, null))) await warm(cursor, ahead(Math.max(AHEAD, count - picks.length)));
     freshIndex += 1;
     const pick = await take(cursor, signal.owned, tune.skipOwned, mechanicId, null, "new", cooling);
     if (pick) {

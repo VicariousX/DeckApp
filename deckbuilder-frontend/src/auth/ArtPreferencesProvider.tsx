@@ -13,6 +13,7 @@ import {
   cardArtPublicUrl,
   fetchUserCardArtMap,
   getCardArtPublicBase,
+  saveCardArtNotes,
 } from "../services/cardArtService";
 import { fetchPublicProxyArt } from "../services/proxySetService";
 import { fetchUserCardsMap } from "../services/userCardService";
@@ -58,6 +59,8 @@ type ArtPreferencesContextValue = {
     art: UserCardArt | null,
     printing?: ScryfallCard | null
   ) => void;
+  /** Keeps how a card's art is positioned. The picture itself stays as it is. */
+  saveArtNotes: (oracleId: string, notes: string | null) => Promise<{ error: string | null }>;
   /** Increments whenever any oracle's art preference changes. */
   artRevision: number;
   isLoggedIn: boolean;
@@ -121,6 +124,15 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
         imageUrlCache.current.delete(key);
       }
     }
+    // Pictures looked up before the choices arrived can be the wrong ones, so look those up again.
+    let chosen = false;
+    for (const [oid, art] of normalized) {
+      if (!art.custom_front_path && !art.custom_back_path && !art.preferred_scryfall_id) continue;
+      imageUrlCache.current.delete(oid);
+      imageUrlCache.current.delete(`${oid}:back`);
+      chosen = true;
+    }
+    if (chosen) setArtRevision((n) => n + 1);
     setLoading(false);
 
     // Prefetch preferred printings in background
@@ -386,6 +398,21 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
     [ensurePreferred]
   );
 
+  const saveArtNotes = useCallback(
+    async (oracleId: string, notes: string | null) => {
+      if (!user) return { error: "Sign in to keep this." };
+      const oid = normId(oracleId);
+      const { art, error } = await saveCardArtNotes(user.id, oid, notes);
+      if (error) return { error };
+      setArtByOracleId((prev) => {
+        const row = prev.get(oid) ?? art;
+        return row ? new Map(prev).set(oid, { ...row, oracle_id: oid, notes }) : prev;
+      });
+      return { error: null };
+    },
+    [user]
+  );
+
   const hasAlternateArt = useCallback(
     (oracleId: string, currentScryfallId?: string) => {
       const art = artByOracleId.get(normId(oracleId));
@@ -414,6 +441,7 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
       resolveDisplayCard,
       hasAlternateArt,
       applyArtPreference,
+      saveArtNotes,
       artRevision,
       isLoggedIn: Boolean(user),
     }),
@@ -426,6 +454,7 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
       resolveDisplayCard,
       hasAlternateArt,
       applyArtPreference,
+      saveArtNotes,
       artRevision,
       user,
     ]

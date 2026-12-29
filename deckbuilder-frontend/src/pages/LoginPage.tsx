@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { lastPlace } from "../lib/lastPlace";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./LoginPage.module.css";
 import { PasswordSetForm } from "./login/PasswordSetForm";
@@ -11,7 +12,11 @@ type Mode = "password" | "magic" | "forgot";
 
 export function LoginPage() {
   const auth = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>("password");
+  /** Making an account is its own step, so a mistyped email does not make one. */
+  const [creating, setCreating] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -25,23 +30,32 @@ export function LoginPage() {
     setInfo(null);
   }
 
+  /** Back to the page they came from, unless they were on their way to a part of the account. */
+  function goBack() {
+    if (!params.get("tab")) navigate(lastPlace(), { replace: true });
+  }
+
   async function onPasswordSignIn(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     clearMessages();
     const emailValue = email.trim();
-    const signIn = await auth.signInWithPassword(emailValue, password);
-    if (!signIn.error) {
+    if (!creating) {
+      const signIn = await auth.signInWithPassword(emailValue, password);
       setBusy(false);
+      if (!signIn.error) goBack();
+      else if (/invalid login/i.test(signIn.error)) {
+        setError("That email and password don’t match an account. Check both, or create a new account below.");
+      } else setError(signIn.error);
       return;
     }
     const created = await auth.signUpWithPassword(emailValue, password);
     if (!created.error) {
       const again = await auth.signInWithPassword(emailValue, password);
       setBusy(false);
-      if (again.error) {
-        setInfo("Account created. If email confirmation is on, open the link in your inbox, then sign in.");
-      }
+      if (!again.error) return goBack();
+      setCreating(false);
+      setInfo("Almost there. If this is a new account, open the link in your inbox, then sign in.");
       return;
     }
     setBusy(false);
@@ -161,9 +175,11 @@ export function LoginPage() {
   return (
     <div className={`${styles.wrap} ${transitions.page}`}>
       <div className={styles.card}>
-        <h1 className={styles.title}>Log in</h1>
+        <h1 className={styles.title}>{creating && mode === "password" ? "Create an account" : "Log in"}</h1>
         <p className={styles.subtitle}>
-          Sign in with email and password. A new email creates the account and sets that password.
+          {creating && mode === "password"
+            ? "Check the email carefully. It is how you will sign in."
+            : "Sign in to save decks, drawers, and collections."}
         </p>
 
         <div className={styles.tabs} role="tablist">
@@ -214,7 +230,7 @@ export function LoginPage() {
                 id="login-password"
                 className={styles.input}
                 type="password"
-                autoComplete="current-password"
+                autoComplete={creating ? "new-password" : "current-password"}
                 required
                 minLength={6}
                 value={password}
@@ -223,7 +239,7 @@ export function LoginPage() {
             </div>
             <div className={styles.actions}>
               <Button type="submit" kind="main" className={styles.primaryBtn} disabled={busy}>
-                {busy ? "Working…" : "Sign in"}
+                {busy ? "Working…" : creating ? "Create account" : "Sign in"}
               </Button>
               <button
                 type="button"
@@ -235,6 +251,19 @@ export function LoginPage() {
               >
                 Forgot password?
               </button>
+            </div>
+            <div className={styles.actions}>
+              <Button
+                type="button"
+                kind="action"
+                className={styles.primaryBtn}
+                onClick={() => {
+                  setCreating((on) => !on);
+                  clearMessages();
+                }}
+              >
+                {creating ? "I have an account" : "Create an account"}
+              </Button>
             </div>
           </form>
         )}

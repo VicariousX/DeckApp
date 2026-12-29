@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CardResult } from "../CardResult";
 import { CardTile } from "../CardTile";
 import { Button } from "../Button";
+import { ResultsWaiting } from "../ResultsWaiting";
 import { ErrorNotice } from "../ErrorNotice";
 import { useResultPages } from "../../hooks/useResultPages";
 import { getFaceImage } from "../../utils/scryfall";
@@ -147,6 +148,7 @@ export function SearchResultsPanel({
       {partial && (
         <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
       )}
+      {searching && resultCards.length === 0 && <ResultsWaiting tiles={6} />}
       <CardResult
         countInDeck={countInDeck}
         onUndoAdd={onUndoAdd}

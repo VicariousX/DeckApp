@@ -19,7 +19,7 @@ export function ConfirmDialog({
   onCancel,
 }: Props) {
   return (
-    <Modal onClose={onCancel} hideClose style={{ width: "min(420px, 92vw)" }}>
+    <Modal onClose={onCancel} hideClose style={{ width: "min(420px, 92vw)", flex: "0 1 auto", margin: "auto" }}>
       <div className={styles.box}>
         <h2 className={styles.title}>{title}</h2>
         <p className={styles.message}>{message}</p>

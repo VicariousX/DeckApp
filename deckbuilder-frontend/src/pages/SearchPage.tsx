@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { CardSearch } from "../components/CardSearch";
 import { AdvancedSearch } from "../components/search/AdvancedSearch";
+import { SEARCH_MODES } from "../lib/search/modes";
 import { SearchModeSwitch } from "../components/SearchModeSwitch";
 import { FlowPanel } from "../layout/FlowPanel";
 import { SimpleSearchPage } from "./SimpleSearchPage";
@@ -15,7 +16,7 @@ export function SearchPage() {
     raw === "advanced" ? "advanced" : raw === "simple" ? "simple" : raw === "explore" ? "explore" : "standard";
   const blurb =
     mode === "advanced"
-      ? "Build a Scryfall query with tokens."
+      ? "Write a query in Scryfall’s search syntax."
       : mode === "explore"
         ? "A scrolling mix of new cards and synergies."
         : mode === "simple"
@@ -31,7 +32,7 @@ export function SearchPage() {
         </div>
         <SearchModeSwitch mode={mode} />
       </header>
-      <FlowPanel id={mode} order={["simple", "standard", "advanced", "explore"]} kind="mode">
+      <FlowPanel id={mode} order={SEARCH_MODES.map((item) => item.id)} kind="mode">
       {mode === "advanced" ? (
         <AdvancedSearch initialQuery={params.get("q") ?? ""} />
       ) : mode === "explore" ? (
@@ -39,7 +40,7 @@ export function SearchPage() {
       ) : mode === "simple" ? (
         <SimpleSearchPage embedded />
       ) : (
-        <CardSearch mode="standard" />
+        <CardSearch mode="standard" initialQuery={params.get("q") ?? ""} />
       )}
       </FlowPanel>
     </div>

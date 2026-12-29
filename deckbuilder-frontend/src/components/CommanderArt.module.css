@@ -1,0 +1,222 @@
+/* Art */
+.art {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+}
+
+.pane {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.pane img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Under the deck's name */
+.headerArt {
+  top: -1.25rem;
+  right: calc(-1 * var(--page-pad-x));
+  bottom: -0.6rem;
+  left: 25%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+
+/* Dark enough for the words and buttons on it, even over white art. */
+.headerArt::after {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg),
+    color-mix(in srgb, var(--color-bg) 62%, transparent) 55%,
+    color-mix(in srgb, var(--color-bg) 74%, transparent)
+  );
+}
+
+.bannerArt {
+  inset: 0 0 0 40%;
+}
+
+.bannerArt::after {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface),
+    color-mix(in srgb, var(--color-surface) 45%, transparent) 50%,
+    transparent
+  );
+}
+
+/* Two commanders: name, art, name, art. Each art starts under the end of its own name. */
+.art.dual {
+  left: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.headerArt.dual {
+  left: calc(-1 * var(--page-pad-x));
+}
+
+.dual::after {
+  content: none;
+}
+
+.dual .pane {
+  flex: 0 0 38%;
+  margin-left: 12%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40%, #000 82%, transparent);
+}
+
+.dual .pane:last-child {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+
+.dual .pane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bannerArt.dual .pane::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-surface) 75%, transparent) 45%,
+    color-mix(in srgb, var(--color-surface) 10%, transparent) 80%
+  );
+}
+
+.headerArt.dual .pane::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-bg) 78%, transparent) 40%,
+    color-mix(in srgb, var(--color-bg) 50%, transparent) 75%
+  );
+}
+
+.headerArt.dual .pane:last-child::after {
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+}
+
+/* Moving the art */
+.editing {
+  pointer-events: auto;
+}
+
+.editing .pane {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.editing .pane:active {
+  cursor: grabbing;
+}
+
+.active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  pointer-events: none;
+}
+
+.tools {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.75rem;
+  outline: none;
+}
+
+.tools button {
+  height: var(--control-h);
+  min-width: var(--control-h);
+  padding: 0 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.hint {
+  pointer-events: none;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+  font-size: 0.82rem;
+  color: var(--color-text);
+}
+
+@media (max-width: 768px) {
+  .headerArt {
+    top: -0.7rem;
+    left: calc(-1 * 0.85rem);
+    right: calc(-1 * 0.85rem);
+    bottom: -0.35rem;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .headerArt::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg) 72%, transparent),
+      color-mix(in srgb, var(--color-bg) 86%, transparent)
+    );
+  }
+
+  .bannerArt {
+    left: 22%;
+  }
+
+  .bannerArt::after {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface),
+      color-mix(in srgb, var(--color-surface) 72%, transparent) 55%,
+      color-mix(in srgb, var(--color-surface) 30%, transparent)
+    );
+  }
+
+  /* One above the other, so each name keeps its art beside it. */
+  .art.dual {
+    flex-direction: column;
+  }
+
+  .headerArt.dual {
+    left: -0.85rem;
+  }
+
+  .dual .pane,
+  .dual .pane:last-child {
+    flex: 1 1 0;
+    width: auto;
+    margin-left: 26%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+    mask-image: linear-gradient(90deg, transparent, #000 45%);
+  }
+
+  .tip {
+    display: none;
+  }
+}

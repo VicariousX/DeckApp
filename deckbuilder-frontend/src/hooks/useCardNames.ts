@@ -8,6 +8,11 @@ const WAIT = 180;
  * not wanted. An answer that arrives after the text has moved on is dropped.
  */
 export function useCardNames(typed: string, limit = 12): string[] {
+  return useCardNameLookup(typed, limit).names;
+}
+
+/** The same, along with whether there is nothing to show yet because the answer is still on its way. */
+export function useCardNameLookup(typed: string, limit = 12): { names: string[]; waiting: boolean } {
   const query = typed.trim();
   const [found, setFound] = useState<{ query: string; names: string[] }>({ query: "", names: [] });
 
@@ -27,7 +32,10 @@ export function useCardNames(typed: string, limit = 12): string[] {
 
   // The last answer stays up while the next one loads, as long as it is still about the same start.
   const current = query.length >= 2 && found.query.length >= 2 && query.toLowerCase().startsWith(found.query.toLowerCase());
-  return current ? found.names.slice(0, limit) : NONE;
+  return {
+    names: current ? found.names.slice(0, limit) : NONE,
+    waiting: query.length >= 2 && !current,
+  };
 }
 
 const NONE: string[] = [];

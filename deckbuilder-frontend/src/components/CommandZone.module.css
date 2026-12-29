@@ -1,0 +1,214 @@
+.zone {
+  position: relative;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  min-width: 0;
+}
+
+.cards li {
+  min-width: 0;
+}
+
+.name {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.name:hover {
+  color: var(--color-text-accent);
+}
+
+.illegal .name {
+  color: var(--color-danger, #e5484d);
+}
+
+.facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
+.more {
+  flex-shrink: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Under the deck's name */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.line li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.line .name img {
+  height: 2.1rem;
+  border-radius: 3px;
+}
+
+.line .more {
+  order: 3;
+}
+
+/* Two commanders: each name starts its own half, with its art after it. */
+.zone[data-dual] .cards {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0;
+}
+
+.banner[data-dual] .cards {
+  flex: none;
+}
+
+.line[data-dual] {
+  flex-wrap: nowrap;
+}
+
+/* Quiet until it is wanted. */
+.adjust {
+  width: var(--control-h);
+  height: var(--control-h);
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.adjust:hover,
+.adjust:focus-visible,
+.zone:hover .adjust {
+  opacity: 1;
+}
+
+.banner .adjust,
+.line[data-dual] .adjust {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+/* The words step back while the art is moved. */
+.banner:has([data-editing]) > :not([data-art-layer]) {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+/* Above the cards */
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  min-height: 150px;
+  margin-bottom: 0.6rem;
+  padding: 0.9rem 1.2rem;
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.banner.empty {
+  min-height: 0;
+  gap: 0.5rem;
+}
+
+.banner > :not([data-art-layer], .drop, .adjust) {
+  position: relative;
+}
+
+.banner .cards {
+  gap: 0.6rem 2.5rem;
+}
+
+.banner li {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  justify-content: start;
+  gap: 0 0.4rem;
+}
+
+.banner .name {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.banner .facts {
+  grid-column: 1 / -1;
+}
+
+/* Where a dragged card can land. It only shows while a card is over it. */
+.drop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.dropOver {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+@media (max-width: 768px) {
+  .zone[data-dual] .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .line {
+    margin-top: 0;
+    font-size: 0.92rem;
+  }
+
+  .banner {
+    min-height: 112px;
+    padding: 0.6rem 0.85rem;
+  }
+
+  .banner .name {
+    font-size: 1.15rem;
+  }
+}

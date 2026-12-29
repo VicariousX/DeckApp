@@ -136,6 +136,21 @@ export async function upsertUserCardArt(
   };
 }
 
+/** Writes only the notes, so the chosen art can't be touched. They hold how the art is positioned. */
+export async function saveCardArtNotes(
+  userId: string,
+  oracleId: string,
+  notes: string | null
+): Promise<{ art: UserCardArt | null; error: string | null }> {
+  const oracle_id = normOracle(oracleId);
+  const { data, error } = await supabase
+    .from("user_card_art")
+    .upsert({ user_id: userId, oracle_id, notes }, { onConflict: "user_id,oracle_id" })
+    .select("*")
+    .maybeSingle();
+  return { art: (data as UserCardArt | null) ?? null, error: error?.message ?? null };
+}
+
 export type CardFaceSide = "front" | "back";
 
 function extensionForMime(mime: string): string {

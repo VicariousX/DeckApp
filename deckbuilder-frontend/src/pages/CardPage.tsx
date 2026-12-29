@@ -20,6 +20,7 @@ import { withResolvedImages } from "../lib/cards/withResolvedImages";
 import type { DeckAppCard } from "../types/deckAppCard";
 import type { ScryfallCard } from "../types/scryfallCard";
 import transitions from "../styles/pageTransitions.module.css";
+import { usePageTitle } from "../lib/pageTitle";
 import styles from "./CardPage.module.css";
 
 const TABS: { id: InspectorTabId; label: string }[] = [
@@ -134,6 +135,7 @@ export function CardPage() {
 
   const displayCard = card ? withResolvedImages(card, resolved) : null;
   const displayName = displayCard?.name ?? card?.name ?? "Card";
+  usePageTitle(displayName);
 
   return (
     <div className={`${transitions.page} ${styles.page}`}>

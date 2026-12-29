@@ -1064,12 +1064,13 @@ button.memberRow:disabled {
   }
   .tabBtn,
   .tabBtnOn {
-    flex: 1 1 0;
-    min-width: 0;
+    /* Never narrower than its word, so the names stay apart. */
+    flex: 1 0 auto;
     height: 100%;
     min-height: 0;
-    padding: 0 0.35rem;
+    padding: 0 0.3rem;
     font-size: 0.7rem;
+    letter-spacing: 0;
     text-align: center;
   }
   .panelScroll {

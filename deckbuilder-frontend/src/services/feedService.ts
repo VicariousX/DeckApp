@@ -246,22 +246,26 @@ function bundleHasContent(bundle: FeedBundle) {
   );
 }
 
+function chunks<T>(list: T[], size: number): T[][] {
+  const groups: T[][] = [];
+  for (let index = 0; index < list.length; index += size) groups.push(list.slice(index, index + size));
+  return groups;
+}
+
 export async function loadFeedSignal(userId: string | null): Promise<FeedSignal> {
   const owned = new Set<string>();
   const known = new Map<string, { cause: number; benefit: number }>();
   if (!userId) return { owned, known };
   const { decks } = await listMyDecks(userId);
   const deckIds = decks.map((deck) => deck.id);
-  for (let index = 0; index < deckIds.length; index += 40) {
-    const { data } = await supabase
-      .from("deck_cards")
-      .select("oracle_id")
-      .in("deck_id", deckIds.slice(index, index + 40));
+  const lists = await Promise.all(
+    chunks(deckIds, 40).map((group) => supabase.from("deck_cards").select("oracle_id").in("deck_id", group))
+  );
+  for (const { data } of lists) {
     for (const row of data ?? []) owned.add(String((row as { oracle_id: string }).oracle_id).toLowerCase());
   }
-  const ids = [...owned];
-  for (let index = 0; index < ids.length; index += 80) {
-    const { marks } = await listMarksForOracles(ids.slice(index, index + 80));
+  const found = await Promise.all(chunks([...owned], 80).map((group) => listMarksForOracles(group)));
+  for (const { marks } of found) {
     for (const mark of marks) {
       if (!MECHANICS.some((item) => item.id === mark.mechanic_id)) continue;
       const slot = known.get(mark.mechanic_id) ?? { cause: 0, benefit: 0 };

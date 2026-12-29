@@ -9,6 +9,7 @@ import type { CatalogMeta, CatalogProgress } from "../lib/catalog/types";
 import { CardTile } from "../components/CardTile";
 import { CardResult } from "../components/CardResult";
 import { LockIcon } from "../components/ToolIcons";
+import { ResultsWaiting } from "../components/ResultsWaiting";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { registerSettings } from "../components/SettingsDrawer";
 import { SearchPageSettings } from "../components/SearchPageSettings";
@@ -119,7 +120,7 @@ export function SearchResultsPage() {
       ? `/search?mode=advanced&q=${encodeURIComponent(q)}`
       : mode === "simple"
         ? `/search?mode=simple&ss=${encodeURIComponent(params.get("ss") || "")}`
-        : `/search?mode=standard`;
+        : `/search?mode=standard&q=${encodeURIComponent(q)}`;
 
   useEffect(() => {
     publishSearchPageControls({
@@ -155,7 +156,7 @@ export function SearchResultsPage() {
       <div className={resultStyles.meta}>
         <div className={resultStyles.metaGroup}>
           <Link to={editTo} className={`btn-menu ${resultStyles.back}`}>
-            ← Edit {mode} search
+            ← Edit search
           </Link>
           <p className={resultStyles.count}>
             {countLabel}
@@ -194,6 +195,7 @@ export function SearchResultsPage() {
       {partial && (
         <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
       )}
+      {searching && resultCards.length === 0 && <ResultsWaiting />}
       <CardResult
         cards={resultCards}
         cardSize={cardSize}

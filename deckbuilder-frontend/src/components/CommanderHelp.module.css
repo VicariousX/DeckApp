@@ -1,0 +1,21 @@
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.btn {
+  max-width: 100%;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -4,6 +4,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
 import { Button } from "../components/Button";
+import { CardSearch } from "../components/CardSearch";
+import { SEARCH_MODES } from "../lib/search/modes";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { Logo } from "../components/Logo";
 import styles from "./LandingPage.module.css";
@@ -84,36 +86,16 @@ export function LandingPage() {
         )}
 
         <section className={styles.searchPanel} aria-label="Search">
-          <h2 className={styles.sectionTitle}>Search</h2>
+          <CardSearch mode="standard" compact />
           <div className={styles.modes}>
-            <Link to="/search?mode=simple" className={`btn-menu ${styles.mode}`}>
-              <span className={styles.modeCopy}>
-                <strong>Simple</strong>
-                <span>Filters for color, type, and text</span>
-              </span>
-              <em className={styles.go} aria-hidden>→</em>
-            </Link>
-            <Link to="/search?mode=standard" className={`btn-menu ${styles.mode}`}>
-              <span className={styles.modeCopy}>
-                <strong>Standard</strong>
-                <span>Look up a card by name</span>
-              </span>
-              <em className={styles.go} aria-hidden>→</em>
-            </Link>
-            <Link to="/search?mode=advanced" className={`btn-menu ${styles.mode}`}>
-              <span className={styles.modeCopy}>
-                <strong>Advanced</strong>
-                <span>Write a Scryfall query</span>
-              </span>
-              <em className={styles.go} aria-hidden>→</em>
-            </Link>
-            <Link to="/search?mode=explore" className={`btn-menu ${styles.mode}`}>
-              <span className={styles.modeCopy}>
-                <strong>Explore</strong>
-                <span>A scrolling mix of cards</span>
-              </span>
-              <em className={styles.go} aria-hidden>→</em>
-            </Link>
+            {SEARCH_MODES.filter((mode) => mode.id !== "standard").map((mode) => (
+              <Link key={mode.id} to={mode.to} className={`btn-menu ${styles.mode}`}>
+                <span className={styles.modeCopy}>
+                  <strong>{mode.label}</strong>
+                  <span>{mode.blurb}</span>
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
 
@@ -124,7 +106,7 @@ export function LandingPage() {
               {user ? "Profile" : "Log in"}
             </Button>
             <div className={styles.links}>
-              <Button to="/my-decks" kind="menu" className={styles.link}>Decks</Button>
+              <Button to="/my-decks" kind="menu" className={styles.link}>My decks</Button>
               <Button to="/drawers" kind="menu" className={styles.link}>Drawers</Button>
               <Button to="/collections" kind="menu" className={styles.link}>Collections</Button>
               <Button to="/combos" kind="menu" className={styles.link}>Combos</Button>
@@ -136,7 +118,7 @@ export function LandingPage() {
             <Button to="/social" kind="menu" className={styles.lead}>Social</Button>
             <div className={styles.links}>
               <Button to="/formats" kind="menu" className={styles.link}>Formats</Button>
-              <Button to="/decks" kind="menu" className={styles.link}>Decks</Button>
+              <Button to="/decks" kind="menu" className={styles.link}>Public decks</Button>
             </div>
           </section>
         </div>

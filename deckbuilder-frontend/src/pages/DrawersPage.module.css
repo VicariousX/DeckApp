@@ -691,3 +691,7 @@ button.thumb {
 .filterChipOn {
   composes: is-selected from global;
 }
+
+.looking {
+  padding: 0.7rem 0.8rem;
+}

@@ -50,9 +50,29 @@
 .backLink {
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   min-height: var(--control-h);
   font-size: 0.9rem;
   font-weight: 650;
+}
+
+/* The deck's name and tabs, with room behind them for the commander's art. */
+.masthead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+/* The page's own words step back while the art behind them is moved. */
+.masthead:has([data-editing]) > :not([data-art-layer]) {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.masthead > .topBar,
+.masthead > .header {
+  position: relative;
 }
 
 .header {
@@ -61,6 +81,23 @@
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: -0.45rem;
+}
+
+/* Two commanders behind the deck's name take the full width, with the tabs under them. */
+@media (min-width: 769px) {
+  .header:has([data-dual]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1rem;
+  }
+
+  .header:has([data-dual]) > :first-child {
+    display: contents;
+  }
+
+  .header:has([data-dual]) > :first-child > :not(.meta) {
+    grid-column: 1 / -1;
+  }
 }
 
 .title {
@@ -81,6 +118,10 @@
   color: var(--color-text);
   text-align: left;
   cursor: text;
+}
+
+.identity {
+  min-width: 0;
 }
 
 .titleBtn:hover {
@@ -299,7 +340,7 @@
   padding: 0.3rem;
   list-style: none;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
   max-height: 14rem;
@@ -746,41 +787,30 @@
   gap: 0.85rem;
 }
 
-.groupsSpread {
+/* Side by side where they fit; GroupColumns.tsx decides how many. */
+.groupsPacked {
   display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
 }
 
-@media (min-width: 901px) {
-  .groupsSpread {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: safe center;
-    align-items: flex-start;
-    gap: 1rem;
-    overflow-x: auto;
-    width: 100%;
-    min-width: 0;
-    padding-bottom: 0.35rem;
-  }
-  .groupsSpread > * {
-    flex: 0 0 280px;
-    width: 280px;
-    min-width: 280px;
-    max-width: 280px;
-  }
+.groupsPackedCol {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 26rem;
 }
 
 .groupsColumns {
   display: flex;
   flex-direction: row;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: safe center;
-  gap: 0.75rem;
-  overflow-x: auto;
+  gap: 1rem 0.75rem;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -907,6 +937,27 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* The commander, first in the list and set apart by color alone. */
+.commandGroup {
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--color-accent);
+}
+
+.commandGroup .groupTitle,
+.commandGroup .stackTitle {
+  color: var(--color-text-accent);
+}
+
+/* Among stacks of pictures, the colored heading is enough. */
+.stackColumn.commandGroup {
+  padding-bottom: 0.25rem;
+  border-bottom: 0;
+}
+
+.commandGrid {
+  margin-bottom: 1rem;
 }
 
 .groupCount {
@@ -1868,29 +1919,19 @@
   box-sizing: border-box;
 }
 
-/* First two zones (commander + main) sit side by side when possible */
-.imageBoardLayout > .commanderSlot {
-  /* pulled into a horizontal band with main via order + wrapper-less flex hack:
-     use grid on parent for first row */
-}
-
 @supports (display: grid) {
   .imageBoardLayout {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "commander main"
-      "side side"
-      "maybe maybe";
+      "main"
+      "side"
+      "maybe";
     gap: 1.25rem 1rem;
     align-items: start;
     width: 100%;
     max-width: 100%;
     min-width: 0;
-  }
-
-  .imageBoardLayout > [data-board="commander"] {
-    grid-area: commander;
   }
 
   .imageBoardLayout > [data-board="main"] {
@@ -1906,123 +1947,12 @@
   }
 }
 
-.commanderSlot {
-  width: 100%;
-  max-width: 200px;
-  min-width: 0;
-  padding: 0.85rem 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  background:
-    radial-gradient(
-      120% 80% at 50% 0%,
-      color-mix(in srgb, var(--color-accent) 18%, transparent),
-      transparent 60%
-    ),
-    color-mix(in srgb, var(--color-surface) 88%, #000);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 20%, transparent),
-    0 12px 32px rgba(0, 0, 0, 0.35);
-}
-
-.commanderSlotHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem;
-  margin-bottom: 0.55rem;
-  padding: 0 0.15rem;
-}
-
-.commanderSlotTitle {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-accent);
-}
-
-.commanderZoneLabel,
-.zoneLabel {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.commanderZoneLabel {
-  text-align: center;
-}
-
-.commanderSlotCards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  align-items: center;
-}
-
 .textBoardLayout {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
   width: 100%;
   min-width: 0;
-}
-
-.textCommand {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 1rem;
-  width: 100%;
-  max-width: none;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.9rem;
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-accent) 16%, transparent),
-      transparent 42%
-    ),
-    color-mix(in srgb, var(--color-surface) 88%, #000);
-}
-
-.textCommandHead {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  margin: 0;
-  flex: 0 0 auto;
-}
-
-.textCommand .groups,
-.textCommand .cardList {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem 0.85rem;
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
-
-.textCommand .cardRow {
-  width: auto;
-  border: none;
-  padding: 0;
-}
-
-.textCommandDrop {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .desktopDropBar {
@@ -2041,37 +1971,6 @@
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 94%, #000);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-
-.commanderCard {
-  position: relative;
-  width: 100%;
-  max-width: 168px;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.45),
-    0 0 0 1px color-mix(in srgb, white 12%, transparent);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  cursor: grab;
-}
-
-.commanderCard:hover {
-  transform: translateY(-5px) scale(1.02);
-  box-shadow:
-    0 14px 28px rgba(0, 0, 0, 0.55),
-    0 4px 10px rgba(0, 0, 0, 0.35),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 50%, transparent);
-}
-
-.commanderCardImg {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 7;
-  object-fit: cover;
-  object-position: top center;
-  pointer-events: none;
 }
 
 .columnNameInput {
@@ -2118,10 +2017,11 @@
   flex-wrap: wrap;
 }
 
-/* Horizontal scroll contained inside each board zone */
+/* Stacks that do not fit go on another row */
 .stacksRow {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: stretch;
   justify-content: safe center;
   gap: 0.85rem;
@@ -2160,6 +2060,32 @@
   display: flex;
   flex-direction: column;
   align-self: stretch;
+}
+
+.stacksPacked {
+  flex-wrap: nowrap;
+}
+
+.stacksPackedCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+/* The last stack takes what is left, so a card can be dropped anywhere under it. */
+.stacksPackedCol > .stackColumn {
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.stacksPackedCol > .stackColumn:last-child {
+  flex: 1 0 auto;
+}
+
+/* The side boards hold few cards, so they only keep room to drop one. */
+.imageBoardLayout > [data-board="side"] .stacksRow,
+.imageBoardLayout > [data-board="maybe"] .stacksRow {
+  --board-col-min-h: 14rem;
 }
 
 .stackColumnDropActive {
@@ -2251,9 +2177,7 @@
 }
 
 .stackCard:hover .stackFlipBtn,
-.stackCard:focus-within .stackFlipBtn,
-.commanderCard:hover .stackFlipBtn,
-.commanderCard:focus-within .stackFlipBtn {
+.stackCard:focus-within .stackFlipBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -2786,40 +2710,10 @@
   }
 }
 
-/* Narrow / mobile: command zone above main board */
 @media (max-width: 900px) {
   .imageBoardLayout {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "commander"
-      "main"
-      "side"
-      "maybe";
     gap: 0.85rem;
   }
-  .commanderSlot {
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-  }
-  .commanderSlotCards {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-  .commanderCard {
-    width: min(280px, 72vw);
-    max-width: min(280px, 72vw);
-  }
-  .boardZones {
-    display: flex;
-    flex-direction: column;
-  }
-  .boardZones > [data-board="commander"] { order: 1; }
-  .boardZones > [data-board="main"] { order: 2; }
-  .boardZones > [data-board="side"] { order: 3; }
-  .boardZones > [data-board="maybe"] { order: 4; }
 }
 
 .oracleImage {
@@ -2949,8 +2843,7 @@
       0 0 0 4px color-mix(in srgb, var(--color-accent) 40%, transparent),
       0 8px 22px rgba(0, 0, 0, 0.45);
   }
-  .stackCard,
-  .commanderCard {
+  .stackCard {
     -webkit-touch-callout: none;
     user-select: none;
   }
@@ -2972,6 +2865,55 @@
   .topBar {
     gap: 0.4rem;
   }
+  /* The deck's name takes the place of the words beside the arrow. */
+  .backLink {
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 2.2rem;
+    padding: 0;
+    font-size: 1.15rem;
+  }
+  .backText,
+  .legalWord,
+  .descEmpty {
+    display: none;
+  }
+  .topBar .identity,
+  .topBar .identityForm {
+    flex: 1;
+    min-width: 0;
+  }
+  .topBar .titleBtn,
+  .topBar .title,
+  .topBar .descBtn:not(.descEmpty),
+  .topBar .deckDesc {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topBar .titleBtn {
+    font-size: 1.25rem;
+  }
+  .topBar .descBtn,
+  .topBar .deckDesc {
+    margin-top: 0;
+    font-size: 0.8rem;
+  }
+  .header > :first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+  }
+  .textBoardLayout {
+    gap: 0.6rem;
+  }
+  .imageBoard {
+    gap: 0.25rem;
+  }
   .header {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -2982,6 +2924,7 @@
     font-size: 1.2rem;
   }
   .meta {
+    margin: 0;
     gap: 0.4rem;
     font-size: 0.78rem;
   }
@@ -3000,10 +2943,8 @@
   .addRow {
     gap: 0.35rem;
   }
-  .legalList {
-    position: static;
-    max-width: 100%;
-    margin-top: 0.3rem;
+  .legalToggle {
+    min-height: 1.9rem;
   }
 }
 

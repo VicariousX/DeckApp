@@ -21,9 +21,11 @@ import { ArtPreferencesProvider } from "./auth/ArtPreferencesProvider";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { bootCatalog } from "./lib/catalog/manager";
 import { installHaptics } from "./lib/haptics";
+import { keepServerReady } from "./lib/wakeServer";
 
 void bootCatalog();
 installHaptics();
+keepServerReady();
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")!).render(

@@ -8,11 +8,13 @@ export type CardPrefs = {
   reviewNew: boolean;
   /** Mark those cards in the deck during that visit. */
   markNew: boolean;
+  /** Where a deck shows its commander: first in the list, behind the deck's name, or in a banner. */
+  commandZone: "group" | "header" | "banner";
 };
 
 const KEY = "deckapp.cardPrefs";
 const EVENT = "deckapp:cardPrefs";
-const DEFAULTS: CardPrefs = { tools: "rail", reviewNew: true, markNew: true };
+const DEFAULTS: CardPrefs = { tools: "rail", reviewNew: true, markNew: true, commandZone: "group" };
 
 let raw: string | null = null;
 let current = DEFAULTS;
@@ -27,6 +29,7 @@ export function getCardPrefs(): CardPrefs {
         tools: saved.tools === "tray" ? "tray" : "rail",
         reviewNew: saved.reviewNew !== false,
         markNew: saved.markNew !== false,
+        commandZone: saved.commandZone === "header" || saved.commandZone === "banner" ? saved.commandZone : "group",
       };
     }
   } catch {

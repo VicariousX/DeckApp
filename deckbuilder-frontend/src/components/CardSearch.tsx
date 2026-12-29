@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 
 import styles from "./CardSearch.module.css";
 import { useAuth } from "../auth/AuthProvider";
-import { useCardNames } from "../hooks/useCardNames";
+import { useCardNameLookup } from "../hooks/useCardNames";
+import { Waiting } from "./Waiting";
 import { fetchRandomCard } from "../lib/scryfallApi";
 import { pushRandomHistory } from "../lib/randomCardHistory";
 import { CardInspectorModal } from "./CardInspectorModal";
@@ -51,7 +52,7 @@ export function CardSearch({
   const [submitted, setSubmitted] = useState(false);
   /** The text last searched for. Suggestions for it would only cover its results. */
   const [searched, setSearched] = useState(initialQuery.trim());
-  const suggestions = useCardNames(inputValue.trim() === searched ? "" : inputValue);
+  const { names: suggestions, waiting } = useCardNameLookup(inputValue.trim() === searched ? "" : inputValue);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [applyId, setApplyId] = useState(false);
@@ -175,6 +176,11 @@ export function CardSearch({
             aria-autocomplete="list"
             aria-controls="search-suggest-list"
           />
+          {suggestOpen && waiting && (
+            <div className={`${styles.suggestList} ${styles.looking}`}>
+              <Waiting label="Looking up names…" />
+            </div>
+          )}
           {suggestOpen && suggestions.length > 0 && (
             <ul
               id="search-suggest-list"

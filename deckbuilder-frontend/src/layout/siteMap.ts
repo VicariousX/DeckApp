@@ -15,9 +15,9 @@ export type Zone = {
 export const GRID = { cols: 6, rows: 4 };
 
 export const ZONES = {
-  simple: { id: "simple", label: "Simple", col: 0, row: 0, cluster: "search", heavy: false },
-  standard: { id: "standard", label: "Standard", col: 1, row: 0, cluster: "search", heavy: false },
-  advanced: { id: "advanced", label: "Advanced", col: 2, row: 0, cluster: "search", heavy: false },
+  simple: { id: "simple", label: "Filters", col: 1, row: 0, cluster: "search", heavy: false },
+  standard: { id: "standard", label: "Name", col: 0, row: 0, cluster: "search", heavy: false },
+  advanced: { id: "advanced", label: "Syntax", col: 2, row: 0, cluster: "search", heavy: false },
   results: { id: "results", label: "Results", col: 3, row: 0, cluster: "search", heavy: true },
   feed: { id: "feed", label: "Explore", col: 0, row: 3, cluster: "search", heavy: true },
   card: { id: "card", label: "Card", col: 4, row: 0, cluster: "search", heavy: true },

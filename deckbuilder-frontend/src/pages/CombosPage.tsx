@@ -35,7 +35,13 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./CombosPage.module.css";
 
-type ViewMode = "lock" | "mesh" | "map" | "atlas";
+const VIEWS = [
+  { id: "lock", label: "One of each", hint: "One card from every column. Turn a column to swap its card." },
+  { id: "mesh", label: "All cards", hint: "Every card in this combo, column by column." },
+  { id: "map", label: "Synergy map", hint: "How this combo’s cards work together, by the mechanics they share." },
+  { id: "atlas", label: "All combos", hint: "Every combo you have saved, on one map." },
+] as const;
+type ViewMode = (typeof VIEWS)[number]["id"];
 
 
 function cardFromNamed(card: {
@@ -367,18 +373,19 @@ export function CombosPage() {
         <div>
           <h1 className={styles.title}>Combos</h1>
           <p className={styles.subtitle}>
-            Columns of cards. Cards in different columns are linked until you unlink them.
+            {VIEWS.find((v) => v.id === view)?.hint}
           </p>
         </div>
         <div className={styles.viewToggle} role="group" aria-label="View">
-          {(["lock", "mesh", "map", "atlas"] as const).map((v) => (
+          {VIEWS.map((v) => (
             <button
-              key={v}
+              key={v.id}
               type="button"
-              className={view === v ? styles.viewBtnActive : styles.viewBtn}
-              onClick={() => setView(v)}
+              aria-pressed={view === v.id}
+              className={view === v.id ? styles.viewBtnActive : styles.viewBtn}
+              onClick={() => setView(v.id)}
             >
-              {v === "atlas" ? "Atlas" : v[0].toUpperCase() + v.slice(1)}
+              {v.label}
             </button>
           ))}
         </div>

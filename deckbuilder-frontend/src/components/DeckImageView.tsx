@@ -16,6 +16,9 @@ import { StackCards } from "./StackCards";
 import type { DeckBoard, DeckCard } from "../types/deck";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
+import { CommandDrop } from "./CommandZone";
+import { StackColumns } from "./GroupColumns";
+import { useIsMobile } from "../hooks/useIsMobile";
 import styles from "../pages/DeckBuilderPage.module.css";
 import { getListColumnLayout } from "../lib/deckPreferences";
 
@@ -30,6 +33,12 @@ type DisplaySection = {
 type Props = {
   panel: "deck" | "tokens";
   isOwner: boolean;
+  /** The commander is the first group. Otherwise it has its own place on the page. */
+  commandGroup: boolean;
+  /** That other place, so a dragged card can land there. */
+  commandZone: HTMLElement | null;
+  /** Shown to the owner while there is no commander. */
+  commanderHelp: ReactNode;
   isMobile: boolean;
   groupMode: string;
   addTargetBoard?: DeckBoard;
@@ -74,12 +83,14 @@ function cardsInColumn(
 }
 
 export function DeckImageView({
-  panel, isOwner, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
+  panel, isOwner, commandGroup, commandZone, commanderHelp, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
   issuesByOracle, mobileDropZones, desktopDropZones, tokenCards, stackImageSrc, looksMultiFace,
   onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
+  /** At this width stacks go one under the other, over the full width. */
+  const stacked = useIsMobile(900);
   const [peekCard, setPeekCard] = useState<DeckCard | null>(null);
   useEffect(() => {
     function clearPeek() {
@@ -178,15 +189,13 @@ export function DeckImageView({
     );
   }
 
-  function renderCard(c: DeckCard, index: number | undefined, variant: "stack" | "grid" | "commander") {
+  function renderCard(c: DeckCard, index: number | undefined, variant: "stack" | "grid") {
     const src = stackImageSrc(c);
     const illegal = issuesByOracle.has(c.oracle_id.toLowerCase());
     const frame =
-      variant === "commander" ? styles.commanderCard :
       variant === "grid" ? styles.gridCard :
       styles.stackCard;
     const imgClass =
-      variant === "commander" ? styles.commanderCardImg :
       variant === "grid" ? styles.gridCardImg :
       styles.stackCardImg;
     return (
@@ -239,35 +248,43 @@ export function DeckImageView({
     );
   }
 
-  function renderStacks(columns: { key: string; label: string; cards: DeckCard[]; dropId: string }[]) {
+  type Stack = { key: string; label: string; cards: DeckCard[]; dropId: string; empty?: ReactNode };
+
+  function stackNode(col: Stack) {
     return (
-      <div className={styles.stacksRow}>
-        {columns.map((col) => (
-          <DroppableRegion
-            key={col.key}
-            id={col.dropId}
-            className={styles.stackColumn}
-            activeClassName={styles.stackColumnDropActive}
-            disabled={!isOwner}
-          >
-            {col.label ? (
-            <header className={styles.stackHeader}>
-              <h3 className={styles.stackTitle}>{col.label}</h3>
-              <span className={styles.stackCount}>
-                {col.cards.reduce((n, c) => n + c.quantity, 0)}
-              </span>
-            </header>
-            ) : null}
-            {col.cards.length === 0 ? (
-              <p className={styles.boardZoneEmpty}>Empty</p>
-            ) : (
-              <>
-              {stackOf(col.cards, col.cards.map((c, i) => renderCard(c, i, "stack")))}
-              </>
-            )}
-          </DroppableRegion>
-        ))}
-      </div>
+      <DroppableRegion
+        key={col.key}
+        id={col.dropId}
+        className={`${styles.stackColumn}${col.key === "commander" ? ` ${styles.commandGroup}` : ""}`}
+        activeClassName={styles.stackColumnDropActive}
+        disabled={!isOwner}
+      >
+        {col.label ? (
+        <header className={styles.stackHeader}>
+          <h3 className={styles.stackTitle}>{col.label}</h3>
+          <span className={styles.stackCount}>
+            {col.cards.reduce((n, c) => n + c.quantity, 0)}
+          </span>
+        </header>
+        ) : null}
+        {col.cards.length === 0 ? (
+          col.empty ?? <p className={styles.boardZoneEmpty}>Empty</p>
+        ) : (
+          <>
+          {stackOf(col.cards, col.cards.map((c, i) => renderCard(c, i, "stack")))}
+          </>
+        )}
+      </DroppableRegion>
+    );
+  }
+
+  function renderStacks(columns: Stack[]) {
+    if (stacked) return <div className={styles.stacksRow}>{columns.map(stackNode)}</div>;
+    return (
+      <StackColumns
+        cardSize={cardSize}
+        items={columns.map((col) => ({ key: col.key, rows: col.cards.length, node: stackNode(col) }))}
+      />
     );
   }
 
@@ -300,60 +317,36 @@ export function DeckImageView({
     >
       <div className={styles.imageBoardLayout} style={{ ["--deck-card" as string]: `${cardSize}px` }}>
         {(() => {
-          const parked = displaySections.filter((board) => {
+          const command = commandGroup ? displaySections.find((board) => board.id === "commander") : undefined;
+          const commandStack: Stack | null = command
+            ? {
+                key: "commander",
+                label: command.count > 1 ? "Commanders" : "Commander",
+                cards: command.cards,
+                dropId: boardDropId("commander"),
+                empty: isOwner ? commanderHelp : <p className={styles.boardZoneEmpty}>No commander.</p>,
+              }
+            : null;
+          const boards = displaySections.filter((board) => board.id !== "commander");
+          const parked = boards.filter((board) => {
             if (panel !== "deck") return false;
             if (board.cards.length > 0) return false;
-            if (board.id === "commander" || board.id === "main") return false;
+            if (board.id === "main") return false;
             return board.id !== addTargetBoard;
           });
-          const visible = displaySections.filter((board) => !parked.some((item) => item.id === board.id));
+          const visible = boards.filter((board) => !parked.some((item) => item.id === board.id));
           return (
             <>
-            {isOwner && parked.length > 0 && (
-              <div className={styles.emptyBoardRow}>
-                {parked.map((board) => (
-                  <DroppableRegion
-                    key={board.id}
-                    id={boardDropId(board.id)}
-                    dataBoard={board.id}
-                    className={styles.emptyBoardChip}
-                    activeClassName={styles.stackColumnDropActive}
-                    disabled={!isOwner}
-                  >
-                    {board.label}
-                  </DroppableRegion>
-                ))}
-              </div>
-            )}
+            {panel === "deck" && <CommandDrop zone={isOwner ? commandZone : null} />}
             {visible.map((board) => {
-          const isCommander = panel === "deck" && board.id === "commander";
           const layout = listLayouts[board.id] ?? getListColumnLayout(deckId, board.id);
 
-          if (isCommander) {
-            return (
-              <DroppableRegion
-                key={board.id}
-                id={boardDropId(board.id)}
-                dataBoard={board.id}
-                className={styles.commanderSlot}
-                activeClassName={styles.stackColumnDropActive}
-                disabled={!isOwner}
-              >
-                <div className={styles.commanderSlotCards}>
-                  <p className={styles.commanderZoneLabel}>
-                    {board.count > 1 ? "Commanders" : "Commander"}
-                  </p>
-                  {board.cards.slice(0, 3).map((c) => renderCard(c, undefined, "commander"))}
-                  {board.cards.length === 0 && (
-                    <p className={styles.boardZoneEmpty}>{isOwner ? "Add or drop a commander here." : "No commander."}</p>
-                  )}
-                </div>
-              </DroppableRegion>
-            );
-          }
-
           let body: ReactNode;
-          if (board.cards.length === 0 && groupMode !== "none") {
+          const commandHere = board.id === "main" ? commandStack : null;
+          // Pictures in a plain grid, and the help for an empty place, need the full width.
+          const wide = commandHere && (groupMode === "grid" || !commandHere.cards.length) ? commandHere : null;
+          const first = wide ? null : commandHere;
+          if (board.cards.length === 0 && groupMode !== "none" && !first) {
             body = <p className={styles.boardZoneEmpty}>No cards on this board.</p>;
           } else if (groupMode === "grid") {
             body = (
@@ -365,6 +358,7 @@ export function DeckImageView({
             const cols = layout.columns;
             body = (
               <div className={styles.stacksRow}>
+                {first && stackNode(first)}
                 {cols.map((col, i) => {
                   const cards = cardsInColumn(board.cards, layout, col.id, i === 0);
                   return (
@@ -429,14 +423,15 @@ export function DeckImageView({
               </div>
             );
           } else {
-            body = renderStacks(
-              board.groups.map((g) => ({
+            body = renderStacks([
+              ...(first ? [first] : []),
+              ...(board.cards.length ? board.groups : []).map((g) => ({
                 key: g.key,
-                label: board.id === "commander" ? "" : g.label,
+                label: g.label,
                 cards: g.cards,
                 dropId: groupDropId(board.id, g.key),
-              }))
-            );
+              })),
+            ]);
           }
 
           return (
@@ -452,10 +447,42 @@ export function DeckImageView({
                 <h2 className={styles.stackTitle}>{board.label}</h2>
                 <span className={styles.stackCount}>{board.count}</span>
               </header>
+              {wide && (
+                <DroppableRegion
+                  id={wide.dropId}
+                  className={`${styles.commandGroup} ${styles.commandGrid}`}
+                  activeClassName={styles.stackColumnDropActive}
+                  disabled={!isOwner}
+                >
+                  <header className={styles.stackHeader}>
+                    <h3 className={styles.stackTitle}>{wide.label}</h3>
+                    <span className={styles.stackCount}>{command?.count}</span>
+                  </header>
+                  {wide.cards.length
+                    ? <div className={styles.imageGrid}>{wide.cards.map((c) => renderCard(c, undefined, "grid"))}</div>
+                    : wide.empty}
+                </DroppableRegion>
+              )}
               {body}
             </DroppableRegion>
           );
         })}
+            {isOwner && parked.length > 0 && (
+              <div className={styles.emptyBoardRow}>
+                {parked.map((board) => (
+                  <DroppableRegion
+                    key={board.id}
+                    id={boardDropId(board.id)}
+                    dataBoard={board.id}
+                    className={styles.emptyBoardChip}
+                    activeClassName={styles.stackColumnDropActive}
+                    disabled={!isOwner}
+                  >
+                    {board.label}
+                  </DroppableRegion>
+                ))}
+              </div>
+            )}
             </>
           );
         })()}
