@@ -53,15 +53,10 @@
 }
 
 .viewToggle {
+  composes: btn-group from global;
   display: inline-flex;
-  align-items: center;
   height: var(--control-h);
   box-sizing: border-box;
-  padding: 2px;
-  border-radius: var(--choice-frame);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
-  gap: 2px;
 }
 
 .viewBtn {
@@ -562,7 +557,7 @@
 
 .addRow {
   display: flex;
-  align-items: stretch;
+  height: var(--control-h);
   gap: 0.45rem;
 }
 
@@ -570,6 +565,10 @@
   position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.addRow > button {
+  min-height: 0;
 }
 
 .suggestList {

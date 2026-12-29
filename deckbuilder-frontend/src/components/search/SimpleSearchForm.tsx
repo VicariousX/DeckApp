@@ -303,10 +303,9 @@ export function SimpleSearchForm({
       <section>
         <div className={styles.head}>
           <span className={form.label}>Value</span>
-          <CycleBtn value={statField} options={["mv", "edhrec"]} labels={STAT_LABELS} onChange={setStatField} />
-          <CycleBtn value={statOp} options={["=", "<=", ">=", "<", ">", "!="]} onChange={setStatOp} />
-          <div className={styles.joined}>
-            <div className={styles.stepper}>
+          <div className={`${styles.joined} ${styles.stat}`}>
+              <CycleBtn value={statField} options={["mv", "edhrec"]} labels={STAT_LABELS} onChange={setStatField} />
+              <CycleBtn value={statOp} options={["=", "<=", ">=", "<", ">", "!="]} onChange={setStatOp} />
               <button className="btn-icon" type="button" aria-label="Decrease" onClick={() => setStatValue(String(Math.max(0, Number(statValue || 0) - 1)))}>
                 −
               </button>
@@ -314,11 +313,8 @@ export function SimpleSearchForm({
               <button className="btn-icon" type="button" aria-label="Increase" onClick={() => setStatValue(String(Number(statValue || 0) + 1))}>
                 +
               </button>
-            </div>
-            <button type="button" className={`btn-icon ${styles.add}`} onClick={addStat} aria-label="Add value">
-              +
-            </button>
           </div>
+          <Button type="button" kind="action" className={styles.addStat} onClick={addStat} aria-label="Add value">Add</Button>
         </div>
         <ChipRow
           included={stats.filter((s) => !s.not).map(statLabel)}

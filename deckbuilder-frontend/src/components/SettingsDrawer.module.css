@@ -1,6 +1,9 @@
 .trigger {
-  width: var(--control-h);
-  height: var(--control-h);
+  --btn-radius: 0px;
+  --rise: 0px;
+  width: 3.4rem;
+  height: 100%;
+  --btn-edges: 0 1px;
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -109,19 +112,14 @@
 }
 
 .seg {
+  composes: btn-group from global;
   display: flex;
-  flex-wrap: wrap;
-  padding: 3px;
-  gap: 2px;
-  border-radius: var(--choice-frame);
-  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
-  background: color-mix(in srgb, var(--color-bg) 42%, transparent);
 }
 
 .seg button {
   flex: 1 1 auto;
-  min-height: calc(var(--control-h) - 4px);
-  padding: 0 0.7rem;
+  min-height: calc(var(--control-h) - 2px);
+  padding: 0 0.9rem;
   font: inherit;
   font-size: 0.8rem;
   font-weight: 650;

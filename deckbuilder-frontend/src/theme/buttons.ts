@@ -75,6 +75,16 @@ export const SHAPES: { id: Shape; label: string; hint: string }[] = [
   { id: "crisp", label: "Crisp", hint: "Square corners and clear lines." },
 ];
 
+/** The plate behind the name at the end of the top bar. */
+export type LogoShape = "flat" | "crisp" | "soft" | "round" | "slant";
+export const LOGO_SHAPES: Option<LogoShape>[] = [
+  { id: "flat", label: "Flat" },
+  { id: "crisp", label: "Crisp" },
+  { id: "soft", label: "Soft" },
+  { id: "round", label: "Round" },
+  { id: "slant", label: "Slant" },
+];
+
 export type PanelEffect = "shadow" | "glow";
 export const PANEL_EFFECTS: Option<PanelEffect>[] = [
   { id: "shadow", label: "Shadow" },
@@ -127,12 +137,12 @@ export function readButtonTypes(value: unknown): ButtonTypes | undefined {
   ) as ButtonTypes;
 }
 
-export type Finish = { shape: Shape; panels: PanelEffect[]; buttonTypes: ButtonTypes };
-export const DEFAULT_FINISH: Finish = { shape: "soft", panels: ["shadow"], buttonTypes: DEFAULT_BUTTONS };
+export type Finish = { shape: Shape; logoShape: LogoShape; panels: PanelEffect[]; buttonTypes: ButtonTypes };
+export const DEFAULT_FINISH: Finish = { shape: "soft", logoShape: "soft", panels: ["shadow"], buttonTypes: DEFAULT_BUTTONS };
 
 const tinted = { action: design("tint", ["lift"]), icon: design("tint", ["lift"]) };
 /** The four styles there were for a day, which set all of this at once. */
-const OLD_STYLES: Record<string, Finish> = {
+const OLD_STYLES: Record<string, Omit<Finish, "logoShape">> = {
   soft: DEFAULT_FINISH,
   pill: { shape: "round", panels: ["shadow"], buttonTypes: { ...DEFAULT_BUTTONS, main: design("solid", ["lift"]), ...tinted } },
   sharp: {
@@ -167,15 +177,17 @@ export function readFinish(all: Record<string, unknown>, edited: boolean): Finis
   const shape = readShape(all.shape) ?? corners[String(all.corners)] ?? base?.shape;
   const panels = readPanels(all.panels) ?? old?.panels;
   const buttonTypes = readButtonTypes(all.buttonTypes) ?? base?.buttonTypes;
-  if (!shape && !panels && !buttonTypes) return undefined;
-  return { shape: shape ?? "soft", panels: panels ?? DEFAULT_FINISH.panels, buttonTypes: buttonTypes ?? DEFAULT_BUTTONS };
+  const logoShape = idIn(LOGO_SHAPES, all.logoShape);
+  if (!shape && !logoShape && !panels && !buttonTypes) return undefined;
+  // Until it had a shape of its own, the name's plate took the site's.
+  return { shape: shape ?? "soft", logoShape: logoShape ?? shape ?? "soft", panels: panels ?? DEFAULT_FINISH.panels, buttonTypes: buttonTypes ?? DEFAULT_BUTTONS };
 }
 
 type OldState = { shape?: string; fill?: string; effect?: string; alive?: string };
 type OldLook = { rest?: OldState; hover?: OldState; form?: string; tempo?: string };
 
 /** The closest match for buttons made in the editor there was until December 2026, which set each state by hand. */
-export function fromOldButtons(value: unknown): Finish {
+export function fromOldButtons(value: unknown): Omit<Finish, "logoShape"> {
   const raw = (value && typeof value === "object" ? value : {}) as { primary?: OldLook; support?: OldLook } & OldLook;
   const main: OldLook = raw.primary ?? raw;
   const shape = main.rest?.shape ?? main.form;
@@ -247,9 +259,10 @@ export function buttonColors(type: ButtonType, own: Pick<ButtonDesign, "color" |
   };
 }
 
-export function applyFinish({ shape, panels, buttonTypes }: Finish, paint: Paint) {
+export function applyFinish({ shape, logoShape, panels, buttonTypes }: Finish, paint: Paint) {
   const root = document.documentElement;
   root.dataset.shape = shape;
+  root.dataset.logoShape = logoShape;
   root.dataset.panels = panels.join(" ");
   let tag = document.getElementById("button-colors") as HTMLStyleElement | null;
   if (!tag) {

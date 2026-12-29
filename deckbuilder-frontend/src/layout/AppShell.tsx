@@ -193,12 +193,12 @@ export function AppShell() {
       <div className={styles.headerWrap}>
       <header ref={headerRef} className={styles.header} data-chrome-bar="">
         <div className={styles.brandGroup}>
-          <NavLink to="/" className={`logo-plate ${styles.brand}`} end>
+          <NavLink to="/" className={`logo-plate logo-notch ${styles.brand}`} end>
             <Logo />
           </NavLink>
           {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
-            <NavLink to={`/deck/${lastDeck.id}`} className={`btn-menu ${styles.returnChip}`} title={lastDeck.name}>
-              {lastDeck.name}
+            <NavLink to={`/deck/${lastDeck.id}`} className={`btn-menu ${styles.navLink} ${styles.returnChip}`} title={lastDeck.name}>
+              <span className={styles.cut}>{lastDeck.name}</span>
             </NavLink>
           )}
         </div>
@@ -300,10 +300,10 @@ export function AppShell() {
             <Button
               to="/login"
               kind="menu"
-              className={`${styles.navLink} ${styles.userLink} ${youActive ? "is-selected" : ""}`}
+              className={`${styles.navLink} ${youActive ? "is-selected" : ""}`}
               title={user.email ?? name}
             >
-              {name}
+              <span className={styles.cut}>{name}</span>
             </Button>
           ) : (
             <Button to="/login" kind="menu" className={styles.navLink}>

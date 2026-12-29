@@ -23,9 +23,8 @@
 
 .bar {
   display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.4rem 0.6rem 0.4rem 0;
+  align-items: stretch;
+  min-height: 2.9rem;
   border-bottom: 1px solid var(--color-border);
   background: var(--role-bar, color-mix(in srgb, var(--color-surface) 80%, transparent));
   color: var(--role-bar-ink, var(--color-text));
@@ -33,15 +32,10 @@
 }
 
 .logo {
-  position: relative;
-  z-index: 1;
-  align-self: stretch;
-  margin: -0.4rem auto calc(-0.4rem - 7px) 0;
-  padding: 0 0.9rem 5px 0.7rem;
-  border: solid var(--color-border-strong);
-  border-width: 0 1px 1px 0;
-  border-bottom-right-radius: var(--radius-md);
-  font-size: 0.95rem;
+  --hang: 7px;
+  margin-right: auto;
+  padding: 0 1rem 0 0.7rem;
+  font-size: 1.15rem;
 }
 
 .barOnly {
@@ -61,6 +55,10 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+
+.tabs {
+  display: flex;
 }
 
 .end {
@@ -102,7 +100,10 @@
 }
 
 .bar .button {
-  padding: 0 0.55rem;
+  --btn-radius: 0px;
+  --rise: 0px;
+  --btn-edges: 0 1px;
+  padding: 0 0.6rem;
 }
 
 @media (max-width: 480px) {

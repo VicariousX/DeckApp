@@ -91,18 +91,13 @@
 }
 
 .tabs {
+  composes: btn-group from global;
   display: inline-flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 2px;
   width: fit-content;
   max-width: 100%;
   height: var(--control-h);
-  padding: 2px;
   box-sizing: border-box;
-  border-radius: var(--choice-frame);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .tab {
@@ -291,18 +286,15 @@
 }
 
 .viewToggle {
+  composes: btn-group from global;
   display: inline-flex;
-  padding: 2px;
-  border-radius: var(--choice-frame);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .viewBtn {
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
-  min-height: calc(var(--control-h) - 6px);
+  min-height: calc(var(--control-h) - 2px);
   padding: 0 0.7rem;
   cursor: pointer;
 }

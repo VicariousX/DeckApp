@@ -564,21 +564,18 @@
 }
 
 .boardTabs {
+  composes: btn-group from global;
   display: flex;
   flex-wrap: nowrap;
-  gap: 2px;
   height: var(--control-h);
-  padding: 2px;
-  border-radius: var(--choice-frame);
-  background: color-mix(in srgb, var(--color-bg) 70%, transparent);
-  border: 1px solid var(--color-border);
   width: fit-content;
   max-width: 100%;
-  align-items: center;
 }
 
 .boardTab {
   composes: btn-choice from global;
+  flex: 1 0 auto;
+  justify-content: center;
   font-size: 0.82rem;
   font-weight: 650;
   height: 100%;
@@ -2466,14 +2463,14 @@
 
 .legalDrop {
   position: relative;
-  margin-top: 0.35rem;
 }
 
 .legalToggle {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.25rem 0.55rem;
+  min-height: var(--control-h);
+  padding: 0 0.75rem;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;

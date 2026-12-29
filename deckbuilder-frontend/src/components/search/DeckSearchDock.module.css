@@ -129,14 +129,12 @@
 }
 
 .modes {
+  composes: btn-group from global;
   display: grid;
   flex: 1;
   grid-template-columns: repeat(3, 1fr);
   height: var(--control-h);
   box-sizing: border-box;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--choice-frame);
 }
 
 .modes button {

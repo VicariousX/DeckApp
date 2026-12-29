@@ -1,6 +1,6 @@
 import { backdropFrom, mapWasHidden, sceneUnderSimple, type Backdrop } from "./background";
 import { castSlots, litStage } from "./cast";
-import { DEFAULT_FINISH, readFinish, type ButtonTypes, type PanelEffect, type Shape } from "./buttons";
+import { DEFAULT_FINISH, readFinish, type ButtonTypes, type LogoShape, type PanelEffect, type Shape } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import { readPresets, type PaintPreset } from "./presets";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
@@ -21,6 +21,8 @@ export type Look = {
   scene: Scene;
   /** The corners of the whole site. */
   shape: Shape;
+  /** The plate behind the name in the top bar. */
+  logoShape: LogoShape;
   /** What panels have around them. */
   panels: PanelEffect[];
   /** The look, effects and colors of each type of button. */
@@ -68,6 +70,7 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   backdrop: (_, all) => backdropFrom(all),
   scene: (value, all) => sceneUnderSimple(all) ?? readScene(value) ?? sceneFromRecipe(all.recipe),
   shape: (_, all) => finish(all)?.shape,
+  logoShape: (_, all) => finish(all)?.logoShape,
   panels: (_, all) => finish(all)?.panels,
   buttonTypes: (_, all) => finish(all)?.buttonTypes,
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),

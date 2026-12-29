@@ -34,12 +34,14 @@
 
 .header {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  --bar-y: 0.7rem;
+  --bar-h: 3.6rem;
   --bar-x: var(--space-xl);
   gap: var(--space-lg);
-  padding: var(--bar-y) var(--bar-x);
+  height: calc(var(--bar-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 0 var(--ribbon-h, 0px);
+  box-sizing: border-box;
   border-bottom: 1px solid var(--role-line, var(--color-border));
   background: var(--role-bar, color-mix(in srgb, var(--color-surface) 80%, transparent));
   color: var(--role-bar-ink, var(--color-text));
@@ -56,7 +58,7 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 4px;
+  height: var(--ribbon-h, 0px);
   background-image: var(--theme-ribbon, none);
   pointer-events: none;
 }
@@ -68,56 +70,42 @@
 
 .brandGroup {
   display: flex;
-  align-self: stretch;
-  align-items: center;
-  gap: 0.85rem;
+  align-items: stretch;
   min-width: 0;
 }
 
-/* The name's plate fills the end of the bar and hangs a little below it. */
+/* The plate reaches over the ribbon of colors, down to the end of the bar. */
 .brand {
-  position: relative;
-  z-index: 1;
-  align-self: stretch;
-  margin: calc(var(--bar-y) * -1) 0 calc(var(--bar-y) * -1 - 9px) calc(var(--bar-x) * -1);
-  padding: 0 1.5rem 7px var(--bar-x);
-  border: solid var(--color-border-strong);
-  border-width: 0 1px 1px 0;
-  border-bottom-right-radius: var(--radius-md);
-  box-shadow: 0 6px 14px rgb(0 0 0 / 16%);
-  font-size: 1.3rem;
-  text-decoration: none;
+  flex-shrink: 0;
+  margin-bottom: calc(var(--ribbon-h, 0px) * -1);
+  padding: 0 1.6rem 0 var(--bar-x);
+  font-size: 1.65rem;
 }
 
 .returnChip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 9.5rem;
-  min-height: var(--control-h);
-  padding: 0 0.7rem;
-  --menu-line: color-mix(in srgb, currentColor 40%, transparent);
-  font-size: 0.78rem;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 11rem;
+  margin-left: 0.6rem;
 }
 
 .nav {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  align-items: stretch;
   flex-wrap: nowrap;
 }
 
+/* Everything on the bar fills it from top to bottom. */
 .navLink {
+  --btn-radius: 0px;
+  --rise: 0px;
   display: inline-flex;
   align-items: center;
-  min-height: var(--control-h);
-  padding: 0 0.75rem;
+  --btn-edges: 0 1px;
+  height: 100%;
+  padding: 0 0.95rem;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .searchFly {
@@ -283,18 +271,17 @@
 .decksDropdown {
   color: var(--color-text);
   position: absolute;
-  top: calc(100% + 0.2rem);
+  top: calc(100% + var(--ribbon-h, 0px));
   left: 0;
-  min-width: 11rem;
-  padding: 0.4rem;
-  border-radius: var(--radius-md);
+  min-width: 100%;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: color-mix(in srgb, var(--color-surface) 94%, black);
   border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-border));
   box-shadow: var(--shadow-lg);
   z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
 }
 
 /* Invisible bridge so the pointer can move from trigger → menu without leaving the menu root */
@@ -310,9 +297,12 @@
 .decksItem {
   display: flex;
   align-items: center;
-  min-height: var(--control-h);
-  padding: 0 0.75rem;
-  font-size: 0.875rem;
+  --btn-radius: 0px;
+  --btn-edges: 0;
+  --rise: 0px;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.9rem;
   font-weight: 550;
   white-space: nowrap;
 }
@@ -357,11 +347,10 @@ button.decksTrigger.decksTrigger.navLinkActive .chevron {
   opacity: 0.9;
 }
 
-.userLink {
-  display: block;
-  max-width: 10rem;
+/* A long name ends in dots. */
+.cut {
+  max-width: 9rem;
   overflow: hidden;
-  line-height: calc(var(--control-h) - 2px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -373,7 +362,7 @@ button.decksTrigger.decksTrigger.navLinkActive .chevron {
 @media (max-width: 900px) {
   .header {
     flex-wrap: nowrap;
-    --bar-y: 0.45rem;
+    --bar-h: 3.1rem;
     --bar-x: 0.75rem;
     gap: 0.65rem;
   }
@@ -413,6 +402,9 @@ button.decksTrigger.decksTrigger.navLinkActive .chevron {
 }
 
 .tabItem {
+  --btn-radius: 0px;
+  --rise: 0px;
+  --btn-edges: 0;
   font: inherit;
   font-size: 0.68rem;
   font-weight: 650;

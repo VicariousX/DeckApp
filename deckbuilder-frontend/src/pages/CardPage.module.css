@@ -82,16 +82,11 @@
 }
 
 .tabRail {
+  composes: btn-group from global;
   display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px;
+  max-width: 100%;
   min-height: var(--control-h);
   box-sizing: border-box;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--choice-frame);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .tabPill {
@@ -128,4 +123,17 @@
 
 .tabPillOn {
   composes: is-selected from global;
+}
+
+/* All six stay on one line on a phone. */
+@media (max-width: 560px) {
+  .tabRail {
+    display: flex;
+  }
+  .tabPill {
+    flex: 1 1 auto;
+    padding: 0 0.2rem;
+    font-size: 0.66rem;
+    letter-spacing: 0;
+  }
 }

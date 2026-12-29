@@ -35,16 +35,11 @@
 }
 
 .tabs {
+  composes: btn-group from global;
   display: flex;
-  align-items: center;
-  gap: 2px;
   height: var(--control-h);
   box-sizing: border-box;
   margin-bottom: 1.15rem;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--choice-frame);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .tab {
@@ -323,6 +318,10 @@ a.accountNavBtn::after {
 
 .accountNavBtnActive {
   font-weight: 700;
+}
+
+.accountContent > form {
+  margin-top: 1rem;
 }
 
 .accountContent {

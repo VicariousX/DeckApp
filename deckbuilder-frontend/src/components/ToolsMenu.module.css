@@ -63,12 +63,9 @@
 }
 
 .seg {
+  composes: btn-group from global;
   display: flex;
   height: var(--control-h);
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--choice-frame);
 }
 
 .seg button {

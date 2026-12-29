@@ -307,7 +307,8 @@ describe("every theme at every light level", () => {
         check("label", css("--color-on-accent"), css("--color-accent"), 4.5);
         check("line", css("--color-border-strong"), bg, 3);
         for (const part of ["deck", "app"]) {
-          check(`${part} on its plate`, css(`--role-${part}`), css("--logo-plate"), 3);
+          const edge = css(`--logo-${part}-edge`);
+          check(`${part} on its plate`, edge === "transparent" ? css(`--role-${part}`) : edge, css("--logo-plate"), 3);
         }
       });
     }
@@ -349,13 +350,34 @@ describe("telling themes apart", () => {
         for (const deck of choices)
           for (const app of choices) {
             const logo = logoColors(theme.colors, [deck, app, 0, 0, 0], stage.bg, stage.text);
-            const shown = [logo.deck, logo.app, ...(deck === "active" || app === "active" ? logo.all : [])];
-            if (shown.some((color) => contrast(color, logo.plate) < 3)) faint.push(`${theme.id} ${stage.id} ${deck} ${app}`);
+            if (logo.plate !== stage.bg) faint.push(`${stage.id} plate`);
+            for (const [choice, { color, edge }] of [[deck, logo.deck], [app, logo.app]] as const)
+              for (const seen of choice === "active" ? theme.colors : [color])
+                // Either the color shows on the plate, or its outline shows on both.
+                if (contrast(seen, stage.bg) < 3 && (edge === "transparent" || contrast(edge, stage.bg) < 3 || contrast(edge, seen) < 1.8))
+                  faint.push(`${theme.id} ${stage.id} ${choice} ${seen}`);
           }
     }
     expect(faint).toEqual([]);
-    // A color that shows on one of the plates is never changed.
-    expect(logoColors(["#0e68ab", "#f4efe2"], [1, "standard", 0, 0, 0], "#f6f4ef", "#14161c")).toMatchObject({ plate: "#14161c", deck: "#f4efe2" });
+    // The color itself is never changed.
+    expect(logoColors(["#0e68ab", "#f4efe2"], [1, "standard", 0, 0, 0], "#f6f4ef", "#14161c")).toEqual({
+      plate: "#f6f4ef",
+      deck: { color: "#f4efe2", edge: "#14161c" },
+      app: { color: "#14161c", edge: "transparent" },
+    });
+  });
+
+  it("keeps the shape of the name's plate apart from the site's", async () => {
+    world.studio = { shape: "round" };
+    open();
+    await pass(1_000);
+    expect(ui.logoShape).toBe("round");
+    act(() => ui.setShape("crisp"));
+    expect(ui).toMatchObject({ shape: "crisp", logoShape: "round" });
+    act(() => ui.setLogoShape("slant"));
+    await pass(1_000);
+    expect(world.studio).toMatchObject({ shape: "crisp", logoShape: "slant" });
+    expect(document.documentElement.dataset).toMatchObject({ shape: "crisp", logoShape: "slant" });
   });
 
   it("gives every theme its own mix of bar, buttons, accents, page and line", () => {

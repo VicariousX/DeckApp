@@ -114,6 +114,7 @@
 }
 
 .lead {
+  --menu-line: var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;

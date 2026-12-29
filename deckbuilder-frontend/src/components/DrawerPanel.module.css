@@ -121,12 +121,8 @@
 }
 
 .viewToggle {
+  composes: btn-group from global;
   display: inline-flex;
-  padding: 2px;
-  border-radius: var(--choice-frame);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: var(--color-bg);
-  gap: 1px;
   flex-shrink: 0;
 }
 

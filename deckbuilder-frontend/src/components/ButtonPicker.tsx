@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { BUTTON_TYPES, RESTS, type ButtonType } from "../theme/buttons";
+import { BUTTON_TYPES, LOGO_SHAPES, RESTS, type ButtonType } from "../theme/buttons";
 import { onButtons } from "../theme/simple";
 import { useTheme } from "../theme/ThemeProvider";
 import { ColorRow, SlotRow } from "./ColorRow";
@@ -57,7 +57,7 @@ const COG =
 function Bar({ children }: { children: ReactNode }) {
   return (
     <div className={styles.bar} data-chrome-bar="">
-      <span className={`logo-plate ${styles.logo}`}>
+      <span className={`logo-plate logo-notch ${styles.logo}`}>
         <Logo />
       </span>
       {children}
@@ -65,8 +65,9 @@ function Bar({ children }: { children: ReactNode }) {
   );
 }
 
-/** The color of the bar and of the name, which stands on a plate of its own so that every color shows. */
+/** The color of the bar and of the name, and the shape of the plate it stands on. */
 export function BarPicker() {
+  const { logoShape, setLogoShape } = useTheme();
   return (
     <div className={styles.root}>
       <div className={`${styles.sample} ${styles.barOnly}`} aria-hidden>
@@ -80,6 +81,7 @@ export function BarPicker() {
         <SlotRow slot="bar" />
         <SlotRow slot="deck" />
         <SlotRow slot="app" />
+        <OneOf label="Logo shape" items={LOGO_SHAPES} value={logoShape} onPick={setLogoShape} />
       </div>
     </div>
   );
@@ -114,9 +116,11 @@ function Sample({ type, onPick }: { type: ButtonType; onPick: (type: ButtonType)
           <span className={styles.end}>{b("action", "Export")}{b("main", "Play")}</span>
         </div>
         <div className={styles.line}>
-          {b("choice", "Main", true)}
-          {b("choice", "Side")}
-          {b("choice", "Maybe")}
+          <span className={`btn-group ${styles.tabs}`}>
+            {b("choice", "Main", true)}
+            {b("choice", "Side")}
+            {b("choice", "Maybe")}
+          </span>
         </div>
         <div className={styles.card}>
           <span>Sol Ring</span>

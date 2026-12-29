@@ -4,7 +4,7 @@ import { adjustStage, contrast, inkOn, mix, standOut } from "./contrast";
 import type { AppMode, Look } from "./look";
 import { litStage, ribbonOf } from "./cast";
 import { mutedOver } from "./scene";
-import { onButtons, onPage, type SimpleSlots, type ThemeScope } from "./simple";
+import { onButtons, onPage, type SimpleSlots, type SlotChoice, type ThemeScope } from "./simple";
 import type { Stage } from "./stages";
 import { themeById, THEME_IDS, type AppThemeId } from "./themes";
 
@@ -13,14 +13,16 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "shape" | "panels" | "buttonTypes">,
+  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "shape" | "logoShape" | "panels" | "buttonTypes">,
   theme: AppThemeId,
   colors: string[]
 ) {
   const root = document.documentElement;
   const lit = litStage(look.stage, look.lampTint, onPage(look.themeScope) ? colors : undefined);
   applyStage(look.mode, lit, theme, colors);
-  root.style.setProperty("--theme-ribbon", onButtons(look.themeScope) ? ribbonOf(colors, look.simpleSlots[2]) : "none");
+  const ribbon = onButtons(look.themeScope) ? ribbonOf(colors, look.simpleSlots[2]) : "none";
+  root.style.setProperty("--theme-ribbon", ribbon);
+  root.style.setProperty("--ribbon-h", ribbon === "none" ? "0px" : "4px");
   const tuned = adjustStage(lit);
   if (look.backdrop !== "plain" && onPage(look.themeScope) && look.mode === "standard") {
     root.style.setProperty("--color-text-muted", mutedOver(look.scene, colors, { bg: lit.bg, text: tuned.text, muted: tuned.muted }));
@@ -106,19 +108,17 @@ function writeFlow(colors: string[]) {
 }
 
 /**
- * The plate behind the name, and the name's two colors. The plate looks like the page if both colors
- * show on that, or else it is the dark or light one they show on best. What still falls short, such
- * as black next to white, is moved just far enough.
+ * The name's colors on its plate, which is as light as the page. The colors stay as they are.
+ * The half that is hard to see there gets an outline, in the color of the page's text.
  */
-export function logoColors(colors: string[], [deck, app]: SimpleSlots, page: string, text: string) {
-  const wanted = [deck, app].map((choice) =>
-    choice === "active" ? colors : typeof choice === "number" ? colors.slice(Math.min(choice, colors.length - 1)).slice(0, 1) : []
-  );
-  const worst = (plate: string) => Math.min(21, ...wanted.flat().map((color) => contrast(color, plate)));
-  const plate = worst(page) >= 3 ? page : [page, ...PLATES].reduce((best, next) => (worst(next) > worst(best) ? next : best));
+export function logoColors(colors: string[], [deck, app]: SimpleSlots, plate: string, text: string) {
   const ink = inkOn(plate, text);
-  const fit = (list: string[]) => list.map((color) => standOut(color, ink, [plate], 3));
-  return { plate, deck: fit(wanted[0])[0] ?? ink, app: fit(wanted[1])[0] ?? ink, all: fit(colors) };
+  const half = (choice: SlotChoice) => {
+    if (choice === "standard" || !colors.length) return { color: ink, edge: "transparent" };
+    const shown = choice === "active" ? colors.slice(0, 5) : [colors[Math.min(choice, colors.length - 1)]];
+    return { color: shown[0], edge: shown.some((color) => contrast(color, plate) < 3) ? ink : "transparent" };
+  };
+  return { plate, deck: half(deck), app: half(app) };
 }
 
 function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: ThemeScope) {
@@ -129,14 +129,16 @@ function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: T
   writeFlow(shown ? colors : []);
   const logo = logoColors(colors, shown ? slots : ["standard", "standard", ...slots.slice(2)] as SimpleSlots, stage.bg, text);
   root.style.setProperty("--logo-plate", logo.plate);
-  if (logo.all.length) root.style.setProperty("--logo-drift", driftOf(logo.all.slice(0, 5)));
+  root.style.setProperty("--logo-deck-edge", logo.deck.edge);
+  root.style.setProperty("--logo-app-edge", logo.app.edge);
+  if (colors.length) root.style.setProperty("--logo-drift", driftOf(colors.slice(0, 5)));
   SLOT_ROLES.forEach((role, index) => {
     const flag = slotFlag(role);
     root.style.removeProperty(`--role-${role}`);
     root.style.removeProperty(`--role-${role}-ink`);
     if (!shown) {
       delete root.dataset[flag];
-      if (index < 2) root.style.setProperty(`--role-${role}`, logo.deck);
+      if (index < 2) root.style.setProperty(`--role-${role}`, logo.deck.color);
       return;
     }
     const choice = slots[index];
@@ -147,7 +149,7 @@ function applySlots(colors: string[], slots: SimpleSlots, stage: Stage, scope: T
     const color = typeof choice === "number" ? colors[Math.min(choice, count - 1)] ?? colors[0] : index < 2 ? undefined : colors[0];
     if (index < 2) {
       root.dataset[flag] = color ? "color" : "standard";
-      root.style.setProperty(`--role-${role}`, index ? logo.app : logo.deck);
+      root.style.setProperty(`--role-${role}`, (index ? logo.app : logo.deck).color);
       return;
     }
     root.dataset[flag] = choice === "standard" ? "standard" : "color";

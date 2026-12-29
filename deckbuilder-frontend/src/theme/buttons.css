@@ -9,6 +9,7 @@
  *   is-selected the one that is on. Pressed, checked and current ones get it by themselves.
  *   is-danger   deletes or removes something
  * Use <Button kind="action"> or the class, also through "composes: btn-action from global".
+ * Buttons that belong together stand in a btn-group: one frame, filled edge to edge.
  * A page sets size and place only. Its lines may come in through --choice-line or --menu-line.
  * Buttons on top of card art keep their own dark glass.
  *
@@ -33,7 +34,8 @@ html[data-stage] :is(.btn-main, .btn-action, .btn-icon, .btn-choice, .btn-menu) 
   --drop: 0 0 transparent;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid var(--line, transparent);
+  border: solid var(--line, transparent);
+  border-width: var(--btn-edges, 1px);
   border-radius: var(--btn-radius);
   background: var(--fill, transparent);
   color: var(--ink, var(--color-text));
@@ -135,7 +137,7 @@ html[data-stage] :is(.btn-action, .btn-icon):is(.is-selected, [aria-expanded="tr
 /* Under the mouse. A phone has none, so nothing there stays lit after a tap. */
 @media (hover: hover) {
   html[data-stage][data-hover-main~="glow"] .btn-main:hover:not(:disabled) { --halo: 0 0 0 3px color-mix(in srgb, var(--btn-shine-hover) 40%, transparent), 0 0 18px color-mix(in srgb, var(--btn-shine-hover) 60%, transparent); }
-  html[data-stage][data-hover-main~="lift"] .btn-main:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 -2px; }
+  html[data-stage][data-hover-main~="lift"] .btn-main:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 var(--rise, -2px); }
   html[data-stage][data-hover-main~="color"] .btn-main:hover:not(:disabled) { --fill: var(--btn-fill-hover); --ink: var(--btn-ink-hover); background-image: none; }
   html[data-stage][data-hover-main~="moving"] .btn-main:hover:not(:disabled) {
     --ink: var(--live-ink, var(--btn-ink));
@@ -144,7 +146,7 @@ html[data-stage] :is(.btn-action, .btn-icon):is(.is-selected, [aria-expanded="tr
     animation: simple-pan var(--simple-speed, 12s) linear infinite;
   }
   html[data-stage][data-hover-action~="glow"] .btn-action:hover:not(:disabled) { --halo: 0 0 0 3px color-mix(in srgb, var(--btn-shine-hover) 40%, transparent), 0 0 18px color-mix(in srgb, var(--btn-shine-hover) 60%, transparent); }
-  html[data-stage][data-hover-action~="lift"] .btn-action:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 -2px; }
+  html[data-stage][data-hover-action~="lift"] .btn-action:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 var(--rise, -2px); }
   html[data-stage][data-hover-action~="color"] .btn-action:hover:not(:disabled) { --fill: var(--btn-wash); }
   html[data-stage][data-look-action="tint"][data-hover-action~="color"] .btn-action:hover:not(:disabled) { --fill: var(--btn-tint-hover); }
   html[data-stage][data-look-action="outline"][data-hover-action~="color"] .btn-action:hover:not(:disabled) { --line: var(--btn-line-hover); }
@@ -154,24 +156,47 @@ html[data-stage] :is(.btn-action, .btn-icon):is(.is-selected, [aria-expanded="tr
     text-underline-offset: 0.3em;
   }
   html[data-stage][data-hover-icon~="glow"] .btn-icon:hover:not(:disabled) { --halo: 0 0 0 3px color-mix(in srgb, var(--btn-shine-hover) 40%, transparent), 0 0 18px color-mix(in srgb, var(--btn-shine-hover) 60%, transparent); }
-  html[data-stage][data-hover-icon~="lift"] .btn-icon:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 -2px; }
+  html[data-stage][data-hover-icon~="lift"] .btn-icon:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 var(--rise, -2px); }
   html[data-stage][data-hover-icon~="color"] .btn-icon:hover:not(:disabled) { --fill: var(--btn-wash); }
   html[data-stage][data-look-icon="tint"][data-hover-icon~="color"] .btn-icon:hover:not(:disabled) { --fill: var(--btn-tint-hover); }
   html[data-stage][data-look-icon="outline"][data-hover-icon~="color"] .btn-icon:hover:not(:disabled) { --line: var(--btn-line-hover); }
   html[data-stage][data-hover-icon~="outline"] .btn-icon:hover:not(:disabled) { --line: var(--btn-line-hover); --mark: inset 0 0 0 1px var(--btn-line-hover); }
   html[data-stage][data-hover-choice~="glow"] .btn-choice:hover:not(:disabled) { --halo: 0 0 0 3px color-mix(in srgb, var(--btn-shine-hover) 40%, transparent), 0 0 18px color-mix(in srgb, var(--btn-shine-hover) 60%, transparent); }
-  html[data-stage][data-hover-choice~="lift"] .btn-choice:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 -2px; }
+  html[data-stage][data-hover-choice~="lift"] .btn-choice:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 var(--rise, -2px); }
   html[data-stage]:not([data-hover-choice=""]) .btn-choice:hover:not(:disabled) { --ink: var(--color-text); }
   html[data-stage][data-hover-choice~="color"] .btn-choice:hover:not(:disabled):not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { --fill: var(--btn-wash); }
   html[data-stage][data-hover-choice~="line"] .btn-choice:hover:not(:disabled):not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { --mark: inset 0 -3px var(--btn-line-hover); }
   html[data-stage][data-hover-choice~="outline"] .btn-choice:hover:not(:disabled):not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { --line: var(--btn-line-hover); --mark: inset 0 0 0 1px var(--btn-line-hover); }
   html[data-stage][data-hover-menu~="glow"] .btn-menu:hover:not(:disabled) { --halo: 0 0 0 3px color-mix(in srgb, var(--btn-shine-hover) 40%, transparent), 0 0 18px color-mix(in srgb, var(--btn-shine-hover) 60%, transparent); }
-  html[data-stage][data-hover-menu~="lift"] .btn-menu:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 -2px; }
+  html[data-stage][data-hover-menu~="lift"] .btn-menu:hover:not(:disabled) { --drop: 0 6px 14px rgb(0 0 0 / 34%); translate: 0 var(--rise, -2px); }
   html[data-stage][data-hover-menu~="color"] .btn-menu:hover:not(:disabled):not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { --fill: var(--btn-wash); }
   html[data-stage][data-hover-menu~="line"] .btn-menu:hover:not(:disabled):not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { --mark: inset 0 -3px var(--btn-line-hover); }
   /* Stroked, as heavier type would push its neighbors aside. */
   html[data-stage][data-hover-menu~="bold"] .btn-menu:hover:not(:disabled):not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { -webkit-text-stroke: 0.55px currentColor; }
 }
+
+/* The frame has the outline and its buttons have none. They fill it from edge to edge, with a line between them. */
+html[data-stage] .btn-group {
+  --part: calc(var(--choice-frame) - 1px);
+  isolation: isolate;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--group-line, var(--color-border));
+  border-radius: var(--choice-frame);
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+html[data-stage] .btn-group > :is(.btn-choice, .btn-icon, input, textarea):not(#_) {
+  --rise: 0px;
+  position: relative;
+  border: 0 solid var(--color-border);
+  border-radius: 0;
+}
+html[data-stage] .btn-group > :is(.btn-choice, .btn-icon, input, textarea):not(#_, :first-child) { border-left-width: 1px; }
+html[data-stage] .btn-group > :first-child:not(#_) { border-top-left-radius: var(--part); border-bottom-left-radius: var(--part); }
+html[data-stage] .btn-group > :last-child:not(#_) { border-top-right-radius: var(--part); border-bottom-right-radius: var(--part); }
+html[data-stage] .btn-group > :is(:hover, :focus-visible, .is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { z-index: 1; }
+html[data-stage][data-look-choice="outline"] .btn-group > .btn-choice:is(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-selected], [data-on="true"], [aria-current="page"]) { --mark: inset 0 0 0 2px var(--btn-picked-line, var(--color-text)); }
 
 /* The top bar has a color of its own, so what is on it works from the bar's text. Its open menus are pages of their own. */
 html[data-stage] [data-chrome-bar] .btn-menu { color: inherit; }
@@ -242,21 +267,63 @@ html[data-tone][data-slot-bar="active"] [data-chrome-bar] {
 }
 
 /*
- * The name stands on a plate of its own that hangs from the end of the bar. The plate is as dark or
- * light as the name's colors need (applyLook.ts), so neither the bar nor a moving bar can hide them.
+ * The name stands on a plate as light or dark as the page, whatever the bar does. A color that is hard
+ * to see there gets an outline in the color of the page's text (applyLook.ts). The outline is a copy of
+ * the word behind it, so it never eats into the letters.
  */
 .logo-plate {
   display: inline-flex;
   align-items: center;
+  isolation: isolate;
   background: var(--logo-plate, var(--color-surface));
+  color: var(--color-text);
   font-weight: 800;
   letter-spacing: -0.03em;
 }
-.logo-plate [data-logo="deck"] { color: var(--role-deck, var(--color-text)); }
-.logo-plate [data-logo="app"] { color: var(--role-app, var(--color-text)); }
+[data-logo] {
+  position: relative;
+  display: inline-block;
+}
+[data-logo]::before {
+  content: attr(data-logo-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 0.2em transparent;
+}
+[data-logo="deck"] > span { color: var(--role-deck, var(--color-text)); }
+[data-logo="app"] > span { color: var(--role-app, var(--color-text)); }
+[data-logo="deck"]::before { -webkit-text-stroke-color: var(--logo-deck-edge, transparent); }
+[data-logo="app"]::before { -webkit-text-stroke-color: var(--logo-app-edge, transparent); }
 
-html[data-tone][data-slot-deck="active"] [data-logo="deck"],
-html[data-tone][data-slot-app="active"] [data-logo="app"] {
+/* The plate at the end of the bar. It hangs a little below it, in a shape of its own. */
+html .logo-notch {
+  --hang: 9px;
+  position: relative;
+  z-index: 1;
+  background: none;
+  text-decoration: none;
+}
+.logo-notch::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 calc(var(--hang) * -1);
+  z-index: -2;
+  border: solid var(--color-border-strong);
+  border-width: 0 1px 1px 0;
+  background: var(--logo-plate, var(--color-surface));
+  box-shadow: 0 6px 14px rgb(0 0 0 / 16%);
+}
+html[data-logo-shape="flat"] .logo-notch { --hang: 0px; }
+html[data-logo-shape="flat"] .logo-notch::before { border-bottom-width: 0; box-shadow: none; }
+html[data-logo-shape="soft"] .logo-notch::before { border-bottom-right-radius: 14px; }
+html[data-logo-shape="round"] .logo-notch::before { border-bottom-right-radius: 34px; }
+/* Leans on its bottom corner. The far end is out of sight. */
+html[data-logo-shape="slant"] .logo-notch::before { left: -40px; transform: skewX(-18deg); transform-origin: 100% 0; }
+
+html[data-tone][data-slot-deck="active"] [data-logo="deck"] > span,
+html[data-tone][data-slot-app="active"] [data-logo="app"] > span {
   background-image: var(--logo-drift);
   background-size: calc(var(--simple-n, 2) * 200%) 100%;
   -webkit-background-clip: text;
@@ -265,18 +332,18 @@ html[data-tone][data-slot-app="active"] [data-logo="app"] {
   animation: simple-pan var(--simple-speed, 12s) linear infinite;
 }
 
-html[data-tone][data-slot-deck="active"] [data-logo="deck"] {
+html[data-tone][data-slot-deck="active"] [data-logo="deck"] > span {
   animation-delay: calc(var(--simple-speed, 12s) * -0.33);
 }
 
-html[data-tone][data-slot-app="active"] [data-logo="app"] {
+html[data-tone][data-slot-app="active"] [data-logo="app"] > span {
   animation-delay: calc(var(--simple-speed, 12s) * -0.66);
 }
 
 
 @media (prefers-reduced-motion: reduce) {
   html[data-slot-bar] [data-chrome-bar],
-  html[data-slot-bar] [data-logo],
+  html[data-slot-bar] [data-logo] > span,
   html[data-stage] .btn-main:hover {
     animation: none !important;
   }
