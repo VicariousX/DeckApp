@@ -201,10 +201,6 @@
   cursor: pointer;
 }
 
-.history button:hover {
-  color: var(--color-text-accent);
-}
-
 .weightMatches {
   display: flex;
   flex-wrap: wrap;
@@ -284,7 +280,7 @@
 }
 
 .reset {
-  composes: weight-support from global;
+  composes: btn-action from global;
   align-self: flex-start;
 }
 

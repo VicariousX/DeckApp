@@ -5,7 +5,7 @@
 }
 
 .strip {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   width: 100%;
   display: flex;
   align-items: center;
@@ -198,27 +198,20 @@
 }
 
 .secondaryBtn {
-  composes: weight-support from global;
-  appearance: none;
+  composes: btn-action from global;
   align-self: flex-start;
   font-size: 0.85rem;
   font-weight: 650;
   padding: 0.45rem 0.85rem;
   cursor: pointer;
-  transition:
-    border-color var(--hover-transition),
-    color var(--hover-transition),
-    background var(--hover-transition);
 }
 
 .secondaryBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .textBtn {
-  composes: weight-quiet from global;
-  appearance: none;
+  composes: btn-action from global;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
@@ -226,7 +219,6 @@
 }
 
 .textBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -265,23 +257,17 @@
 }
 
 .innerHead {
+  composes: btn-menu from global;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
   padding: 0.35rem 0.5rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
-}
-
-.innerHead:hover {
-  color: var(--color-text-accent);
 }
 
 .innerBody {

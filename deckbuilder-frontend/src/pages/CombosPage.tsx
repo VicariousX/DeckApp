@@ -99,7 +99,7 @@ function ColumnAdd({
           {names.map((n) => (
             <li key={n}>
               <button
-                type="button"
+                type="button" className="btn-menu"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onAdd(n);
@@ -200,7 +200,7 @@ function Column({
           placeholder="Column"
           onChange={(e) => onRename(e.target.value)}
         />
-        <button type="button" className={styles.textBtn} onClick={onRemoveColumn} aria-label="Remove column">
+        <button type="button" className={`btn-icon ${styles.textBtn}`} onClick={onRemoveColumn} aria-label="Remove column">
           ×
         </button>
       </div>
@@ -243,7 +243,7 @@ function Column({
       {current && (
         <div className={styles.faceRow}>
           <span className={styles.faceCaption} title={current.name}>{current.name}</span>
-          <button type="button" className={styles.textBtn} onClick={() => onRemoveCard(current.id)} aria-label={`Remove ${current.name}`}>
+          <button type="button" className={`btn-action is-danger ${styles.textBtn}`} onClick={() => onRemoveCard(current.id)} aria-label={`Remove ${current.name}`}>
             Remove
           </button>
         </div>
@@ -402,7 +402,7 @@ export function CombosPage() {
               <li key={c.id}>
                 <button
                   type="button"
-                  className={c.id === activeId ? styles.comboItemActive : styles.comboItem}
+                  className={`btn-menu ${c.id === activeId ? styles.comboItemActive : styles.comboItem}`}
                   onClick={() => setActiveId(c.id)}
                 >
                   <span>{c.name}</span>
@@ -419,7 +419,7 @@ export function CombosPage() {
               {unsaved
                 ? "Your changes are kept in this browser, but have not reached your account."
                 : "Your combos could not be loaded from your account. This is the copy in this browser."}{" "}
-              <button type="button" className={styles.textBtn} onClick={store.refresh}>
+              <button type="button" className={`btn-action ${styles.textBtn}`} onClick={store.refresh}>
                 Try again
               </button>
             </p>
@@ -437,7 +437,7 @@ export function CombosPage() {
                 <span className={styles.pairings}>
                   {pairs} pairing{pairs === 1 ? "" : "s"}
                 </span>
-                <button type="button" className={styles.textBtn} onClick={() => setDeleteId(active.id)}>
+                <button type="button" className={`btn-action is-danger ${styles.textBtn}`} onClick={() => setDeleteId(active.id)}>
                   Delete
                 </button>
               </div>

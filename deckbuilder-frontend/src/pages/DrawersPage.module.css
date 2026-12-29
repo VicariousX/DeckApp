@@ -65,7 +65,7 @@
 }
 
 .viewBtn {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   height: 100%;
   padding: 0 0.7rem;
   font-size: 0.78rem;
@@ -138,30 +138,25 @@
 .primaryBtn {
   min-height: var(--control-h-primary);
   padding: 0 0.85rem;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast, #fff);
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
 }
 
 .primaryBtn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .ghostBtn {
-  composes: weight-support from global;
+  composes: btn-action from global;
 }
 
 .dangerBtn {
-  composes: weight-support is-danger from global;
+  composes: btn-action is-danger from global;
 }
 
 .removeBtn {
-  composes: weight-support is-danger from global;
+  composes: btn-action is-danger from global;
 }
 
 .ghostBtn,
@@ -306,7 +301,6 @@
 }
 
 .toolBtn {
-  composes: weight-support from global;
 }
 
 .toolBtn,
@@ -439,7 +433,7 @@
 }
 
 .filterChip {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
   padding: 0.18rem 0.5rem;
   font-size: 0.72rem;
@@ -601,17 +595,9 @@
   width: 100%;
   display: block;
   padding: 0.4rem 0.55rem;
-  border: none;
-  border-radius: var(--radius-inset);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.88rem;
   text-align: left;
   cursor: pointer;
-}
-
-.suggestItem:hover {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .lightbox {
@@ -661,7 +647,7 @@ button.thumb {
 }
 
 .tierBtn {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   width: 1.4rem;
   height: 1.4rem;
   font-weight: 700;
@@ -670,7 +656,6 @@ button.thumb {
 }
 
 .tierBtn:disabled {
-  opacity: 0.35;
   cursor: not-allowed;
 }
 

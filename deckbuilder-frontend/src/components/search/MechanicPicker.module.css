@@ -26,18 +26,11 @@
   gap: 0.6rem;
   width: 100%;
   padding: 0.4rem 0.6rem;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  background: transparent;
-  color: inherit;
   font: inherit;
   font-size: 0.82rem;
   text-align: left;
   cursor: pointer;
-}
-
-.option:hover {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 .family {
@@ -85,11 +78,11 @@
 }
 
 .rel {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
 }
 
 .relOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .rel,

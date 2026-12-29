@@ -55,22 +55,22 @@ export function DeckMenu(props: DeckMenuControls) {
             )}
             <div className={styles.field}>
               {props.isOwner && (
-                <Button type="button" level="plain" className={styles.action} onClick={act(props.onImport)}>Import</Button>
+                <Button type="button" kind="menu" className={styles.action} onClick={act(props.onImport)}>Import</Button>
               )}
-              <Button type="button" level="plain" className={styles.action} onClick={act(props.onExport)}>Export</Button>
+              <Button type="button" kind="menu" className={styles.action} onClick={act(props.onExport)}>Export</Button>
               {props.canCopy && (
                 <>
-                  <Button type="button" level="plain" className={styles.action} onClick={act(props.onClone)}>Clone</Button>
-                  <Button type="button" level="plain" className={styles.action} onClick={act(props.onBranches)}>Branches</Button>
+                  <Button type="button" kind="menu" className={styles.action} onClick={act(props.onClone)}>Clone</Button>
+                  <Button type="button" kind="menu" className={styles.action} onClick={act(props.onBranches)}>Branches</Button>
                 </>
               )}
               {props.parentId && (
-                <Button to={`/deck/${props.parentId}`} level="plain" className={styles.action}>Parent deck</Button>
+                <Button to={`/deck/${props.parentId}`} kind="menu" className={styles.action}>Parent deck</Button>
               )}
               {props.isOwner && (
                 <Button
                   type="button"
-                  level="plain"
+                  kind="menu"
                   className={styles.action}
                   aria-expanded={historyOpen}
                   onClick={() => setHistoryOpen((open) => !open)}
@@ -83,7 +83,7 @@ export function DeckMenu(props: DeckMenuControls) {
                   {props.history.length === 0 && <li>No saved versions yet. They appear here as you edit.</li>}
                   {props.history.map((snap) => (
                     <li key={snap.at}>
-                      <Button type="button" level="plain" className={styles.action} onClick={act(() => props.onRestore(snap.at))}>
+                      <Button type="button" kind="menu" className={styles.action} onClick={act(() => props.onRestore(snap.at))}>
                         {new Date(snap.at).toLocaleString()} · {snap.label}
                       </Button>
                     </li>

@@ -1,5 +1,5 @@
 import { applyAccent, writeAccent, type AccentTone } from "./accent";
-import { applyButtonWeights } from "./buttons";
+import { applyButtons } from "./buttons";
 import { adjustStage, contrast, inkOn, mix, standOut } from "./contrast";
 import type { AppMode, Look } from "./look";
 import { litStage, ribbonOf } from "./cast";
@@ -13,7 +13,7 @@ import { themeById, THEME_IDS, type AppThemeId } from "./themes";
  * colors are worked out from the stage and accent colors set before them.
  */
 export function applyLook(
-  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "style" | "buttons">,
+  look: Pick<Look, "backdrop" | "scene" | "mode" | "stage" | "lampTint" | "simpleSlots" | "themeScope" | "style" | "corners" | "buttonTypes">,
   theme: AppThemeId,
   colors: string[]
 ) {
@@ -32,18 +32,15 @@ export function applyLook(
   root.dataset.themeScope = look.themeScope;
   root.dataset.theme = theme;
   for (const id of THEME_IDS) root.classList.toggle(`theme-${id}`, id === theme);
-  applyButtonWeights(look.buttons);
-  root.style.setProperty("--fill-edge", fillEdge(look, colors, lit.bg, tuned.text));
-}
-
-/** The outline of a main button. Clear, unless its color would melt into the page. */
-function fillEdge(look: Pick<Look, "buttons">, colors: string[], bg: string, text: string) {
-  const { fill, depth } = look.buttons.primary.rest;
-  const slot = Number(fill.slice(1)) - 1;
-  if (Number.isNaN(slot)) return "transparent";
-  const color = colors[Math.min(slot, colors.length - 1)];
-  const painted = mix(bg, color, depth / 100);
-  return contrast(painted, bg) >= 3 ? "transparent" : standOut(painted, text, [bg], 3);
+  const [, , bar, button, hover] = look.simpleSlots;
+  applyButtons(look.buttonTypes, look.corners, {
+    colors,
+    slots: [bar, button, hover],
+    themed: onButtons(look.themeScope),
+    bg: lit.bg,
+    surface: root.style.getPropertyValue("--color-surface"),
+    text: tuned.text,
+  });
 }
 
 function applyStage(mode: AppMode, stage: Stage, theme: AppThemeId, colors?: string[] | null) {

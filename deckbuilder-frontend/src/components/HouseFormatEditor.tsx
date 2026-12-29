@@ -145,14 +145,14 @@ export function HouseFormatEditor({
             />
             <button
               type="button"
-              className={styles.deleteBtn}
+              className={`is-danger ${styles.deleteBtn}`}
               onClick={() => setDraft({ ...draft, rules: draft.rules.filter((_, n) => n !== i) })}
             >
               Remove
             </button>
           </div>
         ))}
-        <button type="button" className={styles.addBtn} onClick={() => setDraft({ ...draft, rules: [...(draft.rules ?? []), { kind: "copyException", value: 4, target: "" }] })}>
+        <button type="button" className={`btn-action ${styles.addBtn}`} onClick={() => setDraft({ ...draft, rules: [...(draft.rules ?? []), { kind: "copyException", value: 4, target: "" }] })}>
           Add rule
         </button>
       </div>

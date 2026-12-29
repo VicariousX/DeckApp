@@ -4,7 +4,7 @@
 }
 
 .toggleBtn {
-  composes: weight-support from global;
+  composes: btn-action from global;
   padding: 0.4rem 0.75rem;
   font-size: 0.82rem;
   font-weight: 650;
@@ -57,17 +57,12 @@
 }
 
 .manageLink {
+  composes: btn-menu from global;
   font-size: 0.78rem;
-  color: var(--color-text-accent);
-  text-decoration: none;
-}
-
-.manageLink:hover {
-  text-decoration: underline;
 }
 
 .closeBtn {
-  composes: weight-quiet from global;
+  composes: btn-icon from global;
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
@@ -82,7 +77,7 @@
 }
 
 .tab {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -136,7 +131,7 @@
 }
 
 .viewBtn {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   padding: 0.22rem 0.4rem;
   font-size: 0.7rem;
   font-weight: 650;
@@ -204,7 +199,7 @@
 }
 
 .addBtn {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   width: 1.6rem;
   height: 1.6rem;
   font-size: 1rem;
@@ -236,7 +231,7 @@
 }
 
 .applyBtn {
-  composes: weight-primary from global;
+  composes: btn-main from global;
   padding: 0.3rem 0.6rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -245,7 +240,6 @@
 }
 
 .applyBtn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -260,7 +254,6 @@
 }
 
 .cardRowBlocked .addBtn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -286,7 +279,7 @@
 }
 
 .idChip {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
   padding: 0.15rem 0.4rem;
   font-size: 0.68rem;
@@ -322,7 +315,7 @@
 }
 
 .qtyBtn {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   width: 1.5rem;
   height: 1.5rem;
   font-size: 0.95rem;
@@ -332,7 +325,6 @@
 }
 
 .qtyBtn:disabled {
-  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -379,15 +371,13 @@
 }
 
 .subCollapseBtn {
+  composes: btn-menu from global;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
   padding: 0.28rem 0.2rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.04em;
@@ -395,16 +385,11 @@
   cursor: pointer;
 }
 
-.subCollapseBtn:hover {
-  color: var(--color-text-accent);
-}
-
 .clearFilters {
-  composes: weight-quiet from global;
+  composes: btn-action from global;
   padding: 0.15rem 0.4rem;
   font-size: 0.68rem;
   cursor: pointer;
-  text-decoration: underline;
 }
 
 .panelHeader {
@@ -457,22 +442,16 @@
 }
 
 .collapseBtn {
+  composes: btn-menu from global;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0.4rem 0.65rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
-}
-
-.collapseBtn:hover {
-  color: var(--color-text-accent);
 }
 
 .chevron {
@@ -493,7 +472,7 @@
 }
 
 .toggle {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
   display: inline-flex;
   align-items: center;

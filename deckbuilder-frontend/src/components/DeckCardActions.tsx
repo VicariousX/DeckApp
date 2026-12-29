@@ -53,7 +53,7 @@ export function DeckCardActions({
         return (
           <button
             type="button"
-            className={styles.imageMoreBtn}
+            className={`btn-icon ${styles.imageMoreBtn}`}
             data-image-more=""
             style={{ left: imageActionPos.x, top: imageActionPos.y }}
             aria-label={`Options for ${card.name}`}

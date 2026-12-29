@@ -222,7 +222,7 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
+              <Button type="submit" kind="main" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Working…" : "Sign in"}
               </Button>
               <button
@@ -256,7 +256,7 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
+              <Button type="submit" kind="main" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Sending…" : "Send magic link"}
               </Button>
             </div>
@@ -284,7 +284,7 @@ export function LoginPage() {
               />
             </div>
             <div className={styles.actions}>
-              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
+              <Button type="submit" kind="main" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Sending…" : "Send reset link"}
               </Button>
               <button
@@ -311,7 +311,7 @@ export function LoginPage() {
         )}
 
         <div className={styles.footerLink}>
-          <Link to="/" className={styles.homeLink}>
+          <Link to="/" className={`btn-menu ${styles.homeLink}`}>
             ← Back to home
           </Link>
         </div>

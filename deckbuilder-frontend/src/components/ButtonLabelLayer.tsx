@@ -1,33 +1,33 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
-import type { ButtonLevel } from "./Button";
 import { BUTTON_LABELS, buttonKeyFromElement, type ButtonLabelMap } from "../theme/buttonLabels";
+import { BUTTON_TYPES, type ButtonType } from "../theme/buttons";
 import { useButtonLabels } from "../theme/ThemeProvider";
 
-const WEIGHTS: ButtonLevel[] = ["primary", "support", "quiet", "choice", "plain"];
+const TYPES = BUTTON_TYPES.map((item) => item.id);
 
 type Mark = {
   key: string;
   top: number;
   left: number;
-  level: ButtonLevel | null;
-  coded: ButtonLevel | null;
+  type: ButtonType | null;
+  coded: ButtonType | null;
 };
 
-function codedLevel(el: HTMLElement): ButtonLevel | null {
-  const stored = el.dataset.codedLevel;
+function codedType(el: HTMLElement): ButtonType | null {
+  const stored = el.dataset.codedType;
   if (stored === "none") return null;
-  if (WEIGHTS.includes(stored as ButtonLevel)) return stored as ButtonLevel;
-  const found = WEIGHTS.find((level) => el.classList.contains(`weight-${level}`)) ?? null;
-  el.dataset.codedLevel = found ?? "none";
+  if (TYPES.includes(stored as ButtonType)) return stored as ButtonType;
+  const found = TYPES.find((type) => el.classList.contains(`btn-${type}`)) ?? null;
+  el.dataset.codedType = found ?? "none";
   return found;
 }
 
-function paint(el: HTMLElement, level: ButtonLevel | null) {
-  for (const name of WEIGHTS) {
-    const on = name === level;
-    if (el.classList.contains(`weight-${name}`) !== on) el.classList.toggle(`weight-${name}`, on);
+function paint(el: HTMLElement, type: ButtonType | null) {
+  for (const name of TYPES) {
+    const on = name === type;
+    if (el.classList.contains(`btn-${name}`) !== on) el.classList.toggle(`btn-${name}`, on);
   }
 }
 
@@ -41,7 +41,7 @@ function labelable(): HTMLElement[] {
   );
 }
 
-/** Keeps the chosen levels on buttons that aren't a <Button>, which reads its own. */
+/** Keeps the chosen types on buttons that aren't a <Button>, which reads its own. */
 function useLabelsOnPage(on: boolean, labels: ButtonLabelMap, pathname: string) {
   useEffect(() => {
     if (!on || !Object.keys(labels).length) return;
@@ -52,7 +52,7 @@ function useLabelsOnPage(on: boolean, labels: ButtonLabelMap, pathname: string) 
         if (el.dataset.buttonKey) continue;
         const chosen = labels[buttonKeyFromElement(el, pathname)];
         if (!chosen) continue;
-        codedLevel(el);
+        codedType(el);
         paint(el, chosen);
       }
     };
@@ -93,18 +93,18 @@ export function ButtonLabelLayer() {
         const rect = el.getBoundingClientRect();
         if (rect.width < 2 || rect.height < 2) return;
         const key = buttonKeyFromElement(el, pathname);
-        const coded = codedLevel(el);
+        const coded = codedType(el);
         const chosen = labels[key] ?? null;
         paint(el, chosen ?? coded);
         next.push({
           key,
           top: rect.top - 6,
           left: rect.right - 10,
-          level: chosen ?? coded,
+          type: chosen ?? coded,
           coded,
         });
       });
-      const nextSignature = next.map((mark) => `${mark.key}:${mark.top | 0}:${mark.left | 0}:${mark.level}`).join("|");
+      const nextSignature = next.map((mark) => `${mark.key}:${mark.top | 0}:${mark.left | 0}:${mark.type}`).join("|");
       if (nextSignature !== signature.current) {
         signature.current = nextSignature;
         setMarks(next);
@@ -135,14 +135,14 @@ export function ButtonLabelLayer() {
   return createPortal(
     <>
       {marks.map((mark, index) => {
-        const letter = BUTTON_LABELS.find((item) => item.id === mark.level)?.mark ?? "·";
+        const letter = BUTTON_LABELS.find((item) => item.id === mark.type)?.mark ?? "·";
         return (
           <button
             key={`${mark.key}:${index}`}
             type="button"
             className="button-label-badge"
             data-choice=""
-            aria-label={`Button level ${mark.level ?? "unset"}. Click to change.`}
+            aria-label={`Button type ${mark.type ?? "unset"}. Click to change.`}
             style={{ top: mark.top, left: mark.left }}
             onClick={(event) => {
               event.preventDefault();
@@ -155,14 +155,14 @@ export function ButtonLabelLayer() {
         );
       })}
       {current && (
-        <div id={menuId} className="button-label-menu" role="listbox" aria-label="Button level" style={{ top: current.top + 22, left: Math.max(8, current.left - 140) }}>
+        <div id={menuId} className="button-label-menu" role="listbox" aria-label="Button type" style={{ top: current.top + 22, left: Math.max(8, current.left - 140) }}>
           {BUTTON_LABELS.map((item) => (
             <button
               key={item.id}
               type="button"
               data-choice=""
               role="option"
-              aria-selected={item.id === current.level}
+              aria-selected={item.id === current.type}
               onClick={() => {
                 setButtonLabel(current.key, item.id);
                 setOpen(null);

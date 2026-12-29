@@ -1,11 +1,10 @@
 .btn {
-  composes: weight-support from global;
+  composes: btn-action from global;
 }
 
 .btn,
 .primary,
 .close {
-  appearance: none;
   height: var(--control-h);
   min-height: var(--control-h);
   box-sizing: border-box;
@@ -18,7 +17,7 @@
 }
 
 .primary {
-  composes: weight-primary from global;
+  composes: btn-main from global;
   height: var(--control-h-primary);
   min-height: var(--control-h-primary);
 }
@@ -46,7 +45,7 @@
 }
 
 .close {
-  composes: weight-quiet from global;
+  composes: btn-icon from global;
   width: 2.5rem;
   padding: 0;
 }

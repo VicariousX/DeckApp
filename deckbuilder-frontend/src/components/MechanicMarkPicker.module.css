@@ -136,8 +136,7 @@
 }
 
 .more {
-  composes: weight-quiet from global;
-  appearance: none;
+  composes: btn-icon from global;
   flex-shrink: 0;
   align-self: center;
   width: 1.4rem;
@@ -195,10 +194,6 @@
   font-weight: 650;
   padding: 0.38rem 0.45rem;
   cursor: pointer;
-}
-
-.moreMenu button:hover {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 .moreMenu button:disabled {
@@ -358,7 +353,6 @@
 
 .option,
 .optionOn {
-  appearance: none;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -366,10 +360,7 @@
   gap: 0.05rem;
   text-align: left;
   padding: 0.48rem 0.7rem;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  background: transparent;
-  color: inherit;
   font: inherit;
   cursor: pointer;
 }
@@ -384,10 +375,6 @@
 .optionOn small {
   font-size: 0.7rem;
   color: var(--color-text-muted);
-}
-
-.optionOn {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .preview {
@@ -459,8 +446,7 @@
 }
 
 .cancel {
-  composes: weight-support from global;
-  appearance: none;
+  composes: btn-action from global;
   min-height: 2.4rem;
   padding: 0 0.9rem;
   font: inherit;
@@ -470,8 +456,7 @@
 }
 
 .submit {
-  composes: weight-primary from global;
-  appearance: none;
+  composes: btn-main from global;
   align-self: stretch;
   flex: 1;
   min-height: 2.4rem;
@@ -482,7 +467,6 @@
 }
 
 .submit:disabled {
-  opacity: 0.45;
   cursor: default;
 }
 

@@ -1,0 +1,175 @@
+.root {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: 1.1rem 1.4rem;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.sample {
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-size: 0.82rem;
+  user-select: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--role-bar, color-mix(in srgb, var(--color-surface) 80%, transparent));
+  color: var(--role-bar-ink, var(--color-text));
+  color: contrast-color(var(--role-bar, var(--color-surface)));
+}
+
+.bar b {
+  margin-right: auto;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.8rem;
+}
+
+.line,
+.card,
+.end {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.end {
+  margin-left: auto;
+}
+
+.line strong {
+  font-size: 1.1rem;
+}
+
+.card {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  min-height: 2.1rem;
+  padding: 0 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:global(.btn-icon) {
+  padding: 0;
+  font-size: 1rem;
+}
+
+.button svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.bar .button {
+  padding: 0 0.55rem;
+}
+
+@media (max-width: 480px) {
+  .bar .button {
+    min-width: 0;
+    padding: 0 0.4rem;
+  }
+}
+
+/* The rest steps back, so the buttons a setting changes stand out. */
+.sample[data-lit="main"] .button:not(:global(.btn-main), :hover),
+.sample[data-lit="action"] .button:not(:global(.btn-action), :hover),
+.sample[data-lit="icon"] .button:not(:global(.btn-icon), :hover),
+.sample[data-lit="choice"] .button:not(:global(.btn-choice), :hover),
+.sample[data-lit="menu"] .button:not(:global(.btn-menu), :hover) {
+  opacity: 0.28;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  font-size: 0.9rem;
+}
+
+.row > span {
+  flex: 0 0 7.2rem;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* These keep one look of their own, so the controls stay put while they change the rest. */
+.option {
+  min-height: 2.4rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.option[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.hint,
+.touch {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.touch {
+  font-size: 0.8rem;
+}
+
+.show {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.4rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.show input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}

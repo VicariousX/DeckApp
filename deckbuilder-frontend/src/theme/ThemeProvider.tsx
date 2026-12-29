@@ -10,14 +10,13 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import type { ButtonLevel } from "../components/Button";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { keepTrying } from "../lib/retry";
 import { applyLook } from "./applyLook";
 import type { ButtonLabelMap } from "./buttonLabels";
 import type { BackgroundId } from "./background";
-import { readButtonWeights, type SiteStyle } from "./buttons";
-import { buttonsFor, changeTheme, DEFAULT_LOOK, slotsFor, wereEdited, type Look } from "./look";
+import { fromOldButtons, styleById, type ButtonType, type ButtonTypes, type Corners, type SiteStyle } from "./buttons";
+import { changeTheme, DEFAULT_LOOK, slotsFor, type Look } from "./look";
 import { LookStore } from "./lookStore";
 import { PRESET_LIMIT, type PaintPreset } from "./presets";
 import { DEFAULT_SCENE, type Scene } from "./scene";
@@ -33,12 +32,12 @@ type Setters = {
   setStage: (stage: number) => void;
   setLampTint: (tint: Look["lampTint"]) => void;
   setScene: (scene: Scene) => void;
-  /** The whole site takes the style, buttons included. Edited ones are kept, but no longer shown. */
+  /** The whole site takes the style: panels, corners and every type of button. */
   setStyle: (style: SiteStyle) => void;
-  setOwnButtons: (on: boolean) => void;
-  setButtons: (weights: Look["buttons"]) => void;
+  setCorners: (corners: Corners) => void;
+  setButtonType: <T extends ButtonType>(type: T, change: Partial<ButtonTypes[T]>) => void;
   setLabelMode: (on: boolean) => void;
-  setButtonLabel: (key: string, level: ButtonLevel | null) => void;
+  setButtonLabel: (key: string, level: ButtonType | null) => void;
   setSimpleSlot: (index: number, choice: SlotChoice) => void;
   setThemeScope: (scope: Look["themeScope"]) => void;
   setDeckOverride: (on: boolean) => void;
@@ -55,8 +54,6 @@ type ThemeContextValue = Look &
     /** Unlock the themes these completed decks have earned. Leave the decks out to check all of them. */
     claimFrom: (decks?: ClaimableDeck[]) => Promise<ClaimResult>;
     skyNav: boolean;
-    /** What the button editor saved before, or null if it was never used. */
-    customButtons: Look["buttons"] | null;
     activeColors: string[];
     setDeckColors: (colors: string[] | null) => void;
     /** Changes are waiting because the account can't be reached. */
@@ -68,10 +65,12 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 type ButtonLabelContextValue = {
   labelMode: boolean;
   labels: ButtonLabelMap;
-  setButtonLabel: (key: string, level: ButtonLevel | null) => void;
+  setButtonLabel: (key: string, level: ButtonType | null) => void;
 };
 
 const ButtonLabelContext = createContext<ButtonLabelContextValue | null>(null);
+
+const plainStyle = { style: DEFAULT_LOOK.style, corners: DEFAULT_LOOK.corners, buttonTypes: DEFAULT_LOOK.buttonTypes };
 
 function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[]): Setters {
   const set = (change: Partial<Look>) => store.update(change);
@@ -96,9 +95,15 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     setStage: (stage) => set({ stage: Math.round(Math.min(STAGES.length - 1, Math.max(0, stage))) }),
     setLampTint: (tint) => set({ lampTint: readLampTint(tint) }),
     setScene: (scene) => store.update((look) => ({ scene, backdrop: look.backdrop })),
-    setStyle: (style) => set({ style, ownButtons: false }),
-    setOwnButtons: (ownButtons) => set({ ownButtons }),
-    setButtons: (weights) => set({ buttons: readButtonWeights(weights), ownButtons: true }),
+    setStyle: (style) => set({ style, corners: styleById(style).corners, buttonTypes: styleById(style).buttons }),
+    // These go together, as an account from before the five types gets all of them from what it had.
+    setCorners: (corners) => store.update(({ style, buttonTypes }) => ({ style, corners, buttonTypes })),
+    setButtonType: (type, change) =>
+      store.update(({ style, corners, buttonTypes }) => ({
+        style,
+        corners,
+        buttonTypes: { ...buttonTypes, [type]: { ...buttonTypes[type], ...change } },
+      })),
     setLabelMode: (labelMode) => set({ labelMode }),
     setButtonLabel(key, level) {
       store.update((look) => {
@@ -121,8 +126,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         mode: "standard",
         backdrop: DEFAULT_LOOK.backdrop,
         scene: DEFAULT_SCENE,
-        style: "soft",
-        ownButtons: false,
+        ...plainStyle,
         simpleSlots: autoSlots(themeById(look.theme).colors.length),
         themeScope: "both",
       }));
@@ -143,8 +147,7 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
           lampTint,
           scene,
           recipe: [],
-          buttons: buttonsFor(look, slots),
-          more: { backdrop: look.backdrop, style: look.style, ownButtons: look.ownButtons, slots, scope: look.themeScope },
+          more: { backdrop: look.backdrop, style: look.style, corners: look.corners, buttonTypes: look.buttonTypes, slots, scope: look.themeScope },
         };
         const others = presets.filter((item) => item.name !== trimmed);
         return { presets: [preset, ...others].slice(0, PRESET_LIMIT) };
@@ -156,18 +159,14 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         if (!preset) return {};
         const theme = isAppTheme(preset.theme) && unlocked.includes(preset.theme) ? { theme: preset.theme } : {};
         const light = { stage: preset.stage, ...(preset.lampTint ? { lampTint: preset.lampTint } : {}) };
-        const buttons = readButtonWeights(preset.buttons);
         if (preset.more) {
-          const { backdrop, style, ownButtons, slots, scope } = preset.more;
+          const { slots, scope, ...rest } = preset.more;
           return {
             ...theme,
             ...light,
             mode: preset.mode,
-            backdrop,
             scene: preset.scene,
-            style,
-            ownButtons,
-            ...(ownButtons ? { buttons } : {}),
+            ...rest,
             simpleSlots: slots,
             themeScope: scope,
           };
@@ -180,15 +179,15 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
             mode: "standard",
             backdrop: design === "blank" ? "plain" : design === "flow" ? "flow" : "scene",
             scene: DEFAULT_SCENE,
-            style: "soft",
-            ownButtons: false,
+            ...plainStyle,
             simpleSlots: slots,
             themeScope: scope,
           };
         }
+        const old = fromOldButtons(preset.buttons);
         return {
           ...(preset.kind === "button" ? {} : { ...theme, ...light, mode: preset.mode, backdrop: "scene" as const, scene: preset.scene }),
-          ...(preset.kind === "background" ? {} : { buttons, ownButtons: true }),
+          ...(preset.kind === "background" ? {} : { style: look.style, corners: old.corners, buttonTypes: old.buttons }),
         };
       });
     },
@@ -277,10 +276,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const simpleSlots = useMemo(() => slotsFor(look, activeColors), [look, activeColors]);
-  const buttons = useMemo(() => buttonsFor(look, simpleSlots), [look, simpleSlots]);
   useLayoutEffect(() => {
-    applyLook({ ...look, simpleSlots, buttons }, theme, activeColors);
-  }, [look, simpleSlots, buttons, theme, activeColors]);
+    applyLook({ ...look, simpleSlots }, theme, activeColors);
+  }, [look, simpleSlots, theme, activeColors]);
   usePeek();
 
   const setters = useMemo(() => makeSetters(store, unlocked, activeColors), [store, unlocked, activeColors]);
@@ -290,17 +288,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       ...look,
       theme,
       simpleSlots,
-      buttons,
       ...setters,
       unlocked,
       claimFrom,
       skyNav: look.mode === "sky",
-      customButtons: look.ownButtons || wereEdited(look.buttons) ? look.buttons : null,
       activeColors,
       setDeckColors,
       saveError,
     }),
-    [look, theme, simpleSlots, buttons, setters, unlocked, claimFrom, activeColors, saveError]
+    [look, theme, simpleSlots, setters, unlocked, claimFrom, activeColors, saveError]
   );
 
   const { labelMode, buttonLabels } = look;

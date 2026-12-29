@@ -41,11 +41,6 @@
   cursor: pointer;
 }
 
-.sideOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-}
-
 .file input {
   display: none;
 }
@@ -97,3 +92,7 @@
 .home { box-shadow: 0 0 0 2px rgba(255, 220, 140, 0.9); }
 .library { box-shadow: 0 0 0 2px rgba(90, 200, 130, 0.9); }
 .table { box-shadow: 0 0 0 2px rgba(255, 90, 70, 0.9); }
+
+.sideOn {
+  composes: is-selected from global;
+}

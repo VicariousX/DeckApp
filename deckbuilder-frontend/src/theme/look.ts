@@ -1,6 +1,6 @@
 import { backdropFrom, mapWasHidden, sceneUnderSimple, type Backdrop } from "./background";
 import { castSlots, litStage } from "./cast";
-import { curatedWeights, DEFAULT_WEIGHTS, readButtonWeights, readSiteStyle, type ButtonWeights, type SiteStyle } from "./buttons";
+import { fromOldButtons, readButtonTypes, readCorners, readSiteStyle, styleById, type ButtonTypes, type Corners, type SiteStyle } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import { readPresets, type PaintPreset } from "./presets";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
@@ -19,12 +19,11 @@ export type Look = {
   backdrop: Backdrop;
   /** The drawn picture. Its strength, size and seed also set the moving backgrounds. */
   scene: Scene;
-  /** Corners, lines, shadows and buttons of the whole site. */
+  /** The style picked last. It sets the panels' shadows and lines, and started off the two below. */
   style: SiteStyle;
-  /** Show the edited buttons in place of the style's. */
-  ownButtons: boolean;
-  /** What the button editor saved. */
-  buttons: ButtonWeights;
+  corners: Corners;
+  /** The look and hover effect of each type of button. */
+  buttonTypes: ButtonTypes;
   presets: PaintPreset[];
   buttonLabels: ButtonLabelMap;
   labelMode: boolean;
@@ -43,8 +42,8 @@ export const DEFAULT_LOOK: Look = {
   backdrop: "scene",
   scene: DEFAULT_SCENE,
   style: "soft",
-  ownButtons: false,
-  buttons: DEFAULT_WEIGHTS,
+  corners: styleById("soft").corners,
+  buttonTypes: styleById("soft").buttons,
   presets: [],
   buttonLabels: {},
   labelMode: false,
@@ -70,8 +69,8 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   backdrop: (_, all) => backdropFrom(all),
   scene: (value, all) => sceneUnderSimple(all) ?? readScene(value) ?? sceneFromRecipe(all.recipe),
   style: (value, all) => readSiteStyle(value) ?? readSiteStyle(all.buttonStyle),
-  ownButtons: (value, all) => bool(value) ?? ownBefore(all),
-  buttons: (value) => (value ? readButtonWeights(value) : undefined),
+  corners: (value, all) => readCorners(value) ?? before(all)?.corners,
+  buttonTypes: (value, all) => readButtonTypes(value) ?? before(all)?.buttons,
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),
   buttonLabels: (value) => (value && typeof value === "object" ? readButtonLabels(value) : undefined),
   labelMode: bool,
@@ -80,16 +79,16 @@ const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) 
   deckOverride: bool,
 };
 
-/** Whether edited buttons were showing. Until December 2026 only Studio could, and nothing said so. */
-function ownBefore(all: Record<string, unknown>): boolean | undefined {
-  if (typeof all.buttonStyle === "string") return all.buttonStyle === "custom";
-  if (all.simple === true) return false;
-  return all.buttons ? wereEdited(readButtonWeights(all.buttons)) : undefined;
-}
-
-/** Whether the button editor made these. Picking a theme used to save its buttons too, which doesn't count. */
-export function wereEdited(buttons: ButtonWeights): boolean {
-  return ![DEFAULT_WEIGHTS, ...[1, 2, 3, 4, 5].map((count) => curatedWeights(autoSlots(count)))].some((item) => same(item, buttons));
+/** What an account's buttons looked like before there were five types, or undefined if it never chose. */
+function before(all: Record<string, unknown>) {
+  const style = readSiteStyle(all.style) ?? readSiteStyle(all.buttonStyle);
+  // Only Studio showed edited buttons, until the styles came. Then a switch did.
+  const edited = all.ownButtons === true || all.buttonStyle === "custom" || (all.simple === false && all.ownButtons === undefined && !style);
+  if (edited && all.buttons) return fromOldButtons(all.buttons);
+  const moving = Array.isArray(all.simpleSlots) && all.simpleSlots[3] === "active";
+  if (!style && !moving) return undefined;
+  const { corners, buttons } = styleById(style ?? "soft");
+  return { corners, buttons: moving ? { ...buttons, main: { ...buttons.main, look: "moving" as const } } : buttons };
 }
 
 /** The parts of a saved look that are present and valid. */
@@ -117,11 +116,6 @@ const slotsUntouched = (look: Look) =>
 /** The slots to show for these colors, which can be an open deck's. Stored starting slots only mean "untouched". */
 export function slotsFor(look: Look, colors: string[]): SimpleSlots {
   return slotsUntouched(look) ? castSlots(colors, litStage(look.stage, look.lampTint).bg) : look.simpleSlots;
-}
-
-/** The buttons to show: the style's, in the slots' colors, or the edited ones. */
-export function buttonsFor(look: Look, slots: SimpleSlots): ButtonWeights {
-  return look.ownButtons ? look.buttons : curatedWeights(slots, look.style);
 }
 
 /** What changes when another theme is picked. Color slots chosen by hand stay, as far as the theme has that many colors. */

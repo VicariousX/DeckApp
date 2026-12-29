@@ -38,13 +38,12 @@
 }
 
 .back {
-  composes: weight-support from global;
+  composes: btn-menu from global;
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   height: var(--control-h);
   padding: 0 0.75rem;
-  text-decoration: none;
   font-size: 0.78rem;
   font-weight: 650;
 }
@@ -111,27 +110,25 @@
 }
 
 .btn {
-  composes: weight-support from global;
+  composes: btn-action from global;
 }
 
 .ghost {
-  composes: weight-support from global;
+  composes: btn-action from global;
 }
 
 .stat {
-  composes: weight-choice from global;
-  --choice-line: var(--color-border);
+  composes: btn-action from global;
 }
 
 .primary {
-  composes: weight-primary from global;
+  composes: btn-main from global;
 }
 
 .btn,
 .ghost,
 .primary,
 .stat {
-  appearance: none;
   padding: 0.22rem 0.62rem;
   font: inherit;
   font-size: 0.72rem;
@@ -1111,11 +1108,7 @@
 }
 
 .xChip {
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
-  color: var(--color-text-accent);
+  composes: btn-action from global;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 800;
@@ -1128,19 +1121,11 @@
   display: block;
   width: 100%;
   text-align: left;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   padding: 0.32rem 0.45rem;
   border-radius: 7px;
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
-}
-
-.menu button:hover {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text-accent);
 }
 
 .menu .xChip {

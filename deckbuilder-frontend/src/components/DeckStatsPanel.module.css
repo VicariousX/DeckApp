@@ -242,7 +242,7 @@
 }
 
 .btn {
-  composes: weight-support from global;
+  composes: btn-action from global;
   cursor: pointer;
   white-space: nowrap;
 }

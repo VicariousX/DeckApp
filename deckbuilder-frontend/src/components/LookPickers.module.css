@@ -35,7 +35,7 @@
 }
 
 .tint {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -142,23 +142,28 @@
   gap: 0.35rem;
 }
 
-.sampleButton,
-.sampleGlow,
-.sampleLine {
+.sampleMain,
+.sampleAction {
   flex: 1;
   padding: 0.25rem 0;
-  border: 1px solid transparent;
-  background: color-mix(in oklab, var(--btn-fill) var(--btn-d), var(--btn-toward));
+  border: 1px solid var(--fill-edge, transparent);
+  border-radius: var(--btn-radius);
+  background: var(--btn-fill);
+  color: var(--btn-ink);
+  box-shadow: var(--main-rest-shadow);
   font-size: 0.72rem;
 }
 
-.sampleLine {
-  border-color: var(--color-border-strong);
-  background: transparent;
+.sampleAction {
+  border-color: var(--action-line);
+  background: var(--action-bg);
+  color: var(--color-text);
+  box-shadow: none;
 }
 
-.sampleGlow {
-  box-shadow: 0 0 12px color-mix(in srgb, var(--btn-fill) 70%, transparent);
+/* A corner of full size would round off a button this small. */
+.page[data-corners="soft"] :is(.sampleMain, .sampleAction) {
+  border-radius: 7px;
 }
 
 .hint {

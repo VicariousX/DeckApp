@@ -245,7 +245,7 @@ export function SimpleSearchForm({
           {typeMatches.length > 0 && (
             <div className={styles.menu}>
               {typeMatches.map((t) => (
-                <Button key={t} type="button" level="plain" className={form.typeHit} onClick={() => addType(t)}>
+                <Button key={t} type="button" kind="menu" className={form.typeHit} onClick={() => addType(t)}>
                   {t}
                 </Button>
               ))}
@@ -286,7 +286,7 @@ export function SimpleSearchForm({
               }
             }}
           />
-          <button type="button" className={styles.add} onClick={addOracle} aria-label="Add oracle phrase">
+          <button type="button" className={`btn-icon ${styles.add}`} onClick={addOracle} aria-label="Add oracle phrase">
             +
           </button>
         </div>
@@ -307,15 +307,15 @@ export function SimpleSearchForm({
           <CycleBtn value={statOp} options={["=", "<=", ">=", "<", ">", "!="]} onChange={setStatOp} />
           <div className={styles.joined}>
             <div className={styles.stepper}>
-              <button type="button" aria-label="Decrease" onClick={() => setStatValue(String(Math.max(0, Number(statValue || 0) - 1)))}>
+              <button className="btn-icon" type="button" aria-label="Decrease" onClick={() => setStatValue(String(Math.max(0, Number(statValue || 0) - 1)))}>
                 −
               </button>
               <input type="number" value={statValue} onChange={(e) => setStatValue(e.target.value)} placeholder="0" aria-label="Value" />
-              <button type="button" aria-label="Increase" onClick={() => setStatValue(String(Number(statValue || 0) + 1))}>
+              <button className="btn-icon" type="button" aria-label="Increase" onClick={() => setStatValue(String(Number(statValue || 0) + 1))}>
                 +
               </button>
             </div>
-            <button type="button" className={styles.add} onClick={addStat} aria-label="Add value">
+            <button type="button" className={`btn-icon ${styles.add}`} onClick={addStat} aria-label="Add value">
               +
             </button>
           </div>
@@ -340,7 +340,7 @@ export function SimpleSearchForm({
         <MechanicPicker value={mechanics} onChange={setMechanics} />
       </section>
 
-      <Button type="submit" level="primary" className={form.primaryBtn}>
+      <Button type="submit" kind="main" className={form.primaryBtn}>
         Search
       </Button>
     </form>
@@ -398,7 +398,7 @@ function Segments<L extends string>({
   return (
     <span className={styles.segments} role="group" aria-label={label}>
       {options.map((v) => (
-        <button key={v} type="button" className="weight-choice" aria-pressed={value === v} onClick={() => onChange(v)}>
+        <button key={v} type="button" className="btn-choice" aria-pressed={value === v} onClick={() => onChange(v)}>
           {labels?.[v] ?? v}
         </button>
       ))}
@@ -453,8 +453,7 @@ function ChipRow({
             >
               {not ? `Not ${item}` : item}
             </button>
-            <button
-              type="button"
+            <button className="btn-icon" type="button"
               aria-label={`Remove ${item}`}
               onClick={() => onChange(included.filter((x) => x !== item), excluded.filter((x) => x !== item))}
             >

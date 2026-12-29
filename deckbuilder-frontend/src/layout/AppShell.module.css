@@ -18,12 +18,7 @@
   right: 0.85rem;
   bottom: -1.05rem;
   z-index: 21;
-  appearance: none;
-  border: 1px solid var(--color-border);
   border-top: none;
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: var(--color-text-accent);
-  border-radius: 0 0 var(--radius-control) var(--radius-control);
   padding: 0.12rem 0.55rem 0.2rem;
   font: inherit;
   font-size: 0.85rem;
@@ -103,21 +98,12 @@
   max-width: 9.5rem;
   min-height: var(--control-h);
   padding: 0 0.7rem;
-  border-radius: var(--choice-radius);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  color: var(--color-text);
+  --menu-line: color-mix(in srgb, currentColor 40%, transparent);
   font-size: 0.78rem;
   font-weight: 700;
-  text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.returnChip:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
 }
 
 .nav {
@@ -132,14 +118,9 @@
   align-items: center;
   min-height: var(--control-h);
   padding: 0 0.75rem;
-  border-radius: var(--radius-control);
-  text-decoration: none;
-  font-size: 0.84rem;
-  font-weight: 550;
-}
-
-.navLinkActive {
-  font-weight: 650;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .searchFly {
@@ -288,10 +269,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  border: none;
-  font: inherit;
   cursor: pointer;
-  appearance: none;
 }
 
 .chevron {
@@ -306,6 +284,7 @@
 }
 
 .decksDropdown {
+  color: var(--color-text);
   position: absolute;
   top: calc(100% + 0.2rem);
   left: 0;
@@ -336,25 +315,9 @@
   align-items: center;
   min-height: var(--control-h);
   padding: 0 0.75rem;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  text-decoration: none;
   font-size: 0.875rem;
   font-weight: 550;
   white-space: nowrap;
-  transition:
-    background var(--hover-transition),
-    color var(--hover-transition);
-}
-
-.decksItem:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-}
-
-.decksItemActive {
-  color: var(--color-text-accent);
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
 }
 
 .decksItemLabel {
@@ -392,26 +355,16 @@
 
 /* Keep Decks control stable when route is active (not a NavLink) */
 .decksTrigger.navLinkActive,
-button.decksTrigger.navLinkActive {
-  font-weight: 650;
-}
-
-.decksTrigger.navLinkActive .chevron {
+button.decksTrigger.decksTrigger.navLinkActive .chevron {
   color: inherit;
   opacity: 0.9;
 }
 
 .userLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-h);
-  padding: 0 0.7rem;
-  border-radius: var(--radius-control);
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 600;
+  display: block;
   max-width: 10rem;
   overflow: hidden;
+  line-height: calc(var(--control-h) - 2px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -445,6 +398,7 @@ button.decksTrigger.navLinkActive {
 }
 
 .tabBar {
+  color: var(--color-text);
   position: fixed;
   z-index: 40;
   right: 0;
@@ -461,11 +415,6 @@ button.decksTrigger.navLinkActive {
 }
 
 .tabItem {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  text-decoration: none;
   font: inherit;
   font-size: 0.68rem;
   font-weight: 650;
@@ -494,9 +443,8 @@ button.decksTrigger.navLinkActive {
   line-height: 1;
 }
 
-.tabItemOn,
-.tabMoreOn {
-  color: var(--color-text-accent);
+.tabItem:is(:global(.is-selected), [aria-current="page"]) svg {
+  stroke-width: 2.4;
 }
 
 .tabMoreOn {
@@ -531,6 +479,7 @@ button.decksTrigger.navLinkActive {
 @media (prefers-reduced-transparency: reduce) {
   .header,
   .tabBar {
+  color: var(--color-text);
     background: var(--color-surface);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

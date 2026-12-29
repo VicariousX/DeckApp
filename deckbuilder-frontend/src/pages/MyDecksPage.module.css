@@ -49,7 +49,6 @@
 }
 
 .primaryBtn {
-  border: none;
   min-height: var(--control-h-primary);
   padding: 0 1.1rem;
   font-weight: 650;
@@ -58,7 +57,6 @@
 }
 
 .primaryBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -108,7 +106,7 @@
 }
 
 .tab {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
@@ -140,7 +138,7 @@
 }
 
 .menuBtn {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   width: var(--control-h);
   height: var(--control-h);
   font-size: 1.1rem;
@@ -164,11 +162,6 @@
   top: calc(100% + 0.3rem);
 }
 
-.menuLink:hover,
-.menuDanger:hover {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-}
-
 .menu button,
 .menuLink,
 .menuDanger {
@@ -187,11 +180,6 @@
 .menuDanger {
   display: block;
   padding: 0.45rem 0.55rem;
-  border-radius: var(--radius-inset);
-}
-
-.menuDanger {
-  color: var(--color-error);
 }
 
 .deckItem {
@@ -335,9 +323,6 @@
 
 .crumbBtn,
 .crumbCurrent {
-  appearance: none;
-  border: none;
-  background: transparent;
   font: inherit;
   font-size: 0.88rem;
   font-weight: 650;
@@ -345,12 +330,7 @@
   padding: 0.15rem 0.1rem;
 }
 
-.crumbBtn {
-  color: var(--color-text-muted);
-}
-
 .crumbCurrent {
-  color: var(--color-text);
   cursor: default;
 }
 
@@ -506,7 +486,7 @@
 }
 
 .iconBtn {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   width: var(--control-h);
   height: var(--control-h);
   min-width: 24px;
@@ -565,5 +545,9 @@
 }
 
 .tabOn {
+  composes: is-selected from global;
+}
+
+.crumbCurrent {
   composes: is-selected from global;
 }

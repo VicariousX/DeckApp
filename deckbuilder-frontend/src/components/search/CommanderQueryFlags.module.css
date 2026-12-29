@@ -6,17 +6,16 @@
 }
 
 .pill {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
 }
 
 .on {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .pill,
 .on {
-  appearance: none;
   min-height: var(--control-h);
   padding: 0 0.7rem;
   font: inherit;

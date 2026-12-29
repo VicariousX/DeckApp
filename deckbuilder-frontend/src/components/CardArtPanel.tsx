@@ -322,7 +322,7 @@ export function CardArtPanel({
                   />
                   <button
                     type="button"
-                    className={styles.textBtn}
+                    className={`is-danger ${styles.textBtn}`}
                     disabled={busy}
                     onClick={() => void onRemoveCustom("front")}
                   >
@@ -365,7 +365,7 @@ export function CardArtPanel({
                   />
                   <button
                     type="button"
-                    className={styles.textBtn}
+                    className={`is-danger ${styles.textBtn}`}
                     disabled={busy}
                     onClick={() => void onRemoveCustom("back")}
                   >
@@ -502,7 +502,7 @@ export function CardArtPanel({
                     />
                     <button
                       type="button"
-                      className={styles.textBtn}
+                      className={`is-danger ${styles.textBtn}`}
                       disabled={busy}
                       onClick={() => void onRemoveCustom("front")}
                     >
@@ -544,7 +544,7 @@ export function CardArtPanel({
                     />
                     <button
                       type="button"
-                      className={styles.textBtn}
+                      className={`is-danger ${styles.textBtn}`}
                       disabled={busy}
                       onClick={() => void onRemoveCustom("back")}
                     >

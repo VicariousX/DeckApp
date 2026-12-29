@@ -397,7 +397,7 @@ export function DrawersPage() {
               placeholder="New drawer name…"
               maxLength={60}
             />
-            <Button type="submit" level="primary" className={styles.primaryBtn} disabled={!newName.trim()}>
+            <Button type="submit" kind="main" className={styles.primaryBtn} disabled={!newName.trim()}>
               Create
             </Button>
           </form>
@@ -441,7 +441,7 @@ export function DrawersPage() {
                       onChange={(e) => setRenameValue(e.target.value)}
                       autoFocus
                     />
-                    <Button type="submit" level="primary" className={styles.primaryBtn}>
+                    <Button type="submit" kind="main" className={styles.primaryBtn}>
                       Save
                     </Button>
                     <button
@@ -490,7 +490,7 @@ export function DrawersPage() {
                           </select>
                           <button
                             type="button"
-                            className={styles.toolBtn}
+                            className={`btn-choice ${styles.toolBtn}`}
                             onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
                           >
                             {sortDir === "asc" ? "A → Z" : "Z → A"}
@@ -554,7 +554,7 @@ export function DrawersPage() {
                           <li key={n}>
                             <button
                               type="button"
-                              className={styles.suggestItem}
+                              className={`btn-menu ${styles.suggestItem}`}
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => void addByName(n)}
                             >
@@ -567,7 +567,7 @@ export function DrawersPage() {
                   </div>
                   <button
                     type="button"
-                    className={(styles.primaryBtn + " weight-primary")}
+                    className={(styles.primaryBtn + " btn-action")}
                     disabled={addBusy || !query.trim()}
                     onClick={() => void addByName(query.trim())}
                   >
@@ -619,7 +619,7 @@ export function DrawersPage() {
                   )}
                   <button
                     type="button"
-                    className={`${styles.toolBtn}${filterOpen ? ` ${styles.toolBtnOn}` : ""}`}
+                    className={`btn-action ${styles.toolBtn}${filterOpen ? ` ${styles.toolBtnOn}` : ""}`}
                     onClick={() => setFilterOpen((v) => !v)}
                     aria-expanded={filterOpen}
                   >

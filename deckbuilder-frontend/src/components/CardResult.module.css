@@ -53,8 +53,7 @@
 }
 
 .addDeckBtn {
-  composes: weight-support from global;
-  appearance: none;
+  composes: btn-action from global;
   padding: 0.12rem 0.5rem;
   font-size: 0.72rem;
   font-weight: 700;

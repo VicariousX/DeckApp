@@ -56,7 +56,7 @@ function Choices<T extends string>({
         <button
           key={id}
           type="button"
-          className="weight-choice"
+          className="btn-choice"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
         >

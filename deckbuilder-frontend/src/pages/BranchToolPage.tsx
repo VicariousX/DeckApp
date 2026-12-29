@@ -234,7 +234,7 @@ export function BranchToolPage() {
                     {node.id === rightId ? " · R" : ""}
                   </span>
                 </button>
-                <Link to={`/deck/${node.id}`}>Open</Link>
+                <Link className="btn-menu" to={`/deck/${node.id}`}>Open</Link>
               </li>
             ))}
           </ul>
@@ -283,7 +283,7 @@ export function BranchToolPage() {
 
               <div className={styles.filters}>
                 {(["all", "added", "removed", "changed"] as Filter[]).map((item) => (
-                  <button key={item} type="button" className={`weight-choice${filter === item ? ` ${styles.filterOn}` : ""}`} onClick={() => setFilter(item)}>
+                  <button key={item} type="button" className={`btn-choice${filter === item ? ` ${styles.filterOn}` : ""}`} onClick={() => setFilter(item)}>
                     {item} {item === "all" ? diff.length : counts[item]}
                   </button>
                 ))}

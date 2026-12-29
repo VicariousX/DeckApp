@@ -14,7 +14,7 @@ export function LegalityDropdown({ issues }: Props) {
     <div className={styles.legalDrop}>
       <button
         type="button"
-        className={styles.legalToggle}
+        className={`btn-action ${styles.legalToggle}`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >

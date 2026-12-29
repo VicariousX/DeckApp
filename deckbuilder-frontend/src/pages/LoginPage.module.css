@@ -48,9 +48,8 @@
 }
 
 .tab {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   flex: 1;
-  appearance: none;
   height: 100%;
   font-size: 0.85rem;
   font-weight: 650;
@@ -102,10 +101,6 @@
 .primaryBtn,
 .secondaryBtn {
   display: block;
-  appearance: none;
-  -webkit-appearance: none;
-  border: none;
-  border-radius: var(--radius-control);
   min-height: var(--control-h);
   padding: 0 1rem;
   font-size: 0.92rem;
@@ -117,41 +112,14 @@
   text-align: center;
   font-family: inherit;
   line-height: 1.25;
-  text-decoration: none;
-  transition:
-    filter var(--hover-transition),
-    opacity var(--hover-transition),
-    background var(--hover-transition),
-    border-color var(--hover-transition),
-    color var(--hover-transition);
 }
 
 .primaryBtn {
   min-height: var(--control-h-primary);
-  border-radius: var(--radius-pill);
-  background: var(--accent-gradient);
-  color: var(--color-text);
-  border: 1px solid transparent;
-}
-
-.primaryBtn:hover:not(:disabled) {
-  filter: brightness(1.05);
-}
-
-.secondaryBtn {
-  background: color-mix(in srgb, var(--color-surface-alt) 80%, transparent);
-  color: var(--color-text);
-  border: 1px solid var(--color-border-strong);
-}
-
-.secondaryBtn:hover:not(:disabled) {
-  border-color: var(--color-accent-glow);
-  color: var(--color-text-accent);
 }
 
 .primaryBtn:disabled,
 .secondaryBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -190,14 +158,8 @@
 
 .homeLink {
   margin-top: 0.25rem;
-  color: var(--color-text-accent);
-  text-decoration: none;
   font-weight: 650;
   font-size: 0.9rem;
-}
-
-.homeLink:hover {
-  opacity: 0.9;
 }
 
 .sectionTitle {
@@ -216,13 +178,11 @@
 }
 
 .linkBtn {
-  composes: weight-quiet from global;
-  appearance: none;
+  composes: btn-menu from global;
   font-family: inherit;
   cursor: pointer;
   width: 100%;
   text-align: center;
-  appearance: none;
   font-size: 0.85rem;
   font-weight: 650;
   cursor: pointer;
@@ -330,13 +290,8 @@
 }
 
 .mapBtn {
-  appearance: none;
   width: 100%;
   margin: 0.15rem 0 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text);
-  border-radius: var(--radius-md);
   padding: 0.5rem 0.75rem;
   font: inherit;
   font-size: 0.88rem;
@@ -349,41 +304,21 @@
   display: block;
   width: 100%;
   text-align: left;
-  border: none;
   border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
   padding: 0.45rem 0.7rem;
 }
 
-.mapBtn:hover {
-  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
-}
-
 .accountNavBtn {
-  appearance: none;
-  border: none;
-  background: transparent;
   text-align: left;
   padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-md);
-  color: color-mix(in srgb, var(--color-text) 45%, var(--color-text-muted));
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background var(--hover-transition),
-    color var(--hover-transition);
 }
 
 a.accountNavBtn::after {
   content: " →";
   opacity: 0.65;
-}
-
-.accountNavBtn:hover {
-  color: var(--nav-ink);
-  background: var(--nav-bg);
 }
 
 .accountNavBtnActive {

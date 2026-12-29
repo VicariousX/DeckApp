@@ -41,11 +41,11 @@
 }
 
 .viewBtn {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
 }
 
 .viewBtnActive {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .viewBtn,
@@ -96,19 +96,11 @@
 .comboItemActive {
   width: 100%;
   text-align: left;
-  appearance: none;
   padding: 0.45rem 0.55rem;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-}
-
-.comboItem {
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: inherit;
 }
 
 .comboItem small,
@@ -268,8 +260,6 @@
 }
 
 .textBtn {
-  composes: weight-quiet from global;
-  appearance: none;
   cursor: pointer;
   font: inherit;
 }
@@ -463,10 +453,6 @@
   font-size: 0.78rem;
 }
 
-.suggest button:hover {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-}
-
 .addColumn {
   flex: 0 0 5.6rem;
   display: flex;
@@ -481,8 +467,7 @@
 }
 
 .primaryBtn {
-  composes: weight-primary from global;
-  appearance: none;
+  composes: btn-main from global;
   min-height: var(--control-h-primary);
   padding: 0 0.9rem;
   font: inherit;

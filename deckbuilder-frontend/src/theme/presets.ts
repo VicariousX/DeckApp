@@ -1,5 +1,5 @@
 import { readBackdrop, type Backdrop } from "./background";
-import { readButtonWeights, readSiteStyle, type ButtonWeights, type SiteStyle } from "./buttons";
+import { fromOldButtons, readButtonTypes, readCorners, readSiteStyle, styleById, type ButtonTypes, type Corners, type SiteStyle } from "./buttons";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
 import { readSimpleSlots, readThemeScope, type SimpleSlots, type ThemeScope } from "./simple";
 import { readLampTint, type LampTintId } from "./stages";
@@ -17,9 +17,10 @@ export type PaintPreset = {
   scene: Scene;
   /** What `scene` was before December 2026. Kept, as versions of the app from then drop a preset without it. */
   recipe: unknown[];
-  buttons: ButtonWeights;
+  /** Buttons made in the editor there was before the five types. */
+  buttons?: unknown;
   /** The rest of the look. Missing on presets from before December 2026. */
-  more?: { backdrop: Backdrop; style: SiteStyle; ownButtons: boolean; slots: SimpleSlots; scope: ThemeScope };
+  more?: { backdrop: Backdrop; style: SiteStyle; corners: Corners; buttonTypes: ButtonTypes; slots: SimpleSlots; scope: ThemeScope };
   /** Set on a look saved in the Simple mode there was before that. */
   simple?: { design: unknown; slots: SimpleSlots; scope: ThemeScope };
 };
@@ -32,13 +33,17 @@ function readSimple(value: unknown): PaintPreset["simple"] {
   return { design: raw.design, slots: readSimpleSlots(raw.slots, 5), scope: readThemeScope(raw.scope) };
 }
 
-function readMore(value: unknown): PaintPreset["more"] {
+function readMore(value: unknown, buttons: unknown): PaintPreset["more"] {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
+  const style = readSiteStyle(raw.style) ?? readSiteStyle(raw.buttonStyle) ?? "soft";
+  const edited = raw.ownButtons === true || raw.buttonStyle === "custom";
+  const start = edited ? fromOldButtons(buttons) : styleById(style);
   return {
     backdrop: readBackdrop(raw.backdrop) ?? "scene",
-    style: readSiteStyle(raw.style) ?? readSiteStyle(raw.buttonStyle) ?? "soft",
-    ownButtons: raw.ownButtons === true || raw.buttonStyle === "custom",
+    style,
+    corners: readCorners(raw.corners) ?? start.corners,
+    buttonTypes: readButtonTypes(raw.buttonTypes) ?? start.buttons,
     slots: readSimpleSlots(raw.slots, 5),
     scope: readThemeScope(raw.scope),
   };
@@ -61,13 +66,12 @@ export function readPresets(value: unknown): PaintPreset[] {
     .map((preset) => ({
       ...preset,
       kind: readKind(preset.kind),
-      buttons: readButtonWeights(preset.buttons),
       scene: readScene(preset.scene) ?? sceneFromRecipe(preset.recipe) ?? DEFAULT_SCENE,
       recipe: preset.recipe ?? [],
       mode: preset.mode === "sky" ? "sky" : "standard",
       stage: Number.isFinite(preset.stage) ? preset.stage : 0,
       lampTint: preset.lampTint ? readLampTint(preset.lampTint) : undefined,
-      more: readMore(preset.more),
+      more: readMore(preset.more, preset.buttons),
       simple: readSimple(preset.simple),
     }));
 }

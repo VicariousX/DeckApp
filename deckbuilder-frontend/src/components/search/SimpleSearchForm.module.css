@@ -51,12 +51,12 @@
 }
 
 .flag {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
 }
 
 .flagOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .flag,
@@ -73,7 +73,7 @@
 }
 
 .color {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
   display: grid;
   place-items: center;
@@ -120,11 +120,7 @@
   width: 36px;
   min-height: 36px;
   padding: 0;
-  border: 1px solid var(--color-border);
   border-left: none;
-  border-radius: 0 var(--radius-control) var(--radius-control) 0;
-  background: var(--color-surface);
-  color: inherit;
   font-size: 1.1rem;
   font-weight: 650;
   line-height: 1;
@@ -169,7 +165,7 @@
 }
 
 .cycle {
-  composes: weight-support from global;
+  composes: btn-choice from global;
   min-width: 52px;
   height: 36px;
   padding: 0 12px;

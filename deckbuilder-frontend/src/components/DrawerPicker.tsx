@@ -211,7 +211,7 @@ export function DrawerPicker({
               >
                 <button
                   type="button"
-                  className={styles.item}
+                  className={`btn-menu ${styles.item}`}
                   onClick={() => void onToggle(d)}
                   role="option"
                   aria-selected={on}

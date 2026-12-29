@@ -1,8 +1,6 @@
 .trigger {
   width: var(--control-h);
   height: var(--control-h);
-  border-radius: var(--radius-control);
-  border: none;
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -73,7 +71,7 @@
   color: var(--color-text);
 }
 .close {
-  composes: weight-quiet from global;
+  composes: btn-icon from global;
   width: var(--control-h);
   height: var(--control-h);
   font-size: 1.25rem;
@@ -148,21 +146,11 @@
   width: 100%;
   min-height: var(--control-h);
   padding: 0 0.85rem;
-  border: none;
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--color-bg) 28%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.88rem;
   font-weight: 650;
-  text-decoration: none;
   text-align: left;
   cursor: pointer;
-}
-
-.action:hover,
-.action:focus-visible {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 .app,
@@ -180,9 +168,6 @@
   width: 100%;
   min-height: var(--control-h);
   padding: 0 0.15rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 750;

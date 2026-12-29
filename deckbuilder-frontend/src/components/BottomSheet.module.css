@@ -70,7 +70,7 @@
 }
 
 .closeBtn {
-  composes: weight-quiet from global;
+  composes: btn-icon from global;
   font-size: 1.5rem;
   line-height: 1;
   padding: 0.35rem 0.55rem;

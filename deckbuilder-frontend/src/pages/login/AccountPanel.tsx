@@ -154,7 +154,7 @@ export function AccountPanel() {
           </div>
         </div>
         {skyNav && (
-          <button type="button" data-chrome className={styles.mapBtn} onClick={map.openOverview}>
+          <button type="button" data-chrome className={`btn-action ${styles.mapBtn}`} onClick={map.openOverview}>
             View map
           </button>
         )}
@@ -173,7 +173,7 @@ export function AccountPanel() {
             ).map(([id, label]) => (
               <Button
                 key={id}
-                level="plain"
+                kind="menu"
                 data-selected={section === id ? "" : undefined}
                 className={`${styles.accountNavBtn} ${section === id ? styles.accountNavBtnActive : ""}`}
                 onClick={() => goSection(id)}
@@ -183,7 +183,7 @@ export function AccountPanel() {
             ))}
             {isProxyAdmin(user) && (
               <Button
-                level="plain"
+                kind="menu"
                 data-selected={section === "scryfall" ? "" : undefined}
                 className={`${styles.accountNavBtn} ${section === "scryfall" ? styles.accountNavBtnActive : ""}`}
                 onClick={() => goSection("scryfall")}
@@ -194,11 +194,11 @@ export function AccountPanel() {
           </div>
           <div className={styles.accountNavGroup}>
             <p className={styles.accountNavLabel}>Pages</p>
-            <Button to="/social?tab=sleeves" level="plain" className={styles.accountNavBtn}>
+            <Button to="/social?tab=sleeves" kind="menu" className={styles.accountNavBtn}>
               Sleeves
             </Button>
             {isProxyAdmin(user) && (
-              <Button to="/proxy-set" level="plain" className={styles.accountNavBtn}>
+              <Button to="/proxy-set" kind="menu" className={styles.accountNavBtn}>
                 Proxy set
               </Button>
             )}
@@ -206,7 +206,7 @@ export function AccountPanel() {
         </nav>
 
         <Button
-          level="support"
+          kind="action"
           className={styles.secondaryBtn}
           onClick={() => auth.signOut()}
         >
@@ -264,7 +264,7 @@ export function AccountPanel() {
                   />
                 </div>
               )}
-              <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>
+              <Button type="submit" kind="main" className={styles.primaryBtn} disabled={busy}>
                 {busy ? "Saving…" : "Save profile"}
               </Button>
             </form>
@@ -331,7 +331,7 @@ export function AccountPanel() {
             {randomHistory.length > 0 && (
               <button
                 type="button"
-                className={(styles.secondaryBtn + " weight-support")}
+                className={(styles.secondaryBtn + " btn-action")}
                 onClick={() => {
                   clearRandomHistory(user.id);
                   setRandomHistory([]);
@@ -399,7 +399,7 @@ export function AccountPanel() {
         )}
 
         <div className={styles.footerLink}>
-          <Link to="/" className={styles.homeLink}>
+          <Link to="/" className={`btn-menu ${styles.homeLink}`}>
             ← Back to home
           </Link>
         </div>

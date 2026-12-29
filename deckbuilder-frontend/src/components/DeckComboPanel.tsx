@@ -162,7 +162,7 @@ function Section({ title, rows, onAdd }: { title: string; rows: Row[]; onAdd: (c
                 {piece.inDeck ? (
                   <em>In deck</em>
                 ) : row.present ? null : (
-                  <button type="button" className="weight-support" onClick={() => onAdd(piece.card)}>
+                  <button type="button" className="btn-action" onClick={() => onAdd(piece.card)}>
                     Add
                   </button>
                 )}

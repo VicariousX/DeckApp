@@ -144,7 +144,7 @@ export function CollectionsPage() {
       subtitle="Owned cards, liked cards, and inventory."
       error={status}
       headerTools={
-        <button type="button" className={(styles.primaryBtn + " weight-primary")} onClick={() => { setCreating(true); setDraft(EMPTY); }}>
+        <button type="button" className={(styles.primaryBtn + " btn-main")} onClick={() => { setCreating(true); setDraft(EMPTY); }}>
           New collection
         </button>
       }
@@ -167,7 +167,7 @@ export function CollectionsPage() {
       {creating && (
         <form className={styles.createForm} onSubmit={(e) => void onCreate(e)}>
           <input className={styles.input} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder="Collection name" />
-          <Button type="submit" level="primary" className={styles.primaryBtn}>Create</Button>
+          <Button type="submit" kind="main" className={styles.primaryBtn}>Create</Button>
         </form>
       )}
       {selected && (
@@ -212,8 +212,8 @@ export function CollectionsPage() {
                   }}
                   label="Search target"
                 />
-                <Button type="button" level="primary" className={styles.primaryBtn} onClick={() => void saveSettings()}>Save</Button>
-                <button type="button" className={styles.ghostBtn} onClick={() => void remove()}>Delete</button>
+                <Button type="button" kind="main" className={styles.primaryBtn} onClick={() => void saveSettings()}>Save</Button>
+                <button type="button" className={`is-danger ${styles.ghostBtn}`} onClick={() => void remove()}>Delete</button>
               </div>
             </ToolsMenu>
           </div>
@@ -242,7 +242,7 @@ export function CollectionsPage() {
                           ),
                         ]}
                         bottom={
-                          <button
+                          <button className="btn-action is-danger"
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();

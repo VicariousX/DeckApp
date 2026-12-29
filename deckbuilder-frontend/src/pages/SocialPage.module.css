@@ -34,11 +34,10 @@
 .row { display: flex; flex-wrap: wrap; gap: var(--menu-gap); }
 
 .tab {
-  composes: weight-choice from global;
 }
 
 .tabOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .tab, .tabOn {
@@ -129,7 +128,7 @@
 .breakdown dt { font-size: 0.75rem; color: var(--color-text-muted); }
 .breakdown dd { margin: 0.2rem 0 0; }
 .menuWrap { position: relative; }
-.menuBtn { composes: weight-support from global; min-height: var(--control-h); padding: 0 0.65rem; }
+.menuBtn { composes: btn-icon from global; min-height: var(--control-h); padding: 0 0.65rem; }
 .menu { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: var(--z-menu); min-width: 9rem; display: flex; flex-direction: column; gap: 2px; padding: 0.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-lg); }
 .menu button { border: none; background: transparent; color: var(--color-text); text-align: left; min-height: var(--control-h); padding: 0 0.55rem; border-radius: var(--radius-inset); }
 

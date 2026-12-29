@@ -29,12 +29,11 @@
 }
 
 .cancel {
-  composes: weight-support from global;
+  composes: btn-action from global;
 }
 
 .cancel,
 .confirm {
-  appearance: none;
   min-height: var(--control-h);
   font-size: 0.82rem;
   font-weight: 700;
@@ -43,10 +42,7 @@
 }
 
 .confirm {
-  composes: weight-primary from global;
+  composes: btn-main from global;
   min-height: var(--control-h-primary);
 }
 
-.confirm:hover {
-  filter: brightness(1.06);
-}

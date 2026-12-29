@@ -5,7 +5,6 @@ import { isProxyAdmin } from "../lib/proxyAdmin";
 import { BACKGROUNDS } from "../theme/background";
 import { COLOR_SLOTS, onButtons, onPage, PLAIN_SLOTS, scopeOf, type SlotChoice } from "../theme/simple";
 import { useTheme } from "../theme/ThemeProvider";
-import { ButtonCatalog } from "./ButtonCatalog";
 import { useBackground } from "./LookPickers";
 import { SkyPlotter } from "./SkyPlotter";
 import styles from "./FineTune.module.css";
@@ -58,7 +57,7 @@ function ColorRow({ index }: { index: number }) {
             onClick={() => setSimpleSlot(index, swatch)}
           />
         ))}
-        {colors.length > 1 && word("active", "Shifting")}
+        {colors.length > 1 && index < PLAIN_SLOTS && word("active", "Shifting")}
       </div>
     </div>
   );
@@ -66,11 +65,10 @@ function ColorRow({ index }: { index: number }) {
 
 /** Everything beyond the four choices on the Themes page. Closed until someone wants it. */
 export function FineTune() {
-  const { scene, setScene, themeScope, setThemeScope, deckOverride, setDeckOverride, ownButtons, setOwnButtons, customButtons, buttons, setButtons, labelMode, setLabelMode } = useTheme();
+  const { scene, setScene, themeScope, setThemeScope, deckOverride, setDeckOverride, labelMode, setLabelMode } = useTheme();
   const { user } = useAuth();
   const map = useContext(MapOverviewContext);
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
   const background = useBackground();
   const size = BACKGROUNDS.find((item) => item.id === background)?.size;
   const [painted, tinted] = [onButtons(themeScope), onPage(themeScope)];
@@ -80,7 +78,7 @@ export function FineTune() {
       <button type="button" className={styles.head} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>
           Fine-tune
-          <small>Strength, colors for each part, single buttons</small>
+          <small>Strength, and colors for each part</small>
         </span>
         <b>{open ? "Hide" : "Show"}</b>
       </button>
@@ -111,19 +109,8 @@ export function FineTune() {
           {painted && (
             <div className={styles.part}>
               <h3>Color for each part</h3>
-              {COLOR_SLOTS.map((slot, index) => (slot.id === "button" && ownButtons ? null : <ColorRow key={slot.id} index={index} />))}
-              <p>Shifting moves through the theme’s colors. A name turns plain when its color would be lost on the bar.</p>
-            </div>
-          )}
-          {painted && (
-            <div className={styles.part}>
-              <h3>Your own buttons</h3>
-              <p>Change one kind of button and leave the rest of the style as it is. Picking a style again brings its buttons back.</p>
-              {customButtons && <Switch label="Use my own buttons" on={ownButtons} onChange={setOwnButtons} />}
-              <button type="button" className={styles.action} aria-expanded={editing} onClick={() => setEditing(!editing)}>
-                {editing ? "Close the button editor" : "Open the button editor"}
-              </button>
-              {editing && <ButtonCatalog weights={buttons} onChange={setButtons} />}
+              {COLOR_SLOTS.map((slot, index) => <ColorRow key={slot.id} index={index} />)}
+              <p>Shifting moves through the theme’s colors. For buttons, that is the Moving look above. A name turns plain when its color would be lost on the bar.</p>
             </div>
           )}
           {isProxyAdmin(user) && (

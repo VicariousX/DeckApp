@@ -12,18 +12,17 @@
 }
 
 .chip {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
 }
 
 .chipOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .chip,
 .chipOn,
 .clear {
-  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -121,22 +120,21 @@
 }
 
 .verdict {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
 }
 
 .verdictOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .verdictOff {
-  composes: weight-choice is-danger from global;
+  composes: btn-choice is-danger from global;
 }
 
 .verdict,
 .verdictOn,
 .verdictOff {
-  appearance: none;
   height: var(--control-h);
   padding: 0 0.7rem;
   font: inherit;
@@ -155,7 +153,7 @@
 }
 
 .clear {
-  composes: weight-quiet from global;
+  composes: btn-action from global;
   margin-left: auto;
 }
 

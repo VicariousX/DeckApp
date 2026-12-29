@@ -16,7 +16,7 @@
 }
 
 .trigger {
-  composes: weight-support from global;
+  composes: btn-action from global;
   padding: 0.4rem 0.75rem;
   font-size: 0.82rem;
   font-weight: 650;
@@ -166,7 +166,7 @@
 }
 
 .primaryBtn {
-  composes: weight-primary from global;
+  composes: btn-main from global;
   padding: 0.4rem 0.75rem;
   font-weight: 700;
   font-size: 0.85rem;
@@ -174,12 +174,11 @@
 }
 
 .primaryBtn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .ghostBtn {
-  composes: weight-quiet from global;
+  composes: btn-action from global;
   padding: 0.4rem 0.75rem;
   font-size: 0.85rem;
   cursor: pointer;
@@ -210,7 +209,7 @@
 }
 
 .closeBtn {
-  composes: weight-quiet from global;
+  composes: btn-icon from global;
   width: 1.6rem;
   height: 1.6rem;
   font-size: 1.1rem;

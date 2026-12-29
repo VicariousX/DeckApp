@@ -120,7 +120,7 @@ function ExploreSettings() {
             <button
               key={mode}
               type="button"
-              className="weight-choice"
+              className="btn-choice"
               aria-pressed={controls.view === mode}
               onClick={() => controls.setView(mode)}
             >
@@ -150,11 +150,11 @@ function ExploreSettings() {
             aria-label="Exploration profile name"
             onChange={(event) => setProfileName(event.target.value)}
           />
-          <button type="button" className="weight-primary" onClick={() => controls.saveProfile(profileName)}>Save</button>
+          <button type="button" className="btn-main" onClick={() => controls.saveProfile(profileName)}>Save</button>
           {controls.activeId ? (
             <>
-              <button type="button" className="weight-support" onClick={() => controls.renameProfile(profileName)}>Rename</button>
-              <button type="button" className="weight-support is-danger" onClick={() => controls.deleteProfile()}>Delete</button>
+              <button type="button" className="btn-action" onClick={() => controls.renameProfile(profileName)}>Rename</button>
+              <button type="button" className="btn-action is-danger" onClick={() => controls.deleteProfile()}>Delete</button>
             </>
           ) : null}
         </div>
@@ -183,7 +183,7 @@ function ExploreSettings() {
                 key={color}
                 type="button"
                 aria-pressed={on}
-                className={`weight-choice${on ? ` ${styles.colorOn}` : ""}`}
+                className={`btn-choice${on ? ` ${styles.colorOn}` : ""}`}
                 onClick={() => controls.toggleColor(color)}
               >
                 {renderManaSymbol(`{${color}}`, 16)}
@@ -227,8 +227,7 @@ function ExploreSettings() {
         {matches.length > 0 && (
           <div className={styles.weightMatches}>
             {matches.map((mechanic) => (
-              <button
-                key={mechanic.id}
+              <button className="btn-menu" key={mechanic.id}
                 type="button"
                 onClick={() => {
                   controls.setWeight(mechanic.id, tune.weights?.[mechanic.id] || 10);
@@ -249,7 +248,7 @@ function ExploreSettings() {
               <div className={styles.weightHead}>
                 <span>{mechanic?.name ?? row.id}</span>
                 <span>~{Math.round(row.effective)}%</span>
-                <button type="button" aria-label={`Remove ${mechanic?.name ?? row.id}`} onClick={() => { controls.setWeight(row.id, 0); controls.commitWeights(); }}>
+                <button className="btn-icon" type="button" aria-label={`Remove ${mechanic?.name ?? row.id}`} onClick={() => { controls.setWeight(row.id, 0); controls.commitWeights(); }}>
                   ×
                 </button>
               </div>
@@ -281,12 +280,12 @@ function ExploreSettings() {
           <>
             <p className={styles.hint}>{controls.art.label}</p>
             <div className={settingsStyles.seg} role="group" aria-label="Artwork">
-              <button type="button" className="weight-choice" onClick={() => controls.art?.step(-1)}>Previous</button>
-              <button type="button" className="weight-choice" onClick={() => controls.art?.step(1)}>Next</button>
+              <button type="button" className="btn-action" onClick={() => controls.art?.step(-1)}>Previous</button>
+              <button type="button" className="btn-action" onClick={() => controls.art?.step(1)}>Next</button>
             </div>
             <button
               type="button"
-              className={settingsStyles.action}
+              className={`btn-action ${settingsStyles.action}`}
               disabled={!controls.art.signedIn || controls.art.saving}
               onClick={() => controls.art?.use()}
             >
@@ -320,7 +319,7 @@ function ExploreSettings() {
               })}
             </select>
             {controls.targetKey && (
-              <button type="button" className={settingsStyles.action} onClick={() => controls.togglePin(controls.targetKey)}>
+              <button type="button" className={`btn-action ${settingsStyles.action}`} onClick={() => controls.togglePin(controls.targetKey)}>
                 {controls.pinned.includes(controls.targetKey) ? "Unpin this target" : "Pin this target"}
               </button>
             )}
@@ -338,7 +337,7 @@ function ExploreSettings() {
         ) : (
           <div className={styles.history}>
             {controls.history.map((row) => (
-              <button key={row.oracleId} type="button" onClick={() => controls.openHistory(row.oracleId)}>
+              <button key={row.oracleId} type="button" className="btn-menu" onClick={() => controls.openHistory(row.oracleId)}>
                 {row.name}
               </button>
             ))}

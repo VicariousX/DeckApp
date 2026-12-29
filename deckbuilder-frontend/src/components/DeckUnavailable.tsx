@@ -13,11 +13,11 @@ export function DeckUnavailable({ signedIn }: { signedIn: boolean }) {
       </p>
       <div className={styles.unavailableActions}>
         {signedIn ? (
-          <Button to="/my-decks" level="primary" className={styles.primaryBtn}>My decks</Button>
+          <Button to="/my-decks" kind="main" className={styles.primaryBtn}>My decks</Button>
         ) : (
-          <Button to="/login" level="primary" className={styles.primaryBtn}>Log in</Button>
+          <Button to="/login" kind="main" className={styles.primaryBtn}>Log in</Button>
         )}
-        <Button to="/decks" level="support" className={styles.unavailableLink}>Public decks</Button>
+        <Button to="/decks" kind="action" className={styles.unavailableLink}>Public decks</Button>
       </div>
     </section>
   );

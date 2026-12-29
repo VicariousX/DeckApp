@@ -64,19 +64,14 @@
 }
 
 .controlBtn {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
-  appearance: none;
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   padding: 0.4rem 0.75rem;
   cursor: pointer;
-  transition:
-    background var(--hover-transition),
-    border-color var(--hover-transition),
-    color var(--hover-transition);
 }
 
 .faceBadge {

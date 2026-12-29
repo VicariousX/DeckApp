@@ -25,7 +25,7 @@ export function SearchPageSettings() {
             <button
               key={mode}
               type="button"
-              className="weight-choice"
+              className="btn-choice"
               aria-pressed={controls.browseMode === mode}
               onClick={() => controls.setBrowseMode(mode)}
             >
@@ -52,7 +52,7 @@ export function SearchPageSettings() {
             <button
               key={dir}
               type="button"
-              className="weight-choice"
+              className="btn-choice"
               aria-pressed={controls.sortDir === dir}
               onClick={() => {
                 if (controls.sortDir !== dir) controls.toggleDir();
@@ -67,7 +67,7 @@ export function SearchPageSettings() {
             <button
               key={size}
               type="button"
-              className="weight-choice"
+              className="btn-choice"
               aria-pressed={controls.pageSize === size}
               onClick={() => controls.setPageSize(size)}
             >
@@ -101,7 +101,7 @@ export function SearchPageSettings() {
               })}
             </select>
             {controls.targetKey && (
-              <Button type="button" level="plain" className={styles.action} onClick={() => controls.togglePin(controls.targetKey)}>
+              <Button type="button" kind="menu" className={styles.action} onClick={() => controls.togglePin(controls.targetKey)}>
                 {controls.pinned.includes(controls.targetKey) ? "Unpin this target" : "Pin this target"}
               </Button>
             )}

@@ -71,12 +71,12 @@ export function LandingPage() {
         {(lastDeck || lastResults) && (
           <section className={styles.continue} aria-label="Continue">
             {lastDeck && (
-              <Button to={`/deck/${lastDeck.id}`} level="primary" className={styles.continueMain}>
+              <Button to={`/deck/${lastDeck.id}`} kind="main" className={styles.continueMain}>
                 Continue {lastDeck.name}
               </Button>
             )}
             {lastResults && (
-              <Button to={lastResults} level="support" className={styles.continueSide}>
+              <Button to={lastResults} kind="action" className={styles.continueSide}>
                 Last results
               </Button>
             )}
@@ -86,28 +86,28 @@ export function LandingPage() {
         <section className={styles.searchPanel} aria-label="Search">
           <h2 className={styles.sectionTitle}>Search</h2>
           <div className={styles.modes}>
-            <Link to="/search?mode=simple" className={styles.mode}>
+            <Link to="/search?mode=simple" className={`btn-menu ${styles.mode}`}>
               <span className={styles.modeCopy}>
                 <strong>Simple</strong>
                 <span>Filters for color, type, and text</span>
               </span>
               <em className={styles.go} aria-hidden>→</em>
             </Link>
-            <Link to="/search?mode=standard" className={styles.mode}>
+            <Link to="/search?mode=standard" className={`btn-menu ${styles.mode}`}>
               <span className={styles.modeCopy}>
                 <strong>Standard</strong>
                 <span>Look up a card by name</span>
               </span>
               <em className={styles.go} aria-hidden>→</em>
             </Link>
-            <Link to="/search?mode=advanced" className={styles.mode}>
+            <Link to="/search?mode=advanced" className={`btn-menu ${styles.mode}`}>
               <span className={styles.modeCopy}>
                 <strong>Advanced</strong>
                 <span>Write a Scryfall query</span>
               </span>
               <em className={styles.go} aria-hidden>→</em>
             </Link>
-            <Link to="/search?mode=explore" className={styles.mode}>
+            <Link to="/search?mode=explore" className={`btn-menu ${styles.mode}`}>
               <span className={styles.modeCopy}>
                 <strong>Explore</strong>
                 <span>A scrolling mix of cards</span>
@@ -120,26 +120,26 @@ export function LandingPage() {
         <div className={styles.split}>
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>My</h2>
-            <Button to="/login" level="support" className={styles.lead}>
+            <Button to="/login" kind="menu" className={styles.lead}>
               {user ? "Profile" : "Log in"}
             </Button>
             <div className={styles.links}>
-              <Button to="/my-decks" level="plain" className={styles.link}>Decks</Button>
-              <Button to="/drawers" level="plain" className={styles.link}>Drawers</Button>
-              <Button to="/collections" level="plain" className={styles.link}>Collections</Button>
-              <Button to="/combos" level="plain" className={styles.link}>Combos</Button>
+              <Button to="/my-decks" kind="menu" className={styles.link}>Decks</Button>
+              <Button to="/drawers" kind="menu" className={styles.link}>Drawers</Button>
+              <Button to="/collections" kind="menu" className={styles.link}>Collections</Button>
+              <Button to="/combos" kind="menu" className={styles.link}>Combos</Button>
             </div>
           </section>
 
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>Community</h2>
-            <a href="https://discord.com/invite/placeholder" className={`${styles.lead} weight-support`} target="_blank" rel="noreferrer">
+            <a href="https://discord.com/invite/placeholder" className={`${styles.lead} btn-menu`} target="_blank" rel="noreferrer">
               Discord
             </a>
             <div className={styles.links}>
-              <Button to="/social" level="plain" className={styles.link}>Social</Button>
-              <Button to="/formats" level="plain" className={styles.link}>Formats</Button>
-              <Button to="/decks" level="plain" className={styles.link}>Decks</Button>
+              <Button to="/social" kind="menu" className={styles.link}>Social</Button>
+              <Button to="/formats" kind="menu" className={styles.link}>Formats</Button>
+              <Button to="/decks" kind="menu" className={styles.link}>Decks</Button>
             </div>
           </section>
         </div>

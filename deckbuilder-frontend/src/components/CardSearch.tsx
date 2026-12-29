@@ -189,11 +189,9 @@ export function CardSearch({
                 >
                   <button
                     type="button"
-                    className={
-                      i === activeIndex
+                    className={`btn-menu ${i === activeIndex
                         ? `${styles.suggestItem} ${styles.suggestItemActive}`
-                        : styles.suggestItem
-                    }
+                        : styles.suggestItem}`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => runSearch(name)}
                   >

@@ -1471,7 +1471,7 @@ export function DeckBuilderPage() {
         </div>
       )}
       <div className={styles.topBar}>
-        <Link to={user || authLoading ? "/my-decks" : "/decks"} className={styles.backLink}>
+        <Link to={user || authLoading ? "/my-decks" : "/decks"} className={`btn-menu ${styles.backLink}`}>
           {user || authLoading ? "← My decks" : "← Public decks"}
         </Link>
         <div className={styles.topBarRight}>
@@ -1479,7 +1479,7 @@ export function DeckBuilderPage() {
             <LegalityDropdown issues={legalityIssues} />
           )}
           {id && !missing && (
-            <Button to={`/play/${id}`} level="primary" className={styles.primaryBtn}>
+            <Button to={`/play/${id}`} kind="main" className={styles.primaryBtn}>
               Play
             </Button>
           )}

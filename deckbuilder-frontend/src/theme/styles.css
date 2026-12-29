@@ -1,10 +1,10 @@
 /*
- * The site-wide styles. Each sets the corners and shadows that every page takes
- * from the --radius and --shadow tokens, so one choice changes panels, cards,
- * fields, tabs and buttons together. How buttons are filled is in curatedWeights.
+ * The site-wide styles. The corners and shadows here reach every page through the
+ * --radius and --shadow tokens, so one choice changes panels, cards, fields, tabs
+ * and buttons together. Which look each button type gets is in buttons.ts.
  * Real cards and card art keep their own corners.
  */
-[data-style="soft"] {
+[data-corners="soft"] {
   --radius-inset: 6px;
   --radius-control: 8px;
   --radius-sm: 8px;
@@ -12,12 +12,12 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 0 color-mix(in srgb, #fff 7%, transparent), 0 10px 24px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.32);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.4);
+  --btn-radius: 10px;
+  --choice-radius: 8px;
+  --choice-frame: 10px;
 }
 
-[data-style="pill"] {
+[data-corners="round"] {
   --radius-inset: 11px;
   --radius-control: 18px;
   --radius-sm: 14px;
@@ -25,12 +25,12 @@
   --radius-md: 24px;
   --radius-lg: 32px;
   --radius-pill: 999px;
-  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.16);
-  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.22);
-  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.26);
+  --btn-radius: 999px;
+  --choice-radius: 999px;
+  --choice-frame: 999px;
 }
 
-[data-style="sharp"] {
+[data-corners="square"] {
   --radius-inset: 1px;
   --radius-control: 2px;
   --radius-sm: 2px;
@@ -38,19 +38,30 @@
   --radius-md: 3px;
   --radius-lg: 3px;
   --radius-pill: 3px;
+  --btn-radius: 2px;
+  --choice-radius: 2px;
+  --choice-frame: 4px;
+}
+
+[data-style="soft"] {
+  --shadow-sm: 0 1px 0 color-mix(in srgb, #fff 7%, transparent), 0 10px 24px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+[data-style="pill"] {
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.16);
+  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.26);
+}
+
+[data-style="sharp"] {
   --shadow-sm: none;
   --shadow-md: 0 0 0 1px var(--color-border-strong);
   --shadow-lg: 0 0 0 1px var(--color-border-strong);
 }
 
 [data-style="glow"] {
-  --radius-inset: 6px;
-  --radius-control: 10px;
-  --radius-sm: 10px;
-  --radius-card: 14px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
   --shadow-sm: 0 0 12px color-mix(in srgb, var(--color-accent) 28%, transparent);
   --shadow-md: 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 26px color-mix(in srgb, var(--color-accent) 38%, transparent);
   --shadow-lg: 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent), 0 0 44px color-mix(in srgb, var(--color-accent) 40%, transparent);

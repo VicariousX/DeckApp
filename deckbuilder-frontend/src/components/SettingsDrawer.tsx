@@ -38,7 +38,7 @@ function subscribeCoarse(onChange: () => void) {
 
 export function SettingsButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button level="quiet" className={styles.trigger} onClick={onClick} aria-label="Settings">
+    <Button kind="menu" className={styles.trigger} onClick={onClick} aria-label="Settings">
       <svg className={styles.cog} viewBox="0 0 24 24" aria-hidden="true">
         <path
           fill="currentColor"
@@ -94,7 +94,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
       <div className={styles.sectionTitle}>Theme</div>
       <MyThemes />
       {user ? (
-        <Link to="/login?tab=themes" className={styles.action} onClick={onClose}>
+        <Link to="/login?tab=themes" className={`btn-menu ${styles.action}`} onClick={onClose}>
           Background, style and saved looks →
         </Link>
       ) : (
@@ -114,7 +114,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           <button
             key={tier}
             type="button"
-            className="weight-choice"
+            className="btn-choice"
             aria-pressed={catalogTier === tier}
             onClick={() => setTier(tier)}
           >
@@ -157,7 +157,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           {pageSections.length > 0 && (
             <button
               type="button"
-              className={styles.appToggle}
+              className={`btn-menu ${styles.appToggle}`}
               aria-expanded={appOpen}
               onClick={() => setAppChoice(!appOpen)}
             >

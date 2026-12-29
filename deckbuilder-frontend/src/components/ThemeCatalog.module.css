@@ -6,7 +6,7 @@
 }
 
 .more {
-  composes: weight-support from global;
+  composes: btn-action from global;
   min-height: var(--control-h);
   padding: 0 0.9rem;
   font: inherit;

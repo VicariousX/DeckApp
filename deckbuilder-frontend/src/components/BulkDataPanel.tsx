@@ -96,7 +96,7 @@ export function BulkDataPanel() {
         <div className={styles.row}>
           <button
             type="button"
-            className={styles.card}
+            className={`btn-action ${styles.card}`}
             style={{ display: "block" }}
             onClick={() => void applyCatalogTier(tier, { force: true })}
           >

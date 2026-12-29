@@ -59,7 +59,7 @@ export function FormatsPage() {
         </div>
       </header>
 
-      <button type="button" className={styles.addBtn} onClick={() => setDraft(blankHouseFormat())}>
+      <button type="button" className={`btn-main ${styles.addBtn}`} onClick={() => setDraft(blankHouseFormat())}>
         New format
       </button>
 
@@ -68,13 +68,13 @@ export function FormatsPage() {
       <ul className={styles.list}>
         {formats.map((f) => (
           <li key={f.id} className={styles.item}>
-            <button type="button" className={styles.open} onClick={() => setDraft(f)}>
+            <button type="button" className={`btn-menu ${styles.open}`} onClick={() => setDraft(f)}>
               <span className={styles.name}>{f.name}</span>
               <span className={styles.meta}>
                 {f.deckSize || "any"} cards · {f.singleton ? "singleton" : `${f.copyLimit} copies`}
               </span>
             </button>
-            <button type="button" className={styles.deleteBtn} onClick={() => {
+            <button type="button" className={`is-danger ${styles.deleteBtn}`} onClick={() => {
               persist(formats.filter((x) => x.id !== f.id));
               void deleteRemoteHouseFormat(f.id);
             }}>
@@ -85,7 +85,7 @@ export function FormatsPage() {
       </ul>
       {formats.length === 0 && <p className={styles.empty}>No house formats yet. The editor above starts one.</p>}
       <p className={styles.status}>
-        Choose a house format from the deck header. <Link to="/my-decks">My decks</Link>
+        Choose a house format from the deck header. <Link className="btn-menu" to="/my-decks">My decks</Link>
       </p>
     </div>
   );

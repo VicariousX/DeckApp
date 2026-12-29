@@ -34,7 +34,7 @@
 }
 
 .closeButton {
-  composes: weight-quiet from global;
+  composes: btn-icon from global;
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;

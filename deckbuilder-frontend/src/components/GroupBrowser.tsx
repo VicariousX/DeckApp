@@ -112,7 +112,7 @@ export function GroupSidebarItem({ name, meta, active, onClick }: ItemProps) {
     <li>
       <button
         type="button"
-        className={`${styles.drawerItem}${active ? ` ${styles.drawerItemActive}` : ""}`}
+        className={`btn-menu ${styles.drawerItem}${active ? ` ${styles.drawerItemActive}` : ""}`}
         onClick={onClick}
       >
         <span className={styles.drawerName}>{name}</span>

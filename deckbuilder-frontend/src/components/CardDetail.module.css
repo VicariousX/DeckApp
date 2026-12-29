@@ -25,7 +25,6 @@
   margin-bottom: var(--space-xs);
 }
 
-
 /* --- Mana Cost Row --- */
 
 .manaRow {
@@ -50,7 +49,6 @@
   display: block;
   user-select: none;
 }
-
 
 /* --- Type Line --- */
 
@@ -135,7 +133,6 @@
   background: var(--color-border);
   margin: var(--space-md) 0;
 }
-
 
 .modalBackgroundImage {
   opacity: 0.12;

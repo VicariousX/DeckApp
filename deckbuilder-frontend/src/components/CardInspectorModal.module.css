@@ -30,8 +30,7 @@
 }
 
 .closeText {
-  composes: weight-support from global;
-  appearance: none;
+  composes: btn-action from global;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 750;
@@ -48,7 +47,7 @@
 }
 
 .navBtn {
-  composes: weight-support from global;
+  composes: btn-action from global;
   height: var(--control-h);
   min-width: 5.5rem;
   padding: 0 0.75rem;
@@ -58,7 +57,6 @@
 }
 
 .navBtn:disabled {
-  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -176,8 +174,7 @@
 }
 
 .collapseChip {
-  composes: weight-support from global;
-  appearance: none;
+  composes: btn-action from global;
   align-self: center;
   margin: 0 0 0.45rem;
   font: inherit;
@@ -221,7 +218,6 @@
 }
 
 .quickBtn {
-  composes: weight-support from global;
   min-width: var(--control-h);
   min-height: var(--control-h);
   padding: 0 0.55rem;
@@ -258,16 +254,15 @@
 }
 
 .tabBtn {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
 }
 
 .tabBtnOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .tabBtn,
 .tabBtnOn {
-  appearance: none;
   flex: 0 0 auto;
   height: 100%;
   font: inherit;
@@ -299,10 +294,7 @@
   .tabPanel {
     animation: none;
   }
-  .tabBtn,
-  .tabBtnOn {
-    transition: none;
-  }
+  
 }
 
 .tabPanelTitle {
@@ -321,16 +313,11 @@
 }
 
 .manageLink {
+  composes: btn-menu from global;
   font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--color-text-accent);
-  text-decoration: none;
-}
-
-.manageLink:hover {
-  text-decoration: underline;
 }
 
 .panelScroll {
@@ -377,7 +364,7 @@
 }
 
 .subTab {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
 }
 
 .subTabActive {
@@ -414,16 +401,11 @@
 }
 
 .detailLink {
+  composes: btn-menu from global;
   display: inline-block;
   margin-top: 0.35rem;
-  color: var(--color-text-accent);
   font-size: 0.8rem;
   font-weight: 650;
-  text-decoration: none;
-}
-
-.detailLink:hover {
-  text-decoration: underline;
 }
 
 .controlStrip {
@@ -460,11 +442,11 @@
 }
 
 .boardOpt {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
 }
 
 .boardOptOn {
-  composes: weight-choice is-selected from global;
+  composes: btn-choice is-selected from global;
 }
 
 .boardOpt,
@@ -517,20 +499,17 @@
 }
 
 .tagAdd {
+  composes: btn-action from global;
   align-self: flex-start;
   height: 1.6rem;
   padding: 0 0.6rem;
-  border-radius: var(--radius-pill);
-  border: 1px dashed color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .quietRemove {
-  composes: weight-quiet is-danger from global;
+  composes: btn-action is-danger from global;
   align-self: stretch;
   margin-top: 0.2rem;
   padding: 0.35rem 0.6rem;
@@ -568,10 +547,7 @@
   justify-content: space-between;
   width: 100%;
   padding: 0.45rem 0 0.15rem;
-  border: none;
   border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  background: none;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 650;
@@ -591,10 +567,7 @@
   gap: 0.5rem;
   width: 100%;
   padding: 0.4rem 0;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
-  background: none;
-  color: var(--color-text);
   font: inherit;
   font-weight: 650;
   text-align: left;
@@ -622,7 +595,6 @@
 }
 
 button.memberRow:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -665,7 +637,7 @@ button.memberRow:disabled {
 }
 
 .qtyBtn {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   width: 1.6rem;
   height: 1.6rem;
   font-weight: 700;
@@ -673,7 +645,7 @@ button.memberRow:disabled {
 }
 
 .pillBtn {
-  composes: weight-support from global;
+  composes: btn-action from global;
   min-height: 1.6rem;
   padding: 0 0.55rem;
   font-size: 0.75rem;
@@ -683,7 +655,6 @@ button.memberRow:disabled {
 
 .pillBtn:disabled,
 .qtyBtn:disabled {
-  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -755,7 +726,7 @@ button.memberRow:disabled {
 }
 
 .tagCreateBtn {
-  composes: weight-primary from global;
+  composes: btn-action from global;
   min-height: var(--control-h);
   padding: 0 0.7rem;
   font-size: 0.75rem;
@@ -764,16 +735,13 @@ button.memberRow:disabled {
 }
 
 .tagCreateBtn:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .tagChip {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
   padding: 0.2rem 0.45rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.72rem;
   cursor: pointer;
   overflow: hidden;
@@ -781,6 +749,7 @@ button.memberRow:disabled {
 }
 
 .tagChipOn {
+  composes: is-selected from global;
   font-weight: 700;
 }
 

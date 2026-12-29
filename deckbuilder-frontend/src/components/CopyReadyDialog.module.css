@@ -34,11 +34,11 @@
 }
 
 .secondary {
-  composes: weight-support from global;
+  composes: btn-action from global;
 }
 
 .primary {
-  composes: weight-primary from global;
+  composes: btn-main from global;
 }
 
 .primary,

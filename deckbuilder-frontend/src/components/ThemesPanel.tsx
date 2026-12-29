@@ -3,6 +3,7 @@ import { shuffled } from "../theme/scene";
 import { useTheme } from "../theme/ThemeProvider";
 import { BackgroundPreview } from "./BackgroundPreview";
 import { Button } from "./Button";
+import { ButtonPicker, CornerPicker } from "./ButtonPicker";
 import { FineTune } from "./FineTune";
 import { BackgroundPicker, LightPicker, StylePicker, useBackground } from "./LookPickers";
 import { PresetList } from "./PresetList";
@@ -47,11 +48,11 @@ export function ThemesPanel() {
           <h2>Background</h2>
           <div className={styles.actions}>
             {background !== "plain" && background !== "map" && (
-              <Button level="support" className={styles.small} onClick={() => setScene(shuffled(scene))}>
+              <Button kind="action" className={styles.small} onClick={() => setScene(shuffled(scene))}>
                 Shuffle
               </Button>
             )}
-            <Button level="support" className={styles.small} onClick={() => setPreviewing(true)}>
+            <Button kind="action" className={styles.small} onClick={() => setPreviewing(true)}>
               Preview
             </Button>
           </div>
@@ -63,11 +64,17 @@ export function ThemesPanel() {
       <section className={styles.part}>
         <h2>Style</h2>
         <StylePicker />
+        <CornerPicker />
+      </section>
+
+      <section className={styles.part}>
+        <h2>Buttons</h2>
+        <ButtonPicker />
       </section>
 
       <FineTune />
       <PresetList />
-      <Button level="support" className={styles.reset} onClick={resetLook}>
+      <Button kind="action" className={styles.reset} onClick={resetLook}>
         Back to the theme’s own look
       </Button>
     </div>

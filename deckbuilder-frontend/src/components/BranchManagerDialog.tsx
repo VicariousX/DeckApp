@@ -17,21 +17,21 @@ export function BranchManagerDialog({ open, deckId, tree, onClose, onNewBranch }
     <div className={styles.branchManager} role="dialog" aria-label="Branches">
       <div className={styles.branchManagerHead}>
         <h2>Branches</h2>
-        <Button type="button" level="support" className={styles.secondaryBtn} onClick={onClose}>Close</Button>
+        <Button type="button" kind="action" className={styles.secondaryBtn} onClick={onClose}>Close</Button>
       </div>
       <p className={styles.hint}>View existing branches or start a new one from this deck.</p>
       <ul className={styles.branchList}>
         {tree.length === 0 && <li className={styles.hint}>No branches yet.</li>}
         {tree.map((node) => (
           <li key={node.id}>
-            <Link to={`/deck/${node.id}`} onClick={onClose}>{node.name}</Link>
-            <Link to={`/deck/${deckId}/branches`} className={styles.backLink} onClick={onClose}>Compare</Link>
+            <Link className="btn-menu" to={`/deck/${node.id}`} onClick={onClose}>{node.name}</Link>
+            <Link to={`/deck/${deckId}/branches`} className={`btn-menu ${styles.backLink}`} onClick={onClose}>Compare</Link>
           </li>
         ))}
       </ul>
       <div className={styles.branchManagerActions}>
-        <Button type="button" level="support" className={styles.secondaryBtn} onClick={onNewBranch}>New branch</Button>
-        <Button to={`/deck/${deckId}/branches`} level="support" className={styles.secondaryBtn} onClick={onClose}>Open branch tool</Button>
+        <Button type="button" kind="action" className={styles.secondaryBtn} onClick={onNewBranch}>New branch</Button>
+        <Button to={`/deck/${deckId}/branches`} kind="action" className={styles.secondaryBtn} onClick={onClose}>Open branch tool</Button>
       </div>
     </div>
   );

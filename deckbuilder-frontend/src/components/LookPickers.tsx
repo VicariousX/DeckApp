@@ -1,6 +1,5 @@
-import type { CSSProperties } from "react";
 import { BACKGROUNDS, type BackgroundId } from "../theme/background";
-import { curatedWeights, sampleStyle, SITE_STYLES } from "../theme/buttons";
+import { SITE_STYLES, styleById } from "../theme/buttons";
 import { litStage } from "../theme/cast";
 import { onPage } from "../theme/simple";
 import { LAMP_TINTS, STAGES } from "../theme/stages";
@@ -82,41 +81,45 @@ export function BackgroundPicker() {
 
 /** One choice for the shape of the whole site. Each tile is a small page drawn in that style. */
 export function StylePicker() {
-  const { style, setStyle, simpleSlots } = useTheme();
+  const { style, corners, buttonTypes, setStyle } = useTheme();
+  const own = styleById(style);
+  // Once a corner or a button is changed, no style is on. Tapping one again brings it back whole.
+  const untouched = corners === own.corners && JSON.stringify(buttonTypes) === JSON.stringify(own.buttons);
   return (
     <div className={styles.stack}>
       <div className={styles.looks} role="group" aria-label="Style">
-        {SITE_STYLES.map((item) => {
-          const { primary, support } = curatedWeights(simpleSlots, item.id);
-          const draw = (look: typeof primary, weight: "primary" | "support") =>
-            ({
-              ...sampleStyle({ ...look.rest, alive: "static" }, look.speed, weight),
-              // A corner of full size would round off a button this small.
-              ...(look.rest.shape === "soft" || look.rest.shape === "app" ? { borderRadius: "7px" } : {}),
-            }) as CSSProperties;
-          return (
-            <button key={item.id} type="button" data-choice className={styles.tile} aria-pressed={style === item.id} onClick={() => setStyle(item.id)}>
-              <span className={styles.page} data-style={item.id} aria-hidden>
-                <span className={styles.panel}>
-                  <span className={styles.field} />
-                  <span className={styles.pair}>
-                    <span className={item.id === "glow" ? styles.sampleGlow : styles.sampleButton} style={draw(primary, "primary")}>
-                      Save
-                    </span>
-                    <span className={item.id === "pill" ? styles.sampleButton : styles.sampleLine} style={draw(support, "support")}>
-                      Edit
-                    </span>
-                  </span>
+        {SITE_STYLES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-choice
+            className={styles.tile}
+            aria-pressed={untouched && style === item.id}
+            onClick={() => setStyle(item.id)}
+          >
+            <span
+              className={styles.page}
+              data-style={item.id}
+              data-corners={item.corners}
+              data-look-main={item.buttons.main.look}
+              data-look-action={item.buttons.action.look}
+              aria-hidden
+            >
+              <span className={styles.panel}>
+                <span className={styles.field} />
+                <span className={styles.pair}>
+                  <span className={styles.sampleMain}>Save</span>
+                  <span className={styles.sampleAction}>Edit</span>
                 </span>
               </span>
-              {item.label}
-            </button>
-          );
-        })}
+            </span>
+            {item.label}
+          </button>
+        ))}
       </div>
       <p className={styles.hint}>
-        {SITE_STYLES.find((item) => item.id === style)?.hint} It changes panels, cards, fields, tabs and buttons together. The
-        colors come from your theme.
+        {untouched ? own.hint : `Your own mix, started from ${own.label}. Tap a style to go back to it.`} It changes panels, cards,
+        fields and buttons together. The colors come from your theme.
       </p>
     </div>
   );

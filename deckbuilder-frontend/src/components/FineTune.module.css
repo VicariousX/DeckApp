@@ -4,7 +4,7 @@
 }
 
 .head {
-  composes: weight-plain from global;
+  composes: btn-menu from global;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -122,7 +122,7 @@
 }
 
 .word {
-  composes: weight-choice from global;
+  composes: btn-choice from global;
   --choice-line: var(--color-border);
   min-height: 2.1rem;
   padding: 0 0.75rem;
@@ -133,7 +133,7 @@
 }
 
 .action {
-  composes: weight-support from global;
+  composes: btn-action from global;
   align-self: flex-start;
   min-height: var(--control-h);
   padding: 0 0.9rem;

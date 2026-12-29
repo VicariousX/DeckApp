@@ -99,7 +99,7 @@ export function MechanicPicker({
       {open && matches.length > 0 ? (
         <div className={styles.menu} role="listbox">
           {matches.map((m) => (
-            <button key={m.id} type="button" className={styles.option} onClick={() => add(m.id)}>
+            <button key={m.id} type="button" className={`btn-menu ${styles.option}`} onClick={() => add(m.id)}>
               <span>{m.name}</span>
               <span className={styles.family}>{FAMILY[m.family]}</span>
             </button>
@@ -120,7 +120,7 @@ export function MechanicPicker({
               >
                 {not ? `Not ${name}` : name}
               </button>
-              <button type="button" aria-label={`Remove ${name}`} onClick={() => onChange(value.filter((v) => split(v).id !== id))}>
+              <button className="btn-icon" type="button" aria-label={`Remove ${name}`} onClick={() => onChange(value.filter((v) => split(v).id !== id))}>
                 ×
               </button>
             </span>

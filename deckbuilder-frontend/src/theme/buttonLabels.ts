@@ -1,18 +1,12 @@
 import type { ReactNode } from "react";
 import { isValidElement } from "react";
-import type { ButtonLevel } from "../components/Button";
+import { BUTTON_TYPES, type ButtonType } from "./buttons";
 
-export const BUTTON_LABELS: { id: ButtonLevel; label: string; mark: string }[] = [
-  { id: "primary", label: "Primary", mark: "P" },
-  { id: "support", label: "Support", mark: "S" },
-  { id: "quiet", label: "Quiet", mark: "Q" },
-  { id: "choice", label: "Choice", mark: "C" },
-  { id: "plain", label: "Plain", mark: "·" },
-];
+export const BUTTON_LABELS: { id: ButtonType; label: string; mark: string }[] = BUTTON_TYPES.map(({ id, label }) => ({ id, label, mark: id === "main" ? "M" : id === "menu" ? "N" : label[0] }));
 
-const LEVELS = new Set(BUTTON_LABELS.map((item) => item.id));
+const TYPES = new Set(BUTTON_LABELS.map((item) => item.id));
 
-export type ButtonLabelMap = Record<string, ButtonLevel>;
+export type ButtonLabelMap = Record<string, ButtonType>;
 
 export function buttonKey(pathname: string, name: string, to = "") {
   return `${pathname}::${to}::${name}`;
@@ -34,11 +28,12 @@ export function buttonName(children: ReactNode, ariaLabel?: string) {
   return (text || "button").slice(0, 80);
 }
 
+/** Labels from before December 2026 named the older types, and would undo the ones buttons have now. They are left out. */
 export function readButtonLabels(value: unknown): ButtonLabelMap {
   if (!value || typeof value !== "object") return {};
   const next: ButtonLabelMap = {};
-  for (const [key, level] of Object.entries(value)) {
-    if (typeof key === "string" && LEVELS.has(level as ButtonLevel)) next[key] = level as ButtonLevel;
+  for (const [key, type] of Object.entries(value)) {
+    if (typeof key === "string" && TYPES.has(type as ButtonType)) next[key] = type as ButtonType;
   }
   return next;
 }

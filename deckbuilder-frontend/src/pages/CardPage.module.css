@@ -17,15 +17,12 @@
 }
 
 .backLink {
-  composes: weight-quiet from global;
-  appearance: none;
+  composes: btn-menu from global;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 650;
-  text-decoration: none;
   padding: 0.35rem 0.7rem;
   cursor: pointer;
-  transition: color var(--hover-transition);
 }
 
 .imageFrame {
@@ -89,7 +86,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 2px;
-  height: var(--control-h);
+  min-height: var(--control-h);
   box-sizing: border-box;
   padding: 2px;
   border: 1px solid var(--color-border);
@@ -98,9 +95,8 @@
 }
 
 .tabPill {
-  composes: weight-choice from global;
-  appearance: none;
-  height: 100%;
+  composes: btn-choice from global;
+  min-height: calc(var(--control-h) - 6px);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;

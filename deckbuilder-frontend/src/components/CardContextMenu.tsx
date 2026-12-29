@@ -336,7 +336,7 @@ export function CardContextMenu({
         <button
           key={c.id}
           type="button"
-          className={c.on ? styles.active : undefined}
+          className={`btn-menu ${c.on ? styles.active : undefined}`}
           onClick={c.onToggle}
         >
           {c.on ? "● " : "○ "}
@@ -351,7 +351,7 @@ export function CardContextMenu({
       label: "Move to column",
       hint: "Moves this copy into another column.",
       content: moveTargets.map((t) => (
-        <button
+        <button className="btn-menu"
           key={t.label}
           type="button"
           onClick={() => {
@@ -369,7 +369,7 @@ export function CardContextMenu({
     label: "Card inspector",
     hint: "Opens the inspector on this part of the card.",
     content: (tabs ? MODAL_ITEMS.filter((item) => tabs.includes(item.id)) : MODAL_ITEMS).map((item) => (
-      <button
+      <button className="btn-menu"
         key={item.id}
         type="button"
         onClick={() => {
@@ -391,7 +391,7 @@ export function CardContextMenu({
           {!decks && <p className={styles.hint}>Loading…</p>}
           {decks?.length === 0 && <p className={styles.hint}>No decks</p>}
           {decks?.map((d) => (
-            <button key={d.id} type="button" onClick={() => void addToDeck(d.id)}>
+            <button className="btn-menu" key={d.id} type="button" onClick={() => void addToDeck(d.id)}>
               {d.name}
             </button>
           ))}
@@ -407,7 +407,7 @@ export function CardContextMenu({
           {!drawers && <p className={styles.hint}>Loading…</p>}
           {drawers?.length === 0 && <p className={styles.hint}>No drawers</p>}
           {drawers?.map((d) => (
-            <button key={d.id} type="button" onClick={() => void addToDrawer(d.id)}>
+            <button className="btn-menu" key={d.id} type="button" onClick={() => void addToDrawer(d.id)}>
               {d.name}
             </button>
           ))}
@@ -423,7 +423,7 @@ export function CardContextMenu({
           {!collections && <p className={styles.hint}>Loading…</p>}
           {collections?.length === 0 && <p className={styles.hint}>No collections</p>}
           {collections?.map((c) => (
-            <button key={c.id} type="button" onClick={() => void addToCollection(c)}>
+            <button className="btn-menu" key={c.id} type="button" onClick={() => void addToCollection(c)}>
               {c.name}
             </button>
           ))}
@@ -437,13 +437,13 @@ export function CardContextMenu({
     hint: "Copy or save this printing.",
     content: (
       <>
-        <button type="button" onClick={() => void copyImage()}>
+        <button className="btn-menu" type="button" onClick={() => void copyImage()}>
           Copy image
         </button>
-        <button type="button" onClick={() => void saveImage()}>
+        <button className="btn-menu" type="button" onClick={() => void saveImage()}>
           Save image
         </button>
-        <button type="button" onClick={() => void copyUrl()}>
+        <button className="btn-menu" type="button" onClick={() => void copyUrl()}>
           Copy card page URL
         </button>
       </>
@@ -466,11 +466,11 @@ export function CardContextMenu({
       {onQty && (
         <div className={styles.stepper}>
           <span>Quantity</span>
-          <button type="button" onClick={() => onQty(-1)} aria-label="Decrease quantity">
+          <button className="btn-icon" type="button" onClick={() => onQty(-1)} aria-label="Decrease quantity">
             −
           </button>
           <strong>{quantity ?? "–"}</strong>
-          <button type="button" onClick={() => onQty(1)} aria-label="Increase quantity">
+          <button className="btn-icon" type="button" onClick={() => onQty(1)} aria-label="Increase quantity">
             +
           </button>
         </div>
@@ -491,18 +491,18 @@ export function CardContextMenu({
       {onTier && (
         <div className={styles.stepper}>
           <span>Tier</span>
-          <button type="button" onClick={() => onTier(-1)} aria-label="Decrease tier">
+          <button className="btn-icon" type="button" onClick={() => onTier(-1)} aria-label="Decrease tier">
             −
           </button>
           <strong>{tier ?? "–"}</strong>
-          <button type="button" onClick={() => onTier(1)} aria-label="Increase tier">
+          <button className="btn-icon" type="button" onClick={() => onTier(1)} aria-label="Increase tier">
             +
           </button>
         </div>
       )}
 
       <div className={styles.pair}>
-        <button
+        <button className="btn-menu"
           type="button"
           onClick={() => {
             onEnhance();
@@ -511,7 +511,7 @@ export function CardContextMenu({
         >
           Enhance
         </button>
-        <button
+        <button className="btn-menu"
           type="button"
           onClick={() => {
             navigate(`/card/${target.scryfallId}`);
@@ -523,7 +523,7 @@ export function CardContextMenu({
       </div>
 
       {onStartScroll && (
-        <button
+        <button className="btn-menu"
           type="button"
           onClick={() => {
             onStartScroll();
@@ -540,7 +540,7 @@ export function CardContextMenu({
             {prevSection ? (
               <button
                 type="button"
-                className={styles.queuePrev}
+                className={`btn-choice ${styles.queuePrev}`}
                 onClick={() => setFly(prevSection.id)}
               >
                 {prevSection.label}
@@ -550,7 +550,7 @@ export function CardContextMenu({
             )}
             <button
               type="button"
-              className={styles.queueActive}
+              className={`btn-choice ${styles.queueActive}`}
               aria-current="page"
               onClick={() => setFly(null)}
             >
@@ -559,7 +559,7 @@ export function CardContextMenu({
             {nextSection ? (
               <button
                 type="button"
-                className={styles.queueNext}
+                className={`btn-choice ${styles.queueNext}`}
                 onClick={() => setFly(nextSection.id)}
               >
                 {nextSection.label}
@@ -578,7 +578,7 @@ export function CardContextMenu({
           <button
             key={section.id}
             type="button"
-            className={styles.sectionBtn}
+            className={`btn-menu ${styles.sectionBtn}`}
             onClick={() => setFly(section.id)}
           >
             <span>{section.label}</span>
@@ -590,7 +590,7 @@ export function CardContextMenu({
       {onRemove && (
         <button
           type="button"
-          className={styles.danger}
+          className={`btn-menu is-danger ${styles.danger}`}
           onClick={() => {
             onRemove();
             onClose();

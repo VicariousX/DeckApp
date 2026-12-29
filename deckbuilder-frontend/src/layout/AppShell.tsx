@@ -171,14 +171,14 @@ export function AppShell() {
 
   const here = placeKey(location.pathname, location.search);
 
-  function sheetLink(to: string, label: string) {
+  function menuLink(to: string, label: string) {
     const current = to === lastResults ? location.pathname === "/search/results" : here === to;
     return (
       <Link
         to={to}
         role="menuitem"
         aria-current={current ? "page" : undefined}
-        className={`${styles.decksItem} ${current ? styles.decksItemActive : ""}`}
+        className={`btn-menu ${styles.decksItem}`}
         onClick={closeSheets}
       >
         {label}
@@ -196,7 +196,7 @@ export function AppShell() {
             Deck<span className={styles.brandAccent} data-logo="app">App</span>
           </NavLink>
           {lastDeck && location.pathname !== `/deck/${lastDeck.id}` && (
-            <NavLink to={`/deck/${lastDeck.id}`} className={styles.returnChip} title={lastDeck.name}>
+            <NavLink to={`/deck/${lastDeck.id}`} className={`btn-menu ${styles.returnChip}`} title={lastDeck.name}>
               {lastDeck.name}
             </NavLink>
           )}
@@ -205,9 +205,9 @@ export function AppShell() {
           {/* SEARCH dropdown */}
           <div className={styles.decksMenu} ref={searchRef}>
             <Button
-              level="quiet"
+              kind="menu"
               className={`${styles.navLink} ${styles.decksTrigger} ${
-                searchMode || searchOpen ? styles.navLinkActive : ""
+                searchMode || location.pathname.startsWith("/search") ? "is-selected" : ""
               }`}
               aria-haspopup="menu"
               aria-expanded={searchOpen}
@@ -223,13 +223,11 @@ export function AppShell() {
             </Button>
             {searchOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                <NavLink to="/search?mode=explore" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Explore</NavLink>
-                <NavLink to="/search?mode=simple" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Simple</NavLink>
-                <NavLink to="/search?mode=standard" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Standard</NavLink>
-                <NavLink to="/search?mode=advanced" role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Advanced</NavLink>
-                {lastResults && (
-                  <NavLink to={lastResults} role="menuitem" className={styles.decksItem} onClick={() => setSearchOpen(false)}>Results</NavLink>
-                )}
+                {menuLink("/search?mode=explore", "Explore")}
+                {menuLink("/search?mode=simple", "Simple")}
+                {menuLink("/search?mode=standard", "Standard")}
+                {menuLink("/search?mode=advanced", "Advanced")}
+                {lastResults && menuLink(lastResults, "Results")}
               </div>
             )}
           </div>
@@ -238,10 +236,10 @@ export function AppShell() {
           {user && (
             <div className={styles.decksMenu} ref={myRef}>
               <Button
-                level="quiet"
+                kind="menu"
                 className={`${styles.navLink} ${styles.decksTrigger} ${
-                  myOpen || location.pathname.startsWith("/my-decks") || location.pathname.startsWith("/drawers") || location.pathname.startsWith("/collections") || location.pathname.startsWith("/combos")
-                    ? styles.navLinkActive
+                  myActive
+                    ? "is-selected"
                     : ""
                 }`}
                 aria-haspopup="menu"
@@ -258,10 +256,10 @@ export function AppShell() {
               </Button>
               {myOpen && (
                 <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                  <NavLink to="/my-decks" role="menuitem" className={styles.decksItem} onClick={() => setMyOpen(false)}>Decks</NavLink>
-                  <NavLink to="/drawers" role="menuitem" className={styles.decksItem} onClick={() => setMyOpen(false)}>Drawers</NavLink>
-                  <NavLink to="/collections" role="menuitem" className={styles.decksItem} onClick={() => setMyOpen(false)}>Collections</NavLink>
-                  <NavLink to="/combos" role="menuitem" className={styles.decksItem} onClick={() => setMyOpen(false)}>Combos</NavLink>
+                  {menuLink("/my-decks", "Decks")}
+                  {menuLink("/drawers", "Drawers")}
+                  {menuLink("/collections", "Collections")}
+                  {menuLink("/combos", "Combos")}
                 </div>
               )}
             </div>
@@ -270,10 +268,10 @@ export function AppShell() {
           {/* Community dropdown */}
           <div className={styles.decksMenu} ref={communityRef}>
             <Button
-              level="quiet"
+              kind="menu"
               className={`${styles.navLink} ${styles.decksTrigger} ${
-                communityOpen || location.pathname.startsWith("/social") || location.pathname.startsWith("/decks") || location.pathname.startsWith("/formats")
-                  ? styles.navLinkActive
+                communityActive
+                  ? "is-selected"
                   : ""
               }`}
               aria-haspopup="menu"
@@ -290,9 +288,9 @@ export function AppShell() {
             </Button>
             {communityOpen && (
               <div className={styles.decksDropdown} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                <NavLink to="/social" role="menuitem" className={styles.decksItem} onClick={() => setCommunityOpen(false)}>Social</NavLink>
-                <NavLink to="/decks" role="menuitem" className={styles.decksItem} onClick={() => setCommunityOpen(false)}>Decks</NavLink>
-                <NavLink to="/formats" role="menuitem" className={styles.decksItem} onClick={() => setCommunityOpen(false)}>Formats</NavLink>
+                {menuLink("/social", "Social")}
+                {menuLink("/decks", "Decks")}
+                {menuLink("/formats", "Formats")}
               </div>
             )}
           </div>
@@ -300,14 +298,14 @@ export function AppShell() {
           {user ? (
             <Button
               to="/login"
-              level="quiet"
-              className={styles.userLink}
+              kind="menu"
+              className={`${styles.navLink} ${styles.userLink} ${youActive ? "is-selected" : ""}`}
               title={user.email ?? name}
             >
               {name}
             </Button>
           ) : (
-            <Button to="/login" level="quiet" className={styles.navLink}>
+            <Button to="/login" kind="menu" className={styles.navLink}>
               Log in
             </Button>
           )}
@@ -320,7 +318,7 @@ export function AppShell() {
       {isPlay && (
         <button
           type="button"
-          className={styles.playNavToggle}
+          className={`btn-icon ${styles.playNavToggle}`}
           aria-label={playNavHidden ? "Show navigation" : "Hide navigation"}
           onClick={() => setPlayNavHidden((v) => !v)}
         >
@@ -338,26 +336,26 @@ export function AppShell() {
             <div className={styles.tabSheet} role="menu">
               {searchOpen && (
                 <>
-                  {sheetLink("/search?mode=explore", "Explore")}
-                  {sheetLink("/search?mode=simple", "Simple")}
-                  {sheetLink("/search?mode=standard", "Standard")}
-                  {sheetLink("/search?mode=advanced", "Advanced")}
-                  {lastResults && sheetLink(lastResults, "Results")}
+                  {menuLink("/search?mode=explore", "Explore")}
+                  {menuLink("/search?mode=simple", "Simple")}
+                  {menuLink("/search?mode=standard", "Standard")}
+                  {menuLink("/search?mode=advanced", "Advanced")}
+                  {lastResults && menuLink(lastResults, "Results")}
                 </>
               )}
               {myOpen && (
                 <>
-                  {sheetLink("/my-decks", "Decks")}
-                  {sheetLink("/drawers", "Drawers")}
-                  {sheetLink("/collections", "Collections")}
-                  {sheetLink("/combos", "Combos")}
+                  {menuLink("/my-decks", "Decks")}
+                  {menuLink("/drawers", "Drawers")}
+                  {menuLink("/collections", "Collections")}
+                  {menuLink("/combos", "Combos")}
                 </>
               )}
               {communityOpen && (
                 <>
-                  {sheetLink("/social", "Social")}
-                  {sheetLink("/decks", "Decks")}
-                  {sheetLink("/formats", "Formats")}
+                  {menuLink("/social", "Social")}
+                  {menuLink("/decks", "Decks")}
+                  {menuLink("/formats", "Formats")}
                 </>
               )}
             </div>
@@ -366,7 +364,7 @@ export function AppShell() {
             <NavLink
               to="/"
               end
-              className={`${styles.tabItem} ${homeActive ? styles.tabItemOn : ""}`}
+              className={`btn-menu ${styles.tabItem} ${homeActive ? "is-selected" : ""}`}
               onClick={closeSheets}
             >
               <TabIcon>
@@ -376,7 +374,7 @@ export function AppShell() {
             </NavLink>
             <button
               type="button"
-              className={`${styles.tabItem} ${searchMode || location.pathname.startsWith("/search") ? styles.tabItemOn : ""}`}
+              className={`btn-menu ${styles.tabItem} ${searchMode || location.pathname.startsWith("/search") ? "is-selected" : ""}`}
               aria-haspopup="menu"
               aria-expanded={searchOpen}
               onClick={() => {
@@ -395,7 +393,7 @@ export function AppShell() {
             {user && (
               <button
                 type="button"
-                className={`${styles.tabItem} ${myActive ? styles.tabItemOn : ""}`}
+                className={`btn-menu ${styles.tabItem} ${myActive ? "is-selected" : ""}`}
                 aria-haspopup="menu"
                 aria-expanded={myOpen}
                 onClick={() => {
@@ -415,7 +413,7 @@ export function AppShell() {
             )}
             <button
               type="button"
-              className={`${styles.tabItem} ${communityActive ? styles.tabItemOn : ""}`}
+              className={`btn-menu ${styles.tabItem} ${communityActive ? "is-selected" : ""}`}
               aria-haspopup="menu"
               aria-expanded={communityOpen}
               onClick={() => {
@@ -435,7 +433,7 @@ export function AppShell() {
             </button>
             <NavLink
               to="/login"
-              className={`${styles.tabItem} ${youActive ? styles.tabItemOn : ""}`}
+              className={`btn-menu ${styles.tabItem} ${youActive ? "is-selected" : ""}`}
               onClick={closeSheets}
             >
               <TabIcon>

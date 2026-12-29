@@ -77,26 +77,22 @@
   display: block;
   width: 100%;
   text-align: left;
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
   padding: 0.5rem 0.65rem;
-  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background var(--hover-transition);
-}
-
-.item:hover,
-.itemActive {
-  background: var(--color-accent-glow);
-  color: var(--color-text);
 }
 
 .error {
   margin-top: 0.35rem;
   font-size: 0.82rem;
   color: var(--color-error);
+}
+
+.itemActive {
+  composes: is-selected from global;
+}
+
+.suggestItemActive {
+  composes: is-selected from global;
 }

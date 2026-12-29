@@ -30,21 +30,21 @@ export function BackgroundPreview({ onClose }: { onClose: () => void }) {
         <BackdropArt />
       </div>
       <div className={styles.bar}>
-        <Button level="support" className={styles.arrow} aria-label="Previous background" onClick={() => step(-1)}>
+        <Button kind="icon" className={styles.arrow} aria-label="Previous background" onClick={() => step(-1)}>
           ‹
         </Button>
         <span className={styles.name} aria-live="polite">
           {BACKGROUNDS[at]?.label}
         </span>
-        <Button level="support" className={styles.arrow} aria-label="Next background" onClick={() => step(1)}>
+        <Button kind="icon" className={styles.arrow} aria-label="Next background" onClick={() => step(1)}>
           ›
         </Button>
         {current !== "plain" && current !== "map" && (
-          <Button level="support" className={styles.action} onClick={() => setScene(shuffled(scene))}>
+          <Button kind="action" className={styles.action} onClick={() => setScene(shuffled(scene))}>
             Shuffle
           </Button>
         )}
-        <Button level="primary" className={styles.action} autoFocus onClick={close}>
+        <Button kind="main" className={styles.action} autoFocus onClick={close}>
           Done
         </Button>
       </div>

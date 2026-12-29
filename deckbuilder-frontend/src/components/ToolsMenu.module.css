@@ -29,17 +29,12 @@
 }
 
 .trigger {
-  composes: weight-support from global;
+  composes: btn-icon from global;
   display: grid;
   place-items: center;
   width: var(--control-h);
   height: var(--control-h);
   cursor: pointer;
-  transition:
-    background var(--hover-transition),
-    border-color var(--hover-transition),
-    color var(--hover-transition),
-    box-shadow var(--hover-transition);
 }
 
 .dots {
