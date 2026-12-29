@@ -57,8 +57,12 @@ export function groupDropId(board: DeckBoard, groupKey: string) {
   return `group:${board}:${groupKey}`;
 }
 
+/** The bar shown during a drag repeats places that are also on the page. Two drop spots can't share an id. */
+const BAR = "bar:";
+
 export function parseDropId(id: string | null | undefined): DropTarget | null {
   if (!id) return null;
+  if (id.startsWith(BAR)) return parseDropId(id.slice(BAR.length));
   if (id.startsWith("card:")) {
     return { kind: "card", cardId: id.slice(5) };
   }
@@ -94,11 +98,13 @@ export function parseDropId(id: string | null | undefined): DropTarget | null {
   return null;
 }
 
-/** Prefer cards, then list columns / new-column, then groups/boards. */
+/** The bar lies on top of the page, so it goes first. Then prefer cards, then list columns / new-column, then groups/boards. */
 const deckCollision: CollisionDetection = (args) => {
   const pointerHits = pointerWithin(args);
   if (pointerHits.length > 0) {
     const id = (h: { id: string | number }) => String(h.id);
+    const bar = pointerHits.filter((h) => id(h).startsWith(BAR));
+    if (bar.length > 0) return bar;
     const cards = pointerHits.filter((h) => id(h).startsWith("card:"));
     if (cards.length > 0) return cards;
     const listCols = pointerHits.filter(
@@ -315,7 +321,7 @@ export function ImageDndProvider({
                       .map((z) => (
                         <DroppableRegion
                           key={z.id}
-                          id={z.id}
+                          id={`${BAR}${z.id}`}
                           className={styles.mobileDropZone}
                           activeClassName={styles.mobileDropZoneActive}
                         >
@@ -334,7 +340,7 @@ export function ImageDndProvider({
               {desktopZones.map((z) => (
                 <DroppableRegion
                   key={z.id}
-                  id={z.id}
+                  id={`${BAR}${z.id}`}
                   className={styles.mobileDropZone}
                   activeClassName={styles.mobileDropZoneActive}
                 >

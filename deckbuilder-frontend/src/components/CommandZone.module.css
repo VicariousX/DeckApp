@@ -1,0 +1,260 @@
+.zone {
+  position: relative;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  min-width: 0;
+}
+
+.cards li {
+  min-width: 0;
+}
+
+.name {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.name:hover {
+  color: var(--color-text-accent);
+}
+
+.illegal .name {
+  color: var(--color-danger, #e5484d);
+}
+
+.facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
+.more {
+  flex-shrink: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Art */
+.art {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+}
+
+.art img {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Under the deck's name */
+.headerArt {
+  top: -1.25rem;
+  right: calc(-1 * var(--page-pad-x));
+  bottom: -0.6rem;
+  left: 25%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+
+/* Dark enough for the words and buttons on it, even over white art. */
+.headerArt::after {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg),
+    color-mix(in srgb, var(--color-bg) 62%, transparent) 55%,
+    color-mix(in srgb, var(--color-bg) 74%, transparent)
+  );
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.line li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.line .name img {
+  height: 2.1rem;
+  border-radius: 3px;
+}
+
+.line .more {
+  order: 3;
+}
+
+/* Above the cards */
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  min-height: 150px;
+  margin-bottom: 0.6rem;
+  padding: 0.9rem 1.2rem;
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.banner.empty {
+  min-height: 0;
+  gap: 0.5rem;
+}
+
+.banner > :not(.art, .drop) {
+  position: relative;
+}
+
+.bannerArt {
+  inset: 0 0 0 40%;
+}
+
+.bannerArt::after {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface),
+    color-mix(in srgb, var(--color-surface) 45%, transparent) 50%,
+    transparent
+  );
+}
+
+/* A second name reaches further over the art. */
+.bannerArt:has(img + img)::after {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface),
+    color-mix(in srgb, var(--color-surface) 78%, transparent) 45%,
+    color-mix(in srgb, var(--color-surface) 45%, transparent)
+  );
+}
+
+.banner .cards {
+  gap: 0.6rem 2.5rem;
+}
+
+.banner li {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  justify-content: start;
+  gap: 0 0.4rem;
+}
+
+.banner .name {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.banner .facts {
+  grid-column: 1 / -1;
+}
+
+/* Where a dragged card can land. It only shows while a card is over it. */
+.drop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.dropOver {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+@media (max-width: 768px) {
+  .headerArt {
+    top: -0.7rem;
+    left: calc(-1 * 0.85rem);
+    right: calc(-1 * 0.85rem);
+    bottom: -0.35rem;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .headerArt::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg) 72%, transparent),
+      color-mix(in srgb, var(--color-bg) 86%, transparent)
+    );
+  }
+
+  .line {
+    margin-top: 0;
+    font-size: 0.92rem;
+  }
+
+  .banner {
+    min-height: 112px;
+    padding: 0.6rem 0.85rem;
+  }
+
+  .bannerArt {
+    left: 22%;
+  }
+
+  .bannerArt::after,
+  .bannerArt:has(img + img)::after {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface),
+      color-mix(in srgb, var(--color-surface) 72%, transparent) 55%,
+      color-mix(in srgb, var(--color-surface) 30%, transparent)
+    );
+  }
+
+  .banner .name {
+    font-size: 1.15rem;
+  }
+}

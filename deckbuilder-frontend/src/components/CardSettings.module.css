@@ -30,6 +30,10 @@
   max-width: 22rem;
 }
 
+.wideLooks {
+  max-width: 32rem;
+}
+
 .looks button {
   flex: 1;
   display: flex;

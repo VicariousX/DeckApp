@@ -51,11 +51,55 @@ export function CardSettings() {
   );
 }
 
+const ZONES = [
+  ["group", "First in the list"],
+  ["header", "Behind the deck's name"],
+  ["banner", "Wide banner"],
+] as const;
+
+/** A small deck page, with the commander's part in the accent color. */
+function ZoneDrawing({ look }: { look: (typeof ZONES)[number][0] }) {
+  const top = look === "banner" ? 36 : 24;
+  return (
+    <svg className={styles.drawing} viewBox="0 0 64 64" aria-hidden>
+      <rect className={styles.cardPart} x="4" y="6" width="56" height="52" rx="4" />
+      {look === "header" && <path className={styles.toolPart} d="M8 6h48a4 4 0 0 1 4 4v10H4V10a4 4 0 0 1 4-4z" />}
+      <rect className={styles.dot} x="10" y="11" width="20" height="4" rx="2" />
+      {look === "banner" && <rect className={styles.toolPart} x="10" y="20" width="44" height="11" rx="2" />}
+      {look === "group" && <rect className={styles.toolPart} x="10" y="22" width="19" height="8" rx="2" />}
+      {[0, 1, 2].map((n) => (
+        <g key={n} className={styles.dot} opacity="0.55">
+          {(look !== "group" || n > 0) && <rect x="10" y={top + n * 7 + (look === "group" ? 4 : 0)} width="19" height="3" rx="1.5" />}
+          <rect x="35" y={top + n * 7 + (look === "group" ? 4 : 0)} width="19" height="3" rx="1.5" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Settings > Decks */
 export function DeckSettings() {
   const prefs = useCardPrefs();
   return (
     <div className={styles.page}>
+      <section className={styles.part}>
+        <h2>Commander</h2>
+        <p>Where a deck shows its commander.</p>
+        <div className={`${styles.looks} ${styles.wideLooks}`} role="group" aria-label="Where a deck shows its commander">
+          {ZONES.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className="btn-choice"
+              aria-pressed={prefs.commandZone === id}
+              onClick={() => setCardPrefs({ commandZone: id })}
+            >
+              <ZoneDrawing look={id} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
       <section className={styles.part}>
         <h2>Cards added from other pages</h2>
         <p>What happens the next time you open a deck that got cards from search, Explore or a card page.</p>

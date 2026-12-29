@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { CommandDrop } from "./CommandZone";
 import { GroupColumns } from "./GroupColumns";
 import { ManaCost } from "./ManaCost";
 import { renderTextWithSymbols } from "../utils/symbols";
@@ -23,6 +24,10 @@ type Props = {
   /** Cards that came in from other pages, marked during this visit. */
   newKeys?: ReadonlySet<string>;
   isOwner: boolean;
+  /** The commander is the first group. Otherwise it has its own place on the page. */
+  commandGroup: boolean;
+  /** That other place, so a dragged card can land there. */
+  commandZone: HTMLElement | null;
   /** Shown to the owner while there is no commander. */
   commanderHelp: ReactNode;
   issuesByOracle: Map<string, unknown[]>;
@@ -44,20 +49,73 @@ function cardKey(card: DeckCard) {
 }
 
 export function DeckTextView({
-  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, commanderHelp, issuesByOracle,
+  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, commandGroup, commandZone, commanderHelp, issuesByOracle,
   expandedId, oracleById, imageFor,
   onToggleOracle, onCardContext, onQty, onMore,
   dragList, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
-  const parked = displaySections.filter((board) => {
-    if (board.cards.length > 0) return false;
-    if (board.id === "commander" || board.id === "main") return false;
+  const command = commandGroup ? displaySections.find((board) => board.id === "commander") : undefined;
+  const boards = displaySections.filter((board) => board.id !== "commander");
+  const parked = boards.filter((board) => {
+    if (board.cards.length > 0 || board.id === "main") return false;
     return board.id !== addTargetBoard;
   });
-  const visible = displaySections.filter((board) => !parked.some((item) => item.id === board.id));
+  const visible = boards.filter((board) => !parked.some((item) => item.id === board.id));
+
+  const rows = (cards: DeckCard[], drag: boolean) => (
+    <ul className={styles.cardList}>
+      {cards.map((c) => (
+        <TextRow
+          key={c.id}
+          card={c}
+          fresh={freshKey === cardKey(c)}
+          isNew={newKeys?.has(cardKey(c))}
+          drag={drag}
+          illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
+          open={expandedId === c.id}
+          oracle={oracleById[c.id]}
+          image={imageFor(c)}
+          isOwner={isOwner}
+          onToggle={() => void onToggleOracle(c)}
+          onContext={(e) => onCardContext(e, c)}
+          onQty={(d) => void onQty(c, d)}
+          onMore={(x, y) => onMore(c, x, y)}
+        />
+      ))}
+    </ul>
+  );
+
+  function commandNode(board: DisplaySection) {
+    const body = (
+      <>
+        <h3 className={styles.groupTitle}>
+          {board.count > 1 ? "Commanders" : "Commander"}
+          <span className={styles.groupCount}>{board.count}</span>
+        </h3>
+        {board.cards.length > 0
+          ? rows(board.cards, Boolean(dragList))
+          : isOwner ? commanderHelp : <p className={styles.boardZoneEmpty}>No commander.</p>}
+      </>
+    );
+    const className = `${styles.group} ${styles.commandGroup}${groupMode === "none" ? ` ${styles.listCol}` : ""}`;
+    if (!dragList) return <div key="commander" className={className} data-board="commander">{body}</div>;
+    return (
+      <DroppableRegion
+        key="commander"
+        id={boardDropId("commander")}
+        dataBoard="commander"
+        className={className}
+        activeClassName={styles.listColDrop}
+        disabled={!isOwner}
+      >
+        {body}
+      </DroppableRegion>
+    );
+  }
 
   return (
     <div className={styles.textBoardLayout}>
+      {dragList && <CommandDrop zone={commandZone} />}
       {isOwner && parked.length > 0 && (
         <div className={styles.emptyBoardRow}>
           {parked.map((board) => (
@@ -74,8 +132,8 @@ export function DeckTextView({
         </div>
       )}
       {visible.map((board) => {
-        const commander = board.id === "commander";
-        const columnar = groupMode === "none" && !commander;
+        const columnar = groupMode === "none";
+        const commandFirst = command && board.id === "main" ? command : null;
         const groupNode = (g: (typeof board.groups)[number]) => {
           const count = g.cards.reduce((n, c) => n + c.quantity, 0);
           const column = (
@@ -104,7 +162,7 @@ export function DeckTextView({
                     </button>
                   ) : null}
                 </header>
-              ) : !commander && g.label ? (
+              ) : g.label ? (
                 <h3 className={styles.groupTitle}>
                   {g.label}
                   <span className={styles.groupCount}>{count}</span>
@@ -113,26 +171,7 @@ export function DeckTextView({
               {g.cards.length === 0 ? (
                 <p className={styles.boardZoneEmpty}>{columnar && isOwner ? "Drop cards here" : "Empty"}</p>
               ) : (
-                <ul className={styles.cardList}>
-                  {g.cards.map((c) => (
-                    <TextRow
-                      key={c.id}
-                      card={c}
-                      fresh={freshKey === cardKey(c)}
-                      isNew={newKeys?.has(cardKey(c))}
-                      drag={Boolean(dragList) && columnar}
-                      illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
-                      open={expandedId === c.id}
-                      oracle={oracleById[c.id]}
-                      image={imageFor(c)}
-                      isOwner={isOwner}
-                      onToggle={() => void onToggleOracle(c)}
-                      onContext={(e) => onCardContext(e, c)}
-                      onQty={(d) => void onQty(c, d)}
-                      onMore={(x, y) => onMore(c, x, y)}
-                    />
-                  ))}
-                </ul>
+                rows(g.cards, Boolean(dragList) && columnar)
               )}
             </>
           );
@@ -157,82 +196,54 @@ export function DeckTextView({
         };
         const body = (
           <>
-          {!commander && (
           <header className={styles.stackHeader}>
             <h2 className={styles.stackTitle}>{board.label}</h2>
             <span className={styles.stackCount}>{board.count}</span>
           </header>
-          )}
-          {commander && (
-            <span className={styles.zoneLabel}>
-              {board.count > 1 ? "Commanders" : "Commander"}
-            </span>
-          )}
-          {board.cards.length === 0 && (groupMode !== "none" || board.id === "commander") ? (
-            commander && isOwner ? (
-              commanderHelp
-            ) : (
-              <p className={styles.boardZoneEmpty}>
-                {commander
-                  ? "No commander."
-                  : !isOwner
+          {columnar ? (
+            <div className={`${styles.groups} ${styles.groupsColumns}`}>
+              {commandFirst && commandNode(commandFirst)}
+              {board.groups.map(groupNode)}
+              {isOwner ? (
+                <DroppableRegion
+                  id={listColNewDropId(board.id)}
+                  className={styles.listColAddWrap}
+                  activeClassName={styles.listColDrop}
+                >
+                  <button
+                    type="button"
+                    className={styles.listColAdd}
+                    aria-label="Add column"
+                    onClick={() => onAddColumn?.(board.id)}
+                  >
+                    + New list
+                  </button>
+                </DroppableRegion>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <GroupColumns
+                items={[
+                  ...(commandFirst ? [{ key: "commander", rows: commandFirst.cards.length, node: commandNode(commandFirst) }] : []),
+                  ...(board.cards.length ? board.groups : []).map((g) => ({ key: g.key, rows: g.cards.length, node: groupNode(g) })),
+                ]}
+              />
+              {board.cards.length === 0 && (
+                <p className={styles.boardZoneEmpty}>
+                  {!isOwner
                     ? "No cards on this board."
                     : board.id === "main"
                       ? "Add cards by name at the top of the page."
                       : "Add cards to this board."}
-              </p>
-            )
-          ) : (
-            columnar ? (
-              <div className={`${styles.groups} ${styles.groupsColumns}`}>
-                {board.groups.map(groupNode)}
-                {isOwner ? (
-                  <DroppableRegion
-                    id={listColNewDropId(board.id)}
-                    className={styles.listColAddWrap}
-                    activeClassName={styles.listColDrop}
-                  >
-                    <button
-                      type="button"
-                      className={styles.listColAdd}
-                      aria-label="Add column"
-                      onClick={() => onAddColumn?.(board.id)}
-                    >
-                      + New list
-                    </button>
-                  </DroppableRegion>
-                ) : null}
-              </div>
-            ) : commander ? (
-              <div className={styles.groups}>{board.groups.map(groupNode)}</div>
-            ) : (
-              <GroupColumns
-                items={board.groups.map((g) => ({ key: g.key, rows: g.cards.length, node: groupNode(g) }))}
-              />
-            )
+                </p>
+              )}
+            </>
           )}
           </>
         );
-        if (commander && dragList) {
-          return (
-            <DroppableRegion
-              key={board.id}
-              id={boardDropId("commander")}
-              dataBoard="commander"
-              className={styles.textCommand}
-              activeClassName={styles.textCommandDrop}
-              disabled={!isOwner}
-            >
-              {body}
-            </DroppableRegion>
-          );
-        }
         return (
-          <section
-            key={board.id}
-            className={commander ? styles.textCommand : styles.imageBoard}
-            data-board={board.id}
-          >
+          <section key={board.id} className={styles.imageBoard} data-board={board.id}>
             {body}
           </section>
         );

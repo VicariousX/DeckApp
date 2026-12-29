@@ -56,6 +56,19 @@
   font-weight: 650;
 }
 
+/* The deck's name and tabs, with room behind them for the commander's art. */
+.masthead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.masthead > .topBar,
+.masthead > .header {
+  position: relative;
+}
+
 .header {
   display: flex;
   align-items: flex-end;
@@ -901,6 +914,27 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* The commander, first in the list and set apart by color alone. */
+.commandGroup {
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--color-accent);
+}
+
+.commandGroup .groupTitle,
+.commandGroup .stackTitle {
+  color: var(--color-text-accent);
+}
+
+/* Among stacks of pictures, the colored heading is enough. */
+.stackColumn.commandGroup {
+  padding-bottom: 0.25rem;
+  border-bottom: 0;
+}
+
+.commandGrid {
+  margin-bottom: 1rem;
 }
 
 .groupCount {
@@ -1862,29 +1896,19 @@
   box-sizing: border-box;
 }
 
-/* First two zones (commander + main) sit side by side when possible */
-.imageBoardLayout > .commanderSlot {
-  /* pulled into a horizontal band with main via order + wrapper-less flex hack:
-     use grid on parent for first row */
-}
-
 @supports (display: grid) {
   .imageBoardLayout {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "commander main"
-      "side side"
-      "maybe maybe";
+      "main"
+      "side"
+      "maybe";
     gap: 1.25rem 1rem;
     align-items: start;
     width: 100%;
     max-width: 100%;
     min-width: 0;
-  }
-
-  .imageBoardLayout > [data-board="commander"] {
-    grid-area: commander;
   }
 
   .imageBoardLayout > [data-board="main"] {
@@ -1900,123 +1924,12 @@
   }
 }
 
-.commanderSlot {
-  width: 100%;
-  max-width: 200px;
-  min-width: 0;
-  padding: 0.85rem 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  background:
-    radial-gradient(
-      120% 80% at 50% 0%,
-      color-mix(in srgb, var(--color-accent) 18%, transparent),
-      transparent 60%
-    ),
-    color-mix(in srgb, var(--color-surface) 88%, #000);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 20%, transparent),
-    0 12px 32px rgba(0, 0, 0, 0.35);
-}
-
-.commanderSlotHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem;
-  margin-bottom: 0.55rem;
-  padding: 0 0.15rem;
-}
-
-.commanderSlotTitle {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-accent);
-}
-
-.commanderZoneLabel,
-.zoneLabel {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.commanderZoneLabel {
-  text-align: center;
-}
-
-.commanderSlotCards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  align-items: center;
-}
-
 .textBoardLayout {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
   width: 100%;
   min-width: 0;
-}
-
-.textCommand {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 1rem;
-  width: 100%;
-  max-width: none;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.9rem;
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-accent) 16%, transparent),
-      transparent 42%
-    ),
-    color-mix(in srgb, var(--color-surface) 88%, #000);
-}
-
-.textCommandHead {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  margin: 0;
-  flex: 0 0 auto;
-}
-
-.textCommand .groups,
-.textCommand .cardList {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem 0.85rem;
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
-
-.textCommand .cardRow {
-  width: auto;
-  border: none;
-  padding: 0;
-}
-
-.textCommandDrop {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .desktopDropBar {
@@ -2035,37 +1948,6 @@
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 94%, #000);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-
-.commanderCard {
-  position: relative;
-  width: 100%;
-  max-width: 168px;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.45),
-    0 0 0 1px color-mix(in srgb, white 12%, transparent);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  cursor: grab;
-}
-
-.commanderCard:hover {
-  transform: translateY(-5px) scale(1.02);
-  box-shadow:
-    0 14px 28px rgba(0, 0, 0, 0.55),
-    0 4px 10px rgba(0, 0, 0, 0.35),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 50%, transparent);
-}
-
-.commanderCardImg {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 7;
-  object-fit: cover;
-  object-position: top center;
-  pointer-events: none;
 }
 
 .columnNameInput {
@@ -2272,9 +2154,7 @@
 }
 
 .stackCard:hover .stackFlipBtn,
-.stackCard:focus-within .stackFlipBtn,
-.commanderCard:hover .stackFlipBtn,
-.commanderCard:focus-within .stackFlipBtn {
+.stackCard:focus-within .stackFlipBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -2807,40 +2687,10 @@
   }
 }
 
-/* Narrow / mobile: command zone above main board */
 @media (max-width: 900px) {
   .imageBoardLayout {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "commander"
-      "main"
-      "side"
-      "maybe";
     gap: 0.85rem;
   }
-  .commanderSlot {
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-  }
-  .commanderSlotCards {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-  .commanderCard {
-    width: min(280px, 72vw);
-    max-width: min(280px, 72vw);
-  }
-  .boardZones {
-    display: flex;
-    flex-direction: column;
-  }
-  .boardZones > [data-board="commander"] { order: 1; }
-  .boardZones > [data-board="main"] { order: 2; }
-  .boardZones > [data-board="side"] { order: 3; }
-  .boardZones > [data-board="maybe"] { order: 4; }
 }
 
 .oracleImage {
@@ -2970,8 +2820,7 @@
       0 0 0 4px color-mix(in srgb, var(--color-accent) 40%, transparent),
       0 8px 22px rgba(0, 0, 0, 0.45);
   }
-  .stackCard,
-  .commanderCard {
+  .stackCard {
     -webkit-touch-callout: none;
     user-select: none;
   }
@@ -3042,13 +2891,6 @@
   }
   .textBoardLayout {
     gap: 0.6rem;
-  }
-  .textCommand {
-    padding: 0.15rem 0.8rem;
-  }
-  /* Its name needs the room. */
-  .textCommand .cardMana {
-    display: none;
   }
   .imageBoard {
     gap: 0.25rem;

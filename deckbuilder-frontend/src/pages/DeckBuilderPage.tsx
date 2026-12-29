@@ -108,6 +108,7 @@ import { LegalityDropdown } from "../components/LegalityDropdown";
 import { PanelTabs, type PanelTab } from "../components/PanelTabs";
 import { FlowPanel } from "../layout/FlowPanel";
 import { usePageTitle } from "../lib/pageTitle";
+import { CommandZone, CommanderArt } from "../components/CommandZone";
 import { CommanderHelp } from "../components/CommanderHelp";
 import { DeckBar } from "../components/DeckBar";
 import { DeckComboPanel } from "../components/DeckComboPanel";
@@ -119,6 +120,7 @@ import { DeckCardActions } from "../components/DeckCardActions";
 import { DeckTagsPanel } from "../components/DeckTagsPanel";
 import { canViewDeck } from "../lib/deck/deckAccess";
 import { NewCardsReview } from "../components/NewCardsReview";
+import { useCardPrefs } from "../lib/cardPrefs";
 import { useNewCards } from "../hooks/useNewCards";
 import { DeckUnavailable } from "../components/DeckUnavailable";
 import { DeckTitleEditor } from "../components/DeckTitleEditor";
@@ -457,6 +459,9 @@ export function DeckBuilderPage() {
     }
     patchTab({ group: mode as DeckGroupMode });
   }
+
+  const { commandZone: commandLook } = useCardPrefs();
+  const [commandZoneEl, setCommandZoneEl] = useState<HTMLElement | null>(null);
 
   function wrapTextList(node: ReactNode) {
     if (groupMode !== "none" || !isOwner) return node;
@@ -1467,6 +1472,27 @@ export function DeckBuilderPage() {
       onUse={(card) => moveCardToBoard(card, "commander")}
     />
   );
+  const commanders = detail?.cards.filter((card) => card.board === "commander") ?? [];
+  // A format without commanders keeps no empty place for one.
+  const hasZone = commanders.length > 0 || formatRule.commanderRequired;
+  const commandGroup =
+    commandLook === "group" &&
+    (commanders.length === 0
+      ? formatRule.commanderRequired
+      : boardSections.some((board) => board.id === "commander" && board.cards.length > 0));
+  const commandZone = commandLook !== "group" && hasZone && (
+    <CommandZone
+      look={commandLook}
+      cards={commanders}
+      empty={isOwner ? commanderHelp : <span>No commander.</span>}
+      imageFor={(card) => imageUrls[card.id]}
+      illegal={(card) => issuesByOracle.has(card.oracle_id.toLowerCase())}
+      onOpen={(card) => openCardModal(card)}
+      onMenu={(card, x, y) => setCtxMenu({ x, y, card })}
+      zoneRef={setCommandZoneEl}
+    />
+  );
+  const headerZone = commandLook === "header" && !missing ? commandZone : null;
 
   return (
     <div
@@ -1506,6 +1532,8 @@ export function DeckBuilderPage() {
           ))}
         </div>
       )}
+      <div className={styles.masthead}>
+      {headerZone && !initialLoading && <CommanderArt cards={commanders} look="header" />}
       <div className={styles.topBar}>
         <Link
           to={user || authLoading ? "/my-decks" : "/decks"}
@@ -1538,11 +1566,12 @@ export function DeckBuilderPage() {
       {problem && !missing && <ErrorNotice message={problem} onDismiss={() => session?.dismissProblem()} />}
       {missing && <DeckUnavailable signedIn={Boolean(user)} />}
 
+      {!initialLoading && detail && isMobile && headerZone}
       {!initialLoading && detail && (
-        <>
           <header className={styles.header}>
             <div>
               {!isMobile && titleEditor}
+              {!isMobile && headerZone}
               <p className={styles.meta}>
                 <span className={styles.format}>{formatRule.name}</span>
                 {(detail.deck.colors_known || commanderColorIdentity.length > 0) && (
@@ -1563,7 +1592,11 @@ export function DeckBuilderPage() {
               onChange={setPanel}
             />
           </header>
+      )}
+      </div>
 
+      {!initialLoading && detail && (
+        <>
           <DeckBar
             panel={panel}
             add={isOwner ? {
@@ -1707,12 +1740,15 @@ export function DeckBuilderPage() {
             />
           )}
 
+          {panel === "deck" && commandLook === "banner" && commandZone}
           {(panel === "deck" || panel === "tokens") && (
             <FlowPanel id={`${viewMode}:${groupMode}`} kind="mode">
             {viewMode === "image" && (
             <DeckImageView
               panel={panel}
               isOwner={isOwner}
+              commandGroup={commandGroup}
+              commandZone={commandZoneEl}
               commanderHelp={commanderHelp}
               isMobile={isMobile}
               groupMode={groupMode}
@@ -1768,6 +1804,8 @@ export function DeckBuilderPage() {
               freshKey={fresh?.key ?? null}
               newKeys={newCards.keys}
               isOwner={isOwner}
+              commandGroup={commandGroup}
+              commandZone={commandZoneEl}
               commanderHelp={commanderHelp}
               issuesByOracle={issuesByOracle}
               expandedId={expandedOracleId}
