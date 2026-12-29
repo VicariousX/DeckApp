@@ -160,7 +160,7 @@ export function SocialPage() {
         </div>
         <div className={styles.tabs}>
           {(["friends", "groups", "messages", "sleeves"] as Tab[]).map((item) => (
-            <button key={item} type="button" className={tab === item ? styles.tabOn : styles.tab} onClick={() => setParams({ tab: item })}>
+            <button key={item} type="button" className={tab === item ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setParams({ tab: item })}>
               {item === "groups" ? "Play Group" : item === "sleeves" ? "Sleeves" : item[0].toUpperCase() + item.slice(1)}
             </button>
           ))}
@@ -174,18 +174,18 @@ export function SocialPage() {
         <section className={styles.panel}>
           <form className={styles.row} onSubmit={onLookup}>
             <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Look up a player" />
-            <button type="submit">Search</button>
+            <button type="submit" className="btn-main">Search</button>
           </form>
           {profiles.length === 0 && <p className={styles.muted}>Search for a player to add them.</p>}
           <ul>
             {profiles.map((p) => (
               <li key={p.id}>
                 <span>{p.display_name}</span>
-                <button type="button" onClick={() => user && void requestFriend(user.id, p.id).then((res) => {
+                <button type="button" className="btn-action" onClick={() => user && void requestFriend(user.id, p.id).then((res) => {
                   setError(res.error?.message ?? null);
                   void refresh();
                 })}>Add friend</button>
-                <button type="button" onClick={() => user && void startDm(user.id, p.id, p.display_name).then(refresh)}>Message</button>
+                <button type="button" className="btn-action" onClick={() => user && void startDm(user.id, p.id, p.display_name).then(refresh)}>Message</button>
               </li>
             ))}
           </ul>
@@ -196,7 +196,7 @@ export function SocialPage() {
               <li key={f.id}>
                 <span>{f.status === "accepted" ? "Friend" : f.addressee_id === user?.id ? "Request" : "Pending"}</span>
                 {f.status === "pending" && f.addressee_id === user?.id && (
-                  <button type="button" onClick={() => void acceptFriend(f.id).then(refresh)}>Accept</button>
+                  <button type="button" className="btn-main" onClick={() => void acceptFriend(f.id).then(refresh)}>Accept</button>
                 )}
               </li>
             ))}
@@ -207,18 +207,18 @@ export function SocialPage() {
       {tab === "groups" && (
         <section className={styles.workspace}>
           <aside className={styles.groupRail}>
-            <button type="button" className={styles.tab} onClick={() => setShowFinder((v) => !v)}>
+            <button type="button" className={`btn-choice ${styles.tab}`} onClick={() => setShowFinder((v) => !v)}>
               {showFinder ? "Hide finder" : "Find or create"}
             </button>
             {groups.map((g) => (
-              <button key={g.id} type="button" className={selectedGroup === g.id ? styles.tabOn : styles.tab} onClick={() => setSelectedGroup(g.id)}>
+              <button key={g.id} type="button" className={selectedGroup === g.id ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setSelectedGroup(g.id)}>
                 {g.name}
               </button>
             ))}
             {showFinder && (
               <form className={styles.stack} onSubmit={onCreateGroup}>
                 <input value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="New play group" />
-                <button type="submit">Create</button>
+                <button type="submit" className="btn-main">Create</button>
               </form>
             )}
           </aside>
@@ -240,15 +240,15 @@ export function SocialPage() {
                       <p>{group?.is_public === false ? "Private group" : "Public group"}</p>
                     </div>
                     <div className={styles.row}>
-                      <button type="button" onClick={() => user && void joinGroup(user.id, selectedGroup, group?.is_public === false)}>
+                      <button type="button" className="btn-action" onClick={() => user && void joinGroup(user.id, selectedGroup, group?.is_public === false)}>
                         {group?.is_public === false ? "Request to join" : "Join group"}
                       </button>
-                      <button type="button" onClick={() => group && user && void joinGroupChat(user.id, group).then(() => setParams({ tab: "messages" }))}>Join Group Chat</button>
+                      <button type="button" className="btn-action" onClick={() => group && user && void joinGroupChat(user.id, group).then(() => setParams({ tab: "messages" }))}>Join Group Chat</button>
                     </div>
                   </div>
                   <div className={styles.tabs}>
                     {(["formats", "rules", "submissions", "members"] as GroupTab[]).map((item) => (
-                      <button key={item} type="button" className={groupTab === item ? styles.tabOn : styles.tab} onClick={() => setGroupTab(item)}>
+                      <button key={item} type="button" className={groupTab === item ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setGroupTab(item)}>
                         {item === "formats" ? "Group Formats" : item === "rules" ? "Group Rules" : item === "submissions" ? "Submissions" : "Members"}
                       </button>
                     ))}
@@ -256,8 +256,8 @@ export function SocialPage() {
                   {groupTab === "formats" && (
                     <>
                       <div className={styles.tabs}>
-                        <button type="button" className={formatSub === "list" ? styles.tabOn : styles.tab} onClick={() => setFormatSub("list")}>Approved formats</button>
-                        <button type="button" className={formatSub === "propose" ? styles.tabOn : styles.tab} onClick={() => setFormatSub("propose")}>Propose format</button>
+                        <button type="button" className={formatSub === "list" ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setFormatSub("list")}>Approved formats</button>
+                        <button type="button" className={formatSub === "propose" ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setFormatSub("propose")}>Propose format</button>
                       </div>
                       {formatSub === "list" && (
                         formats.length === 0
@@ -271,8 +271,8 @@ export function SocialPage() {
                                       <span className={styles.muted}>{f.basedOn || "custom"} · {f.deckSize || "any"} cards · banned {(f.banned ?? []).length} · restricted {(f.restricted ?? []).length}</span>
                                     </div>
                                     <div className={styles.row}>
-                                      <button type="button" className={styles.tab} onClick={() => setViewingFormat(viewingFormat === f.id ? "" : f.id)}>View rules</button>
-                                      <button type="button" className={styles.tab} onClick={() => {
+                                      <button type="button" className={`btn-action ${styles.tab}`} onClick={() => setViewingFormat(viewingFormat === f.id ? "" : f.id)}>View rules</button>
+                                      <button type="button" className={`btn-action ${styles.tab}`} onClick={() => {
                                         if (!user) return;
                                         const imported = { ...f, id: crypto.randomUUID(), isPublic: false };
                                         const mine = loadHouseFormats();
@@ -280,7 +280,7 @@ export function SocialPage() {
                                         void saveRemoteHouseFormat(user.id, imported);
                                         setError(`Imported ${imported.name} to your formats.`);
                                       }}>Import</button>
-                                      <button type="button" className={styles.tab} onClick={() => { setFormatDraft(f); setFormatSub("propose"); }}>Propose change</button>
+                                      <button type="button" className={`btn-action ${styles.tab}`} onClick={() => { setFormatDraft(f); setFormatSub("propose"); }}>Propose change</button>
                                     </div>
                                   </li>
                                 ))}
@@ -306,9 +306,9 @@ export function SocialPage() {
                       {formatSub === "propose" && (
                         <>
                           <div className={styles.tabs}>
-                            <button type="button" className={styles.tab} onClick={() => setFormatDraft(blankHouseFormat())}>New format</button>
+                            <button type="button" className={`btn-action ${styles.tab}`} onClick={() => setFormatDraft(blankHouseFormat())}>New format</button>
                             {formats.map((f) => (
-                              <button key={f.id} type="button" className={styles.tab} onClick={() => setFormatDraft(f)}>{f.name}</button>
+                              <button key={f.id} type="button" className={`btn-choice ${styles.tab}`} onClick={() => setFormatDraft(f)}>{f.name}</button>
                             ))}
                           </div>
                           <HouseFormatEditor
@@ -334,14 +334,14 @@ export function SocialPage() {
                     <form className={styles.stack} onSubmit={onPropose}>
                       <input value={proposalTitle} onChange={(e) => setProposalTitle(e.target.value)} placeholder="Group rule" />
                       <textarea value={proposalBody} onChange={(e) => setProposalBody(e.target.value)} placeholder="What should the group vote on?" />
-                      <button type="submit">Propose group rule</button>
+                      <button type="submit" className="btn-main">Propose group rule</button>
                     </form>
                   )}
                   {groupTab === "submissions" && (
                     <div className={styles.review}>
                       <aside>
                         {open.map((p) => (
-                          <button key={p.id} type="button" className={review?.id === p.id ? styles.tabOn : styles.tab} onClick={() => setReviewId(p.id)}>
+                          <button key={p.id} type="button" className={review?.id === p.id ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setReviewId(p.id)}>
                             {p.title}
                           </button>
                         ))}
@@ -359,7 +359,7 @@ export function SocialPage() {
                                 <button type="button" className={styles.menuBtn} aria-label="Submission options" onClick={() => setMenuOpen((v) => !v)}>⋯</button>
                                 {menuOpen && (
                                   <div className={styles.menu}>
-                                    <button type="button" onClick={() => {
+                                    <button className="btn-action" type="button" onClick={() => {
                                       setMenuOpen(false);
                                       void setProposalStatus(review.id, "approved").then(async () => {
                                         if (review.kind === "format" && user) {
@@ -369,7 +369,7 @@ export function SocialPage() {
                                         setProposals(await listProposals(selectedGroup));
                                       });
                                     }}>Approve</button>
-                                    <button type="button" onClick={() => { setMenuOpen(false); void deleteProposal(review.id).then(() => listProposals(selectedGroup).then(setProposals)); }}>Remove</button>
+                                    <button className="btn-action is-danger" type="button" onClick={() => { setMenuOpen(false); void deleteProposal(review.id).then(() => listProposals(selectedGroup).then(setProposals)); }}>Remove</button>
                                   </div>
                                 )}
                               </div>
@@ -391,8 +391,8 @@ export function SocialPage() {
                           )}
                           <p className={styles.muted}>{tally(review.id).filter((v) => v.vote === "yes").length} yes / {tally(review.id).filter((v) => v.vote === "no").length} no</p>
                           <div className={styles.row}>
-                            <button type="button" className={tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? styles.voteOn : ""} onClick={() => user && void vote(review.id, user.id, "yes").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote yes</button>
-                            <button type="button" className={tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? styles.voteOn : ""} onClick={() => user && void vote(review.id, user.id, "no").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote no</button>
+                            <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? ` ${styles.voteOn}` : ""}`} onClick={() => user && void vote(review.id, user.id, "yes").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote yes</button>
+                            <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? ` ${styles.voteOn}` : ""}`} onClick={() => user && void vote(review.id, user.id, "no").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote no</button>
                           </div>
                         </article>
                       )}
@@ -401,7 +401,7 @@ export function SocialPage() {
                   {groupTab === "members" && (
                     <>
                       {isStaff && (
-                        <button type="button" onClick={() => void setGroupPublic(selectedGroup, group?.is_public === false)}>
+                        <button type="button" className="btn-action" onClick={() => void setGroupPublic(selectedGroup, group?.is_public === false)}>
                           Make {group?.is_public === false ? "public" : "private"}
                         </button>
                       )}
@@ -411,10 +411,10 @@ export function SocialPage() {
                             <span>{names[m.user_id] || "Player"}</span>
                             <span className={styles.muted}>{m.role}</span>
                             {isStaff && m.role === "pending" && (
-                              <button type="button" onClick={() => void setMemberRole(selectedGroup, m.user_id, "member").then(() => listMembers(selectedGroup).then(setMembers))}>Approve</button>
+                              <button type="button" className="btn-main" onClick={() => void setMemberRole(selectedGroup, m.user_id, "member").then(() => listMembers(selectedGroup).then(setMembers))}>Approve</button>
                             )}
                             {isStaff && m.role === "member" && (
-                              <button type="button" onClick={() => void setMemberRole(selectedGroup, m.user_id, "admin").then(() => listMembers(selectedGroup).then(setMembers))}>Make admin</button>
+                              <button type="button" className="btn-action" onClick={() => void setMemberRole(selectedGroup, m.user_id, "admin").then(() => listMembers(selectedGroup).then(setMembers))}>Make admin</button>
                             )}
                           </li>
                         ))}
@@ -432,7 +432,7 @@ export function SocialPage() {
         <section className={styles.messages}>
           <aside>
             {conversations.map((c) => (
-              <button key={c.id} type="button" className={activeChat === c.id ? styles.tabOn : styles.tab} onClick={() => setActiveChat(c.id)}>
+              <button key={c.id} type="button" className={activeChat === c.id ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setActiveChat(c.id)}>
                 {c.title || (c.kind === "group" ? "Group chat" : "Direct message")}
               </button>
             ))}
@@ -448,7 +448,7 @@ export function SocialPage() {
             </ul>
             <form className={styles.row} onSubmit={onSend}>
               <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message" />
-              <button type="submit">Send</button>
+              <button type="submit" className="btn-main">Send</button>
             </form>
           </div>
         </section>

@@ -159,6 +159,7 @@ export function DeckSearchDock({
             <button
               key={m.id}
               type="button"
+              className="btn-choice"
               aria-pressed={active.mode === m.id}
               onClick={() => patchActive({ mode: m.id, editing: true })}
             >
@@ -174,10 +175,10 @@ export function DeckSearchDock({
         <div className={styles.tabs} role="group" aria-label="Search tabs">
           {tabs.map((t, i) => (
             <span key={t.id} className={t.id === active.id ? `${styles.tab} ${styles.tabOn}` : styles.tab}>
-              <button type="button" aria-pressed={t.id === active.id} onClick={() => setActiveId(t.id)}>
+              <button className="btn-choice" type="button" aria-pressed={t.id === active.id} onClick={() => setActiveId(t.id)}>
                 {t.query || `Search ${i + 1}`}
               </button>
-              <button type="button" aria-label={`Close ${t.query || `search ${i + 1}`}`} onClick={() => closeTab(t.id)}>
+              <button className="btn-icon" type="button" aria-label={`Close ${t.query || `search ${i + 1}`}`} onClick={() => closeTab(t.id)}>
                 ×
               </button>
             </span>
@@ -259,7 +260,7 @@ export function DeckSearchDock({
       <div className={styles.resizer} {...resizer} />
       <header className={styles.head}>
         <h2>Search</h2>
-        <button type="button" onClick={onClose} aria-label="Close search">
+        <button type="button" className="btn-icon" onClick={onClose} aria-label="Close search">
           ×
         </button>
       </header>

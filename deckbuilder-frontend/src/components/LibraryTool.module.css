@@ -1,14 +1,13 @@
+.btn {
+  composes: btn-action from global;
+}
+
 .btn,
 .primary,
 .close {
-  appearance: none;
   height: var(--control-h);
   min-height: var(--control-h);
   box-sizing: border-box;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 700;
@@ -17,17 +16,10 @@
   white-space: nowrap;
 }
 
-.btn:hover {
-  border-color: var(--color-accent);
-}
-
 .primary {
+  composes: btn-main from global;
   height: var(--control-h-primary);
   min-height: var(--control-h-primary);
-  border-radius: 999px;
-  border-color: transparent;
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
 }
 
 .panel {
@@ -36,7 +28,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -53,6 +45,7 @@
 }
 
 .close {
+  composes: btn-icon from global;
   width: 2.5rem;
   padding: 0;
 }
@@ -106,7 +99,7 @@
 .area {
   width: 100%;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   background: transparent;
   color: var(--color-text);
@@ -133,7 +126,7 @@
   margin: 0;
   overflow: auto;
   max-height: 16rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   font-size: 0.78rem;
 }

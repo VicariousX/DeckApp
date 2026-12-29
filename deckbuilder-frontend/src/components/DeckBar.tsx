@@ -142,7 +142,7 @@ function AddTools({
             onAdd(name);
           }}
         />
-        <Button type="button" level="primary" className={styles.submit} disabled={!name} onClick={() => onAdd(name)}>
+        <Button type="button" kind="action" className={styles.submit} disabled={!name} onClick={() => onAdd(name)}>
           Add
         </Button>
         {suggestOpen && suggestions.length > 0 && (
@@ -151,7 +151,7 @@ function AddTools({
               <li key={card.id || card.name}>
                 <button
                   type="button"
-                  className={page.suggestItem}
+                  className={`btn-menu ${page.suggestItem}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => (card.id ? onPick(card) : onAdd(card.name))}
                 >
@@ -167,7 +167,7 @@ function AddTools({
               <li>
                 <button
                   type="button"
-                  className={page.suggestSearch}
+                  className={`btn-menu ${page.suggestSearch}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => onSearch(name)}
                 >

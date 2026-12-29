@@ -30,14 +30,10 @@
 }
 
 .closeText {
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-  color: var(--color-text);
+  composes: btn-action from global;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 750;
-  border-radius: var(--radius-control);
   padding: 0;
   cursor: pointer;
 }
@@ -51,20 +47,16 @@
 }
 
 .navBtn {
+  composes: btn-action from global;
   height: var(--control-h);
   min-width: 5.5rem;
   padding: 0 0.75rem;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: var(--color-surface);
-  color: var(--color-text);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
 }
 
 .navBtn:disabled {
-  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -164,7 +156,7 @@
 .dragBar span {
   width: 86%;
   height: 0.18rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-text) 62%, transparent);
 }
 
@@ -182,19 +174,15 @@
 }
 
 .collapseChip {
-  appearance: none;
+  composes: btn-action from global;
   align-self: center;
   margin: 0 0 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -214,11 +202,11 @@
 }
 
 .sideRemove {
+  composes: is-danger from global;
   min-height: 4.5rem;
   padding: 0.4rem 0.35rem;
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  color: var(--color-error);
 }
 
 .quickQty {
@@ -233,17 +221,9 @@
   min-width: var(--control-h);
   min-height: var(--control-h);
   padding: 0 0.55rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-}
-
-.quickRemove {
-  color: var(--color-error);
 }
 
 .body {
@@ -256,16 +236,11 @@
 }
 
 .tabBar {
+  composes: btn-group from global;
   display: flex;
   flex-shrink: 0;
-  align-items: center;
-  gap: 2px;
   height: var(--control-h);
-  padding: 2px;
   overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
   scrollbar-width: none;
 }
 
@@ -273,15 +248,18 @@
   display: none;
 }
 
+.tabBtn {
+  composes: btn-choice from global;
+}
+
+.tabBtnOn {
+  composes: btn-choice is-selected from global;
+}
+
 .tabBtn,
 .tabBtnOn {
-  appearance: none;
   flex: 0 0 auto;
   height: 100%;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -290,17 +268,12 @@
   white-space: nowrap;
 }
 
-.tabBtnOn {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-
 .tabPanel {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   background: color-mix(in srgb, var(--color-bg) 40%, var(--color-surface));
   overflow: hidden;
@@ -316,10 +289,7 @@
   .tabPanel {
     animation: none;
   }
-  .tabBtn,
-  .tabBtnOn {
-    transition: none;
-  }
+  
 }
 
 .tabPanelTitle {
@@ -338,16 +308,11 @@
 }
 
 .manageLink {
+  composes: btn-menu from global;
   font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--color-text-accent);
-  text-decoration: none;
-}
-
-.manageLink:hover {
-  text-decoration: underline;
 }
 
 .panelScroll {
@@ -381,16 +346,19 @@
 }
 
 .subTabRail {
+  composes: btn-group from global;
   display: flex;
-  align-items: center;
   flex-shrink: 0;
-  gap: 2px;
   height: var(--control-h);
   margin: 0.45rem 0.55rem 0;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+
+.subTab {
+  composes: btn-choice from global;
+}
+
+.subTabActive {
+  composes: is-selected from global;
 }
 
 .subTab,
@@ -398,20 +366,11 @@
   appearance: none;
   flex: 1;
   height: 100%;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0 0.55rem;
   cursor: pointer;
-}
-
-.subTabActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .error {
@@ -432,16 +391,11 @@
 }
 
 .detailLink {
+  composes: btn-menu from global;
   display: inline-block;
   margin-top: 0.35rem;
-  color: var(--color-text-accent);
   font-size: 0.8rem;
   font-weight: 650;
-  text-decoration: none;
-}
-
-.detailLink:hover {
-  text-decoration: underline;
 }
 
 .controlStrip {
@@ -460,7 +414,7 @@
   min-width: 0;
   height: 1.85rem;
   padding: 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
@@ -477,24 +431,22 @@
   transition: transform 180ms ease;
 }
 
+.boardOpt {
+  composes: btn-choice from global;
+}
+
+.boardOptOn {
+  composes: btn-choice is-selected from global;
+}
+
 .boardOpt,
 .boardOptOn {
   position: relative;
   z-index: 1;
-  border: none;
-  background: none;
   padding: 0 0.1rem;
   font-size: 0.68rem;
   font-weight: 750;
   cursor: pointer;
-}
-
-.boardOpt {
-  color: var(--color-text-muted);
-}
-
-.boardOptOn {
-  color: var(--color-text);
 }
 
 .boardOpt:disabled,
@@ -516,7 +468,7 @@
   min-width: 0;
   height: 1.85rem;
   padding: 0 0.2rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: transparent;
   color: var(--color-text-muted);
@@ -537,26 +489,20 @@
 }
 
 .tagAdd {
+  composes: btn-action from global;
   align-self: flex-start;
   height: 1.6rem;
   padding: 0 0.6rem;
-  border-radius: 999px;
-  border: 1px dashed color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .quietRemove {
+  composes: btn-action is-danger from global;
   align-self: stretch;
   margin-top: 0.2rem;
-  padding: 0.45rem 0 0.05rem;
-  border: none;
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  background: none;
-  color: color-mix(in srgb, var(--color-error) 85%, var(--color-text));
+  padding: 0.35rem 0.6rem;
   font: inherit;
   font-size: 0.78rem;
   text-align: left;
@@ -573,7 +519,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   padding: 0.15rem 0.55rem;
 }
@@ -591,10 +537,7 @@
   justify-content: space-between;
   width: 100%;
   padding: 0.45rem 0 0.15rem;
-  border: none;
   border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  background: none;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 650;
@@ -614,10 +557,7 @@
   gap: 0.5rem;
   width: 100%;
   padding: 0.4rem 0;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
-  background: none;
-  color: var(--color-text);
   font: inherit;
   font-weight: 650;
   text-align: left;
@@ -645,13 +585,12 @@
 }
 
 button.memberRow:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .deckGroup {
   padding: 0.4rem 0.55rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, var(--color-accent) 12%);
   background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent) 4%);
   transition:
@@ -688,23 +627,17 @@ button.memberRow:disabled {
 }
 
 .qtyBtn {
+  composes: btn-icon from global;
   width: 1.6rem;
   height: 1.6rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-weight: 700;
   cursor: pointer;
 }
 
 .pillBtn {
+  composes: btn-action from global;
   min-height: 1.6rem;
   padding: 0 0.55rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
@@ -712,7 +645,6 @@ button.memberRow:disabled {
 
 .pillBtn:disabled,
 .qtyBtn:disabled {
-  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -724,7 +656,7 @@ button.memberRow:disabled {
 
 .boardSelect {
   padding: 0.25rem 0.4rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   color: var(--color-text);
@@ -784,28 +716,22 @@ button.memberRow:disabled {
 }
 
 .tagCreateBtn {
+  composes: btn-action from global;
   min-height: var(--control-h);
   padding: 0 0.7rem;
-  border: none;
-  border-radius: var(--radius-control);
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .tagCreateBtn:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .tagChip {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
   padding: 0.2rem 0.45rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.72rem;
   cursor: pointer;
   overflow: hidden;
@@ -813,6 +739,7 @@ button.memberRow:disabled {
 }
 
 .tagChipOn {
+  composes: is-selected from global;
   font-weight: 700;
 }
 
@@ -896,11 +823,8 @@ button.memberRow:disabled {
       color-mix(in srgb, var(--color-accent) 55%, transparent) 80%,
       transparent 80%
     );
-  border-bottom-right-radius: 8px;
+  border-bottom-right-radius: var(--radius-control);
 }
-
-
-
 
 .overscrollDots {
   position: fixed;
@@ -944,7 +868,6 @@ button.memberRow:disabled {
   mask-image: none;
   border-bottom: none;
 }
-
 
 .rulingsList {
   display: flex;
@@ -1159,13 +1082,7 @@ button.memberRow:disabled {
   .subTab,
   .subTabActive {
     min-height: 0;
-    border: none;
-    border-radius: 6px;
     font-size: 0.75rem;
-  }
-  .subTabActive {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
   }
   .resizeHandle {
     display: none;
@@ -1185,7 +1102,7 @@ button.memberRow:disabled {
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   box-shadow: none;
 }
 
@@ -1234,4 +1151,8 @@ button.memberRow:disabled {
     flex-direction: column-reverse;
     gap: 0.45rem;
   }
+}
+
+.quickRemove {
+  composes: is-danger from global;
 }

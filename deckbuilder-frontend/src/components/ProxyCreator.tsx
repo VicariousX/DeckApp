@@ -511,7 +511,7 @@ export function ProxyCreator({
               <button
                 key={name}
                 type="button"
-                className={(styles.secondaryBtn + " weight-support")}
+                className={`btn-menu ${styles.secondaryBtn}`}
                 style={{ display: "block", width: "100%", textAlign: "left", borderRadius: 0, border: "none", borderBottom: "1px solid #333" }}
                 onClick={() => void loadCard(name)}
               >
@@ -523,7 +523,7 @@ export function ProxyCreator({
         {recent.length > 0 && (
           <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
             {recent.map((n) => (
-              <button key={n} type="button" className={(styles.secondaryBtn + " weight-support")} style={{ fontSize: "0.75rem", padding: "2px 8px" }} onClick={() => void loadCard(n)}>
+              <button key={n} type="button" className={(styles.secondaryBtn + " btn-action")} style={{ fontSize: "0.75rem", padding: "2px 8px" }} onClick={() => void loadCard(n)}>
                 {n}
               </button>
             ))}
@@ -541,7 +541,7 @@ export function ProxyCreator({
           placeholder={"1 Sol Ring\n4 Lightning Bolt\nSerra Ascendant"}
         />
         <div style={{ display: "flex", gap: 8, marginTop: 6, alignItems: "center" }}>
-          <button type="button" className={(styles.secondaryBtn + " weight-support")} disabled={busy || !batchList.trim()} onClick={() => void runBatch()}>
+          <button type="button" className={(styles.secondaryBtn + " btn-action")} disabled={busy || !batchList.trim()} onClick={() => void runBatch()}>
             Process list
           </button>
           {batchProgress && <span style={{ fontSize: "0.8rem", opacity: 0.7 }}>{batchProgress}</span>}
@@ -566,7 +566,7 @@ export function ProxyCreator({
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={(styles.secondaryBtn + " btn-action")}
                   disabled={!driveReady}
                   onClick={() => void pickDrive()}
                 >
@@ -574,7 +574,7 @@ export function ProxyCreator({
                 </button>
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={(styles.secondaryBtn + " btn-action")}
                   onClick={() => void pasteArtFromClipboard()}
                 >
                   Paste clipboard
@@ -599,7 +599,7 @@ export function ProxyCreator({
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
-                <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={() => setShowSettings((v) => !v)}>
+                <button type="button" className={(styles.secondaryBtn + " btn-action")} onClick={() => setShowSettings((v) => !v)}>
                   {showSettings ? "Hide" : "Edit"}
                 </button>
               </div>
@@ -618,11 +618,11 @@ export function ProxyCreator({
                     <textarea className={styles.input} rows={2} value={presetSuffix} onChange={(e) => setPresetSuffix(e.target.value)} placeholder=", detailed fantasy illustration, no text" />
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={saveCurrentPreset} disabled={!presetName.trim()}>
+                    <button type="button" className={(styles.secondaryBtn + " btn-action")} onClick={saveCurrentPreset} disabled={!presetName.trim()}>
                       Save preset
                     </button>
                     {activePresetId && (
-                      <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={() => deletePreset(activePresetId)}>
+                      <button type="button" className={(styles.secondaryBtn + " btn-action is-danger")} onClick={() => deletePreset(activePresetId)}>
                         Delete
                       </button>
                     )}
@@ -641,7 +641,7 @@ export function ProxyCreator({
               />
               <button
                 type="button"
-                className={(styles.secondaryBtn + " weight-support")}
+                className={(styles.secondaryBtn + " btn-action")}
                 disabled={busy || !prompt.trim()}
                 onClick={() => void generate()}
                 style={{ marginTop: 8 }}
@@ -672,7 +672,7 @@ export function ProxyCreator({
               <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={(styles.secondaryBtn + " btn-action")}
                   disabled={!artHistory.length}
                   onClick={undoArt}
                 >
@@ -680,7 +680,7 @@ export function ProxyCreator({
                 </button>
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={(styles.secondaryBtn + " btn-action")}
                   onClick={() => {
                     setArtOffset({ x: 0, y: 0 });
                     setArtScale(1);
@@ -759,7 +759,7 @@ export function ProxyCreator({
                   <button
                     key={i}
                     type="button"
-                    className={(styles.secondaryBtn + " weight-support")}
+                    className={(styles.secondaryBtn + " btn-action")}
                     style={{ opacity: faceIndex === i ? 1 : 0.6 }}
                     onClick={() => { setFaceIndex(i); applyFace(card, i); }}
                   >
@@ -774,7 +774,7 @@ export function ProxyCreator({
                 {(card as ScryfallCard & { all_parts?: Array<{ component?: string; name?: string }> }).all_parts!
                   .filter((p) => p.component === "token" || p.component === "meld_result")
                   .map((p) => (
-                    <button key={p.name} type="button" className={(styles.secondaryBtn + " weight-support")} style={{ fontSize: "0.75rem" }} onClick={() => void loadCard(p.name || "")}>
+                    <button key={p.name} type="button" className={(styles.secondaryBtn + " btn-action")} style={{ fontSize: "0.75rem" }} onClick={() => void loadCard(p.name || "")}>
                       {p.name}
                     </button>
                   ))}
@@ -784,7 +784,7 @@ export function ProxyCreator({
 
           <button
             type="button"
-            className={(styles.primaryBtn + " weight-primary")}
+            className={(styles.primaryBtn + " btn-main")}
             disabled={busy || !card || !artUrl}
             onClick={() => void save()}
           >

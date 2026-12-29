@@ -78,7 +78,7 @@ export function SkyPlotter() {
             <button
               key={next}
               type="button"
-              className={`${styles.side}${side === next ? ` ${styles.sideOn}` : ""}`}
+              className={`btn-choice ${styles.side}${side === next ? ` ${styles.sideOn}` : ""}`}
               onClick={() => setSide(next)}
             >
               {next === "desktop" ? "Desktop" : "Mobile"}
@@ -102,10 +102,10 @@ export function SkyPlotter() {
             }}
           />
         </label>
-        <button type="button" className={styles.tool} onClick={() => resetNodes(side)}>
+        <button type="button" className={`btn-action ${styles.tool}`} onClick={() => resetNodes(side)}>
           Reset nodes
         </button>
-        <button type="button" className={styles.tool} onClick={() => void clearSkyImage(side)}>
+        <button type="button" className={`btn-action ${styles.tool}`} onClick={() => void clearSkyImage(side)}>
           Use built-in sky
         </button>
       </div>

@@ -53,36 +53,19 @@
 }
 
 .viewToggle {
+  composes: btn-group from global;
   display: inline-flex;
-  align-items: center;
   height: var(--control-h);
   box-sizing: border-box;
-  padding: 2px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
-  gap: 2px;
 }
 
 .viewBtn {
+  composes: btn-choice from global;
   height: 100%;
   padding: 0 0.7rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.viewBtn:hover {
-  color: var(--color-text-accent);
-}
-
-.viewBtnActive {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text-accent);
 }
 
 .layout {
@@ -150,18 +133,25 @@
 .primaryBtn {
   min-height: var(--control-h-primary);
   padding: 0 0.85rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast, #fff);
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
 }
 
 .primaryBtn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.ghostBtn {
+  composes: btn-action from global;
+}
+
+.dangerBtn {
+  composes: btn-action is-danger from global;
+}
+
+.removeBtn {
+  composes: btn-action is-danger from global;
 }
 
 .ghostBtn,
@@ -169,18 +159,8 @@
 .removeBtn {
   min-height: var(--control-h);
   padding: 0 0.65rem;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.8rem;
   cursor: pointer;
-}
-
-.dangerBtn,
-.removeBtn {
-  border-color: color-mix(in srgb, var(--color-error) 50%, transparent);
-  color: var(--color-error);
 }
 
 .drawerList {
@@ -197,7 +177,7 @@
   gap: 0.5rem;
   padding: 0.45rem 0.5rem;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text);
   font-size: 0.9rem;
@@ -205,12 +185,12 @@
   cursor: pointer;
 }
 
-.drawerItem:hover,
-.drawerItemActive {
+.drawerItem:hover {
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .drawerItemActive {
+  composes: is-selected from global;
   font-weight: 650;
 }
 
@@ -315,15 +295,14 @@
   gap: 0.4rem;
 }
 
+.toolBtn {
+}
+
 .toolBtn,
 .toolSelect {
   min-height: var(--control-h);
   box-sizing: border-box;
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
-  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent) 8%);
-  color: var(--color-text);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
@@ -331,14 +310,14 @@
   white-space: nowrap;
 }
 
-.toolBtn:hover,
-.toolSelect:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
+.toolSelect {
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent) 8%);
+  color: var(--color-text);
 }
 
-.toolBtnOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+.toolSelect:hover {
   border-color: var(--color-accent);
   color: var(--color-text-accent);
 }
@@ -449,20 +428,12 @@
 }
 
 .filterChip {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
   padding: 0.18rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.filterChipOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text);
-  border-color: transparent;
 }
 
 .cardList {
@@ -482,7 +453,7 @@
   align-items: center;
   gap: 0.65rem;
   padding: 0.4rem 0.35rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -586,7 +557,7 @@
 
 .addRow {
   display: flex;
-  align-items: stretch;
+  height: var(--control-h);
   gap: 0.45rem;
 }
 
@@ -594,6 +565,10 @@
   position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.addRow > button {
+  min-height: 0;
 }
 
 .suggestList {
@@ -607,7 +582,7 @@
   list-style: none;
   max-height: 240px;
   overflow-y: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -619,17 +594,9 @@
   width: 100%;
   display: block;
   padding: 0.4rem 0.55rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.88rem;
   text-align: left;
   cursor: pointer;
-}
-
-.suggestItem:hover {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .lightbox {
@@ -679,26 +646,22 @@ button.thumb {
 }
 
 .tierBtn {
+  composes: btn-icon from global;
   width: 1.4rem;
   height: 1.4rem;
-  border-radius: 5px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  background: transparent;
-  color: var(--color-text);
   font-weight: 700;
   cursor: pointer;
   line-height: 1;
 }
 
 .tierBtn:disabled {
-  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .tierInput {
   width: 2.6rem;
   padding: 0.15rem 0.25rem;
-  border-radius: 5px;
+  border-radius: var(--radius-inset);
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   background: var(--color-bg);
   color: var(--color-text);
@@ -713,4 +676,16 @@ button.thumb {
 .tierInput::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.viewBtnActive {
+  composes: is-selected from global;
+}
+
+.toolBtnOn {
+  composes: is-selected from global;
+}
+
+.filterChipOn {
+  composes: is-selected from global;
 }

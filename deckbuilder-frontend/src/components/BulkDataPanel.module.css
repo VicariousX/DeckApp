@@ -56,7 +56,7 @@
 
 .bar {
   height: 6px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-border) 80%, transparent);
   overflow: hidden;
 }

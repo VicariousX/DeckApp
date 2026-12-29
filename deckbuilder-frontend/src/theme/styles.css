@@ -1,0 +1,77 @@
+/*
+ * The shape of the whole site. The corners here reach every page through the --radius tokens,
+ * so one choice changes panels, cards, fields, tabs and buttons together.
+ * Real cards and card art keep their own corners.
+ */
+[data-shape="soft"] {
+  --radius-inset: 6px;
+  --radius-control: 8px;
+  --radius-sm: 8px;
+  --radius-card: 12px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --btn-radius: 10px;
+  --choice-radius: 8px;
+  --choice-frame: 10px;
+}
+
+[data-shape="round"] {
+  --radius-inset: 11px;
+  --radius-control: 18px;
+  --radius-sm: 14px;
+  --radius-card: 20px;
+  --radius-md: 24px;
+  --radius-lg: 32px;
+  --radius-pill: 999px;
+  --btn-radius: 999px;
+  --choice-radius: 999px;
+  --choice-frame: 999px;
+}
+
+[data-shape="crisp"] {
+  --radius-inset: 1px;
+  --radius-control: 2px;
+  --radius-sm: 2px;
+  --radius-card: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-pill: 3px;
+  --btn-radius: 2px;
+  --choice-radius: 2px;
+  --choice-frame: 4px;
+}
+
+/* Panels take a shadow, a glow, both or neither, whatever their shape. */
+:root {
+  --panel-drop-sm: 0 0 transparent;
+  --panel-drop-md: 0 0 transparent;
+  --panel-drop-lg: 0 0 transparent;
+  --panel-glow-sm: 0 0 transparent;
+  --panel-glow-md: 0 0 transparent;
+  --panel-glow-lg: 0 0 transparent;
+}
+
+:root[data-panels~="shadow"] {
+  --panel-drop-sm: 0 10px 24px rgba(0, 0, 0, 0.28);
+  --panel-drop-md: 0 16px 40px rgba(0, 0, 0, 0.32);
+  --panel-drop-lg: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-panels~="glow"] {
+  --panel-glow-sm: 0 0 12px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  --panel-glow-md: 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 26px color-mix(in srgb, var(--color-accent) 38%, transparent);
+  --panel-glow-lg: 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent), 0 0 44px color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+[data-shape] {
+  --shadow-sm: var(--panel-glow-sm), var(--panel-drop-sm);
+  --shadow-md: var(--panel-glow-md), var(--panel-drop-md);
+  --shadow-lg: var(--panel-glow-lg), var(--panel-drop-lg);
+}
+
+/* Lines as clear as the ones around fields. */
+[data-shape="crisp"] {
+  --shadow-md: var(--panel-glow-md), 0 0 0 1px var(--color-border-strong), var(--panel-drop-md);
+  --shadow-lg: var(--panel-glow-lg), 0 0 0 1px var(--color-border-strong), var(--panel-drop-lg);
+}

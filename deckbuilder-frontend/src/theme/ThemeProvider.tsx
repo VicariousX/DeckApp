@@ -10,17 +10,17 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import type { ButtonLevel } from "../components/Button";
 import { isProxyAdmin } from "../lib/proxyAdmin";
 import { keepTrying } from "../lib/retry";
 import { applyLook } from "./applyLook";
 import type { ButtonLabelMap } from "./buttonLabels";
-import { readButtonWeights } from "./buttons";
-import { buttonsFor, changeTheme, slotsFor, type AppMode, type Look } from "./look";
+import type { BackgroundId } from "./background";
+import { DEFAULT_FINISH, fromOldButtons, type ButtonDesign, type ButtonType, type LogoShape, type PanelEffect, type Shape } from "./buttons";
+import { changeTheme, DEFAULT_LOOK, slotsFor, type Look } from "./look";
 import { LookStore } from "./lookStore";
-import { PRESET_LIMIT, type PaintPreset, type PresetKind } from "./presets";
-import type { Scene } from "./scene";
-import type { SimpleSlots, SlotChoice } from "./simple";
+import { PRESET_LIMIT, type PaintPreset } from "./presets";
+import { DEFAULT_SCENE, type Scene } from "./scene";
+import { autoSlots, onButtons, PLAIN_SLOTS, scopeOf, type SimpleSlots, type SlotChoice } from "./simple";
 import { readLampTint, STAGES } from "./stages";
 import { isAppTheme, STARTER_THEME, themeById, type AppThemeId } from "./themes";
 import { claimThemes, type ClaimResult, type ClaimableDeck } from "./deckUnlocks";
@@ -28,21 +28,23 @@ import { syncUnlockedThemes } from "./unlocks";
 
 type Setters = {
   setTheme: (theme: AppThemeId) => void;
-  setMode: (mode: AppMode) => void;
+  setBackground: (background: BackgroundId) => void;
   setStage: (stage: number) => void;
   setLampTint: (tint: Look["lampTint"]) => void;
-  setPeek: (on: boolean) => void;
   setScene: (scene: Scene) => void;
-  setButtons: (weights: Look["buttons"]) => void;
+  setShape: (shape: Shape) => void;
+  setLogoShape: (shape: LogoShape) => void;
+  setLogoPair: (on: boolean) => void;
+  setPanels: (panels: PanelEffect[]) => void;
+  setButtonType: (type: ButtonType, change: Partial<ButtonDesign>) => void;
   setLabelMode: (on: boolean) => void;
-  setButtonLabel: (key: string, level: ButtonLevel | null) => void;
-  setSimple: (on: boolean) => void;
-  setSimpleDesign: (design: Look["simpleDesign"]) => void;
-  setSimpleMotion: (motion: Look["simpleMotion"]) => void;
+  setButtonLabel: (key: string, level: ButtonType | null) => void;
   setSimpleSlot: (index: number, choice: SlotChoice) => void;
   setThemeScope: (scope: Look["themeScope"]) => void;
   setDeckOverride: (on: boolean) => void;
-  savePreset: (name: string, kind: PresetKind) => void;
+  /** Back to how the theme looks by itself. The light level, saved looks and edited buttons are kept. */
+  resetLook: () => void;
+  savePreset: (name: string) => void;
   applyPreset: (id: string) => void;
   removePreset: (id: string) => void;
 };
@@ -64,10 +66,13 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 type ButtonLabelContextValue = {
   labelMode: boolean;
   labels: ButtonLabelMap;
-  setButtonLabel: (key: string, level: ButtonLevel | null) => void;
+  setButtonLabel: (key: string, level: ButtonType | null) => void;
 };
 
 const ButtonLabelContext = createContext<ButtonLabelContextValue | null>(null);
+
+/** These are always saved together, as an account from before gets all of them from what it had. */
+const finishOf = ({ shape, logoShape, logoPair, panels, buttonTypes }: Look) => ({ shape, logoShape, logoPair, panels, buttonTypes });
 
 function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[]): Setters {
   const set = (change: Partial<Look>) => store.update(change);
@@ -75,12 +80,32 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
     setTheme(theme) {
       if (isAppTheme(theme) && unlocked.includes(theme)) store.update((look) => changeTheme(look, theme));
     },
-    setMode: (mode) => set({ mode }),
+    setBackground(id) {
+      store.update((look) => {
+        if (id === "map") return { mode: "sky", backdrop: look.backdrop };
+        if (id === "plain") return { mode: "standard", backdrop: "plain" };
+        const moving = id === "flow" || id === "embers";
+        return {
+          mode: "standard",
+          backdrop: moving ? id : "scene",
+          scene: moving ? look.scene : { ...look.scene, style: id },
+          // Picking a background is asking to see it.
+          themeScope: scopeOf(onButtons(look.themeScope), true),
+        };
+      });
+    },
     setStage: (stage) => set({ stage: Math.round(Math.min(STAGES.length - 1, Math.max(0, stage))) }),
     setLampTint: (tint) => set({ lampTint: readLampTint(tint) }),
-    setPeek: (peek) => set({ peek }),
-    setScene: (scene) => set({ scene }),
-    setButtons: (weights) => set({ buttons: readButtonWeights(weights) }),
+    setScene: (scene) => store.update((look) => ({ scene, backdrop: look.backdrop })),
+    setShape: (shape) => store.update((look) => ({ ...finishOf(look), shape })),
+    setLogoShape: (logoShape) => store.update((look) => ({ ...finishOf(look), logoShape })),
+    setLogoPair: (logoPair) => store.update((look) => ({ ...finishOf(look), logoPair })),
+    setPanels: (panels) => store.update((look) => ({ ...finishOf(look), panels })),
+    setButtonType: (type, change) =>
+      store.update((look) => {
+        const { buttonTypes, ...rest } = finishOf(look);
+        return { ...rest, buttonTypes: { ...buttonTypes, [type]: { ...buttonTypes[type], ...change } } };
+      }),
     setLabelMode: (labelMode) => set({ labelMode }),
     setButtonLabel(key, level) {
       store.update((look) => {
@@ -90,40 +115,43 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
         return { buttonLabels };
       });
     },
-    setSimple: (simple) => set({ simple }),
-    setSimpleDesign: (simpleDesign) => set({ simpleDesign }),
-    setSimpleMotion: (simpleMotion) => set({ simpleMotion }),
     setSimpleSlot(index, choice) {
-      if (index < 0 || index > 4 || (choice === "standard" && index > 1)) return;
+      if (index < 0 || index > 4 || (choice === "standard" && index >= PLAIN_SLOTS)) return;
       store.update((look) => ({
         simpleSlots: slotsFor(look, colors).map((slot, item) => (item === index ? choice : slot)) as SimpleSlots,
       }));
     },
     setThemeScope: (themeScope) => set({ themeScope }),
     setDeckOverride: (deckOverride) => set({ deckOverride }),
-    savePreset(name, kind) {
+    resetLook() {
+      store.update((look) => ({
+        mode: "standard",
+        backdrop: DEFAULT_LOOK.backdrop,
+        scene: DEFAULT_SCENE,
+        ...DEFAULT_FINISH,
+        simpleSlots: autoSlots(themeById(look.theme).colors.length),
+        themeScope: "both",
+      }));
+    },
+    savePreset(name) {
       const trimmed = name.trim();
       if (!trimmed) return;
       store.update((look) => {
-        const { presets, theme, mode, stage, lampTint, scene, peek } = look;
+        const { presets, theme, mode, stage, lampTint, scene } = look;
         const slots = slotsFor(look, colors);
         const preset: PaintPreset = {
           id: crypto.randomUUID(),
           name: trimmed,
-          kind,
+          kind: "combined",
           theme,
           mode,
           stage,
           lampTint,
           scene,
           recipe: [],
-          peek,
-          buttons: buttonsFor(look, slots),
-          ...(look.simple ? { simple: { design: look.simpleDesign, slots, scope: look.themeScope } } : {}),
+          more: { backdrop: look.backdrop, ...finishOf(look), slots, scope: look.themeScope },
         };
-        const others = presets.filter(
-          (item) => !(item.name === trimmed && item.kind === kind && !item.simple === !preset.simple)
-        );
+        const others = presets.filter((item) => item.name !== trimmed);
         return { presets: [preset, ...others].slice(0, PRESET_LIMIT) };
       });
     },
@@ -131,29 +159,38 @@ function makeSetters(store: LookStore, unlocked: AppThemeId[], colors: string[])
       store.update((look) => {
         const preset = look.presets.find((item) => item.id === id);
         if (!preset) return {};
-        const known = isAppTheme(preset.theme) && unlocked.includes(preset.theme);
-        if (preset.simple) {
+        const theme = isAppTheme(preset.theme) && unlocked.includes(preset.theme) ? { theme: preset.theme } : {};
+        const light = { stage: preset.stage, ...(preset.lampTint ? { lampTint: preset.lampTint } : {}) };
+        if (preset.more) {
+          const { slots, scope, ...rest } = preset.more;
           return {
-            simple: true,
-            simpleDesign: preset.simple.design,
-            simpleSlots: preset.simple.slots,
-            themeScope: preset.simple.scope,
-            stage: preset.stage,
-            ...(preset.lampTint ? { lampTint: preset.lampTint } : {}),
-            ...(known ? { theme: preset.theme } : {}),
+            ...theme,
+            ...light,
+            mode: preset.mode,
+            scene: preset.scene,
+            ...rest,
+            simpleSlots: slots,
+            themeScope: scope,
           };
         }
-        const change: Partial<Look> = { simple: false };
-        if (preset.kind !== "button") {
-          change.scene = preset.scene;
-          change.peek = preset.peek;
-          change.mode = preset.mode;
-          change.stage = preset.stage;
-          if (preset.lampTint) change.lampTint = preset.lampTint;
-          if (known) change.theme = preset.theme;
+        if (preset.simple) {
+          const { design, slots, scope } = preset.simple;
+          return {
+            ...theme,
+            ...light,
+            mode: "standard",
+            backdrop: design === "blank" ? "plain" : design === "flow" ? "flow" : "scene",
+            scene: DEFAULT_SCENE,
+            ...DEFAULT_FINISH,
+            simpleSlots: slots,
+            themeScope: scope,
+          };
         }
-        if (preset.kind !== "background") change.buttons = readButtonWeights(preset.buttons);
-        return change;
+        const old = fromOldButtons(preset.buttons);
+        return {
+          ...(preset.kind === "button" ? {} : { ...theme, ...light, mode: preset.mode, backdrop: "scene" as const, scene: preset.scene }),
+          ...(preset.kind === "background" ? {} : { ...old, panels: look.panels }),
+        };
       });
     },
     removePreset(id) {
@@ -195,10 +232,9 @@ function useUnlockedThemes() {
 }
 
 /** Dims the page around a background slider while it is dragged. */
-function usePeek(peek: boolean) {
+function usePeek() {
   useEffect(() => {
     const root = document.documentElement;
-    if (!peek) return;
     const down = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -216,7 +252,7 @@ function usePeek(peek: boolean) {
       window.removeEventListener("pointercancel", up);
       up();
     };
-  }, [peek]);
+  }, []);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -242,11 +278,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const simpleSlots = useMemo(() => slotsFor(look, activeColors), [look, activeColors]);
-  const buttons = useMemo(() => buttonsFor(look, simpleSlots), [look, simpleSlots]);
   useLayoutEffect(() => {
-    applyLook({ ...look, simpleSlots, buttons }, theme, activeColors);
-  }, [look, simpleSlots, buttons, theme, activeColors]);
-  usePeek(look.peek);
+    applyLook({ ...look, simpleSlots }, theme, activeColors);
+  }, [look, simpleSlots, theme, activeColors]);
+  usePeek();
 
   const setters = useMemo(() => makeSetters(store, unlocked, activeColors), [store, unlocked, activeColors]);
 
@@ -255,7 +290,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       ...look,
       theme,
       simpleSlots,
-      buttons,
       ...setters,
       unlocked,
       claimFrom,
@@ -264,7 +298,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setDeckColors,
       saveError,
     }),
-    [look, theme, simpleSlots, buttons, setters, unlocked, claimFrom, activeColors, saveError]
+    [look, theme, simpleSlots, setters, unlocked, claimFrom, activeColors, saveError]
   );
 
   const { labelMode, buttonLabels } = look;

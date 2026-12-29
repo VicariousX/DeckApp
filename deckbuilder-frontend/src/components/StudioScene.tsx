@@ -1,6 +1,6 @@
 import { memo, useId, type ReactNode } from "react";
-import { adjustStage, mix } from "../theme/contrast";
-import { mostInk, strengthOf, type Scene, type SceneStyle } from "../theme/scene";
+import { adjustStage, mix, standOut } from "../theme/contrast";
+import { sceneShades, strengthOf, type Scene, type SceneStyle } from "../theme/scene";
 import type { Stage } from "../theme/stages";
 
 type Shades = { color: string; /** The most of it that text on top can take. */ most: number }[];
@@ -10,6 +10,7 @@ type Canvas = {
   height: number;
   shades: Shades;
   bg: string;
+  text: string;
   /** 0 to 1. */
   strength: number;
   size: number;
@@ -80,40 +81,39 @@ function glow(canvas: Canvas) {
   });
 }
 
-/** Curtains of light that hang from the top, bright along the lower edge. */
+/** Curtains of light that hang from the top: a clear lower edge, and upright rays that fade out above it. */
 function aurora({ width, height, shades, strength, size, random, id }: Canvas) {
   const count = Math.max(2, shades.length);
   const depth = height * (0.24 + size * 0.5);
   const tall = depth * 0.72;
-  return (
-    <>
-      <filter id={id("soft")} x="-10%" y="-30%" width="120%" height="160%">
-        <feGaussianBlur stdDeviation="14 9" />
-      </filter>
-      <filter id={id("edge")} x="-10%" y="-30%" width="120%" height="160%">
-        <feGaussianBlur stdDeviation="5" />
-      </filter>
-      {Array.from({ length: count }, (_, index) => {
-        const { color, most } = pick(shades, index);
-        const base = depth * (0.3 + (0.7 * (index + 0.5)) / count);
-        const sway = wave(random, width, depth * 0.13);
-        const foot = line(width, (x) => base + sway(x), -40, width + 40);
-        const head = line(width, (x) => base + sway(x) - tall, width + 40, -40);
-        const amount = most * strength * 0.62;
-        return (
-          <g key={index}>
-            <linearGradient id={id(`a${index}`)} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={at(base - tall * 0.9)} y2={at(base + depth * 0.1)}>
-              <stop offset="0" stopColor={color} stopOpacity="0" />
-              <stop offset=".6" stopColor={color} stopOpacity={amount * 0.45} />
-              <stop offset="1" stopColor={color} stopOpacity={amount} />
-            </linearGradient>
-            <path d={`M${foot}L${head}Z`} fill={`url(#${id(`a${index}`)})`} filter={`url(#${id("soft")})`} />
-            <path d={`M${foot}`} fill="none" stroke={color} strokeWidth="9" strokeOpacity={amount * 0.8} filter={`url(#${id("edge")})`} />
-          </g>
-        );
-      })}
-    </>
-  );
+  const rays = Math.round(width / 15);
+  return Array.from({ length: count }, (_, index) => {
+    const { color, most } = pick(shades, index);
+    const base = depth * (0.3 + (0.7 * (index + 0.5)) / count);
+    const sway = wave(random, width, depth * 0.13);
+    const foot = line(width, (x) => base + sway(x), -40, width + 40);
+    const amount = most * strength * 0.62;
+    const places = Array.from({ length: rays }, () => random()).sort((a, b) => a - b);
+    return (
+      <g key={index}>
+        <linearGradient id={id(`a${index}`)} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={at(base - tall)} y2={at(base + depth * 0.1)}>
+          <stop offset="0" stopColor={color} stopOpacity="0" />
+          <stop offset=".6" stopColor={color} stopOpacity={amount * 0.45} />
+          <stop offset="1" stopColor={color} stopOpacity={amount} />
+        </linearGradient>
+        <linearGradient id={id(`r${index}`)}>
+          {places.map((place, ray) => (
+            <stop key={ray} offset={place.toFixed(3)} stopColor="#fff" stopOpacity={(ray % 2 ? 0.8 + random() * 0.2 : 0.4 + random() * 0.4).toFixed(2)} />
+          ))}
+        </linearGradient>
+        <mask id={id(`m${index}`)} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+          <rect width={width} height={height} fill={`url(#${id(`r${index}`)})`} />
+        </mask>
+        <path d={`M-40 ${at(base - tall)}L${foot}L${at(width + 40)} ${at(base - tall)}Z`} fill={`url(#${id(`a${index}`)})`} mask={`url(#${id(`m${index}`)})`} />
+        <path d={`M${foot}`} fill="none" stroke={color} strokeWidth="2.5" strokeOpacity={amount} />
+      </g>
+    );
+  });
 }
 
 /** Ridges at the foot of the page, the nearest one strongest. */
@@ -136,7 +136,7 @@ function hills({ width, height, shades, bg, strength, size, random }: Canvas) {
   });
 }
 
-/** Leaded facets round the edge. The middle of the page stays clear for the cards. */
+/** Leaded facets round the edge. They close in on the middle as the reach grows, and fill the page at 100. */
 function glass({ width, height, shades, bg, strength, size, random }: Canvas) {
   const columns = Math.round(width / 95);
   const rows = Math.round(height / 95);
@@ -148,7 +148,7 @@ function glass({ width, height, shades, bg, strength, size, random }: Canvas) {
     }))
   );
   const turn = random();
-  const clear = 0.86 - size * 0.62;
+  const clear = 0.86 - size * 0.62 - size ** 4 * 0.74;
   const facets: ReactNode[] = [];
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
@@ -202,32 +202,78 @@ function orbs(canvas: Canvas) {
   });
 }
 
-/** Height lines of a map, one peak for each color. */
+/**
+ * Height lines of a map, one peak for each color. All peaks share one height,
+ * so where two meet their lines join up instead of crossing.
+ */
 function contours(canvas: Canvas) {
-  const { shades, strength, size, random } = canvas;
+  const { width, height, shades, bg, text, strength, size, random } = canvas;
   const gap = 17 + size * 26;
-  return roundEdge(canvas, Math.max(3, shades.length), 0.95).map((spot, index) => {
-    const { color, most } = pick(shades, index);
-    const [first, second] = [random() * 7, random() * 7];
-    return Array.from({ length: 9 }, (_, ring) => {
-      const radius = (ring + 0.7) * gap;
-      const points = Array.from({ length: 60 }, (_, step) => {
-        const angle = (step / 60) * Math.PI * 2;
-        const far = radius * (1 + 0.15 * Math.sin(3 * angle + first) + 0.08 * Math.sin(5 * angle + second + ring * 0.25));
-        return `${at(spot.x + Math.cos(angle) * far * 1.2)} ${at(spot.y + Math.sin(angle) * far)}`;
-      });
-      return (
-        <path
-          key={`${index}-${ring}`}
-          d={`M${points.join("L")}Z`}
-          fill="none"
-          stroke={color}
-          strokeWidth="1.8"
-          strokeOpacity={(Math.min(0.85, most * 1.7) * strength * (1 - ring * 0.085)).toFixed(3)}
-        />
-      );
+  const rings = 9;
+  const peaks = roundEdge(canvas, Math.max(3, shades.length), 0.95).map((spot) => ({ ...spot, first: random() * 7, second: random() * 7 }));
+
+  /** How many rings from the top this place is, and whose peak is nearest. */
+  const measure = (x: number, y: number) => {
+    let sum = 0;
+    let least = Infinity;
+    let owner = 0;
+    peaks.forEach((peak, index) => {
+      const angle = Math.atan2(y - peak.y, (x - peak.x) / 1.2);
+      const uneven = 1 + 0.15 * Math.sin(3 * angle + peak.first) + 0.08 * Math.sin(5 * angle + peak.second);
+      const far = Math.hypot((x - peak.x) / 1.2, y - peak.y) / uneven / gap;
+      sum += Math.exp(-far * 1.4);
+      if (far < least) [least, owner] = [far, index];
     });
-  });
+    return { level: -Math.log(sum) / 1.4, owner };
+  };
+
+  const columns = Math.round(width / 12);
+  const rows = Math.round(height / 12);
+  const [wide, high] = [width / columns, height / rows];
+  const grid = Array.from({ length: rows + 1 }, (_, row) => Array.from({ length: columns + 1 }, (_, column) => measure(column * wide, row * high)));
+
+  // For each peak and ring, the pieces of that line that run through each square of the grid.
+  const lines = peaks.map(() => Array.from({ length: rings }, () => ""));
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([right, down]) => ({
+        x: (column + right) * wide,
+        y: (row + down) * high,
+        level: grid[row + down][column + right].level,
+      }));
+      const levels = corners.map((corner) => corner.level);
+      const last = Math.min(rings - 1, Math.floor(Math.max(...levels) - 0.8));
+      for (let ring = Math.max(0, Math.ceil(Math.min(...levels) - 0.8)); ring <= last; ring += 1) {
+        const target = ring + 0.8;
+        const cuts = corners.flatMap((from, side) => {
+          const to = corners[(side + 1) % 4];
+          if (from.level < target === to.level < target) return [];
+          const share = (target - from.level) / (to.level - from.level);
+          return [`${at(from.x + (to.x - from.x) * share)} ${at(from.y + (to.y - from.y) * share)}`];
+        });
+        for (let cut = 0; cut + 1 < cuts.length; cut += 2) lines[grid[row][column].owner][ring] += `M${cuts[cut]}L${cuts[cut + 1]}`;
+      }
+    }
+  }
+  return lines.flatMap((own, index) =>
+    own.map((d, ring) => {
+      const { color, most } = pick(shades, index);
+      return (
+        d && (
+          <path
+            key={`${index}-${ring}`}
+            d={d}
+            fill="none"
+            // White on paper or black at night would leave a gap where the line changes color.
+            stroke={standOut(color, text, [bg], 1.6)}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeOpacity={(Math.min(0.85, most * 1.7) * strength * (1 - ring * 0.085)).toFixed(3)}
+          />
+        )
+      );
+    })
+  );
 }
 
 const DRAW: Record<SceneStyle, (canvas: Canvas) => ReactNode> = { glow, aurora, hills, glass, orbs, contours };
@@ -239,9 +285,8 @@ export const StudioScene = memo(function StudioScene({ scene, colors, stage, tal
   const [width, height] = tall ? [480, 960] : [960, 600];
   const first = scene.seed % colors.length;
   const { text, muted } = adjustStage(stage);
-  const shades = [...colors.slice(first), ...colors.slice(0, first)]
-    .slice(0, 5)
-    .map((color) => ({ color, most: mostInk(color, { bg: stage.bg, text, muted }) }));
+  const all = sceneShades(scene.style, colors, { bg: stage.bg, text, muted });
+  const shades = [...all.slice(first), ...all.slice(0, first)].slice(0, 5);
   return (
     <svg className={className} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" aria-hidden focusable="false">
       {DRAW[scene.style]({
@@ -249,6 +294,7 @@ export const StudioScene = memo(function StudioScene({ scene, colors, stage, tal
         height,
         shades,
         bg: stage.bg,
+        text,
         strength: strengthOf(scene),
         size: scene.size / 100,
         random: randomFrom(scene.seed),

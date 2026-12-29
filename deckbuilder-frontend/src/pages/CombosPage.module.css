@@ -27,35 +27,29 @@
 }
 
 .viewToggle {
+  composes: btn-group from global;
   display: inline-flex;
-  align-items: center;
   flex-shrink: 0;
   height: var(--control-h);
   box-sizing: border-box;
-  padding: 2px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
-  gap: 2px;
   justify-content: flex-end;
+}
+
+.viewBtn {
+  composes: btn-choice from global;
+}
+
+.viewBtnActive {
+  composes: btn-choice is-selected from global;
 }
 
 .viewBtn,
 .viewBtnActive {
   height: 100%;
   padding: 0 0.7rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.viewBtnActive {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .layout {
@@ -89,15 +83,14 @@
   gap: 0.28rem;
 }
 
+.comboItemActive {
+  composes: is-selected from global;
+}
+
 .comboItem,
 .comboItemActive {
   width: 100%;
   text-align: left;
-  appearance: none;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: inherit;
   padding: 0.45rem 0.55rem;
   cursor: pointer;
   display: flex;
@@ -109,11 +102,6 @@
 .comboItemActive small {
   color: var(--color-text-muted);
   font-size: 0.72rem;
-}
-
-.comboItemActive {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
 }
 
 .stage {
@@ -158,7 +146,7 @@
   gap: 0.5rem;
   width: var(--combo-card, 180px);
   padding: 0.5rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 60%, transparent);
 }
@@ -196,7 +184,7 @@
   width: 28px;
   height: 40px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-inset);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   overflow: hidden;
@@ -218,7 +206,7 @@
   align-self: stretch;
   min-width: 120px;
   padding: 1rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px dashed var(--color-border);
   background: transparent;
   color: var(--color-text-muted);
@@ -253,7 +241,7 @@
   width: calc(var(--combo-card, 180px) * 0.62);
   height: calc(var(--combo-card, 180px) * 0.86);
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   overflow: hidden;
@@ -267,15 +255,12 @@
 }
 
 .textBtn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   cursor: pointer;
   font: inherit;
 }
 
 .textBtn {
+  padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
 }
 
@@ -284,7 +269,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0.38rem;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   overflow: visible;
   border: none;
   background: transparent;
@@ -298,7 +283,7 @@
 
 .tumbler:focus-visible {
   box-shadow: 0 0 0 2px var(--color-accent);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .peek {
@@ -306,7 +291,7 @@
   overflow: hidden;
   border: none;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, #000 28%, transparent);
   cursor: pointer;
   opacity: 0.55;
@@ -348,7 +333,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 12%, transparent);
   pointer-events: none;
 }
@@ -443,7 +428,7 @@
   overflow: auto;
   box-sizing: border-box;
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
@@ -457,14 +442,10 @@
   background: transparent;
   color: inherit;
   padding: 0.28rem 0.4rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
   font: inherit;
   font-size: 0.78rem;
-}
-
-.suggest button:hover {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .addColumn {
@@ -481,11 +462,7 @@
 }
 
 .primaryBtn {
-  appearance: none;
-  border: none;
-  background: var(--accent-gradient);
-  color: var(--color-text);
-  border-radius: 999px;
+  composes: btn-main from global;
   min-height: var(--control-h-primary);
   padding: 0 0.9rem;
   font: inherit;
@@ -538,7 +515,7 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: inherit;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 0.25rem;
   cursor: pointer;
 }

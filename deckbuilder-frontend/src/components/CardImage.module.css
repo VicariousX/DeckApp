@@ -64,37 +64,14 @@
 }
 
 .controlBtn {
-  appearance: none;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   padding: 0.4rem 0.75rem;
-  border-radius: 999px;
   cursor: pointer;
-  transition:
-    background var(--hover-transition),
-    border-color var(--hover-transition),
-    color var(--hover-transition);
-}
-
-.controlBtn:hover {
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.controlBtnActive {
-  background: var(--accent-gradient);
-  color: var(--color-text);
-  border-color: transparent;
-}
-
-.controlBtnActive:hover {
-  color: var(--color-on-accent);
-  border-color: transparent;
 }
 
 .faceBadge {
@@ -145,7 +122,7 @@
     filter 0.3s ease;
   will-change: transform;
   touch-action: none;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background:
     linear-gradient(145deg, rgba(255,255,255,0.08), transparent 42%),
     var(--color-surface);
@@ -362,7 +339,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.35rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -389,7 +366,7 @@
   min-width: 1.7rem;
   height: 1.7rem;
   padding: 0 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   background: var(--color-accent);
@@ -410,7 +387,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   padding: 0.55rem 0.9rem;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent));
   color: var(--color-text);
   border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
@@ -480,4 +457,8 @@
   height: min(94cqh, calc(94cqw * 7 / 5));
   width: auto;
   max-width: 100%;
+}
+
+.controlBtnActive {
+  composes: is-selected from global;
 }

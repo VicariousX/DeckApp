@@ -5,16 +5,13 @@
 }
 
 .strip {
+  composes: btn-choice from global;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   padding: 0.5rem 0.15rem;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 750;
   letter-spacing: 0.06em;
@@ -22,9 +19,12 @@
   cursor: pointer;
 }
 
+.stripOn {
+  composes: is-selected from global;
+}
+
 .strip:hover,
 .stripOn {
-  color: var(--color-text-accent);
   border-bottom-color: var(--color-accent);
 }
 
@@ -198,49 +198,27 @@
 }
 
 .secondaryBtn {
-  appearance: none;
+  composes: btn-action from global;
   align-self: flex-start;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.85rem;
   font-weight: 650;
   padding: 0.45rem 0.85rem;
-  border-radius: 999px;
   cursor: pointer;
-  transition:
-    border-color var(--hover-transition),
-    color var(--hover-transition),
-    background var(--hover-transition);
-}
-
-.secondaryBtn:hover:not(:disabled) {
-  border-color: var(--color-accent-glow);
-  color: var(--color-text-accent);
 }
 
 .secondaryBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .textBtn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-accent);
+  composes: btn-action from global;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
-  padding: 0;
-}
-
-.textBtn:hover:not(:disabled) {
-  text-decoration: underline;
+  padding: 0.15rem 0.5rem;
 }
 
 .textBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -273,29 +251,23 @@
 }
 
 .innerSection {
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   overflow: hidden;
 }
 
 .innerHead {
+  composes: btn-menu from global;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
   padding: 0.35rem 0.5rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
-}
-
-.innerHead:hover {
-  color: var(--color-text-accent);
 }
 
 .innerBody {
@@ -346,7 +318,7 @@
   z-index: var(--z-picker);
   pointer-events: none;
   width: 220px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);

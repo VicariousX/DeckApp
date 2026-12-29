@@ -17,21 +17,12 @@
 }
 
 .backLink {
-  appearance: none;
-  border: none;
-  background: transparent;
+  composes: btn-menu from global;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 650;
-  color: var(--color-text-muted);
-  text-decoration: none;
-  padding: 0.35rem 0;
+  padding: 0.35rem 0.7rem;
   cursor: pointer;
-  transition: color var(--hover-transition);
-}
-
-.backLink:hover {
-  color: var(--color-text-accent);
 }
 
 .imageFrame {
@@ -91,38 +82,23 @@
 }
 
 .tabRail {
+  composes: btn-group from global;
   display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px;
-  height: var(--control-h);
+  max-width: 100%;
+  min-height: var(--control-h);
   box-sizing: border-box;
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .tabPill {
-  appearance: none;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: btn-choice from global;
+  min-height: calc(var(--control-h) - 6px);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0 0.7rem;
-  border-radius: 6px;
   cursor: pointer;
-}
-
-.tabPillOn,
-.tabPill:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .section {
@@ -143,4 +119,21 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-accent);
+}
+
+.tabPillOn {
+  composes: is-selected from global;
+}
+
+/* All six stay on one line on a phone. */
+@media (max-width: 560px) {
+  .tabRail {
+    display: flex;
+  }
+  .tabPill {
+    flex: 1 1 auto;
+    padding: 0 0.2rem;
+    font-size: 0.66rem;
+    letter-spacing: 0;
+  }
 }

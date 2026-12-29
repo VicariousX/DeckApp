@@ -176,7 +176,7 @@ function ThemeSelect({
                   type="button"
                   role="option"
                   aria-selected={o.id === value}
-                  className={o.id === value ? styles.optionOn : styles.option}
+                  className={`btn-menu ${o.id === value ? styles.optionOn : styles.option}`}
                   onClick={() => {
                     onChange(o.id);
                     setOpen(false);
@@ -286,21 +286,21 @@ function MarkMenu({
               </p>
               {canVote ? (
                 <>
-                  <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); onVote("endorse"); }}>
+                  <button className="btn-menu" type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); onVote("endorse"); }}>
                     Endorse {mark.endorse_count}
                   </button>
-                  <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); onVote("flag"); }}>
+                  <button className="btn-menu" type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); onVote("flag"); }}>
                     Flag {mark.flag_count}
                   </button>
                 </>
               ) : null}
               {canEdit ? (
-                <button type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }}>
+                <button className="btn-menu" type="button" role="menuitem" onClick={() => { setOpen(false); onEdit(); }}>
                   Edit
                 </button>
               ) : null}
               {admin ? (
-                <button type="button" role="menuitem" onClick={() => { setOpen(false); onLock(); }}>
+                <button className="btn-menu" type="button" role="menuitem" onClick={() => { setOpen(false); onLock(); }}>
                   {mark.status === "locked" ? "Unlock" : "Lock"}
                 </button>
               ) : null}
@@ -547,7 +547,7 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
               <button
                 key={id}
                 type="button"
-                className={relation === id ? styles.segOn : undefined}
+                className="btn-choice"
                 aria-pressed={relation === id}
                 onClick={() => setRelation(id)}
               >

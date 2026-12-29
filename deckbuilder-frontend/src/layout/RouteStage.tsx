@@ -401,7 +401,7 @@ export function RouteStage() {
       </div>
       {overview && (
         <div className="map-overlay">
-          <button type="button" className="map-back" onClick={closeOverview}>
+          <button type="button" className="btn-menu map-back" onClick={closeOverview}>
             Back
           </button>
         </div>

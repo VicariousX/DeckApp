@@ -86,7 +86,7 @@ export function PublicDecksPage() {
         <section className={styles.folder}>
           <div className={styles.folderHead}><h2>Coming next</h2></div>
           <p className={styles.empty}>Follow players, see their public decks, and share your own lists with a group.</p>
-          <Link to="/decks">Browse public decks</Link>
+          <Link className="btn-menu" to="/decks">Browse public decks</Link>
         </section>
       )}
       {!friendsView && formats.length > 1 && (
@@ -112,8 +112,8 @@ export function PublicDecksPage() {
               <button type="button" className={styles.menuBtn} aria-label={`Options for ${d.name}`} onClick={() => setOpenMenu(openMenu === d.id ? null : d.id)}>⋯</button>
               {openMenu === d.id && (
                 <div className={styles.menu}>
-                  <button type="button" className={styles.menuLink} onClick={() => { setOpenMenu(null); setAsk(d); }}>Clone</button>
-                  <button type="button" className={styles.menuLink} onClick={() => void share(d)}>{shared === d.id ? "Link copied" : "Share"}</button>
+                  <button type="button" className={`btn-menu ${styles.menuLink}`} onClick={() => { setOpenMenu(null); setAsk(d); }}>Clone</button>
+                  <button type="button" className={`btn-menu ${styles.menuLink}`} onClick={() => void share(d)}>{shared === d.id ? "Link copied" : "Share"}</button>
                 </div>
               )}
             </div>

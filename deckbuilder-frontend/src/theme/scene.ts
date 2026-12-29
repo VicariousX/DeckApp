@@ -79,10 +79,10 @@ export function sceneFromRecipe(recipe: unknown): Scene | undefined {
 }
 
 /** How much of a color the page can take, from 0 to 1, before text on it gets hard to read. */
-export function mostInk(color: string, stage: Pick<Stage, "bg" | "text" | "muted">): number {
+export function mostInk(color: string, stage: Pick<Stage, "bg" | "text" | "muted">, floor = 6): number {
   const readable = (amount: number) => {
     const under = mix(stage.bg, color, amount);
-    return contrast(stage.text, under) >= 6 && contrast(stage.muted, under) >= 3.6;
+    return contrast(stage.text, under) >= floor && contrast(stage.muted, under) >= 3.6;
   };
   let amount = 0.12;
   while (amount < 0.7 && readable(amount + 0.02)) amount += 0.02;
@@ -94,9 +94,33 @@ export function strengthOf(scene: Scene): number {
   return 0.2 + (scene.strength / 100) * 0.8;
 }
 
+const PALE_GLASS = { night: "#e8d6a0", day: "#d9bd70" };
+const DARK_GLASS = "#8d7fc0";
+
+/**
+ * The colors a scene is drawn in, and the most of each that text on top can take.
+ * In a window, white and black would both end up gray. So white glass is warm and
+ * bright, and black glass is a deep violet close to the page, but never the page itself.
+ */
+export function sceneShades(style: SceneStyle, colors: string[], stage: Pick<Stage, "bg" | "text" | "muted">): { color: string; most: number }[] {
+  const night = contrast(stage.bg, "#000000") < contrast(stage.bg, "#ffffff");
+  // Only the main text limits white and black glass, as `mutedOver` moves the quiet text along.
+  const bold = { ...stage, muted: stage.text };
+  return colors.map((color) => {
+    if (style !== "glass") return { color, most: mostInk(color, stage) };
+    if (contrast(color, "#000000") > 13) {
+      const pale = night ? PALE_GLASS.night : PALE_GLASS.day;
+      return { color: pale, most: mostInk(pale, bold, 5.2) };
+    }
+    const dark = contrast(color, "#000000") < 1.5;
+    const ink = !dark ? standOut(color, stage.text, [stage.bg], 1.6) : night ? mix(stage.bg, DARK_GLASS, 0.24) : mix(color, DARK_GLASS, 0.3);
+    return { color: ink, most: mostInk(ink, dark ? bold : stage, dark ? 5.2 : 6) };
+  });
+}
+
 /** Quiet text for a page with this scene: moved toward the main text until it reads on the strongest color. */
 export function mutedOver(scene: Scene, colors: string[], stage: Pick<Stage, "bg" | "text" | "muted">): string {
-  const under = colors.map((color) => mix(stage.bg, color, mostInk(color, stage) * strengthOf(scene)));
+  const under = sceneShades(scene.style, colors, stage).map(({ color, most }) => mix(stage.bg, color, most * strengthOf(scene)));
   // A little over 4.5, for the places where two shapes overlap.
   return standOut(stage.muted, stage.text, under, 5);
 }

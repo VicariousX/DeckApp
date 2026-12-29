@@ -5,7 +5,7 @@
   max-height: min(70vh, 28rem);
   overflow: auto;
   padding: 0.3rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -35,7 +35,7 @@
   font-size: 0.84rem;
   padding: 0.45rem 0.55rem;
   min-height: 2.5rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -51,11 +51,6 @@
 .chev {
   color: var(--color-text-muted);
   font-size: 0.75rem;
-}
-
-.menu button:hover,
-.active {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .pair {
@@ -93,7 +88,7 @@
   overflow: auto;
   margin: 0 0.15rem 0.25rem;
   padding: 0.2rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-bg) 65%, transparent);
   scrollbar-width: thin;
@@ -107,10 +102,6 @@
 .fly::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
   border-radius: 99px;
-}
-
-.danger {
-  color: var(--color-error);
 }
 
 .hint {
@@ -153,7 +144,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: transparent;
 }
 
 .menu .queuePrev {
@@ -162,7 +152,6 @@
   text-align: left;
   font-size: 0.68rem;
   font-weight: 650;
-  color: var(--color-text-muted);
 }
 
 .menu .queueNext {
@@ -171,7 +160,6 @@
   text-align: right;
   font-size: 0.68rem;
   font-weight: 650;
-  color: var(--color-text-muted);
 }
 
 .menu .queueActive {
@@ -180,7 +168,6 @@
   text-align: center;
   font-size: 0.8rem;
   font-weight: 750;
-  color: var(--color-text-accent);
 }
 
 .boardRow > div {
@@ -195,4 +182,8 @@
 
 .menu .boardRow button[aria-checked="true"] {
   background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+.active {
+  composes: is-selected from global;
 }

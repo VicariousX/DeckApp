@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { litStage } from "../theme/cast";
 import { useTheme } from "../theme/ThemeProvider";
-import { SimpleField } from "./SimpleField";
+import { onPage } from "../theme/simple";
+import { LiveScene } from "./LiveScene";
 import { StudioScene } from "./StudioScene";
 import styles from "./AmbientBackdrop.module.css";
 
@@ -12,12 +13,22 @@ const watchPortrait = (listener: () => void) => {
   return () => query.removeEventListener("change", listener);
 };
 
-/** The page's background: the stage, and on it the Simple field or the Studio scene. The Image-Map covers both. */
-export function AmbientBackdrop() {
-  const { scene, simple, simpleDesign, themeScope, activeColors, mode, stage, lampTint } = useTheme();
-  const onPage = themeScope === "background" || themeScope === "both";
+/** What is behind the page: the stage, and on it a drawn or a moving background. The Image-Map covers both. */
+export function BackdropArt() {
+  const { scene, backdrop, themeScope, activeColors, mode, stage, lampTint } = useTheme();
+  const shown = onPage(themeScope) && mode === "standard" ? backdrop : "plain";
   const lit = useMemo(() => litStage(stage, lampTint, activeColors), [stage, lampTint, activeColors]);
   const tall = useSyncExternalStore(watchPortrait, () => window.matchMedia(PORTRAIT).matches);
+  return (
+    <>
+      <div className={styles.vignette} />
+      {(shown === "flow" || shown === "embers") && <LiveScene kind={shown} scene={scene} colors={activeColors} stage={lit} />}
+      {shown === "scene" && <StudioScene scene={scene} colors={activeColors} stage={lit} tall={tall} className={styles.scene} />}
+    </>
+  );
+}
+
+export function AmbientBackdrop() {
   const raf = useRef<number | null>(null);
 
   useEffect(() => {
@@ -45,9 +56,7 @@ export function AmbientBackdrop() {
 
   return (
     <div className={styles.root} aria-hidden>
-      <div className={styles.vignette} />
-      {onPage && simple && <SimpleField design={simpleDesign} />}
-      {onPage && !simple && mode === "standard" && <StudioScene scene={scene} colors={activeColors} stage={lit} tall={tall} className={styles.scene} />}
+      <BackdropArt />
     </div>
   );
 }

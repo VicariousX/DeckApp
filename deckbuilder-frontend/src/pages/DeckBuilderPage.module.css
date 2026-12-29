@@ -8,7 +8,7 @@
   gap: 0.45rem;
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--color-accent);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent));
   box-shadow: var(--shadow-md);
   font-size: 0.85rem;
@@ -17,7 +17,7 @@
 
 .extDropBtn {
   padding: 0.35rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px dashed var(--color-accent);
   background: var(--color-bg);
   color: var(--color-text);
@@ -53,12 +53,6 @@
   min-height: var(--control-h);
   font-size: 0.9rem;
   font-weight: 650;
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--color-text-accent);
 }
 
 .header {
@@ -214,10 +208,8 @@
   justify-content: center;
   min-height: var(--control-h-primary);
   padding: 0 1.1rem;
-  border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 650;
-  text-decoration: none;
 }
 
 .skeleton {
@@ -323,14 +315,9 @@
   width: 100%;
   min-height: var(--control-h);
   text-align: left;
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
   padding: 0.35rem 0.7rem;
-  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -352,16 +339,11 @@
   width: 100%;
   min-height: var(--control-h);
   text-align: left;
-  appearance: none;
-  border: none;
   border-top: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-accent);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
   padding: 0.35rem 0.7rem;
-  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -384,7 +366,7 @@
   flex: 1;
   min-height: 2.25rem;
   border: 1px dashed var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -393,35 +375,30 @@
   font-weight: 650;
 }
 
-.suggestItem:hover {
-  background: var(--color-accent-glow);
-}
-
 .boardPills {
   display: flex;
   flex: 0 0 auto;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
+}
+
+.boardPill {
+  composes: btn-choice from global;
+}
+
+.boardPillOn {
+  composes: btn-choice is-selected from global;
 }
 
 .boardPill,
 .boardPillOn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   min-height: var(--control-h);
   padding: 0 0.5rem;
   cursor: pointer;
-}
-
-.boardPillOn {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
-  color: var(--color-text);
 }
 
 .primaryBtn,
@@ -440,23 +417,14 @@
 
 .primaryBtn {
   min-height: var(--control-h-primary);
-  border-radius: 999px;
   padding: 0 1.1rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
 }
 
 .primaryBtn:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
-}
-
-.secondaryBtn {
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
 }
 
 .addRowBtn {
@@ -490,7 +458,7 @@
   top: calc(100% + 4px);
   margin: 0;
   padding: 0.35rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -555,7 +523,7 @@
   width: 2rem;
   height: 2rem;
   margin-right: 0.15rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-text-accent);
 }
 
@@ -573,7 +541,7 @@
   margin: 0;
   padding: 0.25rem;
   list-style: none;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -584,7 +552,7 @@
   width: 100%;
   min-height: var(--control-h);
   text-align: left;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   padding: 0 0.7rem;
   font-size: 0.84rem;
 }
@@ -596,46 +564,27 @@
 }
 
 .boardTabs {
+  composes: btn-group from global;
   display: flex;
   flex-wrap: nowrap;
-  gap: 2px;
   height: var(--control-h);
-  padding: 2px;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-bg) 70%, transparent);
-  border: 1px solid var(--color-border);
   width: fit-content;
   max-width: 100%;
-  align-items: center;
 }
 
 .boardTab {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: btn-choice from global;
+  flex: 1 0 auto;
+  justify-content: center;
   font-size: 0.82rem;
   font-weight: 650;
   height: 100%;
   min-height: 0;
   padding: 0 0.7rem;
-  border-radius: 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  transition:
-    background var(--hover-transition),
-    color var(--hover-transition);
-}
-
-.boardTab:hover {
-  color: var(--color-text);
-}
-
-.boardTabActive {
-  color: var(--color-text);
-  background: var(--color-surface-highlight);
 }
 
 .boardTabCount {
@@ -734,7 +683,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.8rem;
   font-weight: 650;
   background: var(--color-accent-glow);
@@ -742,19 +691,12 @@
 }
 
 .tagRemove {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: inherit;
+  composes: btn-icon from global;
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
   padding: 0 0.15rem;
   opacity: 0.75;
-}
-
-.tagRemove:hover {
-  opacity: 1;
 }
 
 .hint {
@@ -848,20 +790,12 @@
 }
 
 .listColRemove {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: btn-icon from global;
   opacity: 0;
   cursor: pointer;
   font-size: 0.95rem;
   line-height: 1;
   padding: 0 0.15rem;
-}
-
-.listCol:hover .listColRemove,
-.listColRemove:focus {
-  opacity: 0.75;
 }
 
 .listColAddWrap {
@@ -878,7 +812,7 @@
   appearance: none;
   width: 100%;
   min-height: 8rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px dashed var(--color-border);
   background: transparent;
   color: var(--color-text-muted);
@@ -901,7 +835,7 @@
 .listColDrop {
   outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .cardRowDrag {
@@ -943,7 +877,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.15rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-glow);
   color: var(--color-text);
 }
@@ -1047,22 +981,13 @@
 }
 
 .qtyBtn {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: btn-icon from global;
   width: var(--control-h);
   height: var(--control-h);
-  border-radius: var(--radius-control);
   font-weight: 700;
   font-size: 1rem;
   cursor: pointer;
   line-height: 1;
-}
-
-.qtyBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
 }
 
 .cardTagRow {
@@ -1079,7 +1004,7 @@
   font-size: 0.7rem;
   font-weight: 650;
   padding: 0.2rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -1103,7 +1028,6 @@
 .removeBtn:hover {
   color: var(--color-error-text, #ffb4b4);
 }
-
 
 .qtyControl {
   display: inline-flex;
@@ -1227,11 +1151,8 @@
 }
 
 .expandToggle {
-  appearance: none;
+  composes: btn-action from global;
   margin-left: auto;
-  border: none;
-  background: transparent;
-  color: var(--color-text-accent);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
@@ -1476,7 +1397,7 @@
   min-width: 1.4rem;
   height: 1.4rem;
   padding: 0 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   font-size: 0.7rem;
@@ -1531,7 +1452,7 @@
   line-height: 1;
   padding: 0.35rem 0;
   margin: 0 0.1rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
 
 }
@@ -1550,7 +1471,7 @@
 
 .gridCard {
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .gridCardImg {
@@ -1683,10 +1604,6 @@
 .ghostBtn {
   min-height: var(--control-h);
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
   cursor: pointer;
   font-weight: 650;
 }
@@ -1700,7 +1617,7 @@
 .qtyBtns button {
   min-width: 1.4rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
@@ -1728,7 +1645,7 @@
   width: 7.5rem;
   flex: 0 0 7.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 0.35rem;
   background: color-mix(in srgb, var(--color-surface) 90%, transparent);
 }
@@ -1805,7 +1722,7 @@
 
 .chartHTrack {
   height: 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-border) 50%, transparent);
   overflow: hidden;
 }
@@ -1823,7 +1740,7 @@
 
 .statCell {
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 0.5rem 0.6rem;
   display: flex;
   flex-direction: column;
@@ -1850,21 +1767,12 @@
 }
 
 .tagPickerBtn {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: btn-action from global;
   font-size: 0.75rem;
   font-weight: 650;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.tagPickerBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-accent);
 }
 
 .tagPickerMenu {
@@ -1885,29 +1793,21 @@
 }
 
 .tagPickerItem {
+  composes: btn-choice from global;
   display: flex;
   width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.85rem;
   padding: 0.45rem 0.6rem;
-  border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
 }
 
-.tagPickerItem:hover {
-  background: var(--color-accent-glow);
-}
-
 .tagPickerItemOn {
-  color: var(--color-text-accent);
+  composes: is-selected from global;
   font-weight: 650;
 }
 
@@ -1975,7 +1875,7 @@
   max-width: 200px;
   min-width: 0;
   padding: 0.85rem 0.75rem 1rem;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   background:
     radial-gradient(
@@ -2047,7 +1947,7 @@
   min-height: 2.75rem;
   padding: 0.35rem 0.9rem;
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   background:
     linear-gradient(
@@ -2101,7 +2001,7 @@
   max-width: calc(100vw - 1.5rem);
   overflow-x: auto;
   padding: 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 94%, #000);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -2111,7 +2011,7 @@
   position: relative;
   width: 100%;
   max-width: 168px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.45),
@@ -2168,7 +2068,7 @@
   font-size: 0.75rem;
   font-weight: 650;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   margin-left: auto;
 }
@@ -2219,7 +2119,7 @@
   width: calc(var(--stack-width, var(--deck-card, 160px)) + 12px);
   padding: 0.25rem;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2229,7 +2129,7 @@
 .stackColumnDropActive {
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--color-accent) 22%, transparent),
     0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
@@ -2245,7 +2145,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px dashed color-mix(in srgb, var(--color-border) 80%, transparent);
   color: var(--color-text-muted);
   opacity: 0.45;
@@ -2284,20 +2184,11 @@
 }
 
 .removeColumnBtn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
+  composes: btn-icon from global;
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
   padding: 0.1rem 0.25rem;
-  border-radius: 4px;
-}
-
-.removeColumnBtn:hover {
-  color: var(--color-error-text, #ffb4b4);
-  background: color-mix(in srgb, #ff6b6b 12%, transparent);
 }
 
 .stackFlipBtn {
@@ -2315,7 +2206,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0.25rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -2339,7 +2230,7 @@
 /* dnd-kit overlay */
 .dndOverlay {
   width: var(--deck-card, 160px);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   box-shadow:
     0 18px 32px rgba(0, 0, 0, 0.65),
     0 6px 12px rgba(0, 0, 0, 0.4),
@@ -2408,9 +2299,6 @@
   overflow-y: hidden;
 }
 
-
-
-
 /*
  * Droppable body is a normal flex child (not absolute) so dnd-kit measures
  * the full column height — same pattern as .newColumnDrop.
@@ -2422,7 +2310,7 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   box-sizing: border-box;
 }
 
@@ -2466,6 +2354,14 @@
   flex: 0 0 1.65rem;
 }
 
+.peekRemove {
+  composes: btn-action is-danger from global;
+}
+
+.peekOpen {
+  composes: btn-main from global;
+}
+
 .peekRemove,
 .peekTabStack,
 .peekOpen {
@@ -2478,10 +2374,6 @@
   gap: 0.28rem;
 }
 
-.peekRemove {
-  color: var(--color-error, #e07a7a);
-}
-
 .peekRight {
   align-items: stretch;
 }
@@ -2492,14 +2384,10 @@
 
 .peekSides button {
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.64rem;
   font-weight: 750;
   line-height: 1.1;
-  border-radius: 8px;
   min-height: 1.65rem;
   max-width: 100%;
   padding: 0.1rem 0.25rem;
@@ -2523,17 +2411,6 @@
   width: 1.65rem;
   min-height: 1.65rem;
   padding: 0;
-}
-
-.peekOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface));
-}
-
-.peekOpen {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border-color: transparent;
 }
 
 .cardSheet {
@@ -2575,9 +2452,6 @@
 
 .cardSheet .peekRemove {
   min-height: var(--control-h);
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--color-error, #e07a7a) 45%, var(--color-border));
-  background: transparent;
   font-weight: 700;
 }
 
@@ -2589,19 +2463,14 @@
 
 .legalDrop {
   position: relative;
-  margin-top: 0.35rem;
 }
 
 .legalToggle {
-  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
-  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
-  color: var(--color-warning);
+  min-height: var(--control-h);
+  padding: 0 0.75rem;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -2627,7 +2496,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
@@ -2651,7 +2520,7 @@
 .oracleDrop {
   margin-top: 0.25rem;
   padding: 0.45rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--color-bg) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   font-size: 0.78rem;
@@ -2662,23 +2531,14 @@
 }
 
 .moreBtn {
+  composes: btn-icon from global;
   flex-shrink: 0;
   width: var(--control-h);
   height: var(--control-h);
-  border: none;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-muted);
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-}
-
-.moreBtn:hover,
-.moreBtn[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-text-accent);
 }
 
 .moreMenu {
@@ -2687,7 +2547,7 @@
   gap: 2px;
   margin-top: 0.3rem;
   padding: 0.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
@@ -2713,7 +2573,7 @@
   font-weight: 650;
   min-height: var(--control-h);
   padding: 0.45rem 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   cursor: pointer;
 }
 
@@ -2995,7 +2855,7 @@
   flex: 0 0 auto;
   min-width: 5.5rem;
   padding: 0.55rem 0.6rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   color: var(--color-text);
@@ -3017,14 +2877,9 @@
   z-index: 80;
   width: 40px;
   height: 40px;
-  border: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-accent));
-  color: var(--color-text-accent);
   font-size: 1.3rem;
   font-weight: 800;
   line-height: 1;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
   cursor: pointer;
 }
 
@@ -3126,7 +2981,7 @@
   max-height: 70vh;
   overflow: auto;
   padding: 1rem;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
@@ -3164,4 +3019,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.boardTabActive {
+  composes: is-selected from global;
+}
+
+.peekOn {
+  composes: is-selected from global;
 }

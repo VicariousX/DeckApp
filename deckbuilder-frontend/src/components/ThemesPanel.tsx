@@ -1,21 +1,20 @@
-import { useContext, useEffect } from "react";
-import { MapOverviewContext } from "../layout/RouteStage";
-import { useAuth } from "../auth/AuthProvider";
-import { isProxyAdmin } from "../lib/proxyAdmin";
+import { useEffect, useState } from "react";
+import { shuffled } from "../theme/scene";
+import { onButtons } from "../theme/simple";
 import { useTheme } from "../theme/ThemeProvider";
-import { DeckColorsToggle, SimpleLook, ThemeScopePill } from "./SimpleLook";
-import { StageControl } from "./StageControl";
-import { StudioStyles } from "./StudioStyles";
-import { ButtonCatalog } from "./ButtonCatalog";
+import { BackgroundPreview } from "./BackgroundPreview";
+import { Button } from "./Button";
+import { BarPicker, ButtonPicker } from "./ButtonPicker";
+import { BackgroundTuning, FineTune } from "./FineTune";
+import { BackgroundPicker, LightPicker, ShapePicker, useBackground } from "./LookPickers";
 import { PresetList } from "./PresetList";
-import { SkyPlotter } from "./SkyPlotter";
-import { ThemeCatalog } from "./ThemeCatalog";
+import { LockedThemes, MyThemes } from "./ThemeCatalog";
 import styles from "./ThemesPanel.module.css";
 
 export function ThemesPanel() {
-  const { theme, setTheme, mode, setMode, stage, setStage, lampTint, setLampTint, unlocked, claimFrom, buttons, setButtons, labelMode, setLabelMode, simple, setSimple, themeScope, saveError } = useTheme();
-  const { user } = useAuth();
-  const map = useContext(MapOverviewContext);
+  const { themeScope, scene, setScene, resetLook, claimFrom, saveError } = useTheme();
+  const background = useBackground();
+  const [previewing, setPreviewing] = useState(false);
 
   // Decks finished before themes could be earned, or while the check could not run, count from here.
   useEffect(() => {
@@ -26,11 +25,7 @@ export function ThemesPanel() {
     <div className={styles.page} data-paint-controls>
       <header className={styles.intro}>
         <h1 className={styles.title}>Themes</h1>
-        <p className={styles.note}>
-          {simple
-            ? "Pick a theme and a light level, and the rest of the app follows."
-            : "Studio starts from your Simple look. From there you can tune each button, the background art and the light."}
-        </p>
+        <p className={styles.note}>Tap a theme and you’re done. The rest is there if you want it.</p>
         {saveError && (
           <p className={styles.note} role="status">
             Your changes are kept in this browser, but have not reached your account. This will try again.
@@ -38,81 +33,58 @@ export function ThemesPanel() {
         )}
       </header>
 
-      <div className={styles.modes} role="group" aria-label="Theme mode">
-        <button type="button" data-chrome className={simple ? styles.modeOn : undefined} aria-pressed={simple} onClick={() => setSimple(true)}>
-          Simple
-        </button>
-        <button type="button" data-chrome className={!simple ? styles.modeOn : undefined} aria-pressed={!simple} onClick={() => setSimple(false)}>
-          Studio
-        </button>
-      </div>
+      <section className={styles.part}>
+        <h2>Your themes</h2>
+        <MyThemes />
+        <LockedThemes />
+      </section>
 
-      {simple ? (
-        <>
-          <SimpleLook />
-          <PresetList />
-          <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
-        </>
-      ) : (
-      <>
-      <div className={styles.columns}>
-        <div className={styles.main}>
-          <ThemeScopePill />
-          <div className={styles.modes} role="group" aria-label="Lighting">
-            <button
-              type="button"
-              data-chrome
-              className={mode === "standard" ? styles.modeOn : undefined}
-              aria-pressed={mode === "standard"}
-              onClick={() => setMode("standard")}
-            >
-              Standard
-            </button>
-            <button
-              type="button"
-              data-chrome
-              className={mode === "sky" ? styles.modeOn : undefined}
-              aria-pressed={mode === "sky"}
-              onClick={() => setMode("sky")}
-            >
-              Image-Map
-            </button>
+      <section className={styles.part}>
+        <h2>Light</h2>
+        <LightPicker />
+      </section>
+
+      <section className={styles.part}>
+        <div className={styles.head}>
+          <h2>Background</h2>
+          <div className={styles.actions}>
+            {background !== "plain" && background !== "map" && (
+              <Button kind="action" className={styles.small} onClick={() => setScene(shuffled(scene))}>
+                Shuffle
+              </Button>
+            )}
+            <Button kind="action" className={styles.small} onClick={() => setPreviewing(true)}>
+              Preview
+            </Button>
           </div>
-
-          <StageControl stage={stage} onChange={setStage} lamp={lampTint} onLamp={setLampTint} />
-
-          {mode === "sky" && (
-            <button type="button" className={styles.sky} onClick={map.openOverview}>
-              <img src="/map-sky-desktop.jpg?v=pair" alt="" />
-              <span>Open the map</span>
-            </button>
-          )}
-
-          {mode === "standard" && (themeScope === "background" || themeScope === "both") && <StudioStyles />}
-          <DeckColorsToggle />
         </div>
+        <BackgroundPicker />
+        <BackgroundTuning />
+        {previewing && <BackgroundPreview onClose={() => setPreviewing(false)} />}
+      </section>
 
-        <div className={styles.side}>
-          {isProxyAdmin(user) && (
-            <button
-              type="button"
-              data-chrome=""
-              className={labelMode ? styles.labelOn : styles.labelToggle}
-              aria-pressed={labelMode}
-              onClick={() => setLabelMode(!labelMode)}
-            >
-              {labelMode ? "Labeling buttons" : "Label buttons"}
-            </button>
-          )}
-          {(themeScope === "buttons" || themeScope === "both") && <ButtonCatalog weights={buttons} onChange={setButtons} />}
-          <PresetList />
-          <ThemeCatalog theme={theme} unlocked={unlocked} onSelect={setTheme} />
-        </div>
-      </div>
+      <section className={styles.part}>
+        <h2>Shape and panels</h2>
+        <ShapePicker />
+      </section>
 
-      {mode === "sky" && <SkyPlotter />}
-      </>
+      {onButtons(themeScope) && (
+        <section className={styles.part}>
+          <h2>Top bar and name</h2>
+          <BarPicker />
+        </section>
       )}
+
+      <section className={styles.part}>
+        <h2>Buttons</h2>
+        <ButtonPicker />
+      </section>
+
+      <FineTune />
+      <PresetList />
+      <Button kind="action" className={styles.reset} onClick={resetLook}>
+        Back to the theme’s own look
+      </Button>
     </div>
   );
 }

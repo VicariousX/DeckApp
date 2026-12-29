@@ -209,19 +209,10 @@ export function ProxySetPage() {
           <button
             key={t}
             type="button"
+            className="btn-choice"
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
-            style={{
-              appearance: "none",
-              background: tab === t ? "color-mix(in srgb, var(--color-accent) 16%, transparent)" : "transparent",
-              color: tab === t ? "var(--color-text-accent)" : "var(--color-text-muted)",
-              border: "none",
-              borderBottom: tab === t ? "2px solid var(--color-accent)" : "2px solid transparent",
-              padding: "0.45rem 0.9rem",
-              fontWeight: 650,
-              fontSize: "0.9rem",
-              cursor: "pointer",
-              borderRadius: "6px 6px 0 0",
-            }}
+            style={{ padding: "0.45rem 0.9rem", fontWeight: 650, fontSize: "0.9rem" }}
           >
             {t[0].toUpperCase() + t.slice(1)}
           </button>
@@ -255,7 +246,7 @@ export function ProxySetPage() {
                   <button
                     key={name}
                     type="button"
-                    className={(styles.secondaryBtn + " weight-support")}
+                    className={(styles.secondaryBtn + " btn-action")}
                     onClick={() => setQuery(name)}
                   >
                     {name}
@@ -275,7 +266,7 @@ export function ProxySetPage() {
             {frontFile && <p className={styles.subtitle}>Selected: {frontFile.name}</p>}
             <button
               type="button"
-              className={(styles.secondaryBtn + " weight-support")}
+              className={(styles.secondaryBtn + " btn-action")}
               disabled={!driveReady || busy}
               onClick={() => void pickFromDrive("front")}
             >
@@ -283,7 +274,7 @@ export function ProxySetPage() {
             </button>
             <button
               type="button"
-              className={(styles.secondaryBtn + " weight-support")}
+              className={(styles.secondaryBtn + " btn-action")}
               disabled={busy}
               onClick={() => void pasteFromClipboard("front")}
             >
@@ -311,7 +302,7 @@ export function ProxySetPage() {
             {backFile && <p className={styles.subtitle}>Selected: {backFile.name}</p>}
             <button
               type="button"
-              className={(styles.secondaryBtn + " weight-support")}
+              className={(styles.secondaryBtn + " btn-action")}
               disabled={!driveReady || busy}
               onClick={() => void pickFromDrive("back")}
             >
@@ -319,7 +310,7 @@ export function ProxySetPage() {
             </button>
             <button
               type="button"
-              className={(styles.secondaryBtn + " weight-support")}
+              className={(styles.secondaryBtn + " btn-action")}
               disabled={busy}
               onClick={() => void pasteFromClipboard("back")}
             >
@@ -338,7 +329,7 @@ export function ProxySetPage() {
           </div>
           <button
             type="button"
-            className={(styles.primaryBtn + " weight-primary")}
+            className={(styles.primaryBtn + " btn-main")}
             disabled={busy || !query.trim() || (!frontFile && !imageUrl.trim())}
             onClick={() => void addCard(query.trim())}
           >
@@ -357,7 +348,7 @@ export function ProxySetPage() {
           <li key={card.id} style={{ display: "flex", gap: "0.75rem", alignItems: "center", padding: "0.45rem 0" }}>
             <img src={card.image_url} alt="" style={{ width: 48, borderRadius: 4 }} />
             <span style={{ flex: 1 }}>{card.name}</span>
-            <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={() => void remove(card)}>
+            <button type="button" className={`is-danger ${(styles.secondaryBtn + " btn-action")}`} onClick={() => void remove(card)}>
               Remove
             </button>
           </li>

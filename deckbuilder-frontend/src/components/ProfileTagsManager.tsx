@@ -95,11 +95,11 @@ export function ProfileTagsManager() {
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
         />
-        <button type="submit" className={(styles.primaryBtn + " weight-primary")} disabled={busy || !name.trim()}>
+        <button type="submit" className={(styles.primaryBtn + " btn-action")} disabled={busy || !name.trim()}>
           {busy ? "Adding…" : "Add tag"}
         </button>
       </form>
-      <button type="button" className={(styles.secondaryBtn + " weight-support")} disabled={busy} onClick={() => void onImport()}>
+      <button type="button" className={(styles.secondaryBtn + " btn-action")} disabled={busy} onClick={() => void onImport()}>
         Import drawer names
       </button>
       {error && <p className={styles.subtitle}>{error}</p>}
@@ -139,7 +139,7 @@ function ProfileTagRow({
           }
         }}
       />
-      <button type="button" className={(styles.secondaryBtn + " weight-support")} onClick={() => onDelete(tag)}>
+      <button type="button" className={`is-danger ${(styles.secondaryBtn + " btn-action")}`} onClick={() => onDelete(tag)}>
         Delete
       </button>
     </li>

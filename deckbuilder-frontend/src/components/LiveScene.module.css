@@ -1,0 +1,72 @@
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.pool,
+.ember {
+  position: absolute;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: var(--ink);
+  will-change: transform;
+}
+
+.pool {
+  background: radial-gradient(closest-side, var(--color), color-mix(in srgb, var(--color) 55%, transparent) 45%, transparent);
+  animation: 40s ease-in-out infinite alternate;
+}
+
+.pathA { animation-name: drift-a; }
+.pathB { animation-name: drift-b; }
+.pathC { animation-name: drift-c; }
+
+@keyframes drift-a {
+  from { transform: translate(-28cqw, -22cqh); }
+  50% { transform: translate(16cqw, 26cqh) scale(1.15); }
+  to { transform: translate(34cqw, -18cqh); }
+}
+
+@keyframes drift-b {
+  from { transform: translate(30cqw, 24cqh) scale(1.1); }
+  50% { transform: translate(-6cqw, -28cqh); }
+  to { transform: translate(-34cqw, 20cqh) scale(1.1); }
+}
+
+@keyframes drift-c {
+  from { transform: translate(-20cqw, 30cqh); }
+  50% { transform: translate(26cqw, 4cqh) scale(0.88); }
+  to { transform: translate(-12cqw, -32cqh) scale(1.1); }
+}
+
+.ember {
+  top: 102cqh;
+  background: radial-gradient(closest-side, var(--color) 30%, color-mix(in srgb, var(--color) 35%, transparent) 55%, transparent);
+  animation: rise 24s linear infinite;
+}
+
+@keyframes rise {
+  from { transform: translate(0, 0); }
+  50% { transform: translate(var(--sway), -56cqh); }
+  80% { opacity: var(--ink); }
+  to { transform: translate(0, -112cqh) scale(0.5); opacity: 0; }
+}
+
+.still i {
+  animation-play-state: paused;
+  will-change: auto;
+}
+
+/* A picture that small would lose dots this fine. */
+.still .ember {
+  scale: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root i {
+    animation-play-state: paused;
+  }
+}

@@ -3,7 +3,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.18rem 0.55rem 0.18rem 0.22rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
   background: color-mix(in srgb, var(--color-surface-alt) 70%, transparent);
   color: var(--color-text-muted);

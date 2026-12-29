@@ -156,14 +156,14 @@ export function TextExportMenu({
             onPointerDown={onResizePointerDown("se")}
           />
           <div className={styles.actions}>
-            <Button type="button" level="primary" className={styles.primaryBtn} onClick={() => void onCopy()}>
+            <Button type="button" kind="main" className={styles.primaryBtn} onClick={() => void onCopy()}>
               Copy
             </Button>
-            <Button type="button" level="quiet" className={styles.ghostBtn} onClick={onDownload}>
+            <Button type="button" kind="action" className={styles.ghostBtn} onClick={onDownload}>
               Download .txt
             </Button>
             {ttsParts?.length ? (
-              <Button type="button" level="quiet" className={styles.ghostBtn} onClick={onTts}>
+              <Button type="button" kind="action" className={styles.ghostBtn} onClick={onTts}>
                 Download TTS object
               </Button>
             ) : null}

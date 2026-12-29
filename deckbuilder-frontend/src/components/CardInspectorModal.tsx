@@ -643,7 +643,7 @@ export function CardInspectorModal({
                 {isMobile && deck?.isOwner ? (
                   <button
                     type="button"
-                    className={`${styles.quickBtn} ${styles.sideRemove}`}
+                    className={`btn-action is-danger ${styles.quickBtn} ${styles.sideRemove}`}
                     onClick={deck.onRemove}
                   >
                     Remove
@@ -675,9 +675,9 @@ export function CardInspectorModal({
                 </div>
                 {isMobile && deck?.isOwner ? (
                   <div className={styles.sideQty}>
-                    <button type="button" className={styles.quickBtn} onClick={() => deck.onQty(1)} aria-label="Increase">+</button>
+                    <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(1)} aria-label="Increase">+</button>
                     <span>{deck.card.quantity}</span>
-                    <button type="button" className={styles.quickBtn} onClick={() => deck.onQty(-1)} aria-label="Decrease">−</button>
+                    <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(-1)} aria-label="Decrease">−</button>
                   </div>
                 ) : null}
               </div>
@@ -724,10 +724,10 @@ export function CardInspectorModal({
             ) : null}
             {!isMobile && deck?.isOwner && (
               <div className={styles.quickQty}>
-                <button type="button" className={styles.quickBtn} onClick={() => deck.onQty(-1)} aria-label="Decrease">−</button>
+                <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(-1)} aria-label="Decrease">−</button>
                 <span>{deck.card.quantity}</span>
-                <button type="button" className={styles.quickBtn} onClick={() => deck.onQty(1)} aria-label="Increase">+</button>
-                <button type="button" className={`${styles.quickBtn} ${styles.quickRemove}`} onClick={deck.onRemove}>Remove</button>
+                <button type="button" className={`btn-icon ${styles.quickBtn}`} onClick={() => deck.onQty(1)} aria-label="Increase">+</button>
+                <button type="button" className={`btn-action is-danger ${styles.quickBtn} ${styles.quickRemove}`} onClick={deck.onRemove}>Remove</button>
               </div>
             )}
           </div>

@@ -1,27 +1,22 @@
 import { useState } from "react";
 import { useTheme } from "../theme/ThemeProvider";
-import type { PresetKind } from "../theme/presets";
 import styles from "./PresetList.module.css";
 
-const KINDS: { id: PresetKind; label: string }[] = [
-  { id: "button", label: "Button" },
-  { id: "background", label: "Background" },
-  { id: "combined", label: "Combined" },
-];
+/** Presets from before December 2026 could hold only a part of a look. */
+const PARTS = { button: "Buttons only", background: "Background only", combined: null };
 
 export function PresetList() {
-  const { simple, presets, savePreset, applyPreset, removePreset } = useTheme();
+  const { presets, savePreset, applyPreset, removePreset } = useTheme();
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<PresetKind>("combined");
 
   return (
     <section className={styles.presets}>
-      <h2>Presets</h2>
+      <h2>Saved looks</h2>
       <form
         className={styles.save}
         onSubmit={(event) => {
           event.preventDefault();
-          savePreset(name, simple ? "combined" : kind);
+          savePreset(name);
           setName("");
         }}
       >
@@ -29,39 +24,24 @@ export function PresetList() {
           value={name}
           maxLength={40}
           placeholder="Name this look"
-          aria-label="Preset name"
+          aria-label="Name for this look"
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" data-choice disabled={!name.trim()}>
+        <button type="submit" className="btn-main" data-choice disabled={!name.trim()}>
           Save
         </button>
       </form>
-      {!simple && <div className={styles.kinds} role="listbox" aria-label="What to save">
-        {KINDS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-choice
-            role="option"
-            aria-selected={kind === item.id}
-            className={kind === item.id ? styles.on : undefined}
-            onClick={() => setKind(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>}
       {presets.length === 0 ? (
-        <p>Name this look to keep it. Saved looks stay on your profile.</p>
+        <p>Name this look to keep it and come back to it later.</p>
       ) : (
         <ul>
           {presets.map((preset) => (
             <li key={preset.id}>
-              <button type="button" data-choice onClick={() => applyPreset(preset.id)}>
+              <button type="button" className="btn-action" data-choice onClick={() => applyPreset(preset.id)}>
                 <b>{preset.name}</b>
-                <span>{preset.simple ? "Simple" : KINDS.find((item) => item.id === preset.kind)?.label ?? "Combined"}</span>
+                {PARTS[preset.kind] && <span>{PARTS[preset.kind]}</span>}
               </button>
-              <button type="button" data-choice aria-label={`Remove ${preset.name}`} onClick={() => removePreset(preset.id)}>
+              <button type="button" className="is-danger btn-action" data-choice aria-label={`Remove ${preset.name}`} onClick={() => removePreset(preset.id)}>
                 Remove
               </button>
             </li>

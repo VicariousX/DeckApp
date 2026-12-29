@@ -11,19 +11,23 @@
   gap: 0.35rem;
 }
 
+.chip {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
+}
+
+.chipOn {
+  composes: btn-choice is-selected from global;
+}
+
 .chip,
 .chipOn,
 .clear {
-  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   min-height: 2.5rem;
   padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
@@ -37,12 +41,6 @@
   color: var(--color-text-muted);
 }
 
-.chipOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text);
-}
-
 .chipOn span {
   color: var(--color-text-accent);
 }
@@ -52,7 +50,7 @@
   grid-template-columns: 148px minmax(0, 1fr);
   gap: 0.85rem;
   padding: 0.7rem;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
 }
@@ -121,30 +119,28 @@
   font-weight: 700;
 }
 
+.verdict {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
+}
+
+.verdictOn {
+  composes: btn-choice is-selected from global;
+}
+
+.verdictOff {
+  composes: btn-choice is-danger from global;
+}
+
 .verdict,
 .verdictOn,
 .verdictOff {
-  appearance: none;
   height: var(--control-h);
   padding: 0 0.7rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 750;
   cursor: pointer;
-}
-
-.verdictOn {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-
-.verdictOff {
-  border-color: var(--color-error, #c45);
-  color: var(--color-error, #c45);
 }
 
 @media (max-width: 700px) {
@@ -157,6 +153,7 @@
 }
 
 .clear {
+  composes: btn-action from global;
   margin-left: auto;
 }
 
@@ -173,7 +170,7 @@
   gap: 0.35rem;
   min-height: 2.5rem;
   padding: 0 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px dashed var(--color-border);
   background: transparent;
   color: var(--color-text);
@@ -201,7 +198,7 @@
 
 .column {
   min-width: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   padding: 0.55rem 0.55rem 0.4rem;
@@ -255,7 +252,7 @@
   min-height: 2.25rem;
   padding: 0.25rem 0.45rem;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text);
   font: inherit;

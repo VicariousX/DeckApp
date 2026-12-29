@@ -1,8 +1,9 @@
 .trigger {
-  width: var(--control-h);
-  height: var(--control-h);
-  border-radius: var(--radius-control);
-  border: none;
+  --btn-radius: 0px;
+  --rise: 0px;
+  width: 3.4rem;
+  height: 100%;
+  --btn-edges: 0 1px;
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -73,20 +74,12 @@
   color: var(--color-text);
 }
 .close {
+  composes: btn-icon from global;
   width: var(--control-h);
   height: var(--control-h);
-  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
-  background: color-mix(in srgb, var(--color-bg) 35%, transparent);
-  color: var(--color-text-muted);
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
-  border-radius: 999px;
-}
-.close:hover,
-.close:focus-visible {
-  color: var(--color-text);
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
 }
 
 .body {
@@ -119,40 +112,25 @@
 }
 
 .seg {
+  composes: btn-group from global;
   display: flex;
-  flex-wrap: wrap;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
-  background: color-mix(in srgb, var(--color-bg) 42%, transparent);
 }
 
 .seg button {
   flex: 1 1 auto;
-  min-height: calc(var(--control-h) - 4px);
-  padding: 0 0.7rem;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-text-muted);
+  min-height: calc(var(--control-h) - 2px);
+  padding: 0 0.9rem;
   font: inherit;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.seg button.segOn {
-  background: var(--nav-bg);
-  color: var(--nav-ink);
-  box-shadow: none;
-}
-
 .select {
   width: 100%;
   min-height: var(--control-h);
   padding: 0 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
   background: color-mix(in srgb, var(--color-bg) 42%, transparent);
   color: var(--color-text);
@@ -166,21 +144,11 @@
   width: 100%;
   min-height: var(--control-h);
   padding: 0 0.85rem;
-  border: none;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--color-bg) 28%, transparent);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.88rem;
   font-weight: 650;
-  text-decoration: none;
   text-align: left;
   cursor: pointer;
-}
-
-.action:hover,
-.action:focus-visible {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 .app,
@@ -198,9 +166,6 @@
   width: 100%;
   min-height: var(--control-h);
   padding: 0 0.15rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 750;
@@ -270,4 +235,8 @@
 .appSolo .appBody {
   max-height: none;
   overflow: visible;
+}
+
+.segOn {
+  composes: is-selected from global;
 }

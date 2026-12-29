@@ -1,0 +1,186 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.lights {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.light {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.light[aria-pressed="true"],
+.tile[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text);
+}
+
+.tints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tint {
+  composes: btn-choice from global;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.2rem;
+  padding: 0 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tint i {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--color-text) 40%, transparent);
+}
+
+.backgrounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.35rem 0.35rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sample {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  border-radius: 8px;
+}
+
+.sample svg,
+.sample img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Lines as thin as they are on the page would vanish at this size. */
+.sample path[fill="none"] {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.page {
+  display: block;
+  padding: 0.75rem 0.7rem;
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+
+/* Corners of full size would make small things look rounder than they are. */
+.page[data-shape="soft"] {
+  --btn-radius: 5px;
+  --radius-control: 5px;
+  --radius-md: 9px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.page[data-shape="crisp"] .panel,
+.page[data-shape="crisp"] .field {
+  border-color: var(--color-border-strong);
+}
+
+.field {
+  height: 1.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+}
+
+.pair {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.sampleButton {
+  flex: 1;
+  padding: 0.25rem 0;
+  font-size: 0.72rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .backgrounds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .looks {
+    gap: 0.45rem;
+  }
+
+  .page {
+    padding: 0.4rem;
+  }
+
+  .panel {
+    padding: 0.4rem;
+  }
+
+  .pair > :last-child {
+    display: none;
+  }
+}

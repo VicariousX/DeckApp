@@ -18,7 +18,7 @@
 .svg {
   width: 100%;
   height: min(28rem, 62vh);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: color-mix(in srgb, var(--color-surface) 90%, #000 10%);
   touch-action: none;

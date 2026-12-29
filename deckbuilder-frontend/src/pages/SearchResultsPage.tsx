@@ -244,7 +244,7 @@ export function SearchResultsPage() {
     <div className={`${transitions.page} ${styles.page}`}>
       <div className={resultStyles.meta}>
         <div className={resultStyles.metaGroup}>
-          <Link to={editTo} className={resultStyles.back}>
+          <Link to={editTo} className={`btn-menu ${resultStyles.back}`}>
             ← Edit {mode} search
           </Link>
           <p className={resultStyles.count}>
@@ -253,7 +253,7 @@ export function SearchResultsPage() {
           {showTargetChip && (
             <span className={resultStyles.targetChip}>
               {target ? `${target.kind} · ${target.name}` : "No target"}
-              <button type="button" aria-label="Hide target indicator" onClick={() => setShowTargetChip(false)}>
+              <button className="btn-icon" type="button" aria-label="Hide target indicator" onClick={() => setShowTargetChip(false)}>
                 ×
               </button>
             </span>
@@ -269,14 +269,14 @@ export function SearchResultsPage() {
             ? `Catalog: ${catalogMeta.card_count.toLocaleString()} cards · updated ${new Date(catalogMeta.downloaded_at).toLocaleDateString()}`
             : catalogProgress.message || "Catalog checking…"}
           {" · "}
-          <Button type="button" level="quiet" onClick={refreshCatalog}>
+          <Button type="button" kind="action" onClick={refreshCatalog}>
             Refresh
           </Button>
         </p>
       )}
       {failed && <ErrorNotice message={errorMessage} />}
       {!searching && !failed && sorted.length === 0 && (
-        <p className={resultStyles.query}>No cards matched. <Link to={editTo}>Edit search</Link></p>
+        <p className={resultStyles.query}>No cards matched. <Link className="btn-menu" to={editTo}>Edit search</Link></p>
       )}
       {partial && (
         <p className={resultStyles.query}>There were too many cards to check, so some matches may be missing. Add a filter to narrow it.</p>
@@ -428,7 +428,7 @@ export function SearchResultsPage() {
       <div className={resultStyles.moreRow}>
         <Button
           type="button"
-          level="support"
+          kind="action"
           className={resultStyles.moreBtn}
           disabled={!canPrev || searching}
           onClick={() => void prevPage()}
@@ -438,7 +438,7 @@ export function SearchResultsPage() {
         <span className={resultStyles.pageLabel}>Page {page}</span>
         <Button
           type="button"
-          level="support"
+          kind="action"
           className={resultStyles.moreBtn}
           disabled={!canNext || searching}
           onClick={() => void nextPage()}

@@ -39,7 +39,7 @@
   min-height: var(--control-h-primary);
   padding: 0 1.05rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-on-accent, #111);
   font-size: 0.88rem;
@@ -70,7 +70,7 @@
   height: 100%;
   padding: 0 0.7rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: transparent;
   color: var(--color-text-muted);
   font-size: 0.82rem;
@@ -90,7 +90,7 @@
   gap: 2px;
   min-width: 11rem;
   padding: 0.3rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);

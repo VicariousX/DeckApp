@@ -322,7 +322,7 @@ export function CardArtPanel({
                   />
                   <button
                     type="button"
-                    className={styles.textBtn}
+                    className={`is-danger ${styles.textBtn}`}
                     disabled={busy}
                     onClick={() => void onRemoveCustom("front")}
                   >
@@ -344,7 +344,7 @@ export function CardArtPanel({
               />
               <button
                 type="button"
-                className={(styles.secondaryBtn + " weight-support")}
+                className={styles.secondaryBtn}
                 disabled={busy}
                 onClick={() => frontInputRef.current?.click()}
               >
@@ -365,7 +365,7 @@ export function CardArtPanel({
                   />
                   <button
                     type="button"
-                    className={styles.textBtn}
+                    className={`is-danger ${styles.textBtn}`}
                     disabled={busy}
                     onClick={() => void onRemoveCustom("back")}
                   >
@@ -387,7 +387,7 @@ export function CardArtPanel({
               />
               <button
                 type="button"
-                className={(styles.secondaryBtn + " weight-support")}
+                className={styles.secondaryBtn}
                 disabled={busy}
                 onClick={() => backInputRef.current?.click()}
               >
@@ -502,7 +502,7 @@ export function CardArtPanel({
                     />
                     <button
                       type="button"
-                      className={styles.textBtn}
+                      className={`is-danger ${styles.textBtn}`}
                       disabled={busy}
                       onClick={() => void onRemoveCustom("front")}
                     >
@@ -524,7 +524,7 @@ export function CardArtPanel({
                 />
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={styles.secondaryBtn}
                   disabled={busy}
                   onClick={() => frontInputRef.current?.click()}
                 >
@@ -544,7 +544,7 @@ export function CardArtPanel({
                     />
                     <button
                       type="button"
-                      className={styles.textBtn}
+                      className={`is-danger ${styles.textBtn}`}
                       disabled={busy}
                       onClick={() => void onRemoveCustom("back")}
                     >
@@ -566,7 +566,7 @@ export function CardArtPanel({
                 />
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={styles.secondaryBtn}
                   disabled={busy}
                   onClick={() => backInputRef.current?.click()}
                 >
@@ -691,7 +691,7 @@ export function CardArtPanel({
                 </p>
                 <button
                   type="button"
-                  className={(styles.secondaryBtn + " weight-support")}
+                  className={styles.secondaryBtn}
                   disabled={busy}
                   onClick={() => void useProxyArt()}
                 >

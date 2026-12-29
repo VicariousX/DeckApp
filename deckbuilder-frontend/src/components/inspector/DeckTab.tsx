@@ -283,7 +283,7 @@ function AddToDeckPanel({
               <button
                 key={d.id}
                 type="button"
-                className={styles.memberRow}
+                className={`btn-menu ${styles.memberRow}`}
                 disabled={busy}
                 onClick={() => {
                   setListOpen(false);
@@ -297,7 +297,7 @@ function AddToDeckPanel({
             {q && visible.length === 0 && (
               <button
                 type="button"
-                className={styles.memberRow}
+                className={`btn-menu ${styles.memberRow}`}
                 disabled={busy}
                 onClick={() => {
                   setListOpen(false);
@@ -332,7 +332,7 @@ function AddToDeckPanel({
     <div className={styles.otherDecks}>
       <button
         type="button"
-        className={styles.disclose}
+        className={`btn-menu ${styles.disclose}`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >

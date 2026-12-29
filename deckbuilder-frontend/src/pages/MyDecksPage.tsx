@@ -399,14 +399,14 @@ export function MyDecksPage() {
           <div className={styles.menu} role="menu">
             {moving ? (
               <div className={styles.menuSheet}>
-                <Button type="button" level="plain" className={styles.menuLink} onClick={() => onMove(deck.id, "")}>
+                <Button type="button" kind="menu" className={styles.menuLink} onClick={() => onMove(deck.id, "")}>
                   Unfiled
                 </Button>
                 {flat.map(({ folder, depth }) => (
                   <Button
                     key={folder.id}
                     type="button"
-                    level="plain"
+                    kind="menu"
                     className={styles.menuLink}
                     style={{ paddingLeft: `${0.55 + depth * 0.75}rem` }}
                     onClick={() => onMove(deck.id, folder.id)}
@@ -417,20 +417,20 @@ export function MyDecksPage() {
               </div>
             ) : (
               <>
-                <Button type="button" level="plain" className={styles.menuLink} role="menuitem" onClick={() => setMoving(true)}>
+                <Button type="button" kind="menu" className={styles.menuLink} role="menuitem" onClick={() => setMoving(true)}>
                   Move to
                 </Button>
-                <Button type="button" level="plain" className={styles.menuLink} role="menuitem" onClick={() => void onComplete(deck)}>
+                <Button type="button" kind="menu" className={styles.menuLink} role="menuitem" onClick={() => void onComplete(deck)}>
                   {deck.completed_at ? "Clear complete" : "Mark complete"}
                 </Button>
                 {hasBranches(deck.id) && (
-                  <Link to={`/deck/${deck.id}/branches`} className={styles.menuLink} role="menuitem">
+                  <Link to={`/deck/${deck.id}/branches`} className={`btn-menu ${styles.menuLink}`} role="menuitem">
                     View branches
                   </Link>
                 )}
                 <Button
                   type="button"
-                  level="plain"
+                  kind="menu"
                   className={styles.menuLink}
                   role="menuitem"
                   onClick={() => {
@@ -443,7 +443,7 @@ export function MyDecksPage() {
                 </Button>
                 <Button
                   type="button"
-                  level="plain"
+                  kind="menu"
                   className={styles.menuLink}
                   role="menuitem"
                   onClick={() => {
@@ -454,7 +454,7 @@ export function MyDecksPage() {
                 >
                   Make search target
                 </Button>
-                <Button type="button" level="plain" className={styles.menuDanger} role="menuitem" onClick={() => onDelete(deck.id, deck.name)}>
+                <Button type="button" kind="menu" className={`is-danger ${styles.menuDanger}`} role="menuitem" onClick={() => onDelete(deck.id, deck.name)}>
                   Delete
                 </Button>
               </>
@@ -498,10 +498,10 @@ export function MyDecksPage() {
           </p>
         </div>
         <div className={styles.headerActions}>
-          <Button type="button" level="quiet" className={styles.ghostBtn} onClick={() => setComposer((c) => (c === "folder" ? null : "folder"))}>
+          <Button type="button" kind="action" className={styles.ghostBtn} onClick={() => setComposer((c) => (c === "folder" ? null : "folder"))}>
             New folder
           </Button>
-          <Button type="button" level="primary" className={styles.primaryBtn} onClick={() => setComposer((c) => (c === "deck" ? null : "deck"))}>
+          <Button type="button" kind="main" className={styles.primaryBtn} onClick={() => setComposer((c) => (c === "deck" ? null : "deck"))}>
             New deck
           </Button>
         </div>
@@ -519,7 +519,7 @@ export function MyDecksPage() {
               <option key={f.id} value={`house:${f.id}`}>{f.name}</option>
             ))}
           </select>
-          <Button type="submit" level="primary" className={styles.primaryBtn} disabled={busy}>{busy ? "Creating…" : "Create"}</Button>
+          <Button type="submit" kind="main" className={styles.primaryBtn} disabled={busy}>{busy ? "Creating…" : "Create"}</Button>
         </form>
       )}
 
@@ -534,7 +534,7 @@ export function MyDecksPage() {
             required
             autoFocus
           />
-          <Button type="submit" level="primary" className={styles.primaryBtn}>Add folder</Button>
+          <Button type="submit" kind="main" className={styles.primaryBtn}>Add folder</Button>
         </form>
       )}
 
@@ -552,10 +552,10 @@ export function MyDecksPage() {
           <option value="color">Color</option>
         </select>
         <div className={styles.viewToggle} role="group" aria-label="Library density">
-          <Button type="button" level="plain" data-selected={view === "covers" ? "" : undefined} className={view === "covers" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "covers"} onClick={() => rememberView("covers")}>
+          <Button type="button" kind="choice" className={styles.viewBtn} aria-pressed={view === "covers"} onClick={() => rememberView("covers")}>
             Covers
           </Button>
-          <Button type="button" level="plain" data-selected={view === "rows" ? "" : undefined} className={view === "rows" ? styles.viewOn : styles.viewBtn} aria-pressed={view === "rows"} onClick={() => rememberView("rows")}>
+          <Button type="button" kind="choice" className={styles.viewBtn} aria-pressed={view === "rows"} onClick={() => rememberView("rows")}>
             Rows
           </Button>
         </div>
@@ -563,7 +563,7 @@ export function MyDecksPage() {
 
       {path.length > 0 && (
         <nav className={styles.crumb} aria-label="Folder">
-          <Button type="button" level="plain" className={styles.crumbBtn} onClick={() => setActiveFolder("all")}>All</Button>
+          <Button type="button" kind="menu" className={styles.crumbBtn} onClick={() => setActiveFolder("all")}>All</Button>
           {path.map((folder, i) => {
             const last = i === path.length - 1;
             return (
@@ -584,7 +584,7 @@ export function MyDecksPage() {
                     />
                   </form>
                 ) : (
-                  <Button type="button" level="plain" className={last ? styles.crumbCurrent : styles.crumbBtn} onClick={() => setActiveFolder(folder.id)}>
+                  <Button type="button" kind="menu" className={last ? styles.crumbCurrent : styles.crumbBtn} onClick={() => setActiveFolder(folder.id)}>
                     {folder.name}
                   </Button>
                 )}
@@ -606,7 +606,7 @@ export function MyDecksPage() {
                 <div className={styles.menu} role="menu">
                   <Button
                     type="button"
-                    level="plain"
+                    kind="menu"
                     className={styles.menuLink}
                     onClick={() => {
                       setFolderDraft(currentFolder.name);
@@ -616,7 +616,7 @@ export function MyDecksPage() {
                   >
                     Rename
                   </Button>
-                  <Button type="button" level="plain" className={styles.menuDanger} onClick={() => onRemoveFolder(currentFolder)}>
+                  <Button type="button" kind="menu" className={`is-danger ${styles.menuDanger}`} onClick={() => onRemoveFolder(currentFolder)}>
                     Delete folder
                   </Button>
                 </div>
@@ -630,10 +630,10 @@ export function MyDecksPage() {
       <div className={styles.filters} role="group" aria-label="Folders">
         {!inside && (
           <>
-            <Button type="button" level="plain" data-selected={activeFolder === "all" ? "" : undefined} className={activeFolder === "all" ? styles.chipOn : styles.chip} aria-pressed={activeFolder === "all"} onClick={() => setActiveFolder("all")}>
+            <Button type="button" kind="choice" className={styles.chip} aria-pressed={activeFolder === "all"} onClick={() => setActiveFolder("all")}>
               All <span className={styles.count}>{decks.length}</span>
             </Button>
-            <Button type="button" level="plain" data-selected={activeFolder === "unfiled" ? "" : undefined} className={activeFolder === "unfiled" ? styles.chipOn : styles.chip} aria-pressed={activeFolder === "unfiled"} onClick={() => setActiveFolder("unfiled")}>
+            <Button type="button" kind="choice" className={styles.chip} aria-pressed={activeFolder === "unfiled"} onClick={() => setActiveFolder("unfiled")}>
               Unfiled <span className={styles.count}>{unfiledCount}</span>
             </Button>
           </>
@@ -642,9 +642,8 @@ export function MyDecksPage() {
           <Button
             key={folder.id}
             type="button"
-            level="plain"
-            data-selected={activeFolder === folder.id ? "" : undefined}
-            className={activeFolder === folder.id ? styles.chipOn : styles.chip}
+            kind="choice"
+            className={styles.chip}
             aria-pressed={activeFolder === folder.id}
             onClick={() => setActiveFolder(folder.id)}
           >

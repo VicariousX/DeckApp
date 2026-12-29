@@ -26,6 +26,12 @@
   --control-h-primary: 44px;
   --menu-gap: 8px;
   --radius-control: 8px;
+  /* Small parts inside a control or a row. */
+  --radius-inset: 6px;
+  /* Cards and rows on a panel. Panels themselves use --radius-md and --radius-lg. */
+  --radius-card: 12px;
+  /* Tags, counters and round buttons. */
+  --radius-pill: 999px;
 
   /* --- Layers ---
      Menus sit over the page. Modals start where overlayManager starts.

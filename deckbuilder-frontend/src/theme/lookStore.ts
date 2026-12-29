@@ -56,8 +56,10 @@ export class LookStore {
   update(change: Partial<Look> | ((look: Look) => Partial<Look>)) {
     const before = this.state.look;
     const patch = typeof change === "function" ? change(before) : change;
-    const keys = (Object.keys(patch) as LookKey[]).filter((key) => patch[key] !== before[key]);
-    if (!keys.length) return;
+    const keys = Object.keys(patch) as LookKey[];
+    if (keys.every((key) => patch[key] === before[key])) return;
+    // All of them are sent, also the ones that stay the same: an account from before
+    // December 2026 may hold them in an older form that reads differently later on.
     if (patch.presets) {
       const old = new Set(before.presets.map((preset) => preset.id));
       const now = new Set(patch.presets.map((preset) => preset.id));

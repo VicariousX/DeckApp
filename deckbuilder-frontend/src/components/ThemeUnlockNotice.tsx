@@ -46,7 +46,7 @@ export function useThemeUnlocks() {
                 </span>
                 <Button
                   type="button"
-                  level="primary"
+                  kind="main"
                   className={styles.action}
                   onClick={() => {
                     setTheme(earned[0].id);
@@ -61,7 +61,7 @@ export function useThemeUnlocks() {
                 {names(held!.themes)} {held!.themes.length > 1 ? "stay" : "stays"} locked: {held!.reason}
               </span>
             )}
-            <button type="button" className={styles.close} aria-label="Dismiss" onClick={dismiss}>
+            <button type="button" className={`btn-icon ${styles.close}`} aria-label="Dismiss" onClick={dismiss}>
               ×
             </button>
           </div>,

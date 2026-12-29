@@ -24,7 +24,7 @@
 .oracleHit {
   margin: 0;
   white-space: pre-wrap;
-  border-radius: 4px;
+  border-radius: var(--radius-inset);
   font-size: 0.86rem;
   line-height: 1.45;
   padding: 0.04rem 0.2rem;
@@ -100,7 +100,7 @@
   min-height: 1.85rem;
   padding: 0.12rem 0.2rem 0.12rem 0.35rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: transparent;
 }
 
@@ -136,27 +136,17 @@
 }
 
 .more {
-  appearance: none;
+  composes: btn-icon from global;
   flex-shrink: 0;
   align-self: center;
   width: 1.4rem;
   height: 1.4rem;
   margin-left: 0.05rem;
   padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
-}
-
-.more:hover,
-.more[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--color-text) 10%, transparent);
-  color: var(--color-text);
 }
 
 .moreMenu {
@@ -166,7 +156,7 @@
   display: flex;
   flex-direction: column;
   padding: 0.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   background: var(--color-surface);
   box-shadow: 0 16px 40px color-mix(in srgb, #000 48%, transparent);
@@ -196,7 +186,7 @@
   width: 100%;
   text-align: left;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -204,10 +194,6 @@
   font-weight: 650;
   padding: 0.38rem 0.45rem;
   cursor: pointer;
-}
-
-.moreMenu button:hover {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 .moreMenu button:disabled {
@@ -222,7 +208,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 0.05rem 0.32rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   color: var(--color-text-muted);
 }
@@ -249,7 +235,7 @@
 .lock {
   appearance: none;
   min-height: 1.25rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: transparent;
   color: var(--color-text-muted);
@@ -297,7 +283,7 @@
   width: 100%;
   min-height: 2.45rem;
   padding: 0.4rem 0.7rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
@@ -338,7 +324,7 @@
   display: flex;
   flex-direction: column;
   max-height: 16rem;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   background: var(--color-surface);
   box-shadow: 0 16px 40px color-mix(in srgb, #000 48%, transparent);
@@ -367,7 +353,6 @@
 
 .option,
 .optionOn {
-  appearance: none;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -375,10 +360,7 @@
   gap: 0.05rem;
   text-align: left;
   padding: 0.48rem 0.7rem;
-  border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-  background: transparent;
-  color: inherit;
   font: inherit;
   cursor: pointer;
 }
@@ -393,10 +375,6 @@
 .optionOn small {
   font-size: 0.7rem;
   color: var(--color-text-muted);
-}
-
-.optionOn {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .preview {
@@ -441,33 +419,18 @@
 }
 
 .seg {
+  composes: btn-group from global;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  overflow: hidden;
 }
 
 .seg button {
   appearance: none;
   min-height: 2.15rem;
-  border: none;
-  border-right: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
-}
-
-.seg button:last-child {
-  border-right: none;
-}
-
-.segOn {
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  color: var(--color-text-accent);
 }
 
 .actions {
@@ -476,13 +439,9 @@
 }
 
 .cancel {
-  appearance: none;
+  composes: btn-action from global;
   min-height: 2.4rem;
   padding: 0 0.9rem;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
@@ -490,14 +449,10 @@
 }
 
 .submit {
-  appearance: none;
+  composes: btn-main from global;
   align-self: stretch;
   flex: 1;
   min-height: 2.4rem;
-  border-radius: 10px;
-  border: 1px solid var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text-accent);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 750;
@@ -505,7 +460,6 @@
 }
 
 .submit:disabled {
-  opacity: 0.45;
   cursor: default;
 }
 
@@ -527,4 +481,8 @@
   .axisLabel small {
     text-align: left;
   }
+}
+
+.segOn {
+  composes: is-selected from global;
 }

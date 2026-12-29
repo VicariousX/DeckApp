@@ -1,19 +1,10 @@
+import { backdropFrom, mapWasHidden, sceneUnderSimple, type Backdrop } from "./background";
 import { castSlots, litStage } from "./cast";
-import { curatedWeights, DEFAULT_WEIGHTS, readButtonWeights, type ButtonWeights } from "./buttons";
+import { DEFAULT_FINISH, readFinish, type ButtonTypes, type LogoShape, type PanelEffect, type Shape } from "./buttons";
 import { readButtonLabels, type ButtonLabelMap } from "./buttonLabels";
 import { readPresets, type PaintPreset } from "./presets";
 import { DEFAULT_SCENE, readScene, sceneFromRecipe, type Scene } from "./scene";
-import {
-  autoSlots,
-  readSimpleDesign,
-  readSimpleMotion,
-  readSimpleSlots,
-  readThemeScope,
-  type SimpleDesign,
-  type SimpleMotion,
-  type SimpleSlots,
-  type ThemeScope,
-} from "./simple";
+import { autoSlots, readSimpleSlots, readThemeScope, type SimpleSlots, type ThemeScope } from "./simple";
 import { readLampTint, stageFromLift, STAGES, type LampTintId } from "./stages";
 import { isAppTheme, STARTER_THEME, themeById, type AppThemeId } from "./themes";
 
@@ -25,15 +16,22 @@ export type Look = {
   mode: AppMode;
   stage: number;
   lampTint: LampTintId;
+  backdrop: Backdrop;
+  /** The drawn picture. Its strength, size and seed also set the moving backgrounds. */
   scene: Scene;
-  peek: boolean;
-  buttons: ButtonWeights;
+  /** The corners of the whole site. */
+  shape: Shape;
+  /** The plate behind the name in the top bar. */
+  logoShape: LogoShape;
+  /** When one half of the name needs an outline, the other gets it too. */
+  logoPair: boolean;
+  /** What panels have around them. */
+  panels: PanelEffect[];
+  /** The look, effects and colors of each type of button. */
+  buttonTypes: ButtonTypes;
   presets: PaintPreset[];
   buttonLabels: ButtonLabelMap;
   labelMode: boolean;
-  simple: boolean;
-  simpleDesign: SimpleDesign;
-  simpleMotion: SimpleMotion;
   simpleSlots: SimpleSlots;
   themeScope: ThemeScope;
   deckOverride: boolean;
@@ -46,15 +44,12 @@ export const DEFAULT_LOOK: Look = {
   mode: "standard",
   stage: 0,
   lampTint: "tan",
+  backdrop: "scene",
   scene: DEFAULT_SCENE,
-  peek: true,
-  buttons: DEFAULT_WEIGHTS,
+  ...DEFAULT_FINISH,
   presets: [],
   buttonLabels: {},
   labelMode: false,
-  simple: true,
-  simpleDesign: "still",
-  simpleMotion: "static",
   // The slots Arcane gets when it is picked, so the name stays readable on its own bar.
   simpleSlots: autoSlots(themeById(STARTER_THEME).colors.length),
   themeScope: "both",
@@ -71,22 +66,35 @@ const bool = (value: unknown) => (typeof value === "boolean" ? value : undefined
 /** Each reads one saved value, or returns undefined when there is nothing usable. */
 const READERS: { [K in LookKey]: (value: unknown, all: Record<string, unknown>) => Look[K] | undefined } = {
   theme: (value) => (typeof value === "string" && isAppTheme(value) ? value : undefined),
-  mode: (value) => (value === "standard" || value === "sky" ? value : undefined),
+  mode: (value, all) => (mapWasHidden(all) ? "standard" : value === "standard" || value === "sky" ? value : undefined),
   stage: (value) => (typeof value === "number" && STAGES[value] ? value : undefined),
   lampTint: (value) => (value ? readLampTint(value) : undefined),
-  scene: (value, all) => readScene(value) ?? sceneFromRecipe(all.recipe),
-  peek: bool,
-  buttons: (value) => (value ? readButtonWeights(value) : undefined),
+  backdrop: (_, all) => backdropFrom(all),
+  scene: (value, all) => sceneUnderSimple(all) ?? readScene(value) ?? sceneFromRecipe(all.recipe),
+  shape: (_, all) => finish(all)?.shape,
+  logoShape: (_, all) => finish(all)?.logoShape,
+  logoPair: (_, all) => finish(all)?.logoPair,
+  panels: (_, all) => finish(all)?.panels,
+  buttonTypes: (_, all) => finish(all)?.buttonTypes,
   presets: (value) => (Array.isArray(value) ? readPresets(value) : undefined),
   buttonLabels: (value) => (value && typeof value === "object" ? readButtonLabels(value) : undefined),
   labelMode: bool,
-  simple: bool,
-  simpleDesign: (value) => (value ? readSimpleDesign(value) : undefined),
-  simpleMotion: (value) => (value ? readSimpleMotion(value) : undefined),
   simpleSlots: (value, all) => (Array.isArray(value) ? readSimpleSlots(value, 5, all.simpleMotion) : undefined),
   themeScope: (value) => (value ? readThemeScope(value) : undefined),
   deckOverride: bool,
 };
+
+function finish(all: Record<string, unknown>) {
+  const styled = all.style !== undefined || (all.buttonStyle !== undefined && all.buttonStyle !== "custom");
+  // Only Studio showed edited buttons, until the styles came. Then a switch did.
+  const edited = all.ownButtons === true || all.buttonStyle === "custom" || (all.simple === false && all.ownButtons === undefined && !styled);
+  const found = readFinish(all, edited);
+  // Before the button types, a main button moved because its color did.
+  if (all.buttonTypes || !Array.isArray(all.simpleSlots) || all.simpleSlots[3] !== "active") return found;
+  const { buttonTypes, ...rest } = found ?? DEFAULT_FINISH;
+  const { main } = buttonTypes;
+  return { ...rest, buttonTypes: { ...buttonTypes, main: { ...main, hover: ["moving" as const, ...main.hover.filter((item) => item !== "moving")] } } };
+}
 
 /** The parts of a saved look that are present and valid. */
 export function readLook(value: unknown): Partial<Look> {
@@ -115,27 +123,10 @@ export function slotsFor(look: Look, colors: string[]): SimpleSlots {
   return slotsUntouched(look) ? castSlots(colors, litStage(look.stage, look.lampTint).bg) : look.simpleSlots;
 }
 
-const buttonsUntouched = (look: Look) =>
-  same(look.buttons, curatedWeights(autoSlots(themeById(look.theme).colors.length))) || isDefault(look, "buttons");
-
-/** Studio's buttons. Until they are edited, they are the ones the Simple look has. */
-export function buttonsFor(look: Look, slots: SimpleSlots): ButtonWeights {
-  return buttonsUntouched(look) ? curatedWeights(slots) : look.buttons;
-}
-
-/**
- * What changes when another theme is picked. Color slots and buttons follow the
- * new theme only while they still are what the old theme set. Once customised,
- * they stay.
- */
+/** What changes when another theme is picked. Color slots chosen by hand stay, as far as the theme has that many colors. */
 export function changeTheme(look: Look, theme: AppThemeId): Partial<Look> {
   const count = themeById(theme).colors.length;
-  const after = autoSlots(count);
-  return {
-    theme,
-    simpleSlots: slotsUntouched(look) ? after : readSimpleSlots(look.simpleSlots, count),
-    ...(buttonsUntouched(look) ? { buttons: curatedWeights(after) } : {}),
-  };
+  return { theme, simpleSlots: slotsUntouched(look) ? autoSlots(count) : readSimpleSlots(look.simpleSlots, count) };
 }
 
 const LOOK_STORE = "deckapp-look";
@@ -178,7 +169,6 @@ function readOldStorage(): Record<string, unknown> {
     lampTint: text("lamp-tint"),
     // Older still: one list of paints for each theme.
     recipe: Array.isArray(paints) ? paints : (paints as Record<string, unknown> | null)?.[text("theme") ?? ""],
-    peek: flag("paint-peek"),
     buttons: json("buttons"),
     presets: json("presets"),
     buttonLabels: json("button-labels"),

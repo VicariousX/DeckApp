@@ -3,7 +3,7 @@ import { litStage } from "./cast";
 import { adjustStage, contrast, mix } from "./contrast";
 import { readLook } from "./look";
 import { readPresets } from "./presets";
-import { DEFAULT_SCENE, mostInk, mutedOver, readScene, SCENES, sceneFromRecipe, shuffled, strengthOf } from "./scene";
+import { DEFAULT_SCENE, mostInk, mutedOver, readScene, SCENES, sceneFromRecipe, shuffled, strengthOf, sceneShades } from "./scene";
 import { STAGES } from "./stages";
 import { THEMES } from "./themes";
 
@@ -61,5 +61,32 @@ describe("a scene", () => {
         }
       });
     }
+  });
+
+  it("has no glass that melts into the page, and stays readable on all of it", () => {
+    const scene = { ...DEFAULT_SCENE, style: "glass" as const, strength: 100 };
+    for (const theme of THEMES) {
+      STAGES.forEach((_, index) => {
+        const lit = litStage(index, "tan", theme.colors);
+        const stage = { ...lit, ...adjustStage(lit) };
+        const muted = mutedOver(scene, theme.colors, stage);
+        for (const { color, most } of sceneShades("glass", theme.colors, stage)) {
+          const under = mix(stage.bg, color, most * strengthOf(scene));
+          expect(contrast(stage.text, under), `${theme.id} ${lit.id} text`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(under, stage.bg), `${theme.id} ${lit.id} glass`).toBeGreaterThan(1.08);
+          expect(contrast(muted, under), `${theme.id} ${lit.id} muted`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  });
+
+  it("tells white glass from black glass at every light level", () => {
+    const [white, black] = ["#f4efe2", "#161616"];
+    STAGES.forEach((_, index) => {
+      const lit = litStage(index, "tan", [white, black]);
+      const stage = { ...lit, ...adjustStage(lit) };
+      const [pale, dark] = sceneShades("glass", [white, black], stage).map(({ color, most }) => mix(stage.bg, color, most));
+      expect(contrast(pale, dark), lit.id).toBeGreaterThan(1.3);
+    });
   });
 });

@@ -73,36 +73,36 @@ export function SearchResultsPanel({
         <div className={resultStyles.toggles}>
           <Button
             type="button"
-            level="plain"
-            data-selected={viewMode === "text" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${viewMode === "text" ? ` ${resultStyles.viewOn}` : ""}`}
+            kind="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={viewMode === "text"}
             onClick={() => setViewMode("text")}
           >
             Text
           </Button>
           <Button
             type="button"
-            level="plain"
-            data-selected={viewMode === "image" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${viewMode === "image" ? ` ${resultStyles.viewOn}` : ""}`}
+            kind="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={viewMode === "image"}
             onClick={() => setViewMode("image")}
           >
             Images
           </Button>
           <Button
             type="button"
-            level="plain"
-            data-selected={browseMode === "catalog" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${browseMode === "catalog" ? ` ${resultStyles.viewOn}` : ""}`}
+            kind="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={browseMode === "catalog"}
             onClick={() => setBrowseMode("catalog")}
           >
             Catalog
           </Button>
           <Button
             type="button"
-            level="plain"
-            data-selected={browseMode === "scroll" ? "" : undefined}
-            className={`${resultStyles.viewBtn}${browseMode === "scroll" ? ` ${resultStyles.viewOn}` : ""}`}
+            kind="choice"
+            className={resultStyles.viewBtn}
+            aria-pressed={browseMode === "scroll"}
             onClick={() => setBrowseMode("scroll")}
           >
             Scroll
@@ -119,7 +119,7 @@ export function SearchResultsPanel({
         </label>
         <Button
           type="button"
-          level="quiet"
+          kind="choice"
           className={resultStyles.dirBtn}
           onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
         >
@@ -181,7 +181,7 @@ export function SearchResultsPanel({
                     {onAddToDeck && (
                       <div className={resultStyles.stepper} role="group" aria-label={card.name}>
                         {n > 0 && onUndoAdd && (
-                          <button type="button" aria-label={`Remove one ${card.name}`} onClick={() => onUndoAdd(card)}>
+                          <button className="btn-icon" type="button" aria-label={`Remove one ${card.name}`} onClick={() => onUndoAdd(card)}>
                             −
                           </button>
                         )}
@@ -200,7 +200,7 @@ export function SearchResultsPanel({
       <div className={resultStyles.moreRow}>
         <Button
           type="button"
-          level="support"
+          kind="action"
           className={resultStyles.moreBtn}
           disabled={!canPrev || searching}
           onClick={() => {
@@ -213,7 +213,7 @@ export function SearchResultsPanel({
         <span className={resultStyles.pageLabel}>Page {page}</span>
         <Button
           type="button"
-          level="support"
+          kind="action"
           className={resultStyles.moreBtn}
           disabled={!canNext || searching}
           onClick={() => {

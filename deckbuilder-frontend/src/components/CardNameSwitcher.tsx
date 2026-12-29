@@ -97,11 +97,9 @@ export function CardNameSwitcher({ currentName }: Props) {
             <li key={name} role="option" aria-selected={i === activeIndex}>
               <button
                 type="button"
-                className={
-                  i === activeIndex
+                className={`btn-menu ${i === activeIndex
                     ? `${styles.item} ${styles.itemActive}`
-                    : styles.item
-                }
+                    : styles.item}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void goToName(name)}
               >

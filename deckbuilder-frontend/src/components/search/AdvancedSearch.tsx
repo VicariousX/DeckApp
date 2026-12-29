@@ -627,12 +627,12 @@ export function AdvancedSearch({
         >
           ✓
         </button>
-        <Button type="button" level="primary" className={`${styles.primary} ${styles.submit}`} onClick={() => submit(barDirty ? validateBar() : bar)}>
+        <Button type="button" kind="main" className={`${styles.primary} ${styles.submit}`} onClick={() => submit(barDirty ? validateBar() : bar)}>
           Search
         </Button>
         <Button
           type="button"
-          level="quiet"
+          kind="action"
           className={styles.ghost}
           onClick={() => {
             setRoot(emptyGroup());
@@ -651,7 +651,7 @@ export function AdvancedSearch({
         <span ref={drawerPanel.anchorRef}>
           <button
             type="button"
-            className={styles.ghost}
+            className={`${styles.ghost} btn-action`}
             onClick={() => setDrawerOpen((v) => !v)}
           >
             {drawerOpen ? "Close tokens" : `Tokens${drawer.length ? ` (${drawer.length})` : ""}`}
@@ -659,7 +659,7 @@ export function AdvancedSearch({
         </span>
         <button
           type="button"
-          className={styles.ghost}
+          className={`${styles.ghost} btn-action`}
           onClick={() => setNameOpen((v) => !v)}
           title="Search name"
         >
@@ -677,7 +677,7 @@ export function AdvancedSearch({
           <>
             <button
               type="button"
-              className={styles.primary}
+              className={`${styles.primary} btn-action`}
               disabled={!serialized.trim()}
               onClick={() => {
                 const query = (barDirty ? validateBar() : serialized).trim();
@@ -701,7 +701,7 @@ export function AdvancedSearch({
             </button>
             <button
               type="button"
-              className={styles.ghost}
+              className={`${styles.ghost} btn-action`}
               disabled={!serialized.trim()}
               onClick={() => {
                 const query = (barDirty ? validateBar() : serialized).trim();
@@ -725,7 +725,7 @@ export function AdvancedSearch({
         ) : (
           <button
             type="button"
-            className={styles.primary}
+            className={`${styles.primary} btn-action`}
             disabled={!serialized.trim()}
             onClick={() => {
               const query = (barDirty ? validateBar() : serialized).trim();
@@ -749,7 +749,7 @@ export function AdvancedSearch({
         <span ref={catalogPanel.anchorRef}>
           <button
             type="button"
-            className={styles.ghost}
+            className={`${styles.ghost} btn-action`}
             onClick={() => setCatalogOpen((v) => !v)}
           >
             {catalogOpen ? "Close catalog" : `Catalog${catalog.length ? ` (${catalog.length})` : ""}`}
@@ -773,7 +773,7 @@ export function AdvancedSearch({
               </div>
               <button
                 type="button"
-                className={styles.ghost}
+                className={`${styles.ghost} btn-icon`}
                 data-no-drag
                 onClick={() => setCatalogOpen(false)}
               >
@@ -783,7 +783,8 @@ export function AdvancedSearch({
             <div className={styles.drawerBar}>
               <button
                 type="button"
-                className={catalogEdit ? styles.primary : styles.ghost}
+                className={`${styles.ghost} btn-choice`}
+                aria-pressed={catalogEdit}
                 onClick={() => setCatalogEdit((v) => !v)}
               >
                 {catalogEdit ? "Done" : "Edit"}
@@ -800,7 +801,7 @@ export function AdvancedSearch({
                 <div key={s.id} className={styles.savedRow}>
                   <button
                     type="button"
-                    className={`${styles.catalogItem} ${editingId === s.id ? styles.catalogItemHot : ""}`}
+                    className={`btn-menu ${styles.catalogItem} ${editingId === s.id ? styles.catalogItemHot : ""}`}
                     title={s.query}
                     onClick={() => {
                       const next = parseQuery(s.query, FIELD_TO_CATEGORY);
@@ -817,7 +818,7 @@ export function AdvancedSearch({
                   {catalogEdit && (
                     <button
                       type="button"
-                      className={styles.ghost}
+                      className={`${styles.ghost} btn-icon`}
                       title="Delete"
                       onClick={() => {
                         persistCatalog(catalog.filter((x) => x.id !== s.id));
@@ -860,7 +861,7 @@ export function AdvancedSearch({
               </div>
               <button
                 type="button"
-                className={styles.ghost}
+                className={`${styles.ghost} btn-icon`}
                 data-no-drag
                 onClick={() => setDrawerOpen(false)}
               >
@@ -870,14 +871,15 @@ export function AdvancedSearch({
             <div className={styles.drawerBar}>
               <button
                 type="button"
-                className={drawerEdit ? styles.primary : styles.ghost}
+                className={`${styles.ghost} btn-choice`}
+                aria-pressed={drawerEdit}
                 onClick={() => setDrawerEdit((v) => !v)}
               >
                 {drawerEdit ? "Done" : "Edit"}
               </button>
               <button
                 type="button"
-                className={styles.ghost}
+                className={`${styles.ghost} btn-action`}
                 onClick={() => {
                   const extras: SavedToken[] = [];
                   const have = new Set(drawer.map((t) => serializeClause(t.clause)));
@@ -911,7 +913,7 @@ export function AdvancedSearch({
               />
               <button
                 type="button"
-                className={styles.ghost}
+                className={`${styles.ghost} btn-choice`}
                 onClick={() => setDrawerSort((s) => (s === "new" ? "name" : "new"))}
               >
                 {drawerSort === "new" ? "Newest" : "Name"}
@@ -957,7 +959,7 @@ export function AdvancedSearch({
                     {drawerEdit && (
                       <button
                         type="button"
-                        className={styles.ghost}
+                        className={`${styles.ghost} btn-icon`}
                         title="Delete"
                         onClick={() => persistDrawer(drawer.filter((x) => x.id !== s.id))}
                       >
@@ -1267,7 +1269,7 @@ function ClauseRow({
               <div className={styles.catalogHandle} onPointerDown={pinPanel.onHandlePointerDown}>
                 Quick fields
               </div>
-              <button type="button" className={styles.ghost} data-no-drag onClick={() => setEditPins?.(false)}>
+              <button type="button" className={`${styles.ghost} btn-icon`} data-no-drag onClick={() => setEditPins?.(false)}>
                 ×
               </button>
             </div>
@@ -1275,6 +1277,7 @@ function ClauseRow({
               <span>Board position</span>
               <button
                 type="button"
+                className="btn-choice"
                 data-on={pinLayout === "board-first"}
                 onClick={() => onPinLayout?.("board-first")}
               >
@@ -1282,6 +1285,7 @@ function ClauseRow({
               </button>
               <button
                 type="button"
+                className="btn-choice"
                 data-on={pinLayout !== "board-first"}
                 onClick={() => onPinLayout?.("pins-first")}
               >
@@ -1330,6 +1334,7 @@ function ClauseRow({
                     />
                     <button
                       type="button"
+                      className="btn-icon"
                       disabled={i === 0}
                       onClick={() => {
                         const next = [...pinList];
@@ -1341,6 +1346,7 @@ function ClauseRow({
                     </button>
                     <button
                       type="button"
+                      className="btn-icon"
                       disabled={i === pinList.length - 1}
                       onClick={() => {
                         const next = [...pinList];
@@ -1350,7 +1356,7 @@ function ClauseRow({
                     >
                       ↓
                     </button>
-                    <button type="button" onClick={() => savePins(pinList.filter((_, j) => j !== i))}>
+                    <button type="button" className="btn-icon" onClick={() => savePins(pinList.filter((_, j) => j !== i))}>
                       ×
                     </button>
                   </div>
@@ -1369,7 +1375,7 @@ function ClauseRow({
               ))}
               <button
                 type="button"
-                className={styles.pin}
+                className={`btn-choice ${styles.pin}`}
                 onClick={() => savePins([...pinList, { key: "t", name: "t", category: "type" }])}
               >
                 +
@@ -1453,7 +1459,7 @@ function ClauseRow({
                       <button
                         key={`${item.category}:${item.key}`}
                         type="button"
-                        className={`${styles.menuItem}${idx === hi ? ` ${styles.menuOn}` : ""}`}
+                        className={`btn-menu ${styles.menuItem}${idx === hi ? ` ${styles.menuOn}` : ""}`}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => {
                           onPick(item);
@@ -1556,7 +1562,7 @@ function ClauseRow({
             />
           )}
           {symbols && !colorMode && (
-            <button type="button" tabIndex={-1} className={styles.symBtn} onClick={() => setSymOpen((v) => !v)}>
+            <button type="button" tabIndex={-1} className={`btn-icon ${styles.symBtn}`} onClick={() => setSymOpen((v) => !v)}>
               {"{ }"}
             </button>
           )}
@@ -1564,7 +1570,7 @@ function ClauseRow({
             <div className={styles.menu}>
               <button
                 type="button"
-                className={styles.menuItem}
+                className={`btn-menu ${styles.menuItem}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setDraft({ ...draft, value: `${draft.value}~` });
@@ -1577,7 +1583,7 @@ function ClauseRow({
                 <button
                   key={s.insert}
                   type="button"
-                  className={styles.menuItem}
+                  className={`btn-menu ${styles.menuItem}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setDraft({ ...draft, value: `${draft.value}${s.insert}` });
@@ -1597,7 +1603,7 @@ function ClauseRow({
                 <button
                   key={s}
                   type="button"
-                  className={styles.menuItem}
+                  className={`btn-menu ${styles.menuItem}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setDraft({ ...draft, value: s });
@@ -1611,7 +1617,7 @@ function ClauseRow({
           )}
         </div>
 
-        <button type="button" className={styles.primary} disabled={!draft.value.trim()} onClick={onSubmit}>
+        <button type="button" className={`${styles.primary} btn-action`} disabled={!draft.value.trim()} onClick={onSubmit}>
           {draft.editId ? "Update" : "Add"}
         </button>
       </div>
@@ -1712,6 +1718,7 @@ function Bubble({
           <span className={styles.joinSwitch} role="group" aria-label="Group match">
             <button
               type="button"
+              className="btn-choice"
               data-on={group.join === "and"}
               onClick={() => {
                 if (group.join === "and") return;
@@ -1722,6 +1729,7 @@ function Bubble({
             </button>
             <button
               type="button"
+              className="btn-choice"
               data-on={group.join === "or"}
               onClick={() => {
                 if (group.join === "or") return;
@@ -1734,7 +1742,7 @@ function Bubble({
         )}
         <button
           type="button"
-          className={styles.ghost}
+          className={`${styles.ghost} btn-action`}
           onClick={() =>
             onPatch((tree) => {
               if (isRoot || tree.id === group.id) {
@@ -1755,7 +1763,7 @@ function Bubble({
           Add group
         </button>
         {!isRoot && (
-          <button type="button" className={styles.ghost} onClick={() => onPatch((tree) => removeNode(tree, group.id))}>
+          <button type="button" className={`is-danger ${styles.ghost} btn-action`} onClick={() => onPatch((tree) => removeNode(tree, group.id))}>
             Remove
           </button>
         )}
@@ -1846,24 +1854,24 @@ function Token({
         </span>
         <span className={styles.tokenActs}>
           {onApply && (
-            <button type="button" onClick={onApply} aria-label="Add to query" title="Add to query">
+            <button type="button" className="btn-icon" onClick={onApply} aria-label="Add to query" title="Add to query">
               +
             </button>
           )}
           {onExtract && (
-            <button type="button" onClick={onExtract} aria-label="Move to bench" title="Move to bench">
+            <button type="button" className="btn-icon" onClick={onExtract} aria-label="Move to bench" title="Move to bench">
               ▴
             </button>
           )}
           {onSave && (
-            <button type="button" onClick={onSave} aria-label="Save token" title="Save token">
+            <button type="button" className="btn-icon" onClick={onSave} aria-label="Save token" title="Save token">
               ☆
             </button>
           )}
-          <button type="button" onClick={onEdit} aria-label="Edit token" title="Edit">
+          <button type="button" className="btn-icon" onClick={onEdit} aria-label="Edit token" title="Edit">
             ✎
           </button>
-          <button type="button" onClick={onRemove} aria-label="Remove token" title="Remove">
+          <button type="button" className="btn-icon" onClick={onRemove} aria-label="Remove token" title="Remove">
             ×
           </button>
         </span>

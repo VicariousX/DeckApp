@@ -36,44 +36,33 @@
 }
 
 .segments {
+  composes: btn-group from global;
   display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
 }
 
 .segments button {
   padding: 2px 8px;
-  border: none;
-  background: transparent;
-  color: inherit;
   font-size: 0.75rem;
   font-weight: 650;
   text-transform: uppercase;
   cursor: pointer;
 }
 
-.segments button[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.flag {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
+}
+
+.flagOn {
+  composes: btn-choice is-selected from global;
 }
 
 .flag,
 .flagOn {
   padding: 2px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
   font-size: 0.7rem;
   font-weight: 650;
   cursor: pointer;
-}
-
-.flagOn {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
 }
 
 .colors {
@@ -82,20 +71,14 @@
 }
 
 .color {
+  composes: btn-choice from global;
+  --choice-line: var(--color-border);
   display: grid;
   place-items: center;
   width: var(--control);
   height: var(--control);
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: transparent;
   cursor: pointer;
-}
-
-.color[aria-pressed="true"] {
-  border: 2px solid var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
 .typeBox {
@@ -111,13 +94,15 @@
   margin-top: 4px;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-inset);
   background: var(--color-surface);
 }
 
 .joined {
+  composes: btn-group from global;
+  --choice-frame: var(--radius-control);
+  --group-line: var(--color-border-strong);
   display: flex;
-  align-items: stretch;
 }
 
 .joined textarea {
@@ -125,8 +110,6 @@
   min-height: 36px;
   overflow: hidden;
   resize: none;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
 }
 
 .add {
@@ -135,62 +118,51 @@
   width: 36px;
   min-height: 36px;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-left: none;
-  border-radius: 0 8px 8px 0;
-  background: var(--color-surface);
-  color: inherit;
   font-size: 1.1rem;
   font-weight: 650;
   line-height: 1;
   cursor: pointer;
 }
 
-.stepper {
-  display: flex;
-  align-items: center;
+.stat {
   height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px 0 0 8px;
-  background: var(--color-surface);
 }
 
-.stepper button {
-  width: 28px;
-  height: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
+.stat button {
+  min-width: 36px;
   font-size: 1rem;
   cursor: pointer;
 }
 
-.stepper input {
+.stat input {
   width: 52px;
-  border: none;
-  outline: none;
-  background: transparent;
   color: inherit;
+  background: transparent;
   font: inherit;
   text-align: center;
   appearance: textfield;
 }
 
-.stepper input::-webkit-outer-spin-button,
-.stepper input::-webkit-inner-spin-button {
+.stat .cycle {
+  min-width: 48px;
+  font-size: 0.8rem;
+}
+
+.addStat {
+  min-height: 36px;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+}
+
+.stat input::-webkit-outer-spin-button,
+.stat input::-webkit-inner-spin-button {
   margin: 0;
   -webkit-appearance: none;
 }
 
 .cycle {
-  min-width: 52px;
-  height: 36px;
+  composes: btn-choice from global;
   padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
@@ -207,7 +179,7 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.85rem;
 }
 

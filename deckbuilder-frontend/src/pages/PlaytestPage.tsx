@@ -1238,13 +1238,13 @@ export function PlaytestPage() {
                 X={libSlot}
               </button>
             </div>
-            <button type="button" onClick={() => {
+            <button className="btn-menu" type="button" onClick={() => {
               const ids = targets(menu.card.instanceId);
               const all = Object.values(seat.zones).flat();
               setEnhanceList(ids.map((id) => all.find((x) => x.instanceId === id)).filter((x): x is PlayCard => Boolean(x)));
               setMenu(null);
             }}>Enhance</button>
-            <button type="button" onClick={() => {
+            <button className="btn-menu" type="button" onClick={() => {
               const ids = targets(menu.card.instanceId);
               const all = Object.values(seat.zones).flat();
               const cards = ids.map((id) => all.find((c) => c.instanceId === id)).filter((c): c is PlayCard => Boolean(c));
@@ -1252,7 +1252,7 @@ export function PlaytestPage() {
               setMenu(null);
             }}>Tap / untap</button>
             {menu.card.token && !menu.card.tapped && seat.zones.battlefield.filter((c) => c.token && !c.tapped && tokenStackKey(c, table.turn) === tokenStackKey(menu.card, table.turn)).length > 1 ? (
-              <button type="button" onClick={() => {
+              <button className="btn-menu" type="button" onClick={() => {
                 const ids = seat.zones.battlefield
                   .filter((c) => c.token && !c.tapped && tokenStackKey(c, table.turn) === tokenStackKey(menu.card, table.turn))
                   .map((c) => c.instanceId);
@@ -1260,54 +1260,54 @@ export function PlaytestPage() {
                 setMenu(null);
               }}>Tap all</button>
             ) : null}
-            <button type="button" onClick={() => {
+            <button className="btn-menu" type="button" onClick={() => {
               dispatch({ type: "counterMany", instanceIds: targets(menu.card.instanceId), key: plusKey(menu.card), delta: 1 });
             }}>+ {plusKey(menu.card)}</button>
-            <button type="button" onClick={() => {
+            <button className="btn-menu" type="button" onClick={() => {
               dispatch({ type: "align", instanceIds: targets(menu.card.instanceId) });
               setMenu(null);
             }}>Align</button>
             {picked.length > 1 ? (
-              <button type="button" onClick={() => {
+              <button className="btn-menu" type="button" onClick={() => {
                 dispatch({ type: "attach", instanceIds: targets(menu.card.instanceId).filter((id) => id !== menu.card.instanceId), to: menu.card.instanceId });
                 setMenu(null);
               }}>Attach selection</button>
             ) : null}
             {menu.card.attachedTo ? (
-              <button type="button" onClick={() => {
+              <button className="btn-menu" type="button" onClick={() => {
                 dispatch({ type: "attach", instanceIds: [menu.card.instanceId], to: null });
                 setMenu(null);
               }}>Detach</button>
             ) : null}
-            <button type="button" onClick={() => setBranch((b) => (b === "move" ? null : "move"))}>Move to ▸</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "move" ? null : "move"))}>Move to ▸</button>
             {branch === "move" && (
               <div className={styles.menuBlock}>
                 {MOVE_ZONES.map((z) =>
                   z.id === "library" ? (
                     <div key={z.id}>
-                      <button type="button" onClick={() => setLibDestOpen((v) => !v)}>Library ▸</button>
+                      <button className="btn-menu" type="button" onClick={() => setLibDestOpen((v) => !v)}>Library ▸</button>
                       {libDestOpen && (
                         <div className={styles.menuBlock}>
-                          <button type="button" onClick={() => {
+                          <button className="btn-menu" type="button" onClick={() => {
                             targets(menu.card.instanceId).forEach((id, i) =>
                               dispatch({ type: "move", seatId: seat.id, instanceId: id, to: "library", index: i })
                             );
                             setMenu(null); setBranch(null); setLibDestOpen(false);
                           }}>Top</button>
-                          <button type="button" onClick={() => {
+                          <button className="btn-menu" type="button" onClick={() => {
                             targets(menu.card.instanceId).forEach((id) =>
                               dispatch({ type: "move", seatId: seat.id, instanceId: id, to: "library" })
                             );
                             setMenu(null); setBranch(null); setLibDestOpen(false);
                           }}>Bottom</button>
-                          <button type="button" onClick={() => {
+                          <button className="btn-menu" type="button" onClick={() => {
                             const slot = Math.max(1, libSlot) - 1;
                             targets(menu.card.instanceId).forEach((id, i) =>
                               dispatch({ type: "move", seatId: seat.id, instanceId: id, to: "library", index: slot + i })
                             );
                             setMenu(null); setBranch(null); setLibDestOpen(false);
                           }}>Slot {xv(libSlot)} from top</button>
-                          <button type="button" onClick={() => {
+                          <button className="btn-menu" type="button" onClick={() => {
                             targets(menu.card.instanceId).forEach((id) =>
                               dispatch({ type: "move", seatId: seat.id, instanceId: id, to: "library" })
                             );
@@ -1318,8 +1318,7 @@ export function PlaytestPage() {
                       )}
                     </div>
                   ) : (
-                    <button
-                      key={z.id}
+                    <button className="btn-menu" key={z.id}
                       type="button"
                       onClick={() => {
                         targets(menu.card.instanceId).forEach((id) =>
@@ -1336,33 +1335,33 @@ export function PlaytestPage() {
             )}
             {searchZone === "library" && (
               <>
-                <button type="button" onClick={() => setBranch((b) => (b === "libcard" ? null : "libcard"))}>Library actions ▸</button>
+                <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "libcard" ? null : "libcard"))}>Library actions ▸</button>
                 {branch === "libcard" && (
                   <div className={styles.menuBlock}>
-                    <button type="button" onClick={() => {
+                    <button className="btn-menu" type="button" onClick={() => {
                       dispatch({ type: "move", seatId: seat.id, instanceId: menu.card.instanceId, to: "library", index: 0 });
                       dispatch({ type: "shuffle", seatId: seat.id });
                       dispatch({ type: "move", seatId: seat.id, instanceId: menu.card.instanceId, to: "library", index: 0 });
                       setMenu(null);
                     }}>Shuffle, place on top</button>
-                    <button type="button" onClick={() => {
+                    <button className="btn-menu" type="button" onClick={() => {
                       dispatch({ type: "log", text: `Revealed ${menu.card.name}` });
                       dispatch({ type: "move", seatId: seat.id, instanceId: menu.card.instanceId, to: "hand" });
                       dispatch({ type: "shuffle", seatId: seat.id });
                       setMenu(null);
                     }}>Reveal, hand, shuffle</button>
-                    <button type="button" onClick={() => {
+                    <button className="btn-menu" type="button" onClick={() => {
                       dispatch({ type: "log", text: `Revealed ${menu.card.name}` });
                       dispatch({ type: "shuffle", seatId: seat.id });
                       dispatch({ type: "move", seatId: seat.id, instanceId: menu.card.instanceId, to: "library", index: 0 });
                       setMenu(null);
                     }}>Reveal, shuffle, put on top</button>
-                    <button type="button" onClick={() => {
+                    <button className="btn-menu" type="button" onClick={() => {
                       dispatch({ type: "move", seatId: seat.id, instanceId: menu.card.instanceId, to: "hand" });
                       dispatch({ type: "shuffle", seatId: seat.id });
                       setMenu(null);
                     }}>Hand & shuffle</button>
-                    <button type="button" onClick={() => {
+                    <button className="btn-menu" type="button" onClick={() => {
                       dispatch({ type: "move", seatId: seat.id, instanceId: menu.card.instanceId, to: "library", index: 0 });
                       setMenu(null);
                     }}>Place on top</button>
@@ -1370,12 +1369,12 @@ export function PlaytestPage() {
                 )}
               </>
             )}
-            <button type="button" onClick={() => setBranch((b) => (b === "cardx" ? null : "cardx"))}>More ▸</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "cardx" ? null : "cardx"))}>More ▸</button>
             {branch === "cardx" && (
               <div className={styles.menuBlock}>
-                <button type="button" onClick={() => { dispatch({ type: "facedown", instanceId: menu.card.instanceId }); setMenu(null); }}>Flip card</button>
-                <button type="button" onClick={() => { dispatch({ type: "flip", instanceId: menu.card.instanceId }); setMenu(null); }}>Switch face</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "facedown", instanceId: menu.card.instanceId }); setMenu(null); }}>Flip card</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "flip", instanceId: menu.card.instanceId }); setMenu(null); }}>Switch face</button>
+                <button className="btn-menu" type="button" onClick={() => {
                   dispatch({
                     type: "gainControl",
                     instanceId: menu.card.instanceId,
@@ -1384,36 +1383,36 @@ export function PlaytestPage() {
                   });
                   setMenu(null);
                 }}>Gain control until end of turn</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => {
                   dispatch({ type: "gainControl", instanceId: menu.card.instanceId, seatId: "opponent" });
                   setMenu(null);
                 }}>Gain control</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => {
                   const fromCommand = table.seats.some((s) => s.zones.command.some((c) => c.instanceId === menu.card.instanceId));
                   if (settings.assistants?.tax && fromCommand) setPendingTax(menu.card);
                   else dispatch({ type: "cast", instanceId: menu.card.instanceId });
                   setMenu(null);
                 }}>Cast</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => {
                   dispatch({ type: "activate", instanceId: menu.card.instanceId, name: `${menu.card.name} ability` });
                   setMenu(null);
                 }}>Activate</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => {
                   dispatch({ type: "counter", instanceId: menu.card.instanceId, key: "toughness", delta: libSlot - (menu.card.counters.toughness ?? menu.card.toughness ?? 0) });
                   setMenu(null);
                 }}>Set toughness to X</button>
                 {menu.card.controllerSeat !== menu.card.ownerSeat ? (
-                  <button type="button" onClick={() => {
+                  <button className="btn-menu" type="button" onClick={() => {
                     dispatch({ type: "releaseControl", instanceId: menu.card.instanceId });
                     setMenu(null);
                   }}>Give back</button>
                 ) : null}
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => {
                   dispatch({ type: "cloneMany", instanceIds: targets(menu.card.instanceId) });
                   setMenu(null);
                 }}>Make Token Copy</button>
-                <button type="button" onClick={() => { setInspect(menu.card); setMenu(null); }}>Card page</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => { setInspect(menu.card); setMenu(null); }}>Card page</button>
+                <button className="btn-menu" type="button" onClick={() => {
                   dispatch({ type: "removeMany", instanceIds: targets(menu.card.instanceId) });
                   clearSelection();
                   setMenu(null);
@@ -1434,41 +1433,41 @@ export function PlaytestPage() {
                 X={libX}
               </button>
             </div>
-            <button type="button" onClick={() => { dispatch({ type: "draw", seatId: seat.id, n: libX }); setTableMenu(null); }}>Draw {xv(libX)}</button>
-            <button type="button" onClick={() => { dispatch({ type: "nextTurn", untap: settings.nextTurnUntap, draw: settings.nextTurnDraw }); setTableMenu(null); }}>Next turn</button>
-            <button type="button" onClick={() => { dispatch({ type: "shuffle", seatId: seat.id }); setTableMenu(null); }}>Shuffle</button>
-            <button type="button" onClick={() => { dispatch({ type: "untapAll", seatId: seat.id }); setTableMenu(null); }}>Untap all</button>
-            <button type="button" onClick={() => { dispatch({ type: "proliferate", seatId: seat.id }); setTableMenu(null); }}>Proliferate</button>
-            <button type="button" onClick={() => { dispatch({ type: "mulligan", seatId: seat.id, kind: settings.mulligan }); setTableMenu(null); }}>Mulligan</button>
-            <button type="button" onClick={() => setBranch((b) => (b === "mech" ? null : "mech"))}>Mechanics ▸</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "draw", seatId: seat.id, n: libX }); setTableMenu(null); }}>Draw {xv(libX)}</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "nextTurn", untap: settings.nextTurnUntap, draw: settings.nextTurnDraw }); setTableMenu(null); }}>Next turn</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "shuffle", seatId: seat.id }); setTableMenu(null); }}>Shuffle</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "untapAll", seatId: seat.id }); setTableMenu(null); }}>Untap all</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "proliferate", seatId: seat.id }); setTableMenu(null); }}>Proliferate</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "mulligan", seatId: seat.id, kind: settings.mulligan }); setTableMenu(null); }}>Mulligan</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "mech" ? null : "mech"))}>Mechanics ▸</button>
             {branch === "mech" && (
               <div className={styles.menuBlock}>
-                <button type="button" onClick={() => { dispatch({ type: "mill", seatId: seat.id, n: libX }); setTableMenu(null); }}>Mill {xv(libX)}</button>
-                <button type="button" onClick={() => { setLookKind("scry"); setScryN(seat.zones.library.slice(0, libX)); setTableMenu(null); }}>Scry/Surveil {xv(libX)}</button>
-                <button type="button" onClick={() => { setLookKind("searchTop"); setScryN(seat.zones.library.slice(0, libX)); setTableMenu(null); }}>Search top {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "mill", seatId: seat.id, n: libX }); setTableMenu(null); }}>Mill {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { setLookKind("scry"); setScryN(seat.zones.library.slice(0, libX)); setTableMenu(null); }}>Scry/Surveil {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { setLookKind("searchTop"); setScryN(seat.zones.library.slice(0, libX)); setTableMenu(null); }}>Search top {xv(libX)}</button>
               </div>
             )}
-            <button type="button" onClick={() => setBranch((b) => (b === "roll" ? null : "roll"))}>Roll / flip ▸</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "roll" ? null : "roll"))}>Roll / flip ▸</button>
             {branch === "roll" && (
               <div className={styles.menuBlock}>
-                <button type="button" onClick={() => { dispatch({ type: "log", text: `d20 = ${roll(20)}` }); setTableMenu(null); }}>d20</button>
-                <button type="button" onClick={() => { dispatch({ type: "log", text: `d6 = ${roll(6)}` }); setTableMenu(null); }}>d6</button>
-                <button type="button" onClick={() => { dispatch({ type: "log", text: `d${libX} = ${roll(libX)}` }); setTableMenu(null); }}>d{xv(libX)}</button>
-                <button type="button" onClick={() => { const face = Math.random() < 0.5 ? "Heads" : "Tails"; setCoin(face); dispatch({ type: "log", text: `Coin: ${face}` }); setTableMenu(null); }}>Coin flip</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d20 = ${roll(20)}` }); setTableMenu(null); }}>d20</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d6 = ${roll(6)}` }); setTableMenu(null); }}>d6</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d${libX} = ${roll(libX)}` }); setTableMenu(null); }}>d{xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { const face = Math.random() < 0.5 ? "Heads" : "Tails"; setCoin(face); dispatch({ type: "log", text: `Coin: ${face}` }); setTableMenu(null); }}>Coin flip</button>
+                <button className="btn-menu" type="button" onClick={() => {
                   const flips = Array.from({ length: libX }, () => (Math.random() < 0.5 ? "H" : "T"));
                   dispatch({ type: "log", text: `Flip ${libX}: ${flips.join(" ")}` });
                   setTableMenu(null);
                 }}>Flip {xv(libX)}</button>
               </div>
             )}
-            <button type="button" onClick={() => setBranch((b) => (b === "extra" ? null : "extra"))}>Extra ▸</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "extra" ? null : "extra"))}>Extra ▸</button>
             {branch === "extra" && (
               <div className={styles.menuBlock}>
-                <button type="button" onClick={() => { const prev = history.current.pop(); if (prev) dispatch({ type: "hydrate", state: prev }); setTableMenu(null); }}>Undo</button>
-                <button type="button" onClick={() => { setKit({ kind: "tokens", tab: "tokens" }); setTableMenu(null); }}>Tokens</button>
-                <button type="button" onClick={() => { setKit({ kind: "side", tab: "side" }); setTableMenu(null); }}>Sideboard</button>
-                <button type="button" onClick={() => { setSettingsOpen(true); setTableMenu(null); }}>Settings</button>
+                <button className="btn-menu" type="button" onClick={() => { const prev = history.current.pop(); if (prev) dispatch({ type: "hydrate", state: prev }); setTableMenu(null); }}>Undo</button>
+                <button className="btn-menu" type="button" onClick={() => { setKit({ kind: "tokens", tab: "tokens" }); setTableMenu(null); }}>Tokens</button>
+                <button className="btn-menu" type="button" onClick={() => { setKit({ kind: "side", tab: "side" }); setTableMenu(null); }}>Sideboard</button>
+                <button className="btn-menu" type="button" onClick={() => { setSettingsOpen(true); setTableMenu(null); }}>Settings</button>
               </div>
             )}
           </MenuBox>
@@ -1486,17 +1485,17 @@ export function PlaytestPage() {
                 X={libX}
               </button>
             </div>
-            <button type="button" onClick={() => { dispatch({ type: "draw", seatId: seat.id, n: libX }); setLibMenu(null); }}>Draw {xv(libX)}</button>
-            <button type="button" onClick={() => { setSearchZone("library"); setLibMenu(null); }}>Search</button>
-            <button type="button" onClick={() => { dispatch({ type: "shuffle", seatId: seat.id }); setLibMenu(null); }}>Shuffle</button>
-            <button type="button" onClick={() => setBranch((b) => (b === "mech" ? null : "mech"))}>Mechanics ▸</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "draw", seatId: seat.id, n: libX }); setLibMenu(null); }}>Draw {xv(libX)}</button>
+            <button className="btn-menu" type="button" onClick={() => { setSearchZone("library"); setLibMenu(null); }}>Search</button>
+            <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "shuffle", seatId: seat.id }); setLibMenu(null); }}>Shuffle</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "mech" ? null : "mech"))}>Mechanics ▸</button>
             {branch === "mech" && (
               <div className={styles.menuBlock}>
-                <button type="button" onClick={() => { setLookKind("searchTop"); setScryN(seat.zones.library.slice(0, libX)); setLibMenu(null); }}>Search top {xv(libX)}</button>
-                <button type="button" onClick={() => { setLookKind("scry"); setScryN(seat.zones.library.slice(0, libX)); setLibMenu(null); }}>Scry/Surveil {xv(libX)}</button>
-                <button type="button" onClick={() => { dispatch({ type: "mill", seatId: seat.id, n: libX }); setLibMenu(null); }}>Mill {xv(libX)}</button>
-                <button type="button" onClick={() => { dispatch({ type: "exileTop", seatId: seat.id, n: libX }); setLibMenu(null); }}>Exile {xv(libX)}</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => { setLookKind("searchTop"); setScryN(seat.zones.library.slice(0, libX)); setLibMenu(null); }}>Search top {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { setLookKind("scry"); setScryN(seat.zones.library.slice(0, libX)); setLibMenu(null); }}>Scry/Surveil {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "mill", seatId: seat.id, n: libX }); setLibMenu(null); }}>Mill {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "exileTop", seatId: seat.id, n: libX }); setLibMenu(null); }}>Exile {xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => {
                   const revealed: PlayCard[] = [];
                   let hit: string | null = null;
                   for (const c of seat.zones.library) {
@@ -1506,7 +1505,7 @@ export function PlaytestPage() {
                   }
                   setLookKind("cascade"); setCascadeHit(hit); setScryN(revealed); setLibMenu(null);
                 }}>Cascade {xv(libX)}</button>
-                <button type="button" onClick={() => {
+                <button className="btn-menu" type="button" onClick={() => {
                   const revealed: PlayCard[] = [];
                   let hit: string | null = null;
                   for (const c of seat.zones.library) {
@@ -1518,23 +1517,22 @@ export function PlaytestPage() {
                 }}>Discover {xv(libX)}</button>
               </div>
             )}
-            <button type="button" onClick={() => setBranch((b) => (b === "reveal" ? null : "reveal"))}>Reveal ▸</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "reveal" ? null : "reveal"))}>Reveal ▸</button>
             {branch === "reveal" && (
               <div className={styles.menuBlock}>
-                <button type="button" onClick={() => { dispatch({ type: "revealTop", seatId: seat.id, mode: "self" }); setLibMenu(null); }}>Reveal top (only me)</button>
-                <button type="button" onClick={() => { dispatch({ type: "revealTop", seatId: seat.id, mode: "all" }); setLibMenu(null); }}>Reveal top (all)</button>
-                <button type="button" onClick={() => { dispatch({ type: "revealTop", seatId: seat.id, mode: "hidden" }); setLibMenu(null); }}>Hide top</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "revealTop", seatId: seat.id, mode: "self" }); setLibMenu(null); }}>Reveal top (only me)</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "revealTop", seatId: seat.id, mode: "all" }); setLibMenu(null); }}>Reveal top (all)</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "revealTop", seatId: seat.id, mode: "hidden" }); setLibMenu(null); }}>Hide top</button>
               </div>
             )}
-            <button type="button" onClick={() => setBranch((b) => (b === "lands" ? null : "lands"))}>Basic lands ▸</button>
+            <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "lands" ? null : "lands"))}>Basic lands ▸</button>
             {branch === "lands" && (
               <div className={styles.menuBlock}>
                 {["Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"]
                   .map((name) => Object.values(seat.zones).flat().find((c) => c.name === name))
                   .filter((c): c is PlayCard => Boolean(c))
                   .map((land) => (
-                    <button
-                      key={land.oracleId}
+                    <button className="btn-menu" key={land.oracleId}
                       type="button"
                       onClick={() => {
                         dispatch({ type: "move", seatId: seat.id, instanceId: land.instanceId, to: "battlefield" });
@@ -1722,7 +1720,8 @@ export function PlaytestPage() {
                 <button
                   key={tab}
                   type="button"
-                  className={kit.tab === tab ? styles.primary : styles.btn}
+                  className="btn-choice"
+                  aria-pressed={kit.tab === tab}
                   onClick={() => setKit({ kind: tab, tab })}
                 >
                   {tab === "side" ? "Sideboard" : tab === "spawn" ? "Spawn" : "Tokens"}

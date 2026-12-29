@@ -101,7 +101,7 @@ export function CardSleevesPanel() {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
         <PillSwitch checked={isPublic} onChange={setIsPublic} label="Public in Tabletop Simulator" />
-        <button type="submit" disabled={busy || (!unlimited && mine.length >= LIMIT)}>
+        <button type="submit" className="btn-main" disabled={busy || (!unlimited && mine.length >= LIMIT)}>
           {busy ? "Uploading…" : "Upload sleeve"}
         </button>
       </form>
@@ -149,10 +149,10 @@ function SleeveCard({
       <span className={styles.muted}>{sleeve.is_public ? "Public" : "Private"}</span>
       {mine && (
         <div className={styles.row}>
-          <button type="button" onClick={() => onToggle(sleeve)}>
+          <button type="button" className="btn-action" onClick={() => onToggle(sleeve)}>
             {sleeve.is_public ? "Make private" : "Make public"}
           </button>
-          <button type="button" onClick={() => onDelete(sleeve)}>Delete</button>
+          <button type="button" className="btn-action is-danger" onClick={() => onDelete(sleeve)}>Delete</button>
         </div>
       )}
     </article>
