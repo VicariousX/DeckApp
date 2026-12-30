@@ -1,10 +1,12 @@
 import type { ComboCard, ComboKind, ComboLock } from "../combos";
-import { kindOf, roleOf } from "../links";
+import { kindOf, linkInDeck, roleOf } from "../links";
+import { worksIn, type Works } from "../ways";
 
 export type WebSlot = { id: string; role: string; note: string; cards: string[] };
 
 export type WebLink = {
   id: string;
+  combo: ComboLock;
   name: string;
   /** The name, cut to what fits on its label. */
   label: string;
@@ -14,6 +16,10 @@ export type WebLink = {
   cards: string[];
   /** On a deck's web, whether the deck has every part. */
   ready: boolean;
+  /** Whether two cards from different parts go together. */
+  works: Works;
+  /** Cards that would bring the deck closer to it. */
+  helps: string[];
 };
 
 export type WebCard = {
@@ -74,14 +80,18 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
     }
     for (const id of own) cards.get(id)!.degree += 1;
     const name = combo.name.trim() || "Untitled";
+    const deck = inDeck && linkInDeck(combo, inDeck);
     links.push({
       id: combo.id,
+      combo,
       name,
       label: cut(name, LABEL),
       kind: kindOf(combo),
       slots,
       cards: own,
-      ready: !inDeck || slots.every((slot) => slot.cards.some((id) => inDeck.has(id))),
+      ready: !deck || deck.ready,
+      works: worksIn(combo),
+      helps: deck ? deck.parts.flatMap((part) => part.cards.filter((item) => item.helps).map((item) => item.card.oracle_id.toLowerCase())) : [],
     });
   }
   // Two cards of one character need their whole names.
@@ -100,3 +110,15 @@ export const linksOf = (graph: WebGraph, card: string) =>
     .sort((a, b) => Number(b.kind === "combo") - Number(a.kind === "combo"));
 
 export const slotOf = (link: WebLink, card: string) => link.slots.find((slot) => slot.cards.includes(card));
+
+/** Cards shown around the picked one that don't go with it. */
+export function clashesOf(graph: WebGraph, focus: { link?: string; card?: string } | null): Set<string> {
+  const card = focus?.card;
+  if (!card) return new Set();
+  const links = linksOf(graph, card).filter((link) => !focus.link || link.id === focus.link);
+  const good = new Set(links.flatMap((link) => {
+    const own = slotOf(link, card)!;
+    return [...own.cards, ...link.cards.filter((id) => link.works(id, card))];
+  }));
+  return new Set(links.flatMap((link) => link.cards).filter((id) => !good.has(id)));
+}

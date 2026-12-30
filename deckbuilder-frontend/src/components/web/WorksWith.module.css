@@ -1,0 +1,71 @@
+.box {
+  --choice-line: var(--btn-line);
+  width: 100%;
+}
+
+.box > p,
+.box > summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.box > summary {
+  width: max-content;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-height: 2.1rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.3rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip svg {
+  flex: none;
+  width: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.art {
+  flex: none;
+  width: 34px;
+  height: 25px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.chip[aria-pressed="false"] .art {
+  opacity: 0.4;
+}
+
+.chip[aria-pressed="false"] span {
+  color: var(--color-text-muted);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 2.6rem;
+  }
+}

@@ -143,6 +143,49 @@
   text-anchor: middle;
 }
 
+/* The picture fades and the name stays readable. */
+.card[data-clash] image,
+.card[data-clash] .edge {
+  opacity: 0.28;
+}
+
+.card[data-clash] text {
+  fill: var(--color-text-muted);
+}
+
+.line[data-clash] {
+  stroke-dasharray: 2 7;
+  stroke-opacity: 0.35;
+}
+
+.disc {
+  fill: var(--color-text);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.pair path {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.card[data-clash] .disc {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+}
+
+.card[data-clash] .pair path {
+  stroke: var(--color-text);
+}
+
+.pair:hover .disc {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
 .plus {
   cursor: crosshair;
 }

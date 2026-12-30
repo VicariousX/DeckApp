@@ -84,6 +84,7 @@ function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title:
                 Edit
               </button>
             </header>
+            {!link.ready && clash(link) && <p className={styles.clash}>The cards in this deck don’t all work together.</p>}
             {link.parts.map((part, i) => (
               <Part key={part.id} part={part} first={i === 0} fits={links.fits} onAdd={onAdd} />
             ))}
@@ -93,6 +94,9 @@ function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title:
     </section>
   );
 }
+
+/** A card for every part is in the deck, and still it isn't ready. */
+const clash = (link: DeckLink) => link.parts.every((part) => part.cards.some((item) => item.inDeck));
 
 function Part({ part, first, fits, onAdd }: {
   part: LinkPart;
@@ -112,13 +116,13 @@ function Part({ part, first, fits, onAdd }: {
           </p>
         )}
         <ul className={styles.pieces}>
-          {part.cards.map(({ card, inDeck }) => (
+          {part.cards.map(({ card, inDeck, helps }) => (
             <li key={card.oracle_id} className={inDeck ? styles.in : styles.missing}>
               <LinkArt card={card} className={styles.art} />
               <span>{card.name}</span>
               {inDeck ? (
                 <em>In deck</em>
-              ) : part.filled ? null : fits(card) ? (
+              ) : !helps ? null : fits(card) ? (
                 <button type="button" className="btn-action" aria-label={`Add ${card.name}`} onClick={() => onAdd(card)}>
                   Add
                 </button>

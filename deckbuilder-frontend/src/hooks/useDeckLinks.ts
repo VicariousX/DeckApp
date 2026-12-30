@@ -39,7 +39,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   // Colors only matter for cards the deck would still have to take in.
   const missing = useMemo(
     () =>
-      [...new Set(touching.flatMap((link) => link.parts.filter((part) => !part.filled).flatMap((part) => part.cards.map((item) => item.card.oracle_id.toLowerCase()))))]
+      [...new Set(touching.flatMap((link) => link.parts.flatMap((part) => part.cards.filter((item) => !item.inDeck && (item.helps || !part.filled)).map((item) => item.card.oracle_id.toLowerCase()))))]
         .sort()
         .join(","),
     [touching]

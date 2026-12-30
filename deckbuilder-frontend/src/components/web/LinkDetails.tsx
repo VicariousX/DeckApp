@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from "react";
-import type { ComboCard } from "../../lib/combos";
-import { linksOf, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import type { ComboCard, ComboLock } from "../../lib/combos";
+import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { LinkArt } from "../LinkArt";
+import { hasSwaps, notWith } from "../../lib/ways";
 import { CardWords } from "./CardWords";
+import { WorksWith } from "./WorksWith";
 import styles from "./LinkDetails.module.css";
 
 const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -15,6 +17,9 @@ type Props = {
   onStart: (card: ComboCard) => void;
   onEdit: (link: string) => void;
   onDelete: (link: WebLink) => void;
+  onUpdate: (link: string, change: (combo: ComboLock) => ComboLock) => void;
+  /** Turns through the cards that can replace each other. */
+  onTry?: (link: string) => void;
   onNote: (link: string, slot: string, note: string) => void;
   /** The whole card, with its printings and rulings. */
   onOpen?: (card: ComboCard) => void;
@@ -53,15 +58,18 @@ function Panel({ title, note, art, onClose, children }: { title: string; note?: 
   );
 }
 
-function AboutLink({ graph, onFocus, onEdit, onDelete, onNote, onAdd, fits, link, open }: Props & { link: WebLink; open?: string }) {
-  const lacking = onAdd ? link.slots.filter((slot) => slot.cards.every((id) => graph.cards.get(id)!.missing)) : [];
-  const finish = lacking.flatMap((slot) => slot.cards).map((id) => graph.cards.get(id)!).filter((card) => fits?.(card.card) ?? true);
+function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, link, open }: Props & { link: WebLink; open?: string }) {
+  const finish = (onAdd ? link.helps : []).map((id) => graph.cards.get(id)!).filter((card) => fits?.(card.card) ?? true);
+  // A card for every part is in the deck, and still it isn't ready.
+  const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.cards.some((id) => !graph.cards.get(id)!.missing));
+  const swaps = hasSwaps(link.combo);
   return (
     <Panel
       title={link.name}
       note={link.kind === "combo" ? "Combo, needs every part" : "Synergy, better together"}
       onClose={() => onFocus(null)}
     >
+      {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
       {finish.length > 0 && (
         <div className={styles.finish}>
           {finish.map((card) => (
@@ -82,6 +90,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onNote, onAdd, fits, link
               {slot.cards.map((id) => {
                 const card = graph.cards.get(id)!;
                 const shown = open === id;
+                const never = shown || !swaps ? [] : notWith(link.combo, id);
                 return (
                   <div key={id}>
                     <button
@@ -91,12 +100,16 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onNote, onAdd, fits, link
                       onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}
                     >
                       <LinkArt card={card.card} className={styles.art} />
-                      <span>{card.short}</span>
+                      <span>
+                        {card.short}
+                        {never.length > 0 && <small>Not with {never.map((item) => shortName(item.name)).join(", ")}</small>}
+                      </span>
                       <em>{shown ? "Hide text" : "Read"}</em>
                     </button>
                     {shown && (
                       <div className={styles.read}>
                         <CardWords name={card.card.name} />
+                        <WorksWith combo={link.combo} card={id} onUpdate={(change) => onUpdate(link.id, change)} />
                         {card.degree > 1 && (
                           <button type="button" className={`btn-action ${styles.act}`} onClick={() => onFocus({ card: id })}>
                             All {card.degree} of its links
@@ -112,6 +125,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onNote, onAdd, fits, link
         ))}
       </div>
       <div className={styles.row}>
+        {onTry && swaps && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onTry(link.id)}>Try combinations</button>}
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => onEdit(link.id)}>Edit</button>
         <button type="button" className={`btn-action is-danger ${styles.act}`} onClick={() => onDelete(link)}>Delete</button>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useWebSpots } from "../../hooks/useWebSpots";
-import type { ComboCard, ComboKind, ComboLock } from "../../lib/combos";
+import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import { slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
@@ -34,6 +34,7 @@ type Props = {
   onEdit: (id: string) => void;
   onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void;
   onDelete: (id: string) => void;
+  onTry?: (id: string) => void;
   onOpen?: (card: ComboCard) => void;
   /** Only for the web of one deck. */
   inDeck?: ReadonlySet<string>;
@@ -43,7 +44,7 @@ type Props = {
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */
 export function LinkWorkspace({
-  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onOpen, inDeck, fits, onAdd,
+  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd,
 }: Props) {
   const phone = useIsMobile(PHONE);
   const [kind, setKind] = useState<ComboKind | "all">("all");
@@ -139,6 +140,7 @@ export function LinkWorkspace({
                 picked={inDraft}
                 onPick={(card) => onChange((now) => toggleInDraft(now, shown.cards.get(card)!.card))}
                 onLink={(from, to) => onStart([from, ...(to ? [to] : [])].map((card) => shown.cards.get(card)!.card))}
+                onPair={(link, a, b) => onUpdate(link, (combo) => toggleLink(combo, a, b))}
                 lit={lit}
                 onHover={(card, at) => setPeek(card && at ? { card, at } : null)}
                 phone={phone}
@@ -154,6 +156,8 @@ export function LinkWorkspace({
                 onStart={(card) => onStart([card])}
                 onEdit={onEdit}
                 onDelete={setLeaving}
+                onUpdate={onUpdate}
+                onTry={onTry}
                 onNote={(link, slot, note) =>
                   onUpdate(link, (combo) => ({ ...combo, columns: combo.columns.map((column) => (column.id === slot ? { ...column, note } : column)) }))
                 }

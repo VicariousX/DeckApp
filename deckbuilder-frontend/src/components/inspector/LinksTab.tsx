@@ -8,6 +8,7 @@ import type { ScryfallCard } from "../../types/scryfallCard";
 import { LinkArt } from "../LinkArt";
 import { LinkCardField } from "../LinkCardField";
 import { LinkMaker } from "../LinkMaker";
+import { WorksWith } from "../web/WorksWith";
 import styles from "./LinksTab.module.css";
 
 const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();
@@ -109,7 +110,9 @@ function CardLinks({ card, onLeave }: { card: ComboCard; onLeave?: () => void })
     <div className={styles.tab}>
       {saved && <p ref={(el) => el?.scrollIntoView?.({ block: "nearest" })} className={styles.saved} role="status">Saved “{saved}”.</p>}
       {mine.map((combo) => (
-        <LinkBlock key={combo.id} combo={combo} mark={oracle} onEdit={() => setDraft(draftOf(combo))} />
+        <LinkBlock key={combo.id} combo={combo} mark={oracle} onEdit={() => setDraft(draftOf(combo))}>
+          <WorksWith folded combo={combo} card={oracle} onUpdate={(change) => store.update(combo.id, change)} />
+        </LinkBlock>
       ))}
       {!mine.length && (
         <p className={styles.quiet}>

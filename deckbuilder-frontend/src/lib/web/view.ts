@@ -94,7 +94,7 @@ export function ringOf(graph: WebGraph, focus: WebFocus, phone: boolean): Ring |
     const middle = from + span / 2;
     const at = (angle: number, reach: number) => ({ x: Math.cos(angle) * reach * sx, y: Math.sin(angle) * reach * sy });
     if (part.hub) spots[hubKey(part.hub.id)] = at(middle, R * 0.55);
-    if (part.slot) forks.push({ slot: part.slot, count: part.cards.length, ...at(middle, R * 0.5) });
+    if (part.slot) forks.push({ slot: part.slot, count: part.cards.length, ...at(middle, R * (phone ? 0.37 : 0.5)) });
     part.cards.forEach((id, j) => {
       const angle = part.cards.length === 1 ? middle : from + (span * (j + 0.5)) / part.cards.length;
       spots[cardKey(id)] = at(angle, R * (!part.slot && part.cards.length > 1 && j % 2 ? 1.13 : 1));

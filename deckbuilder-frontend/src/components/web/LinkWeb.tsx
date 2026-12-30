@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { linkArtOf } from "../../lib/linkArt";
-import { cardKey, hubKey, linksOf, slotOf, type WebCard, type WebGraph, type WebLink } from "../../lib/web/graph";
+import { hasSwaps } from "../../lib/ways";
+import { cardKey, clashesOf, hubKey, linksOf, slotOf, type WebCard, type WebGraph, type WebLink } from "../../lib/web/graph";
 import { BEND, type Spot, type Spots } from "../../lib/web/layout";
 import { boxesOf, labelWidth, LINE_HEIGHT, namedInOverview, radiusOf, ringOf, wordScale, type WebFocus } from "../../lib/web/view";
 import styles from "./LinkWeb.module.css";
@@ -19,6 +20,8 @@ type Props = {
   onPick: (card: string) => void;
   /** Starts a link from a card, dragged onto another one or not. */
   onLink: (from: string, to?: string) => void;
+  /** Says two cards of a link go together, or that they don't. */
+  onPair: (link: string, a: string, b: string) => void;
   /** A card pointed at elsewhere, such as in the outline. */
   lit: string | null;
   onHover: (card: string | null, at?: DOMRect) => void;
@@ -26,6 +29,7 @@ type Props = {
 };
 
 type Camera = { x: number; y: number; s: number };
+type Hit = { card?: string; link?: string; pair?: boolean };
 type Drag = { keys: string[]; from: Spot; moved: boolean };
 
 const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -36,7 +40,7 @@ const curve = (a: Spot, b: Spot) => `Q${(a.x + b.x) / 2 + (b.y - a.y) * BEND} ${
  * Every link as a label with lines to its cards. React draws what there is; where it is and the
  * camera are moved by hand on each frame, so a large web still follows the pointer.
  */
-export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onPick, onLink, lit, onHover, phone }: Props) {
+export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onPick, onLink, onPair, lit, onHover, phone }: Props) {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
   const view = useRef<SVGGElement>(null);
@@ -54,13 +58,18 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
     pan: null as (Spot & { cx: number; cy: number }) | null,
     drag: null as Drag | null,
     pull: null as string | null,
-    hit: null as { card?: string; link?: string } | null,
+    hit: null as Hit | null,
     pinch: 0,
     travelled: 0,
   });
 
   const words = wordScale(phone);
   const cards = useMemo(() => [...graph.cards.values()], [graph]);
+  const clashes = useMemo(() => (picked ? new Set<string>() : clashesOf(graph, focus)), [graph, focus, picked]);
+  // Which cards go with the open one is asked and answered inside one link.
+  const own = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
+  const paired = own.length === 1 && hasSwaps(own[0].combo) ? own[0] : undefined;
+  const pairable = (card: string) => Boolean(paired?.cards.includes(card) && !slotOf(paired, focus!.card!)?.cards.includes(card));
   const roles = useMemo(() => rolesFor(graph, focus), [graph, focus]);
 
   const place = useCallback(() => {
@@ -232,9 +241,10 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   };
   const inWorld = (p: Spot): Spot => ({ x: (p.x - camera.current.x) / camera.current.s, y: (p.y - camera.current.y) / camera.current.s });
 
-  function press(hit: { card?: string; link?: string }) {
+  function press(hit: Hit) {
     onHover(null);
-    if (hit.link) {
+    if (hit.pair && paired) onPair(paired.id, focus!.card!, hit.card!);
+    else if (hit.link) {
       if (!picked) onFocus({ link: hit.link });
     } else if (hit.card) {
       if (picked) onPick(hit.card);
@@ -259,7 +269,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       return;
     }
     const el = target.closest<SVGElement>("[data-card], [data-link]");
-    hand.hit = el ? { card: el.dataset.card, link: el.dataset.link } : null;
+    hand.hit = el ? { card: el.dataset.card, link: el.dataset.link, pair: Boolean(target.closest("[data-pair]")) } : null;
     if (target.closest("[data-pull]") && hand.hit?.card) hand.pull = hand.hit.card;
     else if (hand.hit && !ring) {
       const link = hand.hit.link ? graph.links.find((item) => item.id === hand.hit!.link) : undefined;
@@ -356,7 +366,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       onPointerOver={(e) => {
         if (e.pointerType !== "mouse" || e.buttons) return;
         const el = (e.target as Element).closest<SVGElement>("[data-card]");
-        if (el) onHover(el.dataset.card!, el.querySelector("circle")!.getBoundingClientRect());
+        if (el && !(e.target as Element).closest("[data-pair]")) onHover(el.dataset.card!, el.querySelector("circle")!.getBoundingClientRect());
         else onHover(null);
       }}
       onPointerLeave={() => onHover(null)}
@@ -376,6 +386,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
                   data-to={cardKey(card)}
                   data-fork={fork ? `${fork.x} ${fork.y}` : undefined}
                   data-missing={graph.cards.get(card)!.missing || undefined}
+                  data-clash={(clashes.has(card) && link.cards.includes(focus!.card!)) || undefined}
                   data-off={off || undefined}
                 />
               );
@@ -402,6 +413,8 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
             role={roles.get(card.id) ?? ""}
             off={hiddenBy(card.id)}
             marked={lit === card.id || (picked ? picked.has(card.id) : focus?.card === card.id)}
+            clash={clashes.has(card.id)}
+            pair={pairable(card.id)}
             pullable={!picked && !focus?.link && focus?.card === card.id}
           />
         ))}
@@ -461,7 +474,7 @@ function Hub({ link, words, off, named }: { link: WebLink; words: number; off: b
   );
 }
 
-function Node({ card, clip, words, named, role, off, marked, pullable }: {
+function Node({ card, clip, words, named, role, off, marked, clash, pair, pullable }: {
   card: WebCard;
   clip: string;
   words: number;
@@ -469,6 +482,10 @@ function Node({ card, clip, words, named, role, off, marked, pullable }: {
   role: string;
   off: boolean;
   marked: boolean;
+  /** Doesn't go with the open card. */
+  clash: boolean;
+  /** Carries the mark that says whether it goes with the open card. */
+  pair: boolean;
   pullable: boolean;
 }) {
   const r = radiusOf(card);
@@ -481,9 +498,10 @@ function Node({ card, clip, words, named, role, off, marked, pullable }: {
       data-missing={card.missing || undefined}
       data-off={off || undefined}
       data-marked={marked || undefined}
+      data-clash={clash || undefined}
       role="button"
       tabIndex={off ? -1 : 0}
-      aria-label={card.missing ? `${card.card.name}, not in this deck` : card.card.name}
+      aria-label={`${card.card.name}${card.missing ? ", not in this deck" : ""}${clash ? ", doesn’t work with the open card" : ""}`}
     >
       <circle r={r} className={styles.back} />
       <image href={linkArtOf(card.card)} x={-r * 1.37} y={-r} width={r * 2.74} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />
@@ -495,6 +513,15 @@ function Node({ card, clip, words, named, role, off, marked, pullable }: {
           ))}
           {role && <tspan x={0} y={r + 3 + line * (card.lines.length + 1)} className={styles.role} fontSize={12.5 * words}>{role}</tspan>}
         </text>
+      )}
+      {/* The side panel has the same switch for the keyboard. */}
+      {pair && (
+        <g data-pair="" className={styles.pair} transform={`translate(${r * 0.75} ${-r * 0.75}) scale(${words})`} aria-hidden>
+          <title>{clash ? "They don’t work together" : "They work together"}</title>
+          <circle r={18} fill="transparent" />
+          <circle r={11} className={styles.disc} />
+          <path d={clash ? "M-4-4l8 8M4-4l-8 8" : "M-5 .5l3.5 3.5 6.5-8"} />
+        </g>
       )}
       {pullable && (
         <g data-pull="" className={styles.plus} transform={`translate(${r * 0.8} ${-r * 0.8})`}>
