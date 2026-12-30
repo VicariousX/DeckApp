@@ -188,7 +188,7 @@ export function ProxyEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [changed.length]);
 
-  async function takeFile(file: Blob) {
+  async function takeFile(file: Blob, finished?: boolean) {
     if (!file.type.startsWith("image/")) {
       setError("That file is not an image.");
       return;
@@ -196,7 +196,7 @@ export function ProxyEditor({
     await run("art", async () => {
       const img = await loadArt(URL.createObjectURL(file));
       const fitted = await fitForUpload(file, img);
-      change("art", (d) => withArt(d, img, { file: fitted }));
+      change("art", (d) => ({ ...withArt(d, img, { file: fitted }), finished: finished ?? d.finished }));
     });
   }
 
@@ -210,7 +210,8 @@ export function ProxyEditor({
     }
     added.push({ file, url: URL.createObjectURL(file), label });
     setVersions((all) => ({ ...all, [forSide]: [...all[forSide], ...added] }));
-    if (side === forSide) await takeFile(file);
+    // A new drawing has no words on it yet. A changed picture stays what it was.
+    if (side === forSide) await takeFile(file, from ? undefined : false);
   }
   const latestTakeMade = useRef(takeMade);
   useEffect(() => {
