@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { FakeSupabase } from "../test/fakeSupabase";
+import { FakeSupabase } from "../../test/fakeSupabase";
 
-vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "u1", email: "someone@example.com" }, loading: false }) }));
-vi.mock("../theme/ThemeProvider", () => ({ useButtonLabels: () => ({ labels: {} }) }));
+vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "u1", email: "someone@example.com" }, loading: false }) }));
+vi.mock("../../theme/ThemeProvider", () => ({ useButtonLabels: () => ({ labels: {} }) }));
 
-import { applyCatalog, mechanicById } from "../lib/mechanics/catalog";
-import { bootMechanics, loadMechanics } from "../services/mechanicCatalog";
-import { MarkCatalogPage } from "./MarkCatalogPage";
+import { applyCatalog, mechanicById } from "../../lib/mechanics/catalog";
+import { bootMechanics, loadMechanics } from "../../services/mechanicCatalog";
+import { MarkCatalog } from "./MarkCatalog";
 
 let db: FakeSupabase;
 
@@ -27,7 +27,7 @@ afterEach(() => {
   applyCatalog([], []);
 });
 
-const open = () => render(<MarkCatalogPage />, { wrapper: MemoryRouter });
+const open = () => render(<MarkCatalog />, { wrapper: MemoryRouter });
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("The mark catalog", () => {
@@ -52,8 +52,8 @@ describe("The mark catalog", () => {
 
   it("renames a mark under the id its cards are stored with, and shows how many have it", async () => {
     open();
-    expect(await screen.findByRole("link", { name: "See the cards marked ETB" })).toHaveProperty("textContent", "2,125 cards");
-    fireEvent.click(screen.getByRole("button", { name: "Edit ETB" }));
+    await screen.findByText("2,125 cards");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit ETB" }));
     type("Name", "Creature ETB");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Creature ETB saved.");
@@ -91,11 +91,16 @@ describe("The mark catalog", () => {
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
   });
 
-  it("stays closed to everyone else", async () => {
+  it("lets everyone else find cards by a mark, and change nothing", async () => {
     db.tables.user_prefs = [{ user_id: "u1", is_admin: false }];
     open();
-    await screen.findByText(/^Only the owner of DeckApp/);
-    expect(screen.queryByRole("button", { name: "New mark" })).toBeNull();
+    type("Find a mark", "enters the battlefield");
+    await screen.findByText("2,125 cards");
+    fireEvent.click(screen.getByRole("button", { name: "Benefit" }));
+    const link = new URL(screen.getByRole("link", { name: /^ETB/ }).getAttribute("href")!, "https://deckapp.test");
+    expect(link.searchParams.get("q")).toBe("mech:etb:benefit");
+    expect(new URLSearchParams(link.searchParams.get("from")!).get("find")).toBe("enters the battlefield");
+    for (const name of [/^Edit/, /^Rename/, "New mark", /^Off the list/]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });
 

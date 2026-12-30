@@ -17,7 +17,7 @@ import styles from "./DeckSearchDock.module.css";
 
 export type SearchKind = "simple" | "standard" | "advanced";
 
-const MODES = SEARCH_MODES.filter((mode): mode is Extract<typeof mode, { id: SearchKind }> => mode.id !== "explore");
+const MODES = SEARCH_MODES.filter((mode): mode is Extract<typeof mode, { id: SearchKind }> => mode.id !== "explore" && mode.id !== "marks");
 
 /** At this width and below there is no room beside the deck, so search fills the screen. */
 const SHEET_WIDTH = 900;

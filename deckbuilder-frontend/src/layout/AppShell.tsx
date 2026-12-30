@@ -98,6 +98,8 @@ export function AppShell() {
       ? "advanced"
       : modeParam === "explore"
         ? "explore"
+      : modeParam === "marks"
+        ? "marks"
       : modeParam === "simple" || location.pathname.startsWith("/search/simple")
         ? "simple"
         : "standard";

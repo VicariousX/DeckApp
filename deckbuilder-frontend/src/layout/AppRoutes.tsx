@@ -14,7 +14,6 @@ import { FormatsPage } from "../pages/FormatsPage";
 import { CollectionsPage } from "../pages/CollectionsPage";
 import { BranchToolPage } from "../pages/BranchToolPage";
 import { ProxySetPage } from "../pages/ProxySetPage";
-import { MarkCatalogPage } from "../pages/MarkCatalogPage";
 import { PlaytestPage } from "../pages/PlaytestPage";
 import { SocialPage } from "../pages/SocialPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -53,7 +52,7 @@ export function AppRoutes({ location }: { location: Location }) {
         <Route path="/deck/:id/branches" element={<BranchToolPage />} />
         <Route path="/play/:id" element={<PlaytestPage />} />
         <Route path="/proxy-set" element={<ProxySetPage />} />
-        <Route path="/marks" element={<MarkCatalogPage />} />
+        <Route path="/marks" element={<Navigate to="/search?mode=marks" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -21,7 +21,6 @@ import {
   type RandomHistoryEntry,
 } from "../../lib/randomCardHistory";
 import { CardInspectorModal } from "../../components/CardInspectorModal";
-import { useIsAdmin } from "../../hooks/useIsAdmin";
 import { isProxyAdmin } from "../../lib/proxyAdmin";
 import { scryfallPauseLeft } from "../../lib/scryfallPause";
 
@@ -54,7 +53,6 @@ function sectionFromSearch(raw: string | null): AccountSection {
 }
 
 export function AccountPanel() {
-  const admin = useIsAdmin();
   const auth = useAuth();
   const user = auth.user!;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -213,11 +211,6 @@ export function AccountPanel() {
             {isProxyAdmin(user) && (
               <Button to="/proxy-set" kind="menu" className={styles.accountNavBtn}>
                 Proxy set
-              </Button>
-            )}
-            {admin && (
-              <Button to="/marks" kind="menu" className={styles.accountNavBtn}>
-                Mark catalog
               </Button>
             )}
           </div>

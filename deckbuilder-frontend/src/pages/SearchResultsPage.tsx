@@ -74,7 +74,7 @@ export function SearchResultsPage() {
   }
 
   const q = params.get("q") ?? "";
-  const mode = params.get("mode") === "advanced" ? "advanced" : params.get("mode") === "simple" ? "simple" : "standard";
+  const mode = params.get("mode") === "advanced" ? "advanced" : params.get("mode") === "simple" ? "simple" : params.get("mode") === "marks" ? "marks" : "standard";
   const nParam = parseInt(params.get("n") ?? "30", 10);
   const pageSize = PAGE_SIZES.includes(nParam) ? nParam : 30;
   const sortKey = params.get("sort") || "name";
@@ -120,6 +120,8 @@ export function SearchResultsPage() {
       ? `/search?mode=advanced&q=${encodeURIComponent(q)}`
       : mode === "simple"
         ? `/search?mode=simple&ss=${encodeURIComponent(params.get("ss") || "")}`
+        : mode === "marks"
+          ? `/search?${new URLSearchParams([["mode", "marks"], ...[...new URLSearchParams(params.get("from") ?? "")].filter(([, value]) => value)])}`
         : `/search?mode=standard&q=${encodeURIComponent(q)}`;
 
   useEffect(() => {

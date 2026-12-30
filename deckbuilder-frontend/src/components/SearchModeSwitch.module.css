@@ -1,7 +1,7 @@
 .switch {
   composes: btn-group from global;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   min-width: min(100%, 360px);
   height: var(--control-h);
 }
