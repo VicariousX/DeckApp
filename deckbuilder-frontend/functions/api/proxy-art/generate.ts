@@ -3,8 +3,6 @@ interface Env {
   AI?: { run(model: string, input: unknown): Promise<{ image?: string }> };
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
-  /** Lets the feature be tried on a preview without an account. Never set in production. */
-  ART_TEST_KEY?: string;
 }
 
 /** The free model that both draws and changes pictures. */
@@ -19,7 +17,6 @@ function json(data: unknown, status: number): Response {
 
 /** The daily allowance is shared, so only people with an account can use it. */
 async function allowed(request: Request, env: Env): Promise<boolean> {
-  if (env.ART_TEST_KEY && request.headers.get("X-Art-Test") === env.ART_TEST_KEY) return true;
   const token = request.headers.get("Authorization");
   if (!token?.startsWith("Bearer ") || !env.VITE_SUPABASE_URL) return false;
   const res = await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/user`, {
