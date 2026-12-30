@@ -3,6 +3,7 @@ import { fetchNamedCard } from "../../lib/scryfallApi";
 import { isDrivePickerConfigured, pickDriveImage } from "../../lib/googleDrivePicker";
 import { CARD_H, CARD_W, elementHasContent, type OverlayTemplate, type ProxyFields } from "../../lib/overlayTemplates";
 import { fieldsFromCard, hasBackFace } from "../../lib/proxyCard";
+import { keepPicture, type ArtVersion } from "../../lib/artGeneration";
 import { emptyDraft, toDesign, withArt, type SideDraft } from "../../lib/proxyDesign";
 import { downloadBlob, fitForUpload, imageFromClipboard, loadArt, loadLinkedArt, ownArtUrl, uploadProxyImage } from "../../lib/proxyImages";
 import { proxyBlob } from "../../lib/proxyRender";
@@ -87,6 +88,7 @@ export function ProxyEditor({
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<"" | "link" | "generate">("");
   const [link, setLink] = useState("");
+  const [versions, setVersions] = useState<Record<Side, ArtVersion[]>>({ front: [], back: [] });
   const [dropping, setDropping] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(false);
@@ -142,6 +144,7 @@ export function ProxyEditor({
       setCard(found);
       setSide("front");
       setPast([]);
+      setVersions({ front: [], back: [] });
       setDrafts((all) => ({
         front: { ...all.front, fields: fieldsFromCard(found) },
         back: emptyDraft(fieldsFromCard(found, "back"), all.front.templateId),
@@ -196,6 +199,23 @@ export function ProxyEditor({
       change("art", (d) => withArt(d, img, { file: fitted }));
     });
   }
+
+  /** A picture can arrive seconds after it was asked for, so this looks at the card as it is by then. */
+  async function takeMade(forCard: string, forSide: Side, file: Blob, label: string, from?: HTMLImageElement) {
+    if (card?.id !== forCard) return;
+    const added: ArtVersion[] = [];
+    if (from && !versions[forSide].some((v) => v.file === draft.file)) {
+      const before = (side === forSide && draft.art === from && draft.file) || (await keepPicture(from));
+      added.push({ file: before, url: URL.createObjectURL(before), label: "Before changes" });
+    }
+    added.push({ file, url: URL.createObjectURL(file), label });
+    setVersions((all) => ({ ...all, [forSide]: [...all[forSide], ...added] }));
+    if (side === forSide) await takeFile(file);
+  }
+  const latestTakeMade = useRef(takeMade);
+  useEffect(() => {
+    latestTakeMade.current = takeMade;
+  });
 
   async function takeLink(url: string) {
     if (!card) return;
@@ -393,7 +413,16 @@ export function ProxyEditor({
             )}
             {panel === "generate" && card && (
               <div style={{ marginTop: "0.75rem" }}>
-                <ArtGenerator key={card.id} card={card} onArt={(file) => void takeFile(file)} />
+                <ArtGenerator
+                  key={`${card.id}-${side}`}
+                  card={card}
+                  side={side}
+                  art={draft.art}
+                  current={draft.file}
+                  versions={versions[side]}
+                  onMade={(file, label, from) => void latestTakeMade.current(card.id, side, file, label, from)}
+                  onUse={(version) => void takeFile(version.file)}
+                />
               </div>
             )}
           </section>

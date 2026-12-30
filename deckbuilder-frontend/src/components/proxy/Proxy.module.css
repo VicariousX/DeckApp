@@ -46,6 +46,9 @@ textarea.input { resize: vertical; line-height: 1.4; }
 .page .seg button { flex: 1; padding: 0 0.4rem; }
 .page .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.7rem; }
 .page .thumb { display: grid; gap: 0.35rem; align-content: start; height: auto; padding: 0.4rem; font-size: 0.78rem; text-align: center; }
+.small { margin: 0.4rem 0; font-size: 0.88rem; }
+.page .version { height: auto; padding: 0.3rem; }
+.version img { display: block; width: 100%; aspect-ratio: 5 / 7; object-fit: cover; }
 .more { margin-top: 0.8rem; font-size: 0.88rem; }
 .more summary { cursor: pointer; font-weight: 650; padding: 0.35rem 0; }
 .names { position: relative; min-width: 0; }

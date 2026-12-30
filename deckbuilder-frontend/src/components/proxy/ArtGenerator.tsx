@@ -1,10 +1,9 @@
 import { useState } from "react";
+import { drawArt, drawOnThisComputer, type ArtVersion } from "../../lib/artGeneration";
+import { artPrompt, describeCard, paletteFromCard, VIEWS } from "../../lib/artPrompt";
 import type { ScryfallCard } from "../../types/scryfallCard";
 import { Button } from "../Button";
 import styles from "./Proxy.module.css";
-
-/** The image server the owner runs on their own computer. */
-const LOCAL_SERVER = "http://127.0.0.1:8787/generate";
 
 type StylePreset = { id: string; name: string; prefix: string; suffix: string };
 
@@ -17,21 +16,6 @@ function loadPresets(): StylePreset[] {
 }
 function savePresets(list: StylePreset[]) {
   localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
-}
-
-const COLOR_PALETTE: Record<string, string> = {
-  W: "warm gold, ivory and soft cream",
-  U: "deep cobalt and ocean teal",
-  B: "charcoal, deep violet-black and muted plum",
-  R: "ember red, burnt orange and warm gold",
-  G: "forest green, moss and earth brown",
-  C: "platinum, graphite and void tones, never reading as white",
-};
-
-function paletteFromCard(card: { color_identity?: string[]; colors?: string[] } | null): string {
-  const colors = card?.color_identity?.length ? card.color_identity : card?.colors ?? [];
-  if (!colors.length) return COLOR_PALETTE.C;
-  return colors.map((c) => COLOR_PALETTE[c] || c).join(", ");
 }
 
 const COSMIC_INK_SUFFIX = `Rendered in the Cosmic Ink style: a vertical 3:4 full-bleed fantasy illustration with no text, letters, card frame or border. Broad cosmic watercolor washes and soft alcohol-ink blooms with deep nebula depth, accented by a few sparse, smooth silver ink veins; no lightning, zigzag crackle, heavy spatter or dense line webs. Palette led by {PALETTE}, with violet only as a small accent. Serious, solemn, mythic tone. The subject is fully in frame with breathing room at the edges, staged in the middle of the image between roughly 13% and 65% of the height and kept within the central width. The top eighth is a calm sky or void wash, and the lower third continues the scene but stays decluttered, low-contrast and low-detail so overlaid text stays legible, never a blank flat fill.`;
@@ -62,49 +46,72 @@ function withDefaults(list: StylePreset[]): StylePreset[] {
   return [...DEFAULT_PRESETS.filter((d) => !ids.has(d.id)), ...list];
 }
 
-/** Makes art with the image server on this computer, in one of the saved styles. */
-export function ArtGenerator({ card, onArt }: { card: ScryfallCard; onArt: (file: File) => void }) {
-  const [prompt, setPrompt] = useState(card.name);
+/** Draws art for the card from words, then changes it in words. Every version is kept. */
+export function ArtGenerator({
+  card,
+  side,
+  art,
+  current,
+  versions,
+  onMade,
+  onUse,
+}: {
+  card: ScryfallCard;
+  side: "front" | "back";
+  /** The picture on the card now, wherever it came from. */
+  art: HTMLImageElement | null;
+  current: Blob | null;
+  versions: ArtVersion[];
+  onMade: (file: Blob, label: string, from?: HTMLImageElement) => void;
+  onUse: (version: ArtVersion) => void;
+}) {
+  const [prompt, setPrompt] = useState(() => describeCard(card, side));
+  const [view, setView] = useState("");
+  const [local, setLocal] = useState(false);
+  const [wish, setWish] = useState("");
   const [presets, setPresets] = useState(() => withDefaults(loadPresets()));
   const [active, setActive] = useState("");
   const [draft, setDraft] = useState<StylePreset | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "draw" | "change">("");
   const [error, setError] = useState("");
 
   const preset = presets.find((p) => p.id === active);
-  const palette = paletteFromCard(card);
-  const full = [preset?.prefix, prompt, preset?.suffix]
-    .map((part) => (part ?? "").replaceAll("{PALETTE}", palette).trim())
-    .filter(Boolean)
-    .join(". ");
+  const full = artPrompt(prompt, view, preset, paletteFromCard(card));
 
   function keep(list: StylePreset[]) {
     setPresets(list);
     savePresets(list);
   }
 
-  async function generate() {
-    setBusy(true);
+  async function make(what: "draw" | "change", work: () => Promise<void>) {
+    setBusy(what);
     setError("");
     try {
-      const res = await fetch(`${LOCAL_SERVER}?prompt=${encodeURIComponent(full)}`).catch(() => {
-        throw new Error("The image server on this computer is not answering. Start it and try again.");
-      });
-      if (!res.ok) throw new Error(`The image server answered with an error (${res.status}).`);
-      const blob = await res.blob();
-      if (!blob.type.startsWith("image/")) throw new Error("The image server did not return an image.");
-      onArt(new File([blob], "generated.jpg", { type: blob.type }));
+      await work();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No image was made.");
+      setError(err instanceof Error ? err.message : "No picture was made.");
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   }
 
+  const draw = () => make("draw", async () => onMade(await (local ? drawOnThisComputer(full) : drawArt(full)), prompt.trim()));
+
+  const change = () =>
+    make("change", async () => {
+      if (!art) return;
+      const words = wish.trim();
+      const made = await drawArt(`${words.replace(/\.$/, "")}. Keep everything else the same, including the painting style.`, art);
+      onMade(made, words, art);
+      setWish("");
+    });
+
   return (
     <div className={styles.column}>
-      <p className={styles.note}>Uses the image server running on this computer.</p>
       <textarea className={styles.input} rows={3} aria-label="What to draw" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+      <select className={styles.input} aria-label="View" value={view} onChange={(e) => setView(e.target.value)}>
+        {VIEWS.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+      </select>
       <div className={styles.wrap}>
         <select className={styles.input} style={{ flex: 1, width: "auto" }} aria-label="Art style" value={active} onChange={(e) => { setActive(e.target.value); setDraft(null); }}>
           <option value="">No style</option>
@@ -150,13 +157,38 @@ export function ArtGenerator({ card, onArt }: { card: ScryfallCard; onArt: (file
           </div>
         </div>
       )}
-      <Button kind="action" disabled={busy || !prompt.trim()} onClick={() => void generate()}>
-        {busy ? "Drawing…" : "Generate"}
+      <Button kind={art ? "action" : "main"} disabled={Boolean(busy) || !prompt.trim()} onClick={() => void draw()}>
+        {busy === "draw" ? "Drawing…" : art ? "Draw a new picture" : "Draw it"}
       </Button>
+      {art && (
+        <form className={styles.column} onSubmit={(e) => { e.preventDefault(); void change(); }}>
+          <h3 className={styles.small}>Change this picture</h3>
+          <textarea className={styles.input} rows={2} aria-label="What to change" placeholder="Zoom out so the whole body shows" value={wish} onChange={(e) => setWish(e.target.value)} />
+          <Button kind="main" type="submit" disabled={Boolean(busy) || !wish.trim()}>{busy === "change" ? "Changing…" : "Change it"}</Button>
+          <p className={styles.note}>For a new camera angle, choose a view above and draw again.</p>
+        </form>
+      )}
       {error && <p className={`${styles.note} ${styles.warn}`} role="alert">{error}</p>}
+      {versions.length > 0 && (
+        <div>
+          <h3 className={styles.small}>Versions</h3>
+          <div className={styles.thumbs}>
+            {versions.map((v, i) => (
+              <Button key={v.url} kind="choice" className={styles.version} aria-pressed={v.file === current} aria-label={`Version ${i + 1}: ${v.label}`} title={v.label} onClick={() => onUse(v)}>
+                <img src={v.url} alt="" />
+              </Button>
+            ))}
+          </div>
+          <p className={styles.note} style={{ marginTop: "0.5rem" }}>Kept until you leave this card.</p>
+        </div>
+      )}
       <details className={styles.more}>
-        <summary>Full prompt</summary>
-        <p className={styles.note}>{full}</p>
+        <summary>More</summary>
+        <label className={styles.wrap}>
+          <input type="checkbox" checked={local} onChange={(e) => setLocal(e.target.checked)} />
+          Draw with the image server on this computer
+        </label>
+        <p className={styles.note} style={{ marginTop: "0.6rem" }}>What is asked for: {full}</p>
       </details>
     </div>
   );
