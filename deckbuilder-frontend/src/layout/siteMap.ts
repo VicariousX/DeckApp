@@ -110,6 +110,6 @@ export function zoneFor(key: string): Zone {
   if (path.startsWith("/formats")) return ZONES.formats;
   if (path.startsWith("/decks")) return ZONES.public;
   if (path.startsWith("/proxy-set")) return ZONES.proxy;
-  if (path.startsWith("/login")) return ZONES.login;
+  if (path.startsWith("/login") || path.startsWith("/marks")) return ZONES.login;
   return ZONES.home;
 }

@@ -11,7 +11,8 @@ import type { ScrollArtBridge } from "../components/DeckScrollStage";
 import settingsStyles from "../components/SettingsDrawer.module.css";
 import { freshCursor, pullFeed, type FeedCursor, type FeedPick } from "../lib/feed/engine";
 import { DEFAULT_FEED, effectiveWeights, type FeedTune } from "../lib/feed/tune";
-import { MECHANICS, MECHANIC_FAMILIES, mechanicById } from "../lib/mechanics/catalog";
+import { useCatalog } from "../hooks/useCatalog";
+import { MECHANICS, mechanicById, usedFamilies } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
 import { Waiting } from "../components/Waiting";
 import { coolingIds, loadFeedBundle, loadFeedSignal, mixKey, noteMixCard, readLocalBundle, releaseOldest, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedSignal, type MixLog } from "../services/feedService";
@@ -80,6 +81,7 @@ function ExploreSettings() {
   useEffect(() => {
     setProfileName(activeName);
   }, [controls?.activeId, activeName]);
+  useCatalog();
   if (!controls) return null;
   const { tune } = controls;
   const synergy = Math.round(tune.mix);
@@ -195,7 +197,7 @@ function ExploreSettings() {
         </p>
         <select className={settingsStyles.select} aria-label="Mechanic group" value={family} onChange={(event) => setFamily(event.target.value)}>
           <option value="all">All groups</option>
-          {MECHANIC_FAMILIES.map((group) => (
+          {usedFamilies().map((group) => (
             <option key={group.id} value={group.id}>{group.label}</option>
           ))}
         </select>

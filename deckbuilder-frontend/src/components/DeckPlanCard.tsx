@@ -1,4 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { useCatalog } from "../hooks/useCatalog";
 import { comboPlan, combosIn, mechanicPlan, themeName, themeNamed, type ComboPlan, type MarkedCombo } from "../lib/comboPlan";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import { deckSynergy } from "../lib/deckSynergy";
@@ -50,15 +51,16 @@ export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, onUpdat
 type Picking = { picked: string[]; onPick: (ids: string[]) => void };
 
 function Combos({ cards, marks, mine, near, onUpdate, onOpen, picked, onPick }: Omit<Props, "userId" | "deckId"> & Picking) {
+  const catalog = useCatalog();
   // The ones most of the deck helps with come first.
   const around = useMemo(
     () => mine.filter((combo) => picked.includes(combo.id)).map((combo) => ({ combo, plan: comboPlan(cards, marks ?? [], combo, mine) })).sort((a, b) => b.plan.share - a.plan.share || a.combo.name.localeCompare(b.combo.name)),
-    [cards, marks, mine, picked]
+    [cards, marks, mine, picked, catalog]
   );
   const rest = useMemo(() => {
     const share = new Map(near.map((combo) => [combo.id, comboPlan(cards, marks ?? [], combo, mine).share]));
     return near.filter((combo) => !picked.includes(combo.id)).sort((a, b) => share.get(b.id)! - share.get(a.id)! || a.name.localeCompare(b.name));
-  }, [cards, marks, mine, near, picked]);
+  }, [cards, marks, mine, near, picked, catalog]);
   const group = (kind: "combo" | "synergy") => rest.filter((combo) => kindOf(combo) === kind);
   return (
     <>
@@ -83,14 +85,15 @@ function Combos({ cards, marks, mine, near, onUpdate, onOpen, picked, onPick }: 
 function Mechanics({ cards, marks, mine, onOpen, onCombo, picked, onPick }: Pick<Props, "cards" | "marks" | "mine" | "onOpen" | "onCombo"> & Picking) {
   const [text, setText] = useState("");
   const list = useId();
+  const catalog = useCatalog();
   const leans = useMemo(() => {
     if (!marks) return [];
     const { themes, minor } = deckSynergy(cards, marks, mine);
     return [...themes, ...minor].slice(0, 5);
-  }, [cards, marks, mine]);
+  }, [cards, marks, mine, catalog]);
   const plans = useMemo(
     () => (marks ? picked.map((id) => ({ id, plan: mechanicPlan(cards, marks, id), combos: combosIn(id, mine, cards) })).sort((a, b) => b.plan.share - a.plan.share || themeName(a.id).localeCompare(themeName(b.id))) : []),
-    [cards, marks, mine, picked]
+    [cards, marks, mine, picked, catalog]
   );
   const offers = leans.filter((theme) => !picked.includes(theme.id));
   function look(next: string, enter: boolean) {
@@ -116,7 +119,7 @@ function Mechanics({ cards, marks, mine, onOpen, onCombo, picked, onPick }: Pick
           onChange={(e) => look(e.target.value, false)}
           onKeyDown={(e) => e.key === "Enter" && look(text, true)}
         />
-        <datalist id={list}>{PICKABLE.map((theme) => <option key={theme.id} value={theme.name} />)}</datalist>
+        <datalist id={list}>{PICKABLE.filter((theme) => !theme.retired).map((theme) => <option key={theme.id} value={theme.name} />)}</datalist>
         {offers.length > 0 && <span className={styles.note}>Found in this deck</span>}
         {offers.map((theme) => <button key={theme.id} type="button" className={`btn-action ${styles.chip}`} onClick={() => onPick([...picked, theme.id])}>{theme.name}</button>)}
       </div>

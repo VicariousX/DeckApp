@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { marksOn } from "../lib/comboPlan";
 import type { ComboLock } from "../lib/combos";
+import { useCatalog } from "../hooks/useCatalog";
 import { AGENCY_LABEL, mechanicById, type Agency, type MechanicFamily } from "../lib/mechanics/catalog";
 import { MarkFields } from "./MarkFields";
 import picker from "./MechanicMarkPicker.module.css";
@@ -17,6 +18,7 @@ type Props = {
 
 /** The mechanics a combo causes and benefits from, marked the way a card is. Saved with the combo. */
 export function ComboMarks({ combo, onUpdate, guess }: Props) {
+  useCatalog();
   const [adding, setAdding] = useState(false);
   const [family, setFamily] = useState<MechanicFamily | "">("");
   const [mechanicId, setMechanicId] = useState("");

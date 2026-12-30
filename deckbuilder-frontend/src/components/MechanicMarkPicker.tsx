@@ -20,6 +20,8 @@ import {
 } from "../services/mechanicMarkService";
 import { oracleLines, quoteForMechanic } from "../lib/mechanics/oracleQuote";
 import { renderTextWithSymbols } from "../utils/symbols";
+import { useCatalog } from "../hooks/useCatalog";
+import { MarkEditor } from "./marks/MarkEditor";
 import { MarkFields } from "./MarkFields";
 import styles from "./MechanicMarkPicker.module.css";
 
@@ -151,6 +153,8 @@ function MarkMenu({
 
 export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
   const { user } = useAuth();
+  useCatalog();
+  const [making, setMaking] = useState(false);
   const [marks, setMarks] = useState<MechanicMark[]>([]);
   const [admin, setAdmin] = useState(false);
   const [family, setFamily] = useState<MechanicFamily | "">("");
@@ -357,6 +361,14 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
           onRelation={setRelation}
         />
 
+        {admin ? (
+          <p className={styles.hint}>
+            Not in the list?{" "}
+            <button type="button" className={`btn-action ${styles.make}`} onClick={() => setMaking(true)}>
+              New mark
+            </button>
+          </p>
+        ) : null}
         <div className={styles.actions}>
           {editing ? (
             <button type="button" className={styles.cancel} onClick={cancelEdit} disabled={busy}>
@@ -372,6 +384,18 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
             {busy ? "Saving…" : editing ? "Save mark" : selected ? `Propose ${selected.name}` : "Propose"}
           </button>
         </div>
+        {making ? (
+          <MarkEditor
+            start={{ family }}
+            onSaved={(mark, note) => {
+              setMaking(false);
+              setFamily(mark.family);
+              setMechanicId(mark.id);
+              setStatus(note);
+            }}
+            onClose={() => setMaking(false)}
+          />
+        ) : null}
         {!user ? <p className={styles.hint}>Sign in to propose or vote.</p> : null}
         {status ? <p className={styles.hint}>{status}</p> : null}
       </section>

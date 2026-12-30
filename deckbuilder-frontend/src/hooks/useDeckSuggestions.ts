@@ -3,6 +3,7 @@ import type { ComboLock } from "../lib/combos";
 import { SIDE, suggestFor, type Settled, type Suggestion } from "../lib/suggest";
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
+import { useCatalog } from "./useCatalog";
 import { useAcceptedMarks } from "./useSynergyData";
 
 /** More at once than this hides the person's own links. The next one comes up as one is dealt with. */
@@ -47,12 +48,13 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
   const played = useMemo(() => cards.filter((card) => card.board === "main" || card.board === "commander"), [cards]);
   const { marks, error, busy, refresh } = useAcceptedMarks(open ? played : NONE);
 
+  const catalog = useCatalog();
   const found = useMemo(() => {
     if (!open || !marks) return [];
     const settled = { ...dealt.kept };
     for (const [id, was] of Object.entries(dealt.hidden)) settled[id] = [...(settled[id] ?? []), ...was];
     return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide);
-  }, [open, marks, played, mine, dealt, wide]);
+  }, [open, marks, played, mine, dealt, wide, catalog]);
   const list = useMemo(() => (on ? found.slice(0, every ? undefined : AT_ONCE) : []), [on, found, every]);
 
   function deal(next: Dealt) {

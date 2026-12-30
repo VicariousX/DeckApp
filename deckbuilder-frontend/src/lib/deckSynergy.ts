@@ -1,7 +1,7 @@
 import { marksOn, partIn } from "./comboPlan";
 import type { ComboCard, ComboLock } from "./combos";
 import { linkInDeck } from "./links";
-import { THEMES, idOf, knownPairs, pair, readMarks } from "./suggest";
+import { THEMES, idOf, knownPairs, pair, readMarks, type Theme } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 
 /**
@@ -33,6 +33,21 @@ const USUAL = Object.fromEntries(
     return [id, rates.split(",").map((rate) => Number(rate) / 1000)];
   })
 );
+
+/** About how many of 1,000 nonland cards have each type, for the themes that got one on the mark catalog page. */
+const TYPES: Record<string, number> = { Creature: 580, Artifact: 200, Enchantment: 150, Instant: 110, Sorcery: 110, Planeswalker: 13, Legendary: 150 };
+/** The same for a mark or a type nobody counted. */
+const RARE = 0.01;
+
+/** How often cards in general feed a theme and gain from it. What the owner added to it makes feeding it commoner. */
+function usual(theme: Theme): [number, number] {
+  const [feeds, gains] = USUAL[theme.id] ?? [0, 0];
+  const added = [
+    ...(theme.added?.feeds ?? []).map((id) => USUAL[id]?.[0] ?? RARE),
+    ...(theme.added?.type?.split("|") ?? []).map((type) => (TYPES[type] ? TYPES[type] / 1000 : RARE)),
+  ];
+  return [1 - added.reduce((none, rate) => none * (1 - rate), 1 - feeds), gains];
+}
 
 /** Partners a card needs to count in full. */
 const PARTNERS = 3;
@@ -87,7 +102,7 @@ export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: Co
     const paired = (i: number, j: number) => i !== j && ((parts[i].feed && parts[j].gain) || (parts[j].feed && parts[i].gain));
     const inIt = list.map((_, i) => list.some((_, j) => paired(i, j)));
     const count = inIt.filter(Boolean).length;
-    const [feedRate, gainRate] = USUAL[theme.id] ?? [0, 0];
+    const [feedRate, gainRate] = usual(theme);
     const either = Math.max(0.004, feedRate + gainRate - feedRate * gainRate);
     // Each ramp keeps one card more or less from tipping a whole theme in or out.
     const strength = ramp((above(count, n, either) - 1.5) / 2.5) * ramp((count - 3) / 3) * ramp(above(gains, n, gainRate) / 0.75);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MECHANIC_FAMILIES, MECHANICS, mechanicById, type Agency } from "../../lib/mechanics/catalog";
+import { MECHANICS, familyLabel, mechanicById, type Agency } from "../../lib/mechanics/catalog";
+import { useCatalog } from "../../hooks/useCatalog";
 import form from "../../pages/LoginPage.module.css";
 import styles from "./MechanicPicker.module.css";
 
@@ -9,8 +10,6 @@ const RELATIONS: { id: "" | Agency; label: string }[] = [
   { id: "benefit", label: "Benefit" },
   { id: "both", label: "Both" },
 ];
-
-const FAMILY = Object.fromEntries(MECHANIC_FAMILIES.map((f) => [f.id, f.label]));
 
 type Picked = { id: string; relation: "" | Agency; not: boolean };
 
@@ -35,6 +34,7 @@ export function MechanicPicker({
   value: string[];
   onChange: (next: string[]) => void;
 }) {
+  const catalog = useCatalog();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export function MechanicPicker({
     if (!q) return [];
     return MECHANICS.filter((m) => {
       if (pickedIds.has(m.id)) return false;
-      const family = FAMILY[m.family] ?? "";
+      const family = familyLabel(m.family);
       return (
         m.name.toLowerCase().includes(q) ||
         m.id.includes(q) ||
@@ -53,7 +53,7 @@ export function MechanicPicker({
         family.toLowerCase().includes(q)
       );
     }).slice(0, 12);
-  }, [query, value]);
+  }, [query, value, catalog]);
 
   useEffect(() => {
     if (!open) return;
@@ -101,7 +101,7 @@ export function MechanicPicker({
           {matches.map((m) => (
             <button key={m.id} type="button" className={`btn-menu ${styles.option}`} onClick={() => add(m.id)}>
               <span>{m.name}</span>
-              <span className={styles.family}>{FAMILY[m.family]}</span>
+              <span className={styles.family}>{familyLabel(m.family)}</span>
             </button>
           ))}
         </div>

@@ -486,3 +486,12 @@
 .segOn {
   composes: is-selected from global;
 }
+
+.make {
+  min-height: 1.9rem;
+  margin-left: 0.25rem;
+  padding: 0 0.7rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

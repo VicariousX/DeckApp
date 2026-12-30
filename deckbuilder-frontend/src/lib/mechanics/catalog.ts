@@ -1,34 +1,28 @@
-export type MechanicFamily =
-  | "tokens"
-  | "counters"
-  | "sacrifice"
-  | "graveyard"
-  | "battlefield"
-  | "cardflow"
-  | "library"
-  | "hand"
-  | "mana"
-  | "costs"
-  | "combat"
-  | "damage"
-  | "life"
-  | "permanents"
-  | "spells"
-  | "copy"
-  | "control"
-  | "keywords"
-  | "tribes"
-  | "wincons"
-  | "casual";
+/**
+ * The mechanics a card can be marked with. The lists here are what the app starts from and falls back
+ * on. The ones in the database (mechanics, mechanic_families) win: the owner edits them on /marks, and
+ * services/mechanicCatalog.ts puts them in place with applyCatalog.
+ */
+
+/** A category's id. */
+export type MechanicFamily = string;
 
 export type MechanicDef = {
   id: string;
   name: string;
   family: MechanicFamily;
   hint: string;
+  /** Other marks that set this one off: making Treasure is an artifact entering. */
+  fedBy?: string[];
+  /** A card type that sets it off, by being what it is. */
+  cardType?: string;
+  /** Taken off the list. Cards that have it keep it, with its name. */
+  retired?: boolean;
 };
 
-export const MECHANIC_FAMILIES: { id: MechanicFamily; label: string }[] = [
+export type MechanicFamilyDef = { id: MechanicFamily; label: string };
+
+const BUNDLED_FAMILIES: MechanicFamilyDef[] = [
   { id: "tokens", label: "Tokens" },
   { id: "counters", label: "Counters" },
   { id: "sacrifice", label: "Sacrifice & death" },
@@ -52,7 +46,7 @@ export const MECHANIC_FAMILIES: { id: MechanicFamily; label: string }[] = [
   { id: "casual", label: "Commander & multiplayer" },
 ];
 
-export const MECHANICS: MechanicDef[] = [
+const BUNDLED: MechanicDef[] = [
   { id: "tokens", name: "Tokens", family: "tokens", hint: "Create or care about tokens" },
   { id: "treasure", name: "Treasure", family: "tokens", hint: "Treasure tokens" },
   { id: "clues", name: "Clues / investigate", family: "tokens", hint: "Investigate and clue tokens" },
@@ -80,6 +74,7 @@ export const MECHANICS: MechanicDef[] = [
   { id: "aristocrats", name: "Aristocrats", family: "sacrifice", hint: "Death triggers and outlets" },
   { id: "dies", name: "Dies triggers", family: "sacrifice", hint: "When a permanent dies" },
   { id: "etb", name: "ETB", family: "battlefield", hint: "Enters the battlefield" },
+  { id: "artifact-etb", name: "Artifact ETB", family: "battlefield", hint: "When an artifact enters, tokens included", fedBy: ["treasure", "clues", "food", "blood", "powerstone", "gold", "maps", "junk", "incubate", "thopters", "servos"], cardType: "Artifact" },
   { id: "ltb", name: "Leaves battlefield", family: "battlefield", hint: "Leaves play" },
   { id: "flicker", name: "Flicker", family: "battlefield", hint: "Exile and return" },
   { id: "bounce", name: "Bounce", family: "battlefield", hint: "Return to hand" },
@@ -655,9 +650,50 @@ export const MECHANICS: MechanicDef[] = [
   { id: "outlaws", name: "Outlaws", family: "tribes", hint: "Outlaw batch: Assassin, Mercenary, Pirate, Rogue, or Warlock. Not only one of those types" },
 ];
 
+/** The categories, and the mechanics on offer. Changed in place, so read them when needed, never into a constant. */
+export const MECHANIC_FAMILIES: MechanicFamilyDef[] = [...BUNDLED_FAMILIES];
+export const MECHANICS: MechanicDef[] = [...BUNDLED];
+
+let all = new Map(BUNDLED.map((m) => [m.id, m]));
+let version = 0;
+const listeners = new Set<() => void>();
+
+/** Also finds one that was taken off the list, for the cards that still have it. */
 export function mechanicById(id: string): MechanicDef | undefined {
-  return MECHANICS.find((m) => m.id === id);
+  return all.get(id);
 }
+
+/** Every mechanic, with the ones taken off the list. */
+export const allMechanics = (): MechanicDef[] => [...all.values()];
+
+export const familyLabel = (id: MechanicFamily): string => MECHANIC_FAMILIES.find((f) => f.id === id)?.label ?? id;
+
+/** The name this code knows a mechanic by, whatever it was renamed to. */
+const BUNDLED_NAMES = new Map(BUNDLED.map((m) => [m.id, m.name]));
+export const firstName = (id: string): string | undefined => BUNDLED_NAMES.get(id);
+
+/** Categories that have something to pick. */
+export function usedFamilies(): MechanicFamilyDef[] {
+  const used = new Set(MECHANICS.map((m) => m.family));
+  return MECHANIC_FAMILIES.filter((f) => used.has(f.id));
+}
+
+/** Puts these over the lists in the code. What only the code has stays. */
+export function applyCatalog(families: MechanicFamilyDef[], mechanics: MechanicDef[]) {
+  const labels = new Map([...BUNDLED_FAMILIES, ...families].map((f) => [f.id, f]));
+  all = new Map([...BUNDLED, ...mechanics].map((m) => [m.id, m]));
+  MECHANIC_FAMILIES.splice(0, Infinity, ...labels.values());
+  MECHANICS.splice(0, Infinity, ...[...all.values()].filter((m) => !m.retired));
+  version += 1;
+  listeners.forEach((tell) => tell());
+}
+
+export function onCatalogChanged(heard: () => void): () => void {
+  listeners.add(heard);
+  return () => void listeners.delete(heard);
+}
+
+export const catalogVersion = () => version;
 
 export const AGENCY = ["cause", "benefit", "both"] as const;
 
