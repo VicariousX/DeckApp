@@ -3,7 +3,8 @@ import { fetchNamedCard } from "../../lib/scryfallApi";
 import { isDrivePickerConfigured, pickDriveImage } from "../../lib/googleDrivePicker";
 import { CARD_H, CARD_W, elementHasContent, type OverlayTemplate, type ProxyFields } from "../../lib/overlayTemplates";
 import { fieldsFromCard, hasBackFace } from "../../lib/proxyCard";
-import { keepPicture, type ArtVersion } from "../../lib/artGeneration";
+import { fillEdges, keepPicture, type ArtVersion } from "../../lib/artGeneration";
+import { artBox, hasEmptyEdges, roomForWords } from "../../lib/artPlacement";
 import { emptyDraft, toDesign, withArt, type SideDraft } from "../../lib/proxyDesign";
 import { downloadBlob, fitForUpload, imageFromClipboard, loadArt, loadLinkedArt, ownArtUrl, uploadProxyImage } from "../../lib/proxyImages";
 import { proxyBlob } from "../../lib/proxyRender";
@@ -218,6 +219,15 @@ export function ProxyEditor({
     latestTakeMade.current = takeMade;
   });
 
+  async function fill() {
+    const { art } = draft;
+    if (!card || !art) return;
+    await run("fill", async () => {
+      const file = await fillEdges(art, artBox(art, draft));
+      await latestTakeMade.current(card.id, side, file, "Edges filled", art);
+    });
+  }
+
   async function takeLink(url: string) {
     if (!card) return;
     await run("art", async () => {
@@ -339,6 +349,7 @@ export function ProxyEditor({
       </label>
     ));
 
+  const gaps = Boolean(draft.art && !draft.finished && hasEmptyEdges(artBox(draft.art, draft)));
   const own = card && ownArtUrl(card, side);
   const ready = Boolean(card && changed.some((s) => drafts[s].art));
 
@@ -477,11 +488,20 @@ export function ProxyEditor({
           </div>
           <label className={styles.slider}>
             <span>Zoom</span>
-            <input type="range" min={0.6} max={3} step={0.02} disabled={!draft.art} value={draft.scale} onChange={(e) => change("zoom", (d) => ({ ...d, scale: Number(e.target.value) }))} />
+            <input type="range" min={0.4} max={3} step={0.02} disabled={!draft.art} value={draft.scale} onChange={(e) => change("zoom", (d) => ({ ...d, scale: Number(e.target.value) }))} />
             <Button kind="action" disabled={!draft.art} onClick={() => change("reset", (d) => ({ ...d, scale: 1, offset: { x: 0, y: 0 } }))}>Reset</Button>
           </label>
+          {draft.art && !draft.finished && (
+            <div className={styles.wrap} style={{ justifyContent: "center" }}>
+              {gaps ? (
+                <Button kind="main" disabled={!card || Boolean(busy)} onClick={() => void fill()}>{busy === "fill" ? "Filling…" : "Fill the empty edges"}</Button>
+              ) : (
+                <Button kind="action" onClick={() => change("room", (d) => (d.art ? { ...d, ...roomForWords(d.art) } : d))}>Move above the words</Button>
+              )}
+            </div>
+          )}
           <p className={styles.note} style={{ textAlign: "center" }}>
-            {draft.finished ? "Drag the image to move it." : "Drag the art to move it. Click any words to change them."}
+            {draft.finished ? "Drag the image to move it." : gaps ? "Drag and zoom the art to where you want it, then fill the rest." : "Drag the art to move it. Click any words to change them."}
           </p>
         </div>
 

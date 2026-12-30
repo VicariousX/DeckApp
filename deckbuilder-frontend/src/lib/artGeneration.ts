@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseClient";
+import { withSmearedEdges, type Box } from "./artPlacement";
 import { loadArt } from "./proxyImages";
 
 /** One picture made for a card, kept so any of them can be used again. */
@@ -9,11 +10,12 @@ const LOCAL_SERVER = "http://127.0.0.1:8787/generate";
 /** The model only takes pictures smaller than 512 on each side. */
 const MAX_INPUT = 508;
 
-async function toBlob(img: HTMLImageElement, most: number, type: string): Promise<Blob> {
-  const ratio = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight));
+async function toBlob(img: HTMLImageElement | HTMLCanvasElement, most: number, type: string): Promise<Blob> {
+  const [width, height] = img instanceof HTMLImageElement ? [img.naturalWidth, img.naturalHeight] : [img.width, img.height];
+  const ratio = Math.min(1, most / Math.max(width, height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.naturalWidth * ratio);
-  canvas.height = Math.round(img.naturalHeight * ratio);
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
   canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.95));
   if (!blob) throw new Error("That picture could not be read.");
@@ -24,7 +26,7 @@ async function toBlob(img: HTMLImageElement, most: number, type: string): Promis
 export const keepPicture = (img: HTMLImageElement) => toBlob(img, 2100, "image/jpeg");
 
 /** Draws a picture from words, or changes the one given. Uses the free daily allowance. */
-export async function drawArt(prompt: string, from?: HTMLImageElement): Promise<Blob> {
+export async function drawArt(prompt: string, from?: HTMLImageElement | HTMLCanvasElement): Promise<Blob> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Sign in to generate art.");
   const body = new FormData();
@@ -43,6 +45,13 @@ export async function drawArt(prompt: string, from?: HTMLImageElement): Promise<
   }
   return checked(await res.blob());
 }
+
+/** Paints more of the scene where the art does not reach, and leaves the subject where it was put. */
+export const fillEdges = (art: HTMLImageElement, box: Box) =>
+  drawArt(
+    "Only the middle of this painting is finished. The blurry, streaked areas around and below it are unpainted. Paint them now with sharp, detailed scenery that continues the same scene and light. The subject stays exactly the same small size in the same place, with open empty ground below it. No blur or streaks remain",
+    withSmearedEdges(art, box)
+  );
 
 export async function drawOnThisComputer(prompt: string): Promise<Blob> {
   const res = await fetch(`${LOCAL_SERVER}?prompt=${encodeURIComponent(prompt)}`).catch(() => {

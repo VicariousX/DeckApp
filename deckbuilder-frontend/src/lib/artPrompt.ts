@@ -35,6 +35,7 @@ export function describeCard(card: ScryfallCard, side: "front" | "back" = "front
 export const VIEWS = [
   { id: "", name: "Any view", words: "" },
   { id: "full", name: "Full figure", words: "Full body visible from head to feet, centered, with space above the head and around the figure" },
+  { id: "words", name: "Room for words below", words: "The subject is large and fills the upper two thirds of the picture, complete from top to bottom. Under it, dark misty ground fills the whole bottom third of the picture, with nothing else there" },
   { id: "close", name: "Close up", words: "Close view of the head and shoulders, whole head in the frame, centered" },
   { id: "wide", name: "Wide scene", words: "Wide view of the whole scene with great depth, the subject clearly visible in the middle" },
   { id: "low", name: "From below", words: "Worm's-eye view from the ground looking steeply up at the subject, towering over the viewer, strong foreshortening" },
