@@ -129,6 +129,15 @@ export function draftOf(combo: ComboLock): LinkDraft {
   };
 }
 
+/** The link with this card in it as well: as a swap for a part, or as a part of its own. */
+export const joinDraft = (combo: ComboLock, card: ComboCard, part: string | null): LinkDraft =>
+  addToDraft({ ...draftOf(combo), swapFor: part }, card);
+
+/** Every card in these links once. */
+export const cardsIn = (combos: ComboLock[]): ComboCard[] => [
+  ...new Map(combos.flatMap((combo) => combo.columns).flatMap((column) => column.cards).map((card) => [oracleOf(card), card])).values(),
+];
+
 export const draftKind = (draft: LinkDraft): ComboKind => draft.kind ?? guessKind(draft.result);
 
 export function draftHas(draft: LinkDraft, oracle: string): boolean {

@@ -29,6 +29,7 @@ export type CardInspectorCollectionControls = {
 export type InspectorTabId =
   | "info"
   | "places"
+  | "links"
   | "mechanics"
   | "artwork";
 

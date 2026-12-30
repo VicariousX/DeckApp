@@ -22,7 +22,7 @@ import {
 import { LinkWorkspace } from "../components/web/LinkWorkspace";
 import type { WebFocus } from "../lib/web/view";
 import { LinkMaker } from "../components/LinkMaker";
-import { addToDraft, applyDraft, draftOf, kindOf, newDraft, type LinkDraft } from "../lib/links";
+import { addToDraft, applyDraft, cardsIn, draftOf, kindOf, newDraft, type LinkDraft } from "../lib/links";
 import { comboStore, useCombos } from "../services/comboStore";
 import { CardEnlargeOverlay } from "../components/CardImage";
 import { CardInspectorModal } from "../components/CardInspectorModal";
@@ -350,7 +350,7 @@ export function CombosPage() {
     });
   }
 
-  const known = useMemo(() => [...new Map(combos.flatMap((combo) => combo.columns).flatMap((column) => column.cards).map((card) => [card.oracle_id, card])).values()], [combos]);
+  const known = useMemo(() => cardsIn(combos), [combos]);
 
   function openCard(card: ComboCard) {
     setModalJump("info");
@@ -375,7 +375,8 @@ export function CombosPage() {
       onSave={saveDraft}
       onClose={() => setDraft(null)}
       hint={view === "web" && combos.length > 0 ? "Tap cards or type a name" : undefined}
-      nearby={view === "web" ? known : undefined}
+      nearby={known}
+      nearbyNote="In your links"
     />
   );
   const trouble = syncError && (

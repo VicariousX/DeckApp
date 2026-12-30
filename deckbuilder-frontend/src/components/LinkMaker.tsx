@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useCardNameLookup } from "../hooks/useCardNames";
-import { comboCardFrom, type ComboCard } from "../lib/combos";
+import type { ComboCard } from "../lib/combos";
 import {
   addToDraft, draftHas, draftKind, draftNeeds, removeFromDraft, RESULTS, ROLES, type DraftPart, type LinkDraft,
 } from "../lib/links";
-import { fetchNamedCard } from "../lib/scryfallApi";
 import { Button } from "./Button";
 import { LinkArt } from "./LinkArt";
+import { LinkCardField } from "./LinkCardField";
 import styles from "./LinkMaker.module.css";
 
 type Props = {
@@ -19,12 +18,15 @@ type Props = {
   hint?: string;
   /** Cards offered first while typing, such as the ones in the open deck. */
   nearby?: ComboCard[];
+  nearbyNote?: string;
+  /** Inside another panel, which brings the frame and the scrolling. */
+  embed?: boolean;
 };
 
 const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
 /** Makes or changes a link: the cards, what each does, and what happens when they meet. */
-export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [] }: Props) {
+export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [], nearbyNote, embed }: Props) {
   const resultId = useId();
   const needs = draftNeeds(draft);
   const kind = draftKind(draft);
@@ -49,7 +51,7 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [] 
   }, []);
 
   return (
-    <aside ref={panel} className={styles.maker} data-web-cover="" aria-label={title}>
+    <aside ref={panel} className={styles.maker} data-web-cover="" data-embed={embed || undefined} aria-label={title}>
       <header className={styles.head}>
         <h2>{title}</h2>
         {hint && <span className={styles.hint}>{hint}</span>}
@@ -71,13 +73,14 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [] 
             <span className={styles.plus} aria-hidden>+</span>
           </div>
         ))}
-        <AddCard
+        <LinkCardField
           key={draft.swapFor ?? "next"}
           label={swap ? `Swap for ${swap.cards[0].name}` : draft.parts.length ? "Next card" : "First card"}
           focusFirst={Boolean(swap)}
-          draft={draft}
           nearby={nearby}
-          onAdd={(card) => onChange((now) => addToDraft(now, card))}
+          nearbyNote={nearbyNote}
+          refuse={(card) => (draftHas(draft, card.oracle_id.toLowerCase()) ? `${card.name} is already in this link.` : "")}
+          onPick={(card) => onChange((now) => addToDraft(now, card))}
         />
       </div>
 
@@ -163,100 +166,6 @@ function Part({ part, swapping, onRole, onSwap, onRemove }: {
   );
 }
 
-function AddCard({ label, focusFirst, draft, nearby, onAdd }: {
-  label: string;
-  focusFirst: boolean;
-  draft: LinkDraft;
-  nearby: ComboCard[];
-  onAdd: (card: ComboCard) => void;
-}) {
-  const id = useId();
-  const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const { names, waiting } = useCardNameLookup(typed, 8);
-  const query = typed.trim().toLowerCase();
-
-  useEffect(() => {
-    if (focusFirst) input.current?.focus();
-  }, [focusFirst]);
-
-  const here = query
-    ? nearby.filter((card) => card.name.toLowerCase().includes(query) && !draftHas(draft, card.oracle_id.toLowerCase())).slice(0, 4)
-    : [];
-  const known = new Set(here.map((card) => card.name.toLowerCase()));
-  const others = query ? names.filter((name) => !known.has(name.toLowerCase())).slice(0, 6 - here.length) : [];
-
-  function put(card: ComboCard) {
-    if (draftHas(draft, card.oracle_id.toLowerCase())) {
-      setError(`${card.name} is already in this link.`);
-      return;
-    }
-    setTyped("");
-    setError("");
-    onAdd(card);
-    input.current?.focus();
-  }
-
-  async function look(name: string) {
-    if (!name || busy) return;
-    setBusy(true);
-    setError("");
-    const found = await fetchNamedCard(name);
-    setBusy(false);
-    if (found.card) put(comboCardFrom(found.card));
-    else setError(found.error ?? "No card by that name.");
-  }
-
-  return (
-    <section className={styles.add}>
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        ref={input}
-        className={styles.field}
-        value={typed}
-        placeholder="Card name"
-        autoComplete="off"
-        onChange={(e) => {
-          setTyped(e.target.value);
-          setError("");
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          if (here[0]) put(here[0]);
-          else void look(others[0] ?? typed.trim());
-        }}
-      />
-      {(here.length > 0 || others.length > 0) && (
-        <ul className={styles.found}>
-          {here.map((card) => (
-            <li key={card.oracle_id}>
-              <button type="button" className="btn-menu" disabled={busy} onClick={() => put(card)}>
-                <LinkArt card={card} className={styles.tinyArt} />
-                <span>{card.name}</span>
-                <small>In deck</small>
-              </button>
-            </li>
-          ))}
-          {others.map((name) => (
-            <li key={name}>
-              <button type="button" className="btn-menu" disabled={busy} onClick={() => void look(name)}>
-                <span>{name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {(busy || error || (waiting && !here.length)) && (
-        <p className={styles.note} role="status">{error || (busy ? "Adding…" : "Looking up names…")}</p>
-      )}
-    </section>
-  );
-}
-
 /** Any role can be written. The usual ones are a click away. */
 function RoleField({ value, label, onChange }: { value: string; label: string; onChange: (role: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -312,7 +221,8 @@ function RoleField({ value, label, onChange }: { value: string; label: string; o
         }}
       />
       {place && roles.length > 0 && createPortal(
-        <div className={styles.roles} style={place} role="group" aria-label="Roles" onMouseDown={(e) => e.preventDefault()}>
+        // Marked as part of the modal it may be opened from, or phones could not scroll it there.
+        <div data-modal-root="" style={{ display: "contents" }}><div className={styles.roles} style={place} role="group" aria-label="Roles" onMouseDown={(e) => e.preventDefault()}>
           {roles.map((role) => (
             <button
               key={role}
@@ -327,7 +237,7 @@ function RoleField({ value, label, onChange }: { value: string; label: string; o
               {role}
             </button>
           ))}
-        </div>,
+        </div></div>,
         document.body
       )}
     </>

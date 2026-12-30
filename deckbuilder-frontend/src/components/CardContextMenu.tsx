@@ -18,6 +18,7 @@ export type ModalJump =
   | "info:details"
   | "info:rulings"
   | "places"
+  | "links"
   | "mechanics"
   | "artwork"
   | "artwork:prints"
@@ -27,6 +28,7 @@ export type ModalJump =
 export type InspectorTabName =
   | "info"
   | "places"
+  | "links"
   | "mechanics"
   | "artwork";
 
@@ -50,6 +52,7 @@ export function initialTabFromJump(jump: ModalJump): InspectorTabName {
   if (jump.startsWith("info")) return "info";
   if (
     jump === "places" ||
+    jump === "links" ||
     jump === "mechanics"
   ) {
     return jump;
@@ -104,6 +107,7 @@ const MODAL_ITEMS: { id: ModalJump; label: string }[] = [
   { id: "info:details", label: "Info" },
   { id: "info:rulings", label: "Rulings" },
   { id: "places", label: "Keep" },
+  { id: "links", label: "Links" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork:prints", label: "Printings" },
   { id: "artwork:proxy", label: "Proxy" },

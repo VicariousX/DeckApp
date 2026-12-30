@@ -5,6 +5,7 @@ import { CardNameSwitcher } from "../components/CardNameSwitcher";
 import {
   ArtworkTab,
   InfoTab,
+  LinksTab,
   MechanicsTab,
   PlacesTab,
   type InspectorTabId,
@@ -22,6 +23,7 @@ import styles from "./CardPage.module.css";
 const TABS: { id: InspectorTabId; label: string }[] = [
   { id: "info", label: "Info" },
   { id: "places", label: "Keep" },
+  { id: "links", label: "Links" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork", label: "Artwork" },
 ];
@@ -169,6 +171,7 @@ export function CardPage() {
                 />
               )}
               {active === "places" && <PlacesTab card={card} />}
+              {active === "links" && <LinksTab card={card} />}
               {active === "mechanics" && <MechanicsTab card={displayCard} />}
               {active === "artwork" && (
                 <ArtworkTab
