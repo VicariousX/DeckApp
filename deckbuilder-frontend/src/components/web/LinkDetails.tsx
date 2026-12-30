@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import type { Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
 import { LinkArt } from "../LinkArt";
 import { hasSwaps, notWith } from "../../lib/ways";
@@ -26,6 +27,12 @@ type Props = {
   /** Puts a card in the deck. Without it there is no deck here. */
   onAdd?: (card: ComboCard) => void;
   fits?: (card: ComboCard) => boolean;
+  suggestions?: {
+    list: Suggestion[];
+    onKeep: (item: Suggestion) => void;
+    onAdjust: (item: Suggestion) => void;
+    onHide: (item: Suggestion) => void;
+  };
 };
 
 /** Beside the web: what the picked link or card does, and what can be done with it. */
@@ -33,6 +40,8 @@ export function LinkDetails(props: Props) {
   const { graph, focus, onFocus } = props;
   const link = focus.link ? graph.links.find((item) => item.id === focus.link) : undefined;
   const card = focus.card ? graph.cards.get(focus.card) : undefined;
+  const guess = link?.suggested ? props.suggestions?.list.find((item) => item.combo.id === link.id) : undefined;
+  if (link && guess) return <AboutSuggestion {...props} link={link} guess={guess} open={focus.card} />;
   if (link) return <AboutLink {...props} link={link} open={focus.card} />;
   if (card) return <AboutCard {...props} card={card} />;
   return (
@@ -133,6 +142,58 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
   );
 }
 
+/** A guess from card marks: why each card is in it, and whether to keep it. */
+function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Props & { link: WebLink; guess: Suggestion; open?: string }) {
+  const combo = link.kind === "combo";
+  return (
+    <Panel
+      title={link.name}
+      note={combo ? "Suggested. These help each other in two ways, so they may loop" : "Suggested from the marks on these cards"}
+      onClose={() => onFocus(null)}
+    >
+      <div className={styles.row}>
+        {combo ? (
+          <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Make it a combo</button>
+        ) : (
+          <>
+            <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onKeep(guess)}>Keep synergy</button>
+            <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Change first</button>
+          </>
+        )}
+        <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onHide(guess)}>Hide</button>
+      </div>
+      <div>
+        {link.slots.map((slot, i) => (
+          <div key={slot.id}>
+            {i > 0 && <p className={styles.and}>{combo ? "with" : "helps"}</p>}
+            <section className={styles.slot} data-many={slot.cards.length > 1 || undefined}>
+              {slot.role && <p className={styles.slotHead}><strong>{slot.role}</strong></p>}
+              {slot.cards.map((id) => {
+                const card = graph.cards.get(id)!;
+                const shown = open === id;
+                return (
+                  <div key={id}>
+                    <button type="button" className={`btn-menu ${styles.card}`} aria-expanded={shown} onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}>
+                      <LinkArt card={card.card} className={styles.art} />
+                      <span>
+                        {card.short}
+                        <small>{guess.why[id]}</small>
+                      </span>
+                      <em>{shown ? "Hide text" : "Read"}</em>
+                    </button>
+                    {shown && <div className={styles.read}><CardWords name={card.card.name} /></div>}
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        ))}
+      </div>
+      {guess.more > 0 && <p className={styles.quiet}>{guess.more} more {guess.more === 1 ? "card fits" : "cards fit"} here too.</p>}
+    </Panel>
+  );
+}
+
 /** Saved when people leave the field, so a half-typed word doesn't go to the account. */
 function Note({ slot, onSave }: { slot: WebSlot; onSave: (note: string) => void }) {
   const [text, setText] = useState(slot.note);
@@ -165,7 +226,7 @@ function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { c
           return (
             <li key={link.id}>
               <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>
-                <b data-kind={link.kind}>{link.name}</b>
+                <b data-kind={link.kind}>{link.name}{link.suggested && <i> Suggested</i>}</b>
                 {(slot.role || slot.note) && <span>{[slot.role, slot.note].filter(Boolean).join(". ")}</span>}
                 {others.length > 0 && <small>With {others.join(", and ")}</small>}
               </button>

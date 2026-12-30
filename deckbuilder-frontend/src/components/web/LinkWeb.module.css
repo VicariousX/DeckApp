@@ -83,6 +83,30 @@
   fill: var(--link-combo-ink);
 }
 
+/* A guess, drawn lighter than the links people made themselves. */
+.line[data-suggested] {
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  stroke-opacity: 0.75;
+}
+
+.hub[data-suggested] rect,
+.hub[data-kind="combo"][data-suggested] rect {
+  fill: var(--color-bg);
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+
+.hub[data-suggested] text {
+  fill: var(--color-text-accent);
+  font-weight: 600;
+}
+
+.hub[data-kind="combo"][data-suggested] text {
+  fill: var(--link-combo-ink);
+}
+
 .dot {
   fill: var(--color-accent);
 }

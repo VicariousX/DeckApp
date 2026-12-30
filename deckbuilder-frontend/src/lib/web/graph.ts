@@ -1,5 +1,6 @@
 import type { ComboCard, ComboKind, ComboLock } from "../combos";
 import { kindOf, linkInDeck, roleOf } from "../links";
+import { isSuggestion } from "../suggest";
 import { worksIn, type Works } from "../ways";
 
 export type WebSlot = { id: string; role: string; note: string; cards: string[] };
@@ -20,6 +21,8 @@ export type WebLink = {
   works: Works;
   /** Cards that would bring the deck closer to it. */
   helps: string[];
+  /** Guessed from card marks, and not one of the person's own links. */
+  suggested: boolean;
 };
 
 export type WebCard = {
@@ -91,6 +94,7 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
       cards: own,
       ready: !deck || deck.ready,
       works: worksIn(combo),
+      suggested: isSuggestion(combo.id),
       helps: deck ? deck.parts.flatMap((part) => part.cards.filter((item) => item.helps).map((item) => item.card.oracle_id.toLowerCase())) : [],
     });
   }
@@ -107,7 +111,7 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
 export const linksOf = (graph: WebGraph, card: string) =>
   graph.links
     .filter((link) => link.cards.includes(card))
-    .sort((a, b) => Number(b.kind === "combo") - Number(a.kind === "combo"));
+    .sort((a, b) => Number(a.suggested) - Number(b.suggested) || Number(b.kind === "combo") - Number(a.kind === "combo"));
 
 export const slotOf = (link: WebLink, card: string) => link.slots.find((slot) => slot.cards.includes(card));
 

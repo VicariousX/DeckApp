@@ -11,16 +11,46 @@ function useStableList(values: string[]): string[] {
   return useMemo(() => JSON.parse(key) as string[], [key]);
 }
 
+/** The marks people and the owner have accepted on these cards. Null until they are in. */
+export function useAcceptedMarks(cards: { oracle_id: string }[]): { marks: CommunityMark[] | null; error: string | null } {
+  const oracleIds = useStableList(cards.map((card) => card.oracle_id));
+  const [got, setGot] = useState<{ marks: CommunityMark[] | null; error: string | null }>({ marks: null, error: null });
+
+  useEffect(() => {
+    if (!oracleIds.length) return;
+    let cancelled = false;
+    void listMarksForOracles(oracleIds).then(({ marks: found, error }) => {
+      if (cancelled) return;
+      if (error) {
+        setGot((was) => ({ ...was, error }));
+        return;
+      }
+      setGot({
+        error: null,
+        marks: found
+          .filter((mark) => mark.status === "accepted" || mark.status === "locked")
+          .map((mark) => ({ key: mark.oracle_id, mechanic: mark.mechanic_id, relation: mark.relation })),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [oracleIds]);
+
+  return got;
+}
+
+const NO_MARKS: CommunityMark[] = [];
+
 /**
  * Rules text, keywords (both by lower-case name) and accepted mechanic marks for
  * a set of cards.
  */
 export function useSynergyData(cards: CardRef[]) {
   const names = useStableList(cards.map((card) => card.name));
-  const oracleIds = useStableList(cards.map((card) => card.oracle_id));
+  const marks = useAcceptedMarks(cards).marks ?? NO_MARKS;
   const [text, setText] = useState<Record<string, string>>({});
   const [keywords, setKeywords] = useState<Record<string, string[]>>({});
-  const [marks, setMarks] = useState<CommunityMark[]>([]);
 
   useEffect(() => {
     if (!names.length) return;
@@ -42,22 +72,6 @@ export function useSynergyData(cards: CardRef[]) {
       cancelled = true;
     };
   }, [names]);
-
-  useEffect(() => {
-    if (!oracleIds.length) return;
-    let cancelled = false;
-    void listMarksForOracles(oracleIds).then(({ marks: found }) => {
-      if (cancelled) return;
-      setMarks(
-        found
-          .filter((mark) => mark.status === "accepted" || mark.status === "locked")
-          .map((mark) => ({ key: mark.oracle_id, mechanic: mark.mechanic_id, relation: mark.relation }))
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [oracleIds]);
 
   return { text, keywords, marks };
 }

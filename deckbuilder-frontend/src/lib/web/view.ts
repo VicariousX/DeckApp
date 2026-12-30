@@ -30,7 +30,7 @@ function cardBox(card: WebCard, phone: boolean, focused: boolean): LayoutNode {
 
 function hubBox(link: WebLink, phone: boolean): LayoutNode {
   const id = hubKey(link.id);
-  if (link.kind !== "combo") return { id, hub: true, w: 24, h: 24, drop: 0 };
+  if (link.kind !== "combo" && !link.suggested) return { id, hub: true, w: 24, h: 24, drop: 0 };
   return { id, hub: true, w: labelWidth(link) * wordScale(phone) + 10, h: 28 * wordScale(phone) + 10, drop: 0 };
 }
 
@@ -45,7 +45,7 @@ export function layoutInput(graph: WebGraph, stage: { w: number; h: number }, ph
       link.cards.map((id) => ({
         hub: hubKey(link.id),
         card: cardKey(id),
-        length: radiusOf(graph.cards.get(id)!) + (link.kind === "combo" ? 74 : 52),
+        length: radiusOf(graph.cards.get(id)!) + (link.kind === "combo" || link.suggested ? 74 : 52),
       }))
     ),
     stage,

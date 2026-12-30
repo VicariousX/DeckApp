@@ -3,6 +3,7 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { useWebSpots } from "../../hooks/useWebSpots";
 import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
+import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
 import { slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -40,11 +41,13 @@ type Props = {
   inDeck?: ReadonlySet<string>;
   fits?: (card: ComboCard) => boolean;
   onAdd?: (card: ComboCard) => void;
+  /** Guesses from card marks, drawn beside the links. They are in `combos` as well. */
+  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => void };
 };
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */
 export function LinkWorkspace({
-  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd,
+  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd, suggestions,
 }: Props) {
   const phone = useIsMobile(PHONE);
   const [kind, setKind] = useState<ComboKind | "all">("all");
@@ -111,6 +114,11 @@ export function LinkWorkspace({
             <button key={item.id} type="button" className="btn-choice" aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>
           ))}
         </div>
+        {suggestions && (suggestions.total > 0 || !suggestions.on) && (
+          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={suggestions.on} title="Synergies found from the marks on this deck’s cards" onClick={suggestions.toggle}>
+            Suggestions
+          </button>
+        )}
         <input
           className={styles.find}
           value={find}
@@ -147,7 +155,7 @@ export function LinkWorkspace({
                 phone={phone}
               />
             )}
-            {!shown.links.length && <p className={styles.none}>{kind === "combo" ? "No combos here yet." : "No synergies here yet."}</p>}
+            {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "No synergies here yet." : "Nothing here yet."}</p>}
             {working && <p className={styles.working} role="status">Arranging…</p>}
             {picked && !draft && (
               <LinkDetails
@@ -164,6 +172,7 @@ export function LinkWorkspace({
                 }
                 onOpen={onOpen}
                 onAdd={onAdd}
+                suggestions={suggestions}
                 fits={fits}
               />
             )}
@@ -180,6 +189,7 @@ export function LinkWorkspace({
               <li data-line="combo">Combo</li>
               <li data-line="synergy">Synergy</li>
               {inDeck && <li data-line="missing">Not in this deck</li>}
+              {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
             </ul>
           </div>
         </div>
