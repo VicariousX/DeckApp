@@ -149,6 +149,10 @@
   border-top: 2px dashed var(--color-text-muted);
 }
 
+.key [data-line="suggested"]::before {
+  border-top: 2px dotted var(--color-accent);
+}
+
 @media (max-width: 900px) {
   .workspace {
     height: max(27rem, calc(100dvh - var(--web-above, 12rem) - var(--app-tab-h, 0px)));
@@ -164,7 +168,9 @@
   }
 
   .find {
-    width: 100%;
+    flex: 1 1 9rem;
+    min-width: 0;
+    width: auto;
     font-size: 16px;
   }
 

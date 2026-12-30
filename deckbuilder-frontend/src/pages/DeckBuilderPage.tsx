@@ -64,6 +64,7 @@ import { DrawerPanel } from "../components/DrawerPanel";
 import type { BulkResolvedEntry } from "../lib/cards/importList";
 import { TextExportMenu } from "../components/TextExportMenu";
 import type { ScryfallCard } from "../types/scryfallCard";
+import { suggestionId } from "../lib/suggest";
 import { DeckStatsPanel } from "../components/DeckStatsPanel";
 import {
   generateDeckTokens,
@@ -115,7 +116,8 @@ import { DeckBar } from "../components/DeckBar";
 import { DeckComboPanel } from "../components/DeckComboPanel";
 import type { ComboCard } from "../lib/combos";
 import { LinkMaker } from "../components/LinkMaker";
-import { LinkPickingContext, linkCardOf, useDeckLinks, type LinkPicking } from "../hooks/useDeckLinks";
+import { linkCardOf } from "../utils/linkCard";
+import { LinkPickingContext, useDeckLinks, type LinkPicking } from "../hooks/useDeckLinks";
 import { LibraryTool, type DeckTool } from "../components/LibraryTool";
 import { DeckSearchDockHost } from "../components/DeckSearchDockHost";
 import { DeckImageView } from "../components/DeckImageView";
@@ -1458,7 +1460,7 @@ export function DeckBuilderPage() {
     }
   }
 
-  const links = useDeckLinks(isOwner && user ? user.id : null, detail?.cards ?? NO_CARDS, commanderColorIdentity);
+  const links = useDeckLinks(isOwner && user ? user.id : null, detail?.cards ?? NO_CARDS, commanderColorIdentity, { deckId: detail?.deck.id ?? null, open: panel === "combos" });
   const linking = isOwner && panel === "deck";
   const picking = useMemo<LinkPicking | null>(
     () =>
@@ -1762,6 +1764,24 @@ export function DeckBuilderPage() {
               tags={detail.tags}
               totalCards={totalCards}
               boardCounts={boardCounts}
+              links={links.combos}
+              plan={isOwner ? { userId: user?.id ?? null, near: links.links.map((link) => link.combo), onUpdate: links.update } : undefined}
+              onOpenCard={(card) => {
+                const mine = detail.cards.find((item) => item.oracle_id === card.oracle_id);
+                if (mine) openCardModal(mine);
+              }}
+              onWeb={
+                isOwner
+                  ? (theme) => {
+                      links.look(theme ? { link: suggestionId(theme) } : null);
+                      setPanel("combos");
+                    }
+                  : undefined
+              }
+              onCombo={(id) => {
+                links.look({ link: id });
+                setPanel("combos");
+              }}
             />
           )}
 

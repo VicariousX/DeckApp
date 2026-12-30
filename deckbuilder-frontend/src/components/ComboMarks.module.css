@@ -1,0 +1,52 @@
+.marks {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.act {
+  min-height: 2.1rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.drop {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .act {
+    min-height: 2.6rem;
+  }
+  .drop {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+}
+
+.marks li {
+  align-items: center;
+}

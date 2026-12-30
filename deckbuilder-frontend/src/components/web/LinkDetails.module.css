@@ -232,6 +232,13 @@
   color: var(--link-combo-ink);
 }
 
+.link i {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 500;
+}
+
 .link span {
   margin-top: 0.15rem;
   font-size: 0.87rem;
@@ -254,4 +261,18 @@
   .slot .note {
     font-size: 16px;
   }
+}
+
+.rest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.says summary {
+  padding: 0.4rem 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
 }

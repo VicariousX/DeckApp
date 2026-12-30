@@ -22,6 +22,10 @@ import {
   type StatKind,
 } from "../lib/deck/deckAnalytics";
 import type { DeckCard, DeckTag } from "../types/deck";
+import type { ComboCard, ComboLock } from "../lib/combos";
+import { linkCardOf } from "../utils/linkCard";
+import { DeckPlanCard } from "./DeckPlanCard";
+import { DeckSynergyCard } from "./DeckSynergyCard";
 import { SynergyMap } from "./SynergyMap";
 import type { SynergyCard } from "../lib/synergy/engine";
 import styles from "./DeckStatsPanel.module.css";
@@ -32,6 +36,12 @@ type Props = {
   tags: DeckTag[];
   totalCards: number;
   boardCounts: Record<string, number>;
+  links?: ComboLock[];
+  /** The ones that touch this deck, and how to change one. Only for the deck's owner. */
+  plan?: { userId: string | null; near: ComboLock[]; onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void };
+  onOpenCard?: (card: ComboCard) => void;
+  onWeb?: (theme?: string) => void;
+  onCombo?: (id: string) => void;
 };
 
 const KINDS: { id: StatKind; label: string }[] = [
@@ -48,6 +58,11 @@ export function DeckStatsPanel({
   tags,
   totalCards,
   boardCounts,
+  links,
+  plan,
+  onOpenCard,
+  onWeb,
+  onCombo,
 }: Props) {
   const curve = useMemo(() => manaCurve(cards), [cards]);
   const colors = useMemo(() => colorBalance(cards), [cards]);
@@ -65,7 +80,8 @@ export function DeckStatsPanel({
   const [drawValue, setDrawValue] = useState("Creature");
   const [drawNeed, setDrawNeed] = useState(1);
   const [drawN, setDrawN] = useState(7);
-  const { text: oracleByName, keywords: kwByName, marks: community } = useSynergyData(cards);
+  const { text: oracleByName, keywords: kwByName, marks: community, marksIn, marksFailed, marksBusy, refreshMarks } = useSynergyData(cards);
+  const played = useMemo(() => mainboard(cards).map(linkCardOf), [cards]);
   const synergyCards: SynergyCard[] = useMemo(
     () =>
       mainboard(cards).map((c) => ({
@@ -169,6 +185,9 @@ export function DeckStatsPanel({
           </span>
         ))}
       </div>
+
+      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} onOpen={onOpenCard} onWeb={onWeb} onCombo={onCombo} />
+      {plan && links && <DeckPlanCard userId={plan.userId} deckId={deckId} cards={played} marks={marksIn ? community : null} mine={links} near={plan.near} onUpdate={plan.onUpdate} onOpen={onOpenCard} onCombo={onCombo} />}
 
       <div className={styles.grid3}>
         <section className={styles.card}>
@@ -331,9 +350,9 @@ export function DeckStatsPanel({
       </section>
 
       <section className={`${styles.card} ${styles.map}`}>
-        <h3 className={styles.cardTitle}>Synergy</h3>
+        <h3 className={styles.cardTitle}>Shared mechanics</h3>
         <p className={styles.note}>
-          Shared mechanics are columns. Select a card to see every engine it sits in.
+          Each column is a mechanic. Select a card to see every engine it sits in.
         </p>
         <SynergyMap cards={synergyCards} community={community} />
       </section>

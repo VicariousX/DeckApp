@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCardsByNames } from "../lib/scryfallApi";
 import type { CommunityMark } from "../lib/synergy/engine";
-import { listMarksForOracles } from "../services/mechanicMarkService";
+import { listMarksForOracles, onMarksChanged } from "../services/mechanicMarkService";
 
 type CardRef = { name: string; oracle_id: string };
 
@@ -11,16 +11,53 @@ function useStableList(values: string[]): string[] {
   return useMemo(() => JSON.parse(key) as string[], [key]);
 }
 
+/** The marks people and the owner have accepted on these cards. Null until they are in. */
+export function useAcceptedMarks(cards: { oracle_id: string }[]) {
+  const oracleIds = useStableList(cards.map((card) => card.oracle_id));
+  const [got, setGot] = useState<{ marks: CommunityMark[] | null; error: string | null; turn: number }>({ marks: null, error: null, turn: 0 });
+
+  const [turn, setTurn] = useState(0);
+  const refresh = useCallback(() => setTurn((n) => n + 1), []);
+  // A mark changed on one of the cards here shows up without asking for it.
+  useEffect(() => onMarksChanged(refresh), [refresh]);
+
+  useEffect(() => {
+    if (!oracleIds.length) return;
+    let cancelled = false;
+    void listMarksForOracles(oracleIds).then(({ marks: found, error }) => {
+      if (cancelled) return;
+      if (error) {
+        setGot((was) => ({ ...was, error, turn }));
+        return;
+      }
+      setGot({
+        error: null,
+        turn,
+        marks: found
+          .filter((mark) => mark.status === "accepted" || mark.status === "locked")
+          .map((mark) => ({ key: mark.oracle_id, mechanic: mark.mechanic_id, relation: mark.relation })),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [oracleIds, turn]);
+
+  return { ...got, busy: got.turn !== turn && oracleIds.length > 0, refresh };
+}
+
+const NO_MARKS: CommunityMark[] = [];
+
 /**
  * Rules text, keywords (both by lower-case name) and accepted mechanic marks for
  * a set of cards.
  */
 export function useSynergyData(cards: CardRef[]) {
   const names = useStableList(cards.map((card) => card.name));
-  const oracleIds = useStableList(cards.map((card) => card.oracle_id));
+  const { marks: accepted, error, busy, refresh } = useAcceptedMarks(cards);
+  const marks = accepted ?? NO_MARKS;
   const [text, setText] = useState<Record<string, string>>({});
   const [keywords, setKeywords] = useState<Record<string, string[]>>({});
-  const [marks, setMarks] = useState<CommunityMark[]>([]);
 
   useEffect(() => {
     if (!names.length) return;
@@ -43,21 +80,5 @@ export function useSynergyData(cards: CardRef[]) {
     };
   }, [names]);
 
-  useEffect(() => {
-    if (!oracleIds.length) return;
-    let cancelled = false;
-    void listMarksForOracles(oracleIds).then(({ marks: found }) => {
-      if (cancelled) return;
-      setMarks(
-        found
-          .filter((mark) => mark.status === "accepted" || mark.status === "locked")
-          .map((mark) => ({ key: mark.oracle_id, mechanic: mark.mechanic_id, relation: mark.relation }))
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [oracleIds]);
-
-  return { text, keywords, marks };
+  return { text, keywords, marks, marksIn: accepted !== null, marksFailed: accepted === null && error !== null, marksBusy: busy, refreshMarks: refresh };
 }

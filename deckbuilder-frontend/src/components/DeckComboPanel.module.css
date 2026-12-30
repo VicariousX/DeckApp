@@ -100,6 +100,17 @@
   cursor: pointer;
 }
 
+.guess em {
+  color: var(--color-text-accent);
+  font-size: 0.78rem;
+  font-style: normal;
+}
+
+.guess p {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
 .clash {
   margin: 0;
   color: var(--color-text-muted);
@@ -203,4 +214,12 @@
   .list {
     --web-above: 12rem;
   }
+}
+
+.more {
+  align-self: flex-start;
+  min-height: var(--control-h);
+  padding: 0 0.7rem;
+  font-size: 0.82rem;
+  cursor: pointer;
 }

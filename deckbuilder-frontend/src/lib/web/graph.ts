@@ -1,5 +1,6 @@
 import type { ComboCard, ComboKind, ComboLock } from "../combos";
 import { kindOf, linkInDeck, roleOf } from "../links";
+import { isSuggestion } from "../suggest";
 import { worksIn, type Works } from "../ways";
 
 export type WebSlot = { id: string; role: string; note: string; cards: string[] };
@@ -20,6 +21,8 @@ export type WebLink = {
   works: Works;
   /** Cards that would bring the deck closer to it. */
   helps: string[];
+  /** Guessed from card marks, and not one of the person's own links. */
+  suggested: boolean;
 };
 
 export type WebCard = {
@@ -39,6 +42,8 @@ export type WebGraph = { links: WebLink[]; cards: Map<string, WebCard> };
 export const hubKey = (linkId: string) => `h:${linkId}`;
 export const cardKey = (oracle: string) => `c:${oracle}`;
 
+/** A link with more cards than this leaves out the ones a deck neither has nor needs. */
+const CROWD = 12;
 const LINE = 15;
 const LABEL = 30;
 
@@ -64,23 +69,25 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
   const cards = new Map<string, WebCard>();
   const links: WebLink[] = [];
   for (const combo of combos) {
-    const slots = combo.columns
+    const deck = inDeck && linkInDeck(combo, inDeck);
+    const crowded = Boolean(deck) && new Set(combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id))).size > CROWD;
+    const columns = combo.columns
       .filter((column) => column.cards.length > 0)
-      .map((column) => ({
-        id: column.id,
-        role: roleOf(column),
-        note: column.note ?? "",
-        cards: [...new Set(column.cards.map((card) => card.oracle_id.toLowerCase()))],
-      }));
+      .map((column) => (crowded && column.cards.some((card) => inDeck!.has(card.oracle_id.toLowerCase())) ? { ...column, cards: column.cards.filter((card) => inDeck!.has(card.oracle_id.toLowerCase())) } : column));
+    const slots = columns.map((column) => ({
+      id: column.id,
+      role: roleOf(column),
+      note: column.note ?? "",
+      cards: [...new Set(column.cards.map((card) => card.oracle_id.toLowerCase()))],
+    }));
     if (!slots.length) continue;
     const own = [...new Set(slots.flatMap((slot) => slot.cards))];
-    for (const card of combo.columns.flatMap((column) => column.cards)) {
+    for (const card of columns.flatMap((column) => column.cards)) {
       const id = card.oracle_id.toLowerCase();
       if (!cards.has(id)) cards.set(id, { id, card, short: shortName(card.name), lines: [], degree: 0, missing: Boolean(inDeck && !inDeck.has(id)) });
     }
     for (const id of own) cards.get(id)!.degree += 1;
     const name = combo.name.trim() || "Untitled";
-    const deck = inDeck && linkInDeck(combo, inDeck);
     links.push({
       id: combo.id,
       combo,
@@ -91,7 +98,8 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
       cards: own,
       ready: !deck || deck.ready,
       works: worksIn(combo),
-      helps: deck ? deck.parts.flatMap((part) => part.cards.filter((item) => item.helps).map((item) => item.card.oracle_id.toLowerCase())) : [],
+      suggested: isSuggestion(combo.id),
+      helps: deck ? deck.parts.flatMap((part) => part.cards.filter((item) => item.helps).map((item) => item.card.oracle_id.toLowerCase())).filter((id) => own.includes(id)) : [],
     });
   }
   // Two cards of one character need their whole names.
@@ -107,7 +115,7 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
 export const linksOf = (graph: WebGraph, card: string) =>
   graph.links
     .filter((link) => link.cards.includes(card))
-    .sort((a, b) => Number(b.kind === "combo") - Number(a.kind === "combo"));
+    .sort((a, b) => Number(a.suggested) - Number(b.suggested) || Number(b.kind === "combo") - Number(a.kind === "combo"));
 
 export const slotOf = (link: WebLink, card: string) => link.slots.find((slot) => slot.cards.includes(card));
 

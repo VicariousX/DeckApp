@@ -78,7 +78,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   };
   // Which cards go with the open one is asked and answered inside one link.
   const own = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
-  const paired = own.length === 1 && hasSwaps(own[0].combo) ? own[0] : undefined;
+  const paired = own.length === 1 && !own[0].suggested && hasSwaps(own[0].combo) ? own[0] : undefined;
   const pairable = (card: string) => Boolean(paired?.cards.includes(card) && !slotOf(paired, focus!.card!)?.cards.includes(card));
   const roles = useMemo(() => rolesFor(graph, focus), [graph, focus]);
 
@@ -392,6 +392,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
                   key={`${slot.id}|${card}`}
                   className={styles.line}
                   data-kind={link.kind}
+                  data-suggested={link.suggested || undefined}
                   data-from={hubKey(link.id)}
                   data-to={cardKey(card)}
                   data-fork={fork ? `${fork.x} ${fork.y}` : undefined}
@@ -405,7 +406,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
         )}
         <path ref={pull} className={styles.pull} />
         {graph.links.map((link) => (
-          <Hub key={link.id} link={link} words={words} off={Boolean(ring && !ring.spots[hubKey(link.id)])} named={link.kind === "combo" || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
+          <Hub key={link.id} link={link} words={words} off={Boolean(ring && !ring.spots[hubKey(link.id)])} named={link.kind === "combo" || link.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
         ))}
         {ring?.forks.map((fork) => (
           <g key={fork.slot} className={styles.fork} transform={`translate(${fork.x} ${fork.y}) scale(${words})`}>
@@ -461,11 +462,12 @@ function Hub({ link, words, off, named }: { link: WebLink; words: number; off: b
       data-at={hubKey(link.id)}
       data-link={link.id}
       data-kind={link.kind}
+      data-suggested={link.suggested || undefined}
       data-ready={link.ready || undefined}
       data-off={off || undefined}
       role="button"
       tabIndex={off ? -1 : 0}
-      aria-label={`${link.name}, ${link.kind}`}
+      aria-label={`${link.name}, ${link.suggested ? "suggested" : link.kind}`}
     >
       <g transform={`scale(${words})`}>
         {named ? (

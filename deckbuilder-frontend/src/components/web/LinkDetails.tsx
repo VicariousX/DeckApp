@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import { SIDE, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
+import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
 import { hasSwaps, notWith } from "../../lib/ways";
 import { CardWords } from "./CardWords";
@@ -26,6 +28,14 @@ type Props = {
   /** Puts a card in the deck. Without it there is no deck here. */
   onAdd?: (card: ComboCard) => void;
   fits?: (card: ComboCard) => boolean;
+  suggestions?: {
+    list: Suggestion[];
+    onKeep: (item: Suggestion) => void;
+    /** Shows the next few cards of one, or all of them. */
+    widen: (item: Suggestion, all: boolean) => void;
+    onAdjust: (item: Suggestion) => void;
+    onHide: (item: Suggestion) => void;
+  };
 };
 
 /** Beside the web: what the picked link or card does, and what can be done with it. */
@@ -33,6 +43,8 @@ export function LinkDetails(props: Props) {
   const { graph, focus, onFocus } = props;
   const link = focus.link ? graph.links.find((item) => item.id === focus.link) : undefined;
   const card = focus.card ? graph.cards.get(focus.card) : undefined;
+  const guess = link?.suggested ? props.suggestions?.list.find((item) => item.combo.id === link.id) : undefined;
+  if (link && guess) return <AboutSuggestion {...props} link={link} guess={guess} open={focus.card} />;
   if (link) return <AboutLink {...props} link={link} open={focus.card} />;
   if (card) return <AboutCard {...props} card={card} />;
   return (
@@ -124,10 +136,76 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
           </div>
         ))}
       </div>
+      {link.kind === "combo" && (
+        <details className={styles.says} open={Boolean(link.combo.feeds?.length || link.combo.gains?.length)}>
+          <summary>Mechanics</summary>
+          <ComboMarks combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />
+        </details>
+      )}
       <div className={styles.row}>
         {onTry && swaps && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onTry(link.id)}>Try combinations</button>}
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => onEdit(link.id)}>Edit</button>
         <button type="button" className={`btn-action is-danger ${styles.act}`} onClick={() => onDelete(link)}>Delete</button>
+      </div>
+    </Panel>
+  );
+}
+
+/** A guess from card marks: why each card is in it, and whether to keep it. */
+function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Props & { link: WebLink; guess: Suggestion; open?: string }) {
+  const combo = link.kind === "combo";
+  return (
+    <Panel
+      title={link.name}
+      note={combo ? "Suggested. These help each other in two ways, so they may loop" : guess.into ? "More cards for the synergy you kept" : "Suggested from the marks on these cards"}
+      onClose={() => onFocus(null)}
+    >
+      <div className={styles.row}>
+        {combo ? (
+          <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Make it a combo</button>
+        ) : (
+          <>
+            <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onKeep(guess)}>{guess.into ? "Add to synergy" : "Keep synergy"}</button>
+            <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Change first</button>
+          </>
+        )}
+        <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onHide(guess)}>Hide</button>
+      </div>
+      {guess.more.length > 0 && (
+        <div className={styles.rest}>
+          <p className={styles.quiet}>Showing {link.cards.length} cards. {guess.more.length} more {guess.more.length === 1 ? "fits" : "fit"} here.</p>
+          <div className={styles.row}>
+            {guess.more.length > SIDE && <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.widen(guess, false)}>Show next few</button>}
+            <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.widen(guess, true)}>Show all</button>
+          </div>
+        </div>
+      )}
+      <div>
+        {link.slots.map((slot, i) => (
+          <div key={slot.id}>
+            {i > 0 && <p className={styles.and}>{combo ? "with" : "helps"}</p>}
+            <section className={styles.slot} data-many={slot.cards.length > 1 || undefined}>
+              {slot.role && <p className={styles.slotHead}><strong>{slot.role}</strong></p>}
+              {slot.cards.map((id) => {
+                const card = graph.cards.get(id)!;
+                const shown = open === id;
+                return (
+                  <div key={id}>
+                    <button type="button" className={`btn-menu ${styles.card}`} aria-expanded={shown} onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}>
+                      <LinkArt card={card.card} className={styles.art} />
+                      <span>
+                        {card.short}
+                        <small>{guess.why[id]}</small>
+                      </span>
+                      <em>{shown ? "Hide text" : "Read"}</em>
+                    </button>
+                    {shown && <div className={styles.read}><CardWords name={card.card.name} /></div>}
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        ))}
       </div>
     </Panel>
   );
@@ -165,7 +243,7 @@ function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { c
           return (
             <li key={link.id}>
               <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>
-                <b data-kind={link.kind}>{link.name}</b>
+                <b data-kind={link.kind}>{link.name}{link.suggested && <i> Suggested</i>}</b>
                 {(slot.role || slot.note) && <span>{[slot.role, slot.note].filter(Boolean).join(". ")}</span>}
                 {others.length > 0 && <small>With {others.join(", and ")}</small>}
               </button>

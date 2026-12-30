@@ -1,0 +1,338 @@
+.card {
+  min-width: 0;
+  padding: 0.85rem 0.9rem 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.score {
+  font-size: 2.6rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.about {
+  flex: 1;
+  min-width: 0;
+  max-width: 44rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.scale {
+  position: relative;
+  height: 0.6rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+.scale i {
+  position: absolute;
+  inset-block: 0;
+}
+
+.scale .fill {
+  left: 0;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.scale .typical {
+  inset-block: -0.25rem;
+  border-inline: 2px solid var(--color-text-muted);
+}
+
+.columns {
+  display: grid;
+  gap: 1rem 1.5rem;
+}
+
+.block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.heading {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.heading:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.themes,
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.theme {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0.3rem 0.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(3rem, 7rem) 3.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme small {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bar {
+  height: 0.45rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.3rem 0.5rem 0.7rem;
+}
+
+.side {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cards li {
+  max-width: 100%;
+}
+
+.chip {
+  max-width: 100%;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.6rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more {
+  align-self: flex-start;
+  min-height: var(--control-h);
+  padding: 0 0.7rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+@media (min-width: 901px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+  .chip {
+    min-height: 2.4rem;
+  }
+}
+
+.web {
+  margin-top: 0.4rem;
+}
+
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.trust p {
+  flex: 1 1 18rem;
+  max-width: 48rem;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.trust button {
+  align-self: center;
+}
+
+.how {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.how summary {
+  width: fit-content;
+  padding: 0.3rem 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.how ul {
+  max-width: 48rem;
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  line-height: 1.45;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.plan + .plan {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.planName {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.pick {
+  align-self: flex-start;
+  max-width: 100%;
+  height: var(--control-h);
+  padding: 0 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-surface-alt, var(--color-surface)) 90%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.modes {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.modes button {
+  min-height: var(--control-h);
+  padding: 0 0.9rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.adding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pick {
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .pick {
+    font-size: 16px;
+  }
+}
+
+.cards .chip.comboChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--link-combo);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--link-combo) 14%, transparent);
+}
+
+.comboChip b {
+  font-size: 0.68rem;
+  font-weight: 750;
+  color: var(--link-combo-ink);
+}
+
+.comboChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comboChip small {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.has {
+  margin-left: 0.4rem;
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--link-combo-ink);
+}

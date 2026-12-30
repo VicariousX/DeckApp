@@ -1,31 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { fitsColorIdentity } from "../lib/cards/cardSort";
 import { getPreferredPrintsByOracle } from "../lib/catalog/db";
-import type { ComboCard, ComboLock } from "../lib/combos";
+import { newColumn, type ComboCard, type ComboLock } from "../lib/combos";
 import {
   addToDraft, applyDraft, draftOf, linkCounts, linksForDeck, newDraft, toggleInDraft, type LinkDraft,
 } from "../lib/links";
+import { joinTheme, type Suggestion } from "../lib/suggest";
 import type { WebFocus } from "../lib/web/view";
 import { comboStore, useCombos } from "../services/comboStore";
 import type { DeckCard } from "../types/deck";
-import { scryfallCdnImage } from "../utils/scryfall";
-
-export function linkCardOf(card: DeckCard): ComboCard {
-  return {
-    id: card.scryfall_id,
-    oracle_id: card.oracle_id,
-    scryfall_id: card.scryfall_id,
-    name: card.name,
-    type_line: card.type_line,
-    image: scryfallCdnImage(card.scryfall_id),
-  };
-}
+import { linkCardOf } from "../utils/linkCard";
+import { useDeckSuggestions } from "./useDeckSuggestions";
 
 /** The person's links as they meet one deck, and the link being made or looked at on its page. */
-export function useDeckLinks(userId: string | null, cards: DeckCard[], commanderIdentity: string[]) {
+export function useDeckLinks(userId: string | null, cards: DeckCard[], commanderIdentity: string[], suggest: { deckId: string | null; open: boolean }) {
   const store = comboStore(userId);
   const { combos, loaded, error } = useCombos(userId);
   const [draft, setDraft] = useState<LinkDraft | null>(null);
+  /** The suggestion the draft was started from. */
+  const [origin, setOrigin] = useState<Suggestion | null>(null);
   const [focus, setFocus] = useState<WebFocus>(null);
   const [colors, setColors] = useState<Record<string, string[] | null>>({});
 
@@ -67,12 +60,15 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const links = useMemo(() => linksForDeck(combos, inDeck, fits), [combos, inDeck, fits]);
 
   const near = useMemo(() => links.map((link) => link.combo), [links]);
+  const suggestions = useDeckSuggestions(suggest.deckId, cards, combos, suggest.open && Boolean(userId) && (loaded || Boolean(error)));
+  const shown = useMemo(() => [...near, ...suggestions.list.map((item) => item.combo)], [near, suggestions.list]);
   const counts = useMemo(() => linkCounts(near), [near]);
 
   const change = useCallback((next: (draft: LinkDraft) => LinkDraft) => setDraft((now) => now && next(now)), []);
 
   /** Puts cards in the link being made, or in a new one. */
   function start(cards: ComboCard[] = []) {
+    if (!cards.length) setOrigin(null);
     setDraft((now) => (now && cards.length ? cards.reduce(addToDraft, now) : newDraft(cards)));
   }
 
@@ -83,26 +79,63 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
     if (current) store.update(current.id, (now) => applyDraft(draft, now));
     // Also when the link was deleted on another device meanwhile: the work here is kept as a new one.
     else store.add(made);
+    if (origin) suggestions.kept(origin);
     setFocus({ link: made.id });
+    close();
+  }
+
+  function close() {
     setDraft(null);
+    setOrigin(null);
+  }
+
+  /** The suggestion as a link of the person's own, still to be saved. Cards of a theme they kept before join that link. */
+  const draftFrom = ({ combo, into }: Suggestion): LinkDraft => {
+    if (into) return draftOf(joinTheme(into, combo));
+    const draft = draftOf(combo);
+    return { ...draft, editing: null, result: combo.kind === "combo" ? "" : combo.name, parts: draft.parts.map((part) => ({ ...part, id: newColumn().id })) };
+  };
+
+  function keep(suggestion: Suggestion) {
+    const { into } = suggestion;
+    if (into) {
+      store.update(into.id, (now) => joinTheme(now, suggestion.combo));
+      setFocus({ link: into.id });
+    } else {
+      const made = applyDraft(draftFrom(suggestion));
+      store.add(made);
+      setFocus({ link: made.id });
+    }
+    suggestions.kept(suggestion);
   }
 
   const pick = useCallback((card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))), [change]);
 
   return {
-    combos, loaded, error, inDeck, links, near, fits, counts, draft, focus,
+    combos, loaded, error, inDeck, links, shown, suggestions, fits, counts, draft, focus,
     look: setFocus,
     start,
     edit: (id: string) => {
       const combo = combos.find((item) => item.id === id);
       if (combo) setDraft(draftOf(combo));
+      setOrigin(null);
+    },
+    keep,
+    /** Opens a suggestion in the link maker, to change it before it is saved. */
+    adjust: (suggestion: Suggestion) => {
+      setDraft(draftFrom(suggestion));
+      setOrigin(suggestion);
+    },
+    hide: (suggestion: Suggestion) => {
+      suggestions.hide(suggestion);
+      setFocus(null);
     },
     change,
     pick,
     update: (id: string, next: (combo: ComboLock) => ComboLock) => store.update(id, next),
     remove: (id: string) => store.remove(id),
     save,
-    close: () => setDraft(null),
+    close,
   };
 }
 
