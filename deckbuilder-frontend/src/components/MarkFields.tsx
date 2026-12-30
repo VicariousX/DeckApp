@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AGENCY, AGENCY_LABEL, MECHANIC_FAMILIES, MECHANICS, mechanicById, type Agency, type MechanicFamily } from "../lib/mechanics/catalog";
+import { AGENCY, AGENCY_LABEL, MECHANICS, mechanicById, usedFamilies, type Agency, type MechanicFamily } from "../lib/mechanics/catalog";
+import { useCatalog } from "../hooks/useCatalog";
 import styles from "./MechanicMarkPicker.module.css";
 
 type Props = {
@@ -14,7 +15,8 @@ type Props = {
 
 /** The fields that make a mark, the same for a card and for a combo: category, mechanic, relationship. */
 export function MarkFields({ family, mechanicId, relation, onFamily, onMechanic, onRelation }: Props) {
-  const subs = useMemo(() => (family ? MECHANICS.filter((m) => m.family === family) : []), [family]);
+  useCatalog();
+  const subs = family ? MECHANICS.filter((m) => m.family === family) : [];
   const selected = mechanicId ? mechanicById(mechanicId) : undefined;
   return (
     <>
@@ -22,7 +24,7 @@ export function MarkFields({ family, mechanicId, relation, onFamily, onMechanic,
         label="Category"
         placeholder="Choose a category"
         value={family}
-        options={MECHANIC_FAMILIES.map((f) => ({ id: f.id, label: f.label }))}
+        options={usedFamilies().map((f) => ({ id: f.id, label: f.label }))}
         onChange={(id) => onFamily(id as MechanicFamily)}
       />
       <ThemeSelect

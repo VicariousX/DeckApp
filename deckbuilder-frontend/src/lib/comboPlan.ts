@@ -1,7 +1,7 @@
 import type { ComboCard, ComboLock } from "./combos";
 import { linkInDeck } from "./links";
 import { mechanicById } from "./mechanics/catalog";
-import { PICKABLE, THEMES, idOf, knownPairs, pair, readMarks, type Theme } from "./suggest";
+import { PICKABLE, THEMES, idOf, knownPairs, pair, readMarks, typePattern, type Theme } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 
 /** What a deck built around one combo does for it. */
@@ -33,7 +33,8 @@ export const themeName = (id: string) => PICKABLE.find((theme) => theme.id === i
 export function themeNamed(text: string, near = false): string | undefined {
   const q = text.trim().toLowerCase();
   if (!q) return undefined;
-  return (PICKABLE.find((theme) => theme.name.toLowerCase() === q) ?? (near ? PICKABLE.find((theme) => theme.name.toLowerCase().includes(q)) : undefined))?.id;
+  const open = PICKABLE.filter((theme) => !theme.retired);
+  return (open.find((theme) => theme.name.toLowerCase() === q) ?? (near ? open.find((theme) => theme.name.toLowerCase().includes(q)) : undefined))?.id;
 }
 
 /** The mechanic meant by a mark on a combo. The first ones made held a theme's id instead. */
@@ -114,7 +115,7 @@ export function comboPlan(cards: ComboCard[], marks: CommunityMark[], combo: Com
 
   // A tutor that cares about a type (Goblin Matron) can't be counted on for a combo with no such card,
   // and one that ramps finds lands.
-  const typed = THEMES.filter((theme) => theme.type).map((theme) => ({ part: read(theme), type: new RegExp(`\\b(${theme.type})\\b`) }));
+  const typed = THEMES.filter((theme) => theme.type).map((theme) => ({ part: read(theme), type: typePattern(theme.type!) }));
   const mayFind = (card: ComboCard) => {
     const does = causes.get(idOf(card)) ?? [];
     if (!does.some((mark) => FINDERS.has(mark))) return false;

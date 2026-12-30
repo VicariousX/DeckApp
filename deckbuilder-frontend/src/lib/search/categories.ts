@@ -231,7 +231,10 @@ export const CATEGORIES: CategoryDef[] = [
         label: "Mechanic",
         kind: "select",
         hint: "DeckApp marks. mech:tokens or mech:tokens:cause",
-        options: MECHANICS.map((m) => ({ value: m.id, label: m.name })),
+        // Read when asked for: the catalog can change after this file loads.
+        get options() {
+          return MECHANICS.map((m) => ({ value: m.id, label: m.name }));
+        },
       },
     ],
   },

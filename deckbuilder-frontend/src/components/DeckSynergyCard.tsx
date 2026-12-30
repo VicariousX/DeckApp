@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ENOUGH, TYPICAL, deckSynergy, type DeckTheme } from "../lib/deckSynergy";
+import { useCatalog } from "../hooks/useCatalog";
 import { combosIn, type MarkedCombo } from "../lib/comboPlan";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import type { CommunityMark } from "../lib/synergy/engine";
@@ -27,7 +28,8 @@ type Props = {
 
 /** How much the deck works together, with the themes and cards behind the number. */
 export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, onOpen, onWeb, onCombo }: Props) {
-  const found = useMemo(() => marks && deckSynergy(cards, marks, mine), [cards, marks, mine]);
+  const catalog = useCatalog();
+  const found = useMemo(() => marks && deckSynergy(cards, marks, mine), [cards, marks, mine, catalog]);
   const combos = useMemo(
     () => new Map([...(found?.themes ?? []), ...(found?.minor ?? [])].map((theme) => [theme.id, combosIn(theme.id, mine ?? [], cards)])),
     [found, mine, cards]

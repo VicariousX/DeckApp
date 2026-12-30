@@ -1,5 +1,5 @@
 import type { ComboCard, ComboKind, ComboLock } from "./combos";
-import { MECHANICS } from "./mechanics/catalog";
+import { allMechanics, firstName, onCatalogChanged, type MechanicDef } from "./mechanics/catalog";
 import { mechanicLabel, type CommunityMark } from "./synergy/engine";
 import { worksIn } from "./ways";
 
@@ -37,6 +37,10 @@ export type Theme = {
   wants?: string[];
   /** A card type that feeds it by being what it is. */
   type?: string;
+  /** What the owner added to its feeds on the mark catalog page. */
+  added?: { feeds: string[]; type?: string };
+  /** Its mechanic was taken off the list. */
+  retired?: boolean;
 };
 
 /** Suggestions the person has dealt with, and the cards that were in them then. */
@@ -77,24 +81,51 @@ const JOINED: Theme[] = [
 const NOT_THEMES = new Set(["tribal", "lord", "changeling", "kindred", "colorless-creatures", "sea-creatures", "mounts", "nephilim", "outlaws", "planets", "command-zone", "partner", "creature-color", "color-spell", "modal", "hybrid", "same-name", "tap-untap"]);
 const ODD: Record<string, string> = { elves: "Elf", wolves: "Wolf", werewolves: "Werewolf", dwarves: "Dwarf", allies: "Ally", mercenaries: "Mercenary", heroes: "Hero", phoenixes: "Phoenix", sphinxes: "Sphinx" };
 
-const single = (mechanic: (typeof MECHANICS)[number]): Theme => ({
-  id: mechanic.id,
-  name: mechanic.name,
-  gains: [mechanic.id],
-  feeds: [mechanic.id],
-  type: mechanic.family === "tribes" ? ODD[mechanic.id] ?? mechanic.name.replace(/s$/, "") : undefined,
-});
+/** Whether a mechanic's name is a theme's id, so a new one has to take another. */
+export const isJoinedTheme = (id: string) => JOINED.some((theme) => theme.id === id);
 
-export const THEMES: Theme[] = (() => {
-  const joined = new Set(JOINED.flatMap((theme) => theme.gains));
-  return [...JOINED, ...MECHANICS.filter((mechanic) => !joined.has(mechanic.id) && !NOT_THEMES.has(mechanic.id)).map(single)];
-})();
+const typesOf = (types: (string | undefined)[]) => [...new Set(types.flatMap((type) => type?.split("|") ?? []))].join("|") || undefined;
 
+/** A theme with what the owner says also sets its mechanics off. */
+function extended(theme: Theme, mechanics: (MechanicDef | undefined)[]): Theme {
+  const feeds = [...new Set(mechanics.flatMap((mechanic) => mechanic?.fedBy ?? []))].filter((id) => !theme.feeds.includes(id));
+  const type = typesOf(mechanics.map((mechanic) => mechanic?.cardType));
+  if (!feeds.length && !type) return theme;
+  return { ...theme, feeds: [...theme.feeds, ...feeds], type: typesOf([theme.type, type]), added: { feeds, type } };
+}
+
+const single = (mechanic: MechanicDef): Theme =>
+  extended(
+    {
+      id: mechanic.id,
+      name: mechanic.name,
+      gains: [mechanic.id],
+      feeds: [mechanic.id],
+      type: mechanic.family === "tribes" && !mechanic.cardType ? ODD[mechanic.id] ?? (firstName(mechanic.id) ?? mechanic.name).replace(/s$/, "") : undefined,
+      retired: mechanic.retired,
+    },
+    [mechanic]
+  );
+
+/** Every theme that can be suggested. Changed in place when the catalog changes. */
+export const THEMES: Theme[] = [];
 /** What a person can pick themselves: also the mechanics that are never suggested, or only as part of a wider theme. */
-export const PICKABLE: Theme[] = (() => {
+export const PICKABLE: Theme[] = [];
+
+function build() {
+  const every = allMechanics();
+  const byId = new Map(every.map((mechanic) => [mechanic.id, mechanic]));
+  const joined = new Set(JOINED.flatMap((theme) => theme.gains));
+  const alone = every.filter((mechanic) => !mechanic.retired && !joined.has(mechanic.id) && (!NOT_THEMES.has(mechanic.id) || mechanic.fedBy?.length || mechanic.cardType));
+  THEMES.splice(0, Infinity, ...JOINED.map((theme) => extended(theme, theme.gains.map((id) => byId.get(id)))), ...alone.map(single));
   const known = new Set(THEMES.map((theme) => theme.id));
-  return [...THEMES, ...MECHANICS.filter((mechanic) => !known.has(mechanic.id)).map(single)];
-})();
+  PICKABLE.splice(0, Infinity, ...THEMES, ...every.filter((mechanic) => !known.has(mechanic.id)).map(single));
+}
+build();
+onCatalogChanged(build);
+
+/** A card type as a pattern. It may have been typed by hand. */
+export const typePattern = (type: string) => new RegExp(`\\b(${type.split("|").map((name) => name.replace(/[^\w\s'-]/g, "")).join("|")})\\b`);
 
 export const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();
 
@@ -108,7 +139,7 @@ export function readMarks(marks: CommunityMark[]) {
     if (mark.relation !== "cause") benefits.set(key, [...(benefits.get(key) ?? []), mark.mechanic]);
   }
   const read = (theme: Theme) => {
-    const type = theme.type ? new RegExp(`\\b(${theme.type})\\b`) : null;
+    const type = theme.type ? typePattern(theme.type) : null;
     return (card: ComboCard) => {
       const id = idOf(card);
       return {
@@ -142,14 +173,14 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       // A card that does both stands with the ones that gain, where there are fewer of them.
       if (gain) gains.push({ piece, why: mechanicLabel(gain) });
       else if (feed) feeds.push({ piece, why: mechanicLabel(feed), marked: true });
-      else if (typed) feeds.push({ piece, why: theme.type!.replace("|", " or "), marked: false });
+      else if (typed) feeds.push({ piece, why: theme.type!.replaceAll("|", " or "), marked: false });
     }
     // Every card in it does both, such as Slivers: one of them is enough for the other side.
     if (!feeds.length && gains.length > 1) {
       const both = gains.findIndex(({ piece }) => part(piece.card).feed || part(piece.card).typed);
       if (both >= 0) feeds.push({ ...gains.splice(both, 1)[0], marked: true });
     }
-    if (JOINED.includes(theme)) {
+    if (isJoinedTheme(theme.id)) {
       const givers = cards.map((piece) => idOf(piece.card)).filter((id) => causes.get(id)?.some((mark) => theme.feeds.includes(mark)));
       for (const { piece } of gains) {
         for (const giver of givers) {
