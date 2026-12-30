@@ -136,9 +136,9 @@ function Themes({ list: themes, most, open, setOpen, onOpen, onWeb }: ThemesProp
 function Members({ theme, onOpen, onWeb }: { theme: DeckTheme } & Pick<Props, "onOpen" | "onWeb">) {
   return (
     <div className={styles.members}>
-      {theme.feeds.length > 0 && <p className={styles.side}>Feeds it</p>}
+      {theme.feeds.length > 0 && <p className={styles.side}>Cause</p>}
       <Cards cards={theme.feeds} onOpen={onOpen} />
-      {theme.gains.length > 0 && <p className={styles.side}>Gains from it</p>}
+      {theme.gains.length > 0 && <p className={styles.side}>Benefit</p>}
       <Cards cards={theme.gains} onOpen={onOpen} />
       {onWeb && <button type="button" className={`btn-action ${styles.more} ${styles.web}`} onClick={() => onWeb(theme.id)}>Open the web</button>}
     </div>

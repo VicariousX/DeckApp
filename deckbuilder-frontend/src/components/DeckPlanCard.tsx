@@ -100,9 +100,9 @@ function Mechanics({ cards, marks, mine, onOpen, picked, onPick }: Pick<Props, "
   return (
     <>
       {plans.map(({ id, plan }) => (
-          <Plan key={id} name={themeName(id)} share={plan.share} onDrop={() => onPick(picked.filter((item) => item !== id))} says={`${plan.helping} of ${plan.cards} nonland cards feed it or gain from it.`}>
-            <Group title="Feeds it" cards={plan.feeds} onOpen={onOpen} />
-            <Group title="Gains from it" cards={plan.gains} onOpen={onOpen} />
+          <Plan key={id} name={themeName(id)} share={plan.share} onDrop={() => onPick(picked.filter((item) => item !== id))} says={`${plan.helping} of ${plan.cards} nonland cards cause it or benefit from it.`}>
+            <Group title="Cause" cards={plan.feeds} onOpen={onOpen} />
+            <Group title="Benefit" cards={plan.gains} onOpen={onOpen} />
           </Plan>
       ))}
       <div className={styles.adding}>
@@ -133,14 +133,14 @@ function OneCombo({ combo, plan, onUpdate, onOpen, onDrop }: Pick<Props, "onUpda
       side={
         <>
           <ComboMarks combo={combo} guess={plan.guess} onUpdate={(change) => onUpdate(combo.id, change)} />
-          <Group title="Better once it happens" note="Not in the percentage, since they don’t make it happen." cards={plan.payoffs} onOpen={onOpen} />
+          <Group title="Benefit from it" note="Not in the percentage, since they don’t make it happen." cards={plan.payoffs} onOpen={onOpen} />
         </>
       }
     >
       <Group title="Pieces" cards={plan.pieces} onOpen={onOpen} />
       <Group title="May find a piece" cards={plan.finds} onOpen={onOpen} />
       <Group title="Linked to it by you" cards={plan.linked} onOpen={onOpen} />
-      <Group title="Feeds it" cards={plan.feeds} onOpen={onOpen} />
+      <Group title="Cause what it benefits from" cards={plan.feeds} onOpen={onOpen} />
     </Plan>
   );
 }

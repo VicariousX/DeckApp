@@ -1,6 +1,7 @@
 import type { ComboCard, ComboLock } from "./combos";
 import { linkInDeck } from "./links";
-import { PICKABLE, THEMES, idOf, knownPairs, pair, readMarks } from "./suggest";
+import { mechanicById } from "./mechanics/catalog";
+import { PICKABLE, THEMES, idOf, knownPairs, pair, readMarks, type Theme } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 
 /** What a deck built around one combo does for it. */
@@ -17,7 +18,7 @@ export type ComboPlan = {
   feeds: ComboCard[];
   /** Better once it happens. They don't make it happen, so they are not in the share. */
   payoffs: ComboCard[];
-  /** The themes it gains from and feeds, by id: the person's marks, or a guess from its cards. */
+  /** The mechanics it benefits from and causes, by id: the person's marks, or a guess from its cards. */
   gainsFrom: string[];
   feedsInto: string[];
   /** What its cards suggest, whatever the person said. */
@@ -35,21 +36,39 @@ export function themeNamed(text: string, near = false): string | undefined {
   return (PICKABLE.find((theme) => theme.name.toLowerCase() === q) ?? (near ? PICKABLE.find((theme) => theme.name.toLowerCase().includes(q)) : undefined))?.id;
 }
 
-/** Whether a card feeds or gains from one of these themes. */
+/** The mechanic meant by a mark on a combo. The first ones made held a theme's id instead. */
+function mechanicOf(id: string, side: "gains" | "feeds"): string | undefined {
+  if (mechanicById(id)) return id;
+  const theme = THEMES.find((item) => item.id === id);
+  return side === "gains" && !theme?.wants ? theme?.gains[0] : theme?.feeds[0];
+}
+
+/** The marks on a combo, read the way a card's are: which mechanics it benefits from and which it causes. */
+export function marksOn(combo: Pick<ComboLock, "gains" | "feeds">) {
+  const clean = (side: "gains" | "feeds") => combo[side] && [...new Set(combo[side].map((id) => mechanicOf(id, side)).filter((id): id is string => Boolean(id)))];
+  return { gains: clean("gains"), feeds: clean("feeds") };
+}
+
+/** The themes a card, or a combo, is in through the mechanics it benefits from or causes. */
+const themesBy = (side: "gains" | "feeds", ids: string[]) => PICKABLE.filter((theme) => theme[side].some((id) => ids.includes(id)));
+
+/** Who works with something that has these marks, or takes part in a theme. */
 export function partIn(marks: CommunityMark[]) {
-  const { causes, read } = readMarks(marks);
-  const sides = (ids: string[]) => PICKABLE.filter((theme) => ids.includes(theme.id)).map(read);
+  const { causes, benefits, read } = readMarks(marks);
+  const feeder = (themes: Theme[]) => {
+    const parts = themes.map(read);
+    return (card: ComboCard) => parts.some((part) => { const { feed, typed } = part(card); return Boolean(feed) || typed; });
+  };
+  const gainer = (themes: Theme[]) => {
+    const parts = themes.map(read);
+    return (card: ComboCard) => parts.some((part) => Boolean(part(card).gain));
+  };
   return {
-    causes,
-    read,
-    feeder: (ids: string[]) => {
-      const parts = sides(ids);
-      return (card: ComboCard) => parts.some((part) => { const { feed, typed } = part(card); return Boolean(feed) || typed; });
-    },
-    gainer: (ids: string[]) => {
-      const parts = sides(ids);
-      return (card: ComboCard) => parts.some((part) => Boolean(part(card).gain));
-    },
+    causes, benefits, read, feeder, gainer,
+    /** Cards that cause what it benefits from. */
+    helps: (benefits: string[]) => feeder(themesBy("gains", benefits)),
+    /** Cards that benefit from what it causes. */
+    rewards: (causes: string[]) => gainer(themesBy("feeds", causes)),
   };
 }
 
@@ -58,20 +77,23 @@ export function comboPlan(cards: ComboCard[], marks: CommunityMark[], combo: Com
   const list = all.filter((card) => !/\bLand\b/.test(card.type_line));
   const own = new Set(combo.columns.flatMap((column) => column.cards.map(idOf)));
   const pieces = all.filter((card) => own.has(idOf(card)));
-  const { causes, read, feeder, gainer } = partIn(marks);
+  const { causes, benefits, read, helps, rewards } = partIn(marks);
 
-  // Only themes that something else in the deck takes part in, or the guess is a long list of no use here.
-  const guessed = (side: "gain" | "feed") =>
-    THEMES.filter((theme) => {
-      const part = read(theme);
-      const answers = (card: ComboCard) => { const { gain, feed, typed } = part(card); return side === "gain" ? Boolean(feed) || typed : Boolean(gain); };
-      return pieces.some((card) => part(card)[side]) && list.some((card) => !own.has(idOf(card)) && answers(card));
-    }).map((theme) => theme.id);
-  const guess = { gains: guessed("gain"), feeds: guessed("feed") };
-  const gainsFrom = combo.gains ?? guess.gains;
-  const feedsInto = combo.feeds ?? guess.feeds;
-  const feedsIt = feeder(gainsFrom);
-  const gainsByIt = gainer(feedsInto);
+  // Only mechanics that something else in the deck answers, or the guess is a long list of no use here.
+  const others = list.filter((card) => !own.has(idOf(card)));
+  const has = (of: Map<string, string[]>) => [...new Set(pieces.flatMap((card) => of.get(idOf(card)) ?? []))].filter((id) => mechanicById(id));
+  const caused = has(causes);
+  const wanted = THEMES.filter((theme) => theme.wants?.some((id) => caused.includes(id))).map((theme) => theme.feeds[0]);
+  const inTheme = (id: string) => THEMES.some((theme) => theme.gains.includes(id) || theme.feeds.includes(id));
+  const guess = {
+    gains: [...new Set([...has(benefits), ...wanted])].filter((id) => inTheme(id) && others.some(helps([id]))),
+    feeds: caused.filter((id) => inTheme(id) && others.some(rewards([id]))),
+  };
+  const said = marksOn(combo);
+  const gainsFrom = said.gains ?? guess.gains;
+  const feedsInto = said.feeds ?? guess.feeds;
+  const feedsIt = helps(gainsFrom);
+  const gainsByIt = rewards(feedsInto);
   const known = knownPairs(mine.filter((link) => link.id !== combo.id));
 
   // A tutor that cares about a type (Goblin Matron) can't be counted on for a combo with no such card,
@@ -107,7 +129,8 @@ export function comboPlan(cards: ComboCard[], marks: CommunityMark[], combo: Com
 export function mechanicPlan(cards: ComboCard[], marks: CommunityMark[], theme: string) {
   const list = [...new Map(cards.filter((card) => !/\bLand\b/.test(card.type_line)).map((card) => [idOf(card), card])).values()];
   const { feeder, gainer } = partIn(marks);
-  const [feeding, gaining] = [feeder([theme]), gainer([theme])];
+  const themes = PICKABLE.filter((item) => item.id === theme);
+  const [feeding, gaining] = [feeder(themes), gainer(themes)];
   const gains = list.filter(gaining);
   const feeds = list.filter((card) => !gaining(card) && feeding(card));
   const helping = gains.length + feeds.length;

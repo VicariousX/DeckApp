@@ -1,4 +1,4 @@
-import { partIn } from "./comboPlan";
+import { marksOn, partIn } from "./comboPlan";
 import type { ComboCard, ComboLock } from "./combos";
 import { linkInDeck } from "./links";
 import { THEMES, idOf, knownPairs, pair, readMarks } from "./suggest";
@@ -104,14 +104,14 @@ export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: Co
   }
 
   // What the person marked on a combo ties its pieces to the cards that feed it or gain from it.
-  const { feeder, gainer } = partIn(marks);
+  const { helps, rewards } = partIn(marks);
   const inDeck = new Set(cards.map(idOf));
   for (const combo of mine) {
     if (!combo.feeds?.length && !combo.gains?.length) continue;
     if (!linkInDeck(combo, inDeck).ready) continue;
     const own = new Set(combo.columns.flatMap((column) => column.cards.map(idOf)));
-    const feeds = feeder(combo.gains ?? []);
-    const gains = gainer(combo.feeds ?? []);
+    const feeds = helps(marksOn(combo).gains ?? []);
+    const gains = rewards(marksOn(combo).feeds ?? []);
     list.forEach((card, i) => {
       if (own.has(idOf(card)) || !(feeds(card) || gains(card))) return;
       list.forEach((piece, j) => {

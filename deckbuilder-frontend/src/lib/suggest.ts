@@ -118,7 +118,7 @@ export function readMarks(marks: CommunityMark[]) {
       };
     };
   };
-  return { causes, read };
+  return { causes, benefits, read };
 }
 
 /**
@@ -228,15 +228,17 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
   return found;
 }
 
-const FEEDS = "Feeds it";
-const GAINS = "Gains from it";
+const FEEDS = "Cause";
+const GAINS = "Benefit";
+/** What the two sides were called at first, on links kept then. */
+const EARLIER = ["Feeds it", "Gains from it"];
 
 const asLink = (theme: Theme, feeds: { piece: DeckPiece }[], gains: { piece: DeckPiece }[]) =>
   guess(theme.id, theme.name, "synergy", [[FEEDS, feeds.map(({ piece }) => piece.card)], [GAINS, gains.map(({ piece }) => piece.card)]]);
 
 /** A link kept from this theme before, unless its pairs were picked by hand since. */
 const isThemeLink = (link: ComboLock, name: string) =>
-  link.kind === "synergy" && !link.links && link.name === name && link.columns.length === 2 && link.columns[0].label === FEEDS && link.columns[1].label === GAINS;
+  link.kind === "synergy" && !link.links && link.name === name && link.columns.length === 2 && [[FEEDS, GAINS], EARLIER].some((names) => link.columns.every((part, i) => part.label === names[i]));
 
 /** The person's own link with a suggestion's cards in it as well. */
 export function joinTheme(link: ComboLock, suggested: ComboLock): ComboLock {

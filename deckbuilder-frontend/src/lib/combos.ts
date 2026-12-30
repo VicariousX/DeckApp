@@ -34,7 +34,7 @@ export type ComboLock = {
   columns: ComboColumn[];
   /** Cross-column pairs. Missing means every pair is linked. */
   links?: ComboLink[];
-  /** Themes it feeds and gains from, by id. Missing means nobody has said. */
+  /** Mechanics it causes (feeds) and benefits from (gains), by id. Missing means nobody has said. */
   feeds?: string[];
   gains?: string[];
   updated_at: string;

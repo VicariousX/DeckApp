@@ -138,7 +138,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
       </div>
       {link.kind === "combo" && (
         <details className={styles.says} open={Boolean(link.combo.feeds?.length || link.combo.gains?.length)}>
-          <summary>What it feeds and gains from</summary>
+          <summary>Mechanics</summary>
           <ComboMarks combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />
         </details>
       )}

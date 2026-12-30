@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { comboPlan, mechanicPlan, themeNamed } from "./comboPlan";
+import { comboPlan, marksOn, mechanicPlan, themeNamed } from "./comboPlan";
 import { newColumn, readComboList, type ComboLock } from "./combos";
 import { deckSynergy } from "./deckSynergy";
 import type { CommunityMark } from "./synergy/engine";
@@ -42,6 +42,13 @@ it("goes by what the person says it feeds and gains from instead", () => {
   // A payoff doesn't make it happen.
   expect(plan.helping).toBe(4);
   expect(comboPlan(cards, marks, combo({ gains: [] })).feeds).toEqual([]);
+});
+
+it("reads a combo's marks the way a card's are read, and the first ones that were saved as themes", () => {
+  // A combo that causes tokens pays off cards that benefit from things entering.
+  expect(names(comboPlan(cards, marks, combo({ gains: [], feeds: ["creature-tokens"] })).payoffs)).toEqual(["tremors"]);
+  expect(marksOn({ gains: ["fodder", "goblins", "nonsense"], feeds: ["death", "etb"] })).toEqual({ gains: ["creature-tokens", "goblins"], feeds: ["sacrifice", "etb"] });
+  expect(marksOn({})).toEqual({ gains: undefined, feeds: undefined });
 });
 
 it("counts cards the person linked to a piece, and says when a part is missing", () => {
