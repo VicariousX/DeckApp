@@ -3,6 +3,8 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CommandDrop } from "./CommandZone";
 import { GroupColumns } from "./GroupColumns";
 import { ManaCost } from "./ManaCost";
+import { LinkIcon } from "./ToolIcons";
+import { useCardLinks } from "../hooks/useDeckLinks";
 import { renderTextWithSymbols } from "../utils/symbols";
 import type { DeckCard, DeckBoard } from "../types/deck";
 import { DroppableRegion, boardDropId, cardDragId, listColDropId, listColNewDropId } from "./ImageDeckDnd";
@@ -328,6 +330,9 @@ function TextRowBody({
 }) {
   const [face, setFace] = useState<"card" | "oracle">("card");
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  const { links, mark } = useCardLinks();
+  const linked = links?.counts.get(card.oracle_id.toLowerCase()) ?? 0;
+  const press = links?.picking ? () => links.onPick(card) : onToggle;
 
   useEffect(() => {
     if (!open) setFace("card");
@@ -355,6 +360,7 @@ function TextRowBody({
     <li
       ref={rowRef}
       data-deck-card={cardKey(card)}
+      data-link={mark(card)}
       className={`${styles.cardRow}${dragProps ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${over && !dragging ? ` ${styles.cardRowDrop}` : ""}${fresh ? ` ${styles.cardFresh}` : ""}${isNew ? ` ${styles.rowNew}` : ""}`}
       style={dragging ? { opacity: 0.35 } : undefined}
       {...dragProps}
@@ -366,7 +372,7 @@ function TextRowBody({
             className={styles.cardThumb}
             aria-expanded={open}
             aria-label={open ? `Hide ${card.name}` : `Show ${card.name}`}
-            onClick={onToggle}
+            onClick={press}
             onContextMenu={onContext}
           >
             {image ? <img src={image} alt="" /> : <span className={styles.cardThumbEmpty} />}
@@ -375,7 +381,7 @@ function TextRowBody({
             type="button"
             className={styles.cardName}
             aria-expanded={open}
-            onClick={onToggle}
+            onClick={press}
             onContextMenu={onContext}
           >
             {card.name}
@@ -383,6 +389,23 @@ function TextRowBody({
           {isNew ? <span className={styles.newMark}>New</span> : null}
           <span className={styles.cardMana}><ManaCost cost={card.mana_cost} size={14} /></span>
           {card.quantity > 1 ? <span className={styles.qtyMark}>×{card.quantity}</span> : null}
+          {links ? (
+            <button
+              type="button"
+              className={`btn-icon ${styles.linkBtn}`}
+              data-none={linked ? undefined : ""}
+              aria-label={linked ? `${linked} link${linked === 1 ? "" : "s"} of ${card.name}` : `Link ${card.name} to another card`}
+              aria-pressed={linked ? mark(card) === "self" : undefined}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                links.onLinks(card);
+              }}
+            >
+              <LinkIcon size={15} />
+              {linked || null}
+            </button>
+          ) : null}
           <button
             type="button"
             className={styles.moreBtn}

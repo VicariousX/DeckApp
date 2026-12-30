@@ -13,6 +13,7 @@ import {
 } from "./ImageDeckDnd";
 import { RateLimitedImg } from "./RateLimitedImg";
 import { StackCards } from "./StackCards";
+import { useCardLinks } from "../hooks/useDeckLinks";
 import type { DeckBoard, DeckCard } from "../types/deck";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
@@ -89,6 +90,7 @@ export function DeckImageView({
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
+  const { links, mark } = useCardLinks();
   /** At this width stacks go one under the other, over the full width. */
   const stacked = useIsMobile(900);
   const [peekCard, setPeekCard] = useState<DeckCard | null>(null);
@@ -207,6 +209,10 @@ export function DeckImageView({
         className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}${freshKey === `${c.oracle_id.toLowerCase()}:${c.board}` ? ` ${styles.cardFresh}` : ""}${newKeys?.has(`${c.oracle_id.toLowerCase()}:${c.board}`) ? ` ${styles.cardNew}` : ""}`}
         onPointerUp={() => {
           if (!isMobile || variant !== "stack") return;
+          if (links?.picking) {
+            links.onPick(c);
+            return;
+          }
           setPeekCard((cur) => (cur?.id === c.id ? null : c));
         }}
         onClick={(e) => {
@@ -214,14 +220,15 @@ export function DeckImageView({
             e.stopPropagation();
             return;
           }
-          onOpenScroll(c);
+          if (links?.picking) links.onPick(c);
+          else onOpenScroll(c);
         }}
         onContextMenu={(e) => {
           if (isMobile) { e.preventDefault(); return; }
           onCardContext(e, c);
         }}
       >
-        <div className={styles.stackCardLink} data-deck-card={`${c.oracle_id.toLowerCase()}:${c.board}`} title={c.name}>
+        <div className={styles.stackCardLink} data-link={mark(c)} data-deck-card={`${c.oracle_id.toLowerCase()}:${c.board}`} title={c.name}>
           {src ? (
             <RateLimitedImg
               src={src}

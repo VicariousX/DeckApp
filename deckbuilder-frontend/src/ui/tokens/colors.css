@@ -32,6 +32,10 @@
   --color-success-border: rgba(120, 180, 90, 0.35);
   --color-success-text: #d8f0c8;
 
+  /* --- Combos, next to the accent for synergies. The ink stays readable on any page color. --- */
+  --link-combo: #f0a83c;
+  --link-combo-ink: color-mix(in oklab, var(--link-combo) 62%, var(--color-text));
+
   /* --- Neutral Overlays --- */
   --overlay-bg: rgba(0, 0, 0, 0.55);
   --overlay-strong: rgba(0, 0, 0, 0.75);

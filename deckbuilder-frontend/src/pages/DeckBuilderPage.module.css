@@ -3005,3 +3005,98 @@
 .peekOn {
   composes: is-selected from global;
 }
+
+/* The link maker stands beside the cards, which close up to make room. */
+.withMaker {
+  --maker-top: 4.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22.5rem;
+  gap: 1.15rem;
+  /* Tall enough for the maker to stay put on the last screen of a short deck. */
+  min-height: calc(100dvh - 5.25rem);
+}
+
+.besideMaker {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.linkBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 2.4rem;
+  height: var(--control-h);
+  padding: 0 0.35rem;
+  color: var(--color-text-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* A card without links only offers one while it is pointed at. Elsewhere it is in the card's menu. */
+.linkBtn[data-none] {
+  opacity: 0;
+}
+
+.cardRow:hover .linkBtn[data-none],
+.linkBtn[data-none]:focus-visible {
+  opacity: 0.75;
+}
+
+@media (hover: none) {
+  /* Its place stays, so the costs line up. */
+  .linkBtn[data-none] {
+    visibility: hidden;
+  }
+}
+
+.cardRow[data-link="none"] {
+  opacity: 0.38;
+}
+
+/* Darkened, since see-through cards in a stack show the ones below them. */
+.stackCardLink[data-link="none"] {
+  filter: brightness(0.38);
+}
+
+.cardRow[data-link="combo"],
+.stackCardLink[data-link="combo"] {
+  --link-line: var(--link-combo);
+}
+
+.cardRow[data-link="synergy"],
+.cardRow[data-link="self"],
+.stackCardLink[data-link="synergy"],
+.stackCardLink[data-link="self"] {
+  --link-line: var(--color-accent);
+}
+
+.cardRow:is([data-link="combo"], [data-link="synergy"], [data-link="self"]) {
+  background: color-mix(in srgb, var(--link-line) 15%, transparent);
+  box-shadow: inset 3px 0 0 var(--link-line);
+}
+
+.cardRow[data-link="self"] {
+  box-shadow: inset 0 0 0 2px var(--link-line);
+}
+
+.stackCardLink:is([data-link="combo"], [data-link="synergy"], [data-link="self"]) {
+  border-radius: 4.7% / 3.4%;
+  outline: 3px solid var(--link-line);
+  outline-offset: -3px;
+}
+
+@media (max-width: 900px) {
+  .withMaker {
+    display: block;
+    min-height: 0;
+    /* Room to scroll the last cards out from under the maker. */
+    padding-bottom: 50dvh;
+  }
+}

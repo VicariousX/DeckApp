@@ -94,6 +94,8 @@ type Props = {
   board?: { boards: { id: DeckBoard }[]; value: DeckBoard; onChange: (board: DeckBoard) => void };
   moveTargets?: { label: string; onSelect: () => void }[];
   onStartScroll?: () => void;
+  /** Starts a combo or synergy with this card. */
+  onLink?: () => void;
 };
 
 const MODAL_ITEMS: { id: ModalJump; label: string }[] = [
@@ -124,6 +126,7 @@ export function CardContextMenu({
   board,
   moveTargets,
   onStartScroll,
+  onLink,
 }: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -512,6 +515,17 @@ export function CardContextMenu({
         </button>
       </div>
 
+      {onLink && (
+        <button className="btn-menu"
+          type="button"
+          onClick={() => {
+            onLink();
+            onClose();
+          }}
+        >
+          Link to…
+        </button>
+      )}
       {onStartScroll && (
         <button className="btn-menu"
           type="button"
