@@ -11,12 +11,14 @@ import {
   type OverlayTemplate,
 } from "../../lib/overlayTemplates";
 import { fieldsFromCard } from "../../lib/proxyCard";
-import { backingOf, withBacking, type Backing } from "../../lib/proxyDesign";
+import { backingForAll, backingOf, textColorForAll, withBacking } from "../../lib/proxyDesign";
 import { loadArt } from "../../lib/proxyImages";
 import type { ProxyDesign } from "../../lib/proxyRender";
+import { isBackingStyle, type BackingStyle } from "../../lib/textBacking";
 import { Button } from "../Button";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ErrorNotice } from "../ErrorNotice";
+import { BackingSwatch } from "./BackingSwatch";
 import { ProxyCanvas } from "./ProxyCanvas";
 import { Segments } from "./Segments";
 import styles from "./Proxy.module.css";
@@ -36,18 +38,14 @@ const PARTS: Record<OverlayElementType, string> = {
   panel: "Panel",
   frameImage: "Frame image",
 };
-const BACKINGS: [Backing, string][] = [
+const BACKINGS: ["none" | "panel" | BackingStyle, string][] = [
   ["none", "None"],
   ["panel", "Panel"],
-  ["paint", "Paint"],
-  ["brush", "Brush"],
-  ["fade", "Fade"],
-  ["wash", "Wash"],
-  ["marker", "Marker"],
-  ["ribbon", "Ribbon"],
-  ["chalk", "Chalk"],
-  ["double", "Two lines"],
-  ["underline", "Underline"],
+  ["stroke", "Paint"],
+  ["ink", "Ink wash"],
+  ["torn", "Torn paper"],
+  ["glow", "Soft shade"],
+  ["band", "Full band"],
 ];
 const FONTS = [
   ["serif", "Serif"],
@@ -297,6 +295,7 @@ export function TemplateEditor({
 
   const backing = sel ? backingOf(sel) : "none";
   const isText = sel && !["mana", "panel", "frameImage"].includes(sel.type);
+  const older = backing !== "none" && backing !== "panel" && !isBackingStyle(backing);
   const starter = id === "cosmic-ink";
 
   return (
@@ -412,11 +411,19 @@ export function TemplateEditor({
                 <section className={styles.panel}>
                   <h2>{sel.type === "panel" ? "Panel" : `Behind the ${PARTS[sel.type].toLowerCase()}`}</h2>
                   {sel.type !== "panel" && (
-                    <div className={styles.wrap} style={{ marginBottom: "0.9rem" }}>
+                    <div className={styles.swatches}>
                       {BACKINGS.slice(0, sel.type === "mana" ? 2 : undefined).map(([kind, text]) => (
-                        <Button key={kind} kind="choice" aria-pressed={backing === kind} onClick={() => edit(withBacking(sel, kind))}>{text}</Button>
+                        <Button key={kind} kind="choice" className={styles.thumb} aria-pressed={backing === kind} onClick={() => backing !== kind && edit(withBacking(sel, kind))}>
+                          <BackingSwatch kind={kind} />
+                          {text}
+                        </Button>
                       ))}
                     </div>
+                  )}
+                  {older && (
+                    <p className={styles.note} style={{ marginBottom: "0.9rem" }}>
+                      {backing === "paint" ? "This is the earlier paint, tuned by hand. Choose Paint for one that lines up by itself." : "This template uses an earlier style. Choose one above to replace it."}
+                    </p>
                   )}
                   <div className={styles.fields}>
                     {(sel.type === "panel" || backing === "panel") && [
@@ -431,10 +438,15 @@ export function TemplateEditor({
                     {sel.type !== "panel" && backing !== "none" && backing !== "panel" && [
                       <ColorRow key="Color" text="Color" source={sel.highlightColorSource} value={sel.highlightColor} onChange={(highlightColorSource, highlightColor) => edit({ highlightColorSource, highlightColor })} />,
                       <Range key="Strength" text="Strength" value={sel.highlightOpacity} min={0} max={1} step={0.02} onChange={(highlightOpacity) => edit({ highlightOpacity })} />,
-                      <Range key="Width" text="Width" value={sel.highlightSpread} min={0} max={200} step={1} onChange={(highlightSpread) => edit({ highlightSpread })} />,
-                      <Range key="Height" text="Height" value={sel.highlightSpreadY} min={0} max={200} step={1} onChange={(highlightSpreadY) => edit({ highlightSpreadY })} />,
+                      backing !== "band" && <Range key="Width" text="Width" value={sel.highlightSpread} min={0} max={older ? 200 : 100} step={1} onChange={(highlightSpread) => edit({ highlightSpread })} />,
+                      <Range key="Height" text="Height" value={sel.highlightSpreadY} min={0} max={older ? 200 : 100} step={1} onChange={(highlightSpreadY) => edit({ highlightSpreadY })} />,
                     ]}
                   </div>
+                  {isText && (
+                    <Button kind="action" style={{ marginTop: "0.9rem", width: "100%" }} onClick={() => change("all", (all) => backingForAll(all, sel))}>
+                      Apply to all text backs
+                    </Button>
+                  )}
                 </section>
               )}
               {(isText || sel.type === "mana") && (
@@ -463,6 +475,11 @@ export function TemplateEditor({
                       </>
                     )}
                   </div>
+                  {isText && (
+                    <Button kind="action" style={{ marginTop: "0.9rem", width: "100%" }} onClick={() => change("all", (all) => textColorForAll(all, sel))}>
+                      Apply color and outline to all text
+                    </Button>
+                  )}
                 </section>
               )}
               <details className={`${styles.panel} ${styles.more}`} style={{ margin: 0 }}>

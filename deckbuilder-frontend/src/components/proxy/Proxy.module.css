@@ -46,6 +46,8 @@ textarea.input { resize: vertical; line-height: 1.4; }
 .page .seg button { flex: 1; padding: 0 0.4rem; }
 .page .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.7rem; }
 .page .thumb { display: grid; gap: 0.35rem; align-content: start; height: auto; padding: 0.4rem; font-size: 0.78rem; text-align: center; }
+.page .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.5rem; margin-bottom: 0.9rem; }
+.swatch { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
 .small { margin: 0.4rem 0; font-size: 0.88rem; }
 .page .version { height: auto; padding: 0.3rem; }
 .version img { display: block; width: 100%; aspect-ratio: 5 / 7; object-fit: cover; }

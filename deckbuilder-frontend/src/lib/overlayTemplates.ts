@@ -1,3 +1,4 @@
+import { drawBacking, isBackingStyle, joined, type BackingStyle, type Rect } from "./textBacking";
 import { parseManaCost, symbolToSvgUri } from "../utils/symbols";
 
 export const CARD_W = 750;
@@ -73,8 +74,8 @@ export type OverlayElement = {
   highlightColor: string;
   /** Highlighter opacity 0–1. */
   highlightOpacity: number;
-  /** Paint style for the highlighter. */
-  highlightStyle: "brush" | "marker" | "underline" | "wash" | "ribbon" | "double" | "fade" | "chalk" | "paint";
+  /** Paint style for the highlighter. The ones that are not a BackingStyle are only kept for older templates. */
+  highlightStyle: "brush" | "marker" | "underline" | "wash" | "ribbon" | "double" | "fade" | "chalk" | "paint" | BackingStyle;
   /** Extra horizontal spread around the text in px. */
   highlightSpread: number;
   /** Extra vertical spread around the text in px. */
@@ -183,9 +184,9 @@ export function defaultFullArtTemplate(): OverlayTemplate {
         textOutline: "#000000",
         textOutlineWidth: 1,
         highlightColor: "#1a1a1a",
-        highlightOpacity: 0.45,
-        highlightStyle: "brush",
-        highlightSpread: 8,
+        highlightOpacity: 0.7,
+        highlightStyle: "stroke",
+        highlightSpread: 14,
         zIndex: 1,
       }),
       normalizeElement({
@@ -218,9 +219,9 @@ export function defaultFullArtTemplate(): OverlayTemplate {
         verticalAlign: "middle",
         textShadow: "#000000",
         highlightColor: "#1a1a1a",
-        highlightOpacity: 0.35,
-        highlightStyle: "brush",
-        highlightSpread: 6,
+        highlightOpacity: 0.7,
+        highlightStyle: "stroke",
+        highlightSpread: 14,
         zIndex: 1,
       }),
       normalizeElement({
@@ -342,7 +343,7 @@ export function newElement(type: OverlayElementType, z = 0): OverlayElement {
 
 // --- Color helpers ---
 
-function parseRgb(color: string): [number, number, number] {
+export function parseRgb(color: string): [number, number, number] {
   const hex = color.trim();
   if (hex.startsWith("#")) {
     let h = hex.slice(1);
@@ -453,7 +454,7 @@ function hash01(n: number): number {
   return x - Math.floor(x);
 }
 
-export type HighlightStyle = "brush" | "marker" | "underline" | "wash" | "ribbon" | "double" | "fade" | "chalk" | "paint";
+export type HighlightStyle = OverlayElement["highlightStyle"];
 
 /** Artistic paint-stroke highlighter behind text. */
 function drawHighlighter(
@@ -803,6 +804,23 @@ export function elementHasContent(el: OverlayElement, fields: ProxyFields): bool
   return textFor(el, fields).trim().length > 0;
 }
 
+/** The space each line's letters take up, without the empty part of the line height. */
+function wordBoxes(ctx: CanvasRenderingContext2D, lines: VisualLine[], top: number, lineH: number, end: number, left: (line: VisualLine) => number): Rect[] {
+  const letter = ctx.measureText("Hg");
+  const above = -letter.actualBoundingBoxAscent;
+  const height = letter.actualBoundingBoxDescent - above;
+  return lines.flatMap((line, i) => {
+    const y = top + i * lineH;
+    return line.pieces.length && y <= end - 4 ? [{ x: left(line), y: y + above, w: Math.max(line.width, 12), h: height }] : [];
+  });
+}
+
+function around(rects: Rect[]): Rect {
+  const x = Math.min(...rects.map((r) => r.x));
+  const y = Math.min(...rects.map((r) => r.y));
+  return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
+}
+
 export async function renderTemplate(
   ctx: CanvasRenderingContext2D,
   template: OverlayTemplate,
@@ -825,6 +843,16 @@ export async function renderTemplate(
   }
 
   const ordered = [...template.elements].sort((a, b) => a.zIndex - b.zIndex);
+
+  // Bands run across the card behind everything, so parts near each other share one.
+  const bands = ordered
+    .filter((el) => el.highlightStyle === "band" && (el.highlightColor || el.highlightColorSource !== "custom") && elementHasContent(el, fields))
+    .map((el) => ({ el, x: 0, w: CARD_W, y: el.y - el.highlightSpreadY + el.highlightOffsetY, h: el.height + el.highlightSpreadY * 2 }));
+  for (const group of joined(bands, 110)) {
+    const { el } = group[0];
+    const color = resolveColor(el.highlightColorSource, el.highlightColor || "#000000", 1, artColor);
+    await drawBacking(ctx, "band", group, { color: parseRgb(color), opacity: el.highlightOpacity, row: 0, seed: 1 }, { w: CARD_W, h: CARD_H });
+  }
 
   for (const el of ordered) {
     if (!elementHasContent(el, fields)) continue;
@@ -1003,7 +1031,7 @@ export async function renderTemplate(
     await Promise.all([...codes].map(async (c) => symImgs.set(c, await loadSymbol(c))));
 
     // Highlighter strokes sit under the text.
-    if (el.highlightColor || el.highlightColorSource === "art" || el.highlightColorSource === "invert") {
+    if (el.highlightStyle !== "band" && (el.highlightColor || el.highlightColorSource === "art" || el.highlightColorSource === "invert")) {
       const prevShadow = ctx.shadowColor;
       ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
@@ -1021,7 +1049,23 @@ export async function renderTemplate(
         const sh = h * scaleY;
         return { x: x - (sw - w) / 2, y: y - (sh - h) / 2, w: sw, h: sh };
       }
-      if (mode === "block") {
+      if (isBackingStyle(style)) {
+        const rects = wordBoxes(ctx, visual, ty, lineH, el.y + boxH, (line) => {
+          if (el.textAlign === "center") return drawX + (drawWidth - line.width) / 2;
+          return el.textAlign === "right" ? drawX + drawWidth - pad - line.width : drawX + pad;
+        });
+        const boxes = mode === "block" ? [around(rects)] : rects;
+        await drawBacking(
+          ctx,
+          style,
+          boxes.map((r) => {
+            const b = sized(r.x, r.y, r.w, r.h);
+            return { x: b.x - spreadX + offX, y: b.y - spreadY + offY, w: b.w + spreadX * 2, h: b.h + spreadY * 2 };
+          }),
+          { color: parseRgb(hlColor), opacity: el.highlightOpacity, row: lineH + spreadY * 2, seed: el.type.length },
+          { w: CARD_W, h: CARD_H }
+        );
+      } else if (mode === "block") {
         let minX = Infinity;
         let maxX = -Infinity;
         visual.forEach((line) => {

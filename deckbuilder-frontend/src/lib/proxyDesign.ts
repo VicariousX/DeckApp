@@ -1,5 +1,6 @@
 import { averageColor, normalizeElement, type OverlayElement, type OverlayTemplate, type ProxyFields } from "./overlayTemplates";
 import type { ProxyDesign } from "./proxyRender";
+import { isBackingStyle, ROOM, type BackingStyle } from "./textBacking";
 
 /** One side of a proxy while it is being made. */
 export type SideDraft = {
@@ -75,8 +76,8 @@ export function backingOf(el: OverlayElement): Backing {
   return hasFill && el.backgroundOpacity > 0 ? "panel" : "none";
 }
 
-/** Swaps what sits behind a part, keeping its color where it has one. */
-export function withBacking(el: OverlayElement, kind: Backing): OverlayElement {
+/** Swaps what sits behind a part, keeping its color and strength where it has them. */
+export function withBacking(el: OverlayElement, kind: "none" | "panel" | BackingStyle): OverlayElement {
   const before = backingOf(el);
   const bare = { ...el, highlightColor: "", highlightColorSource: "custom" as const, backgroundOpacity: 0 };
   if (kind === "none") return bare;
@@ -85,15 +86,46 @@ export function withBacking(el: OverlayElement, kind: Backing): OverlayElement {
   if (kind === "panel") {
     return normalizeElement({ ...bare, background: color, backgroundSource: source, backgroundOpacity: 0.65, cornerRadius: el.cornerRadius || 8, padding: Math.max(el.padding, 10) });
   }
-  const wasPainted = before !== "none" && before !== "panel";
+  const [spread, spreadY] = ROOM[kind];
   return {
     ...bare,
     highlightColor: color,
     highlightColorSource: source,
     highlightStyle: kind,
-    highlightOpacity: wasPainted ? el.highlightOpacity : 0.8,
-    highlightSpread: wasPainted ? el.highlightSpread : kind === "paint" ? 50 : 10,
-    highlightSpreadY: wasPainted ? el.highlightSpreadY : kind === "paint" ? 30 : 6,
-    highlightMode: wasPainted ? el.highlightMode : el.type === "rules" ? "block" : "line",
+    highlightOpacity: before === "none" ? 0.85 : before === "panel" ? el.backgroundOpacity : el.highlightOpacity,
+    // Each style is drawn to fit its words, so tuning made for another one does not carry over.
+    highlightSpread: spread,
+    highlightSpreadY: spreadY,
+    highlightOffsetX: 0,
+    highlightOffsetY: 0,
+    highlightScaleX: 1,
+    highlightScaleY: 1,
+    highlightMode: kind !== "glow" && (el.type === "rules" || el.type === "flavor") ? "block" : "line",
   };
+}
+
+const HAS_WORDS = (el: OverlayElement) => !["mana", "panel", "frameImage"].includes(el.type);
+
+/** Gives every part with words the same backing and color as this one. Places, sizes and text stay. */
+export function backingForAll(elements: OverlayElement[], from: OverlayElement): OverlayElement[] {
+  const kind = backingOf(from);
+  return elements.map((el) => {
+    if (el.id === from.id || !HAS_WORDS(el)) return el;
+    if (kind === "none") return withBacking(el, "none");
+    if (kind === "panel") {
+      const { background, backgroundSource, backgroundOpacity, cornerRadius, borderWidth, borderColor, borderSource, borderOpacity } = from;
+      return { ...withBacking(el, "panel"), background, backgroundSource, backgroundOpacity, cornerRadius, borderWidth, borderColor, borderSource, borderOpacity };
+    }
+    const { highlightColor, highlightColorSource, highlightOpacity, highlightSpread, highlightSpreadY } = from;
+    const same = { highlightColor, highlightColorSource, highlightOpacity };
+    // Styles from older templates are tuned part by part, so only their look is shared.
+    if (!isBackingStyle(kind)) return { ...withBacking(el, "none"), ...same, highlightStyle: kind };
+    return { ...withBacking(el, kind), ...same, highlightSpread, highlightSpreadY };
+  });
+}
+
+/** Gives every part with words the same text color, outline and shadow as this one. */
+export function textColorForAll(elements: OverlayElement[], from: OverlayElement): OverlayElement[] {
+  const { color, colorSource, textOutline, textOutlineWidth, textShadow } = from;
+  return elements.map((el) => (HAS_WORDS(el) ? { ...el, color, colorSource, textOutline, textOutlineWidth, textShadow } : el));
 }
