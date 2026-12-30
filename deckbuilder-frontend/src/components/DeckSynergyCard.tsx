@@ -45,11 +45,25 @@ export function DeckSynergyCard({ cards, marks, failed, mine, onOpen, onWeb }: P
               <i className={styles.typical} style={{ left: `${TYPICAL.low}%`, width: `${TYPICAL.high - TYPICAL.low}%` }} />
               <i className={styles.fill} style={{ width: `${found.score}%` }} />
             </div>
-            <p className={styles.note}>
-              100% means every nonland card has three or more partners in the deck’s themes. Of 39 public Commander decks we tried, half landed between {TYPICAL.low}% and {TYPICAL.high}%, the marked part. It isn’t a measure of power.
-            </p>
+            <p className={styles.note}>How much the deck’s cards work together. It isn’t a power meter, and it’s only as accurate as the links behind it.</p>
           </div>
         </div>
+        <div className={styles.trust}>
+          <p>
+            {found.verified > 0 ? <><strong>{found.verified} of {found.connected}</strong> connected cards are in links you made or kept. The rest are</> : "These connections are"} worked out from card marks and can be wrong.
+            {onWeb && found.verified < found.connected && " Keep the suggestions that are right, and they count in all your decks."}
+          </p>
+          {onWeb && found.verified < found.connected && <button type="button" className={`btn-action ${styles.more}`} onClick={() => onWeb()}>Check suggestions</button>}
+        </div>
+        <details className={styles.how}>
+          <summary>How to read this</summary>
+          <ul>
+            <li>At 100%, every nonland card has three or more partners. Removal, mana and other staples rarely do, so a great deck won’t get there.</li>
+            <li>Partners count when they share a theme this deck has more of than most decks, or when you linked them yourself.</li>
+            <li>Of 39 public Commander decks we tried, half landed between {TYPICAL.low}% and {TYPICAL.high}%, between the two lines above.</li>
+            <li>A low score can mean the deck’s plan is one the card marks don’t cover yet. Links you make fill that in.</li>
+          </ul>
+        </details>
         <div className={styles.columns}>
           <div className={styles.block}>
             <h4 className={styles.heading}>Built around</h4>

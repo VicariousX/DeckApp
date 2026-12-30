@@ -8,19 +8,22 @@ import { useAcceptedMarks } from "./useSynergyData";
 /** More at once than this hides the person's own links. The next one comes up as one is dealt with. */
 const AT_ONCE = 8;
 const SHOW = "deckapp.suggest.show";
-const SETTLED = "deckapp.suggest.settled.";
+/** Kept in one deck is kept in all of them. Hidden is only about the deck it was hidden in. */
+const KEPT = "deckapp.suggest.kept";
+const HIDDEN = "deckapp.suggest.hidden.";
 const NONE: DeckCard[] = [];
 
 type Dealt = { kept: Settled; hidden: Settled };
 
-function load(deckId: string): Dealt {
+function read(key: string): Settled {
   try {
-    const saved = JSON.parse(localStorage.getItem(SETTLED + deckId) || "null") as Partial<Dealt> | null;
-    return { kept: saved?.kept ?? {}, hidden: saved?.hidden ?? {} };
+    return (JSON.parse(localStorage.getItem(key) || "null") as Settled | null) ?? {};
   } catch {
-    return { kept: {}, hidden: {} };
+    return {};
   }
 }
+
+const load = (deckId: string): Dealt => ({ kept: read(KEPT), hidden: read(HIDDEN + deckId) });
 
 const join = (into: Settled, { id, all }: Suggestion): Settled => ({ ...into, [id]: [...new Set([...(into[id] ?? []), ...all])] });
 
@@ -48,7 +51,8 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
   function deal(next: Dealt) {
     setHeld({ deck: deckId, dealt: next });
     try {
-      localStorage.setItem(SETTLED + deckId, JSON.stringify(next));
+      localStorage.setItem(KEPT, JSON.stringify(next.kept));
+      localStorage.setItem(HIDDEN + deckId, JSON.stringify(next.hidden));
     } catch {
       /* a full browser store only means it is suggested again */
     }

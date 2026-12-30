@@ -45,6 +45,9 @@ export type DeckSynergy = {
   /** 0 to 100. */
   score: number;
   cards: number;
+  /** Cards with something to work with, and how many of those are in a pair the person vouched for. */
+  connected: number;
+  verified: number;
   /** What the deck is built around, strongest first. */
   themes: DeckTheme[];
   /** Cards with the most partners. */
@@ -92,12 +95,23 @@ export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: Co
 
   // Someone vouched for these, so two of them are enough.
   const known = knownPairs(mine);
-  if (known.size) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j && known.has(pair(idOf(list[i]), idOf(list[j])))) works[i][j] = PARTNERS / 2;
+  const vouched = new Set<number>();
+  if (known.size) {
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i === j || !known.has(pair(idOf(list[i]), idOf(list[j])))) continue;
+        works[i][j] = PARTNERS / 2;
+        vouched.add(i);
+      }
+    }
+  }
 
   const partners = list.map((card, i) => ({ card, sum: works[i].reduce((sum, value) => sum + value, 0) }));
   return {
     score: n ? Math.round((partners.reduce((sum, item) => sum + Math.min(item.sum / PARTNERS, 1), 0) / n) * 100) : 0,
     cards: n,
+    connected: partners.filter((item) => item.sum >= 1).length,
+    verified: vouched.size,
     themes: themes.sort((a, b) => b.strength * b.count - a.strength * a.count || a.name.localeCompare(b.name)),
     core: partners.filter((item) => item.sum >= PARTNERS).sort((a, b) => b.sum - a.sum || a.card.name.localeCompare(b.card.name)).slice(0, 4).map((item) => item.card),
     alone: partners.filter((item) => item.sum < 1).map((item) => item.card).sort((a, b) => a.name.localeCompare(b.name)),

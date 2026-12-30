@@ -194,3 +194,43 @@
 .web {
   margin-top: 0.4rem;
 }
+
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.trust p {
+  flex: 1 1 18rem;
+  max-width: 48rem;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.trust button {
+  align-self: center;
+}
+
+.how {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.how summary {
+  width: fit-content;
+  padding: 0.3rem 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.how ul {
+  max-width: 48rem;
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  line-height: 1.45;
+}

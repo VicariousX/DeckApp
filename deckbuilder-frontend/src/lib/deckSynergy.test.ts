@@ -19,6 +19,7 @@ it("counts the cards that have partners in what the deck is built around", () =>
   expect(found.themes[0]).toMatchObject({ id: "fodder", count: 22 });
   expect(found.themes[0].feeds).toHaveLength(14);
   expect(found.alone).toHaveLength(38);
+  expect(found).toMatchObject({ connected: 22, verified: 0 });
 });
 
 it("gives nothing for a theme no commoner here than in any pile of cards", () => {
@@ -35,7 +36,7 @@ it("counts a link the person made, also between cards without marks", () => {
   const part = (cards: typeof loose) => ({ ...newColumn(), cards });
   const mine = [{ id: "a", name: "Wins", columns: [part([loose[0]]), part([loose[1]]), part([loose[2]])], updated_at: "" }];
   const found = deckSynergy(deck, [], mine);
-  expect(found.score).toBe(5);
+  expect(found).toMatchObject({ score: 5, connected: 3, verified: 3 });
   expect(found.alone).not.toContain(loose[0]);
 });
 
