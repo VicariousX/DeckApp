@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { cosmicInkTemplate, loadTemplates, saveTemplates, type OverlayTemplate } from "../lib/overlayTemplates";
+import { loadTemplates, saveTemplates, type OverlayTemplate } from "../lib/overlayTemplates";
 import { deleteTemplateRemote, loadTemplatesRemote, upsertTemplateRemote } from "../lib/overlayTemplateService";
-
-/** Templates that come with the app stay in the list until someone saves their own version. */
-function withStarters(list: OverlayTemplate[]): OverlayTemplate[] {
-  return list.some((t) => t.id === "cosmic-ink") ? list : [...list, cosmicInkTemplate()];
-}
+import { withStarters } from "../lib/starterTemplates";
 
 export function useProxyTemplates(enabled: boolean) {
   const [templates, setTemplates] = useState<OverlayTemplate[]>([]);

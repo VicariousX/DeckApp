@@ -10,6 +10,7 @@ import {
   type OverlayElementType,
   type OverlayTemplate,
 } from "../../lib/overlayTemplates";
+import { isStarter, starterTemplates } from "../../lib/starterTemplates";
 import { fieldsFromCard } from "../../lib/proxyCard";
 import { backingForAll, backingOf, textColorForAll, withBacking } from "../../lib/proxyDesign";
 import { loadArt } from "../../lib/proxyImages";
@@ -209,10 +210,10 @@ export function TemplateEditor({
     setAsking(null);
     const failed = await onDelete(id);
     if (failed) {
-      setError(`The template was not deleted. ${failed}`);
+      setError(`The template was not ${isStarter(id) ? "put back" : "deleted"}. ${failed}`);
       return;
     }
-    const next = templates.find((t) => t.id !== id);
+    const next = starterTemplates().find((t) => t.id === id) ?? templates.find((t) => t.id !== id);
     if (next) open(next);
     else onClose();
   }
@@ -296,7 +297,9 @@ export function TemplateEditor({
   const backing = sel ? backingOf(sel) : "none";
   const isText = sel && !["mana", "panel", "frameImage"].includes(sel.type);
   const older = backing !== "none" && backing !== "panel" && !isBackingStyle(backing);
-  const starter = id === "cosmic-ink";
+  // A template that came with the app can't be deleted, only put back to how it came.
+  const starter = isStarter(id);
+  const changedStarter = starter && !!templates.find((t) => t.id === id)?.updatedAt;
 
   return (
     <div>
@@ -339,8 +342,8 @@ export function TemplateEditor({
           <section className={styles.panel}>
             <h2>Template name</h2>
             <input className={styles.input} aria-label="Template name" value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} />
-            {!starter && (
-              <Button kind="action" className="is-danger" style={{ marginTop: "0.6rem" }} onClick={() => setAsking({ kind: "delete" })}>Delete template</Button>
+            {(!starter || changedStarter) && (
+              <Button kind="action" className="is-danger" style={{ marginTop: "0.6rem" }} onClick={() => setAsking({ kind: "delete" })}>{starter ? "Put back the original" : "Delete template"}</Button>
             )}
           </section>
         </div>
@@ -540,9 +543,9 @@ export function TemplateEditor({
       )}
       {asking?.kind === "delete" && (
         <ConfirmDialog
-          title={`Delete ${name}?`}
-          message="Cards already made with it stay as they are. This can't be undone."
-          confirmLabel="Delete"
+          title={starter ? "Put back the original?" : `Delete ${name}?`}
+          message={`${starter ? "Your saved changes to this template will be lost. " : ""}Cards already made with it stay as they are. This can't be undone.`}
+          confirmLabel={starter ? "Put it back" : "Delete"}
           onConfirm={() => void remove()}
           onCancel={() => setAsking(null)}
         />

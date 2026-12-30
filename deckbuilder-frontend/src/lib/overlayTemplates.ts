@@ -160,158 +160,18 @@ export function normalizeElement(el: Partial<OverlayElement> & { id: string; typ
   };
 }
 
-export function defaultFullArtTemplate(): OverlayTemplate {
-  return {
-    id: "default-full-art",
-    name: "Full Art",
-    updatedAt: new Date().toISOString(),
-    elements: [
-      normalizeElement({
-        id: "name",
-        type: "name",
-        x: 24,
-        y: 18,
-        width: 700,
-        height: 48,
-        fontSize: 34,
-        fontWeight: "bold",
-        color: "#ffffff",
-        background: "transparent",
-        borderWidth: 0,
-        textAlign: "left",
-        verticalAlign: "middle",
-        textShadow: "#000000",
-        textOutline: "#000000",
-        textOutlineWidth: 1,
-        highlightColor: "#1a1a1a",
-        highlightOpacity: 0.7,
-        highlightStyle: "stroke",
-        highlightSpread: 14,
-        zIndex: 1,
-      }),
-      normalizeElement({
-        id: "mana",
-        type: "mana",
-        x: 480,
-        y: 20,
-        width: 240,
-        height: 42,
-        fontSize: 28,
-        background: "transparent",
-        borderWidth: 0,
-        textAlign: "right",
-        verticalAlign: "middle",
-        zIndex: 2,
-      }),
-      normalizeElement({
-        id: "type",
-        type: "typeLine",
-        x: 24,
-        y: 72,
-        width: 700,
-        height: 36,
-        fontSize: 22,
-        fontStyle: "italic",
-        color: "#ffffff",
-        background: "transparent",
-        borderWidth: 0,
-        textAlign: "left",
-        verticalAlign: "middle",
-        textShadow: "#000000",
-        highlightColor: "#1a1a1a",
-        highlightOpacity: 0.7,
-        highlightStyle: "stroke",
-        highlightSpread: 14,
-        zIndex: 1,
-      }),
-      normalizeElement({
-        id: "rules",
-        type: "rules",
-        x: 32,
-        y: 720,
-        width: 686,
-        height: 220,
-        fontSize: 20,
-        color: "#111111",
-        background: "rgba(245,245,245,0.78)",
-        borderColor: "#888888",
-        borderWidth: 3,
-        textAlign: "left",
-        verticalAlign: "top",
-        borderSource: "art",
-        padding: 12,
-        cornerRadius: 6,
-        zIndex: 1,
-      }),
-      normalizeElement({
-        id: "pt",
-        type: "pt",
-        x: 600,
-        y: 960,
-        width: 120,
-        height: 48,
-        fontSize: 24,
-        fontWeight: "bold",
-        color: "#ffffff",
-        background: "rgba(0,0,0,0.65)",
-        borderColor: "#888888",
-        borderWidth: 2,
-        textAlign: "center",
-        verticalAlign: "middle",
-        borderSource: "art",
-        cornerRadius: 4,
-        zIndex: 2,
-      }),
-    ],
-  };
-}
-
-/** The look of the Cosmic Ink cards: a dark panel edged in the art's color, and a small footer. */
-export function cosmicInkTemplate(): OverlayTemplate {
-  const plain = {
-    background: "transparent",
-    backgroundOpacity: 0,
-    color: "#ffffff",
-    textShadow: "#000000",
-    textOutline: "#000000",
-    textOutlineWidth: 2,
-    lineHeight: 1.25,
-  } as const;
-  const panel = {
-    background: "#0a0a10",
-    backgroundOpacity: 0.72,
-    borderSource: "art",
-    borderWidth: 2,
-    cornerRadius: 14,
-  } as const;
-  return {
-    id: "cosmic-ink",
-    name: "Cosmic Ink",
-    updatedAt: "",
-    elements: [
-      normalizeElement({ ...plain, id: "name", type: "name", x: 28, y: 18, width: 480, height: 56, fontSize: 40, fontWeight: "bold", fitText: true, zIndex: 2 }),
-      normalizeElement({ ...plain, id: "mana", type: "mana", x: 500, y: 18, width: 224, height: 48, fontSize: 34, textAlign: "right", zIndex: 2 }),
-      normalizeElement({ ...panel, id: "panel", type: "panel", x: 36, y: 770, width: 676, height: 226, zIndex: 1 }),
-      normalizeElement({ ...plain, id: "type", type: "typeLine", x: 60, y: 780, width: 620, height: 40, fontSize: 25, fontWeight: "bold", fitText: true, zIndex: 2 }),
-      normalizeElement({ ...plain, id: "rules", type: "rules", x: 60, y: 818, width: 628, height: 164, fontSize: 25, fitText: true, verticalAlign: "top", textShadow: "", textOutline: "", textOutlineWidth: 0, zIndex: 2 }),
-      normalizeElement({ ...plain, ...panel, id: "pt", type: "pt", x: 616, y: 976, width: 88, height: 46, fontSize: 32, fontWeight: "bold", textAlign: "center", backgroundOpacity: 0.9, cornerRadius: 10, padding: 4, zIndex: 3 }),
-      normalizeElement({ ...plain, id: "footer", type: "customText", customText: "DeckApp Cosmic Ink", x: 28, y: 1000, width: 400, height: 34, fontSize: 18, colorOpacity: 0.8, zIndex: 2 }),
-    ],
-  };
-}
-
 export function loadTemplates(): OverlayTemplate[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [defaultFullArtTemplate()];
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as OverlayTemplate[];
-    if (!Array.isArray(parsed) || parsed.length === 0) return [defaultFullArtTemplate()];
+    if (!Array.isArray(parsed)) return [];
     return parsed.map((t) => ({
       ...t,
       elements: (t.elements || []).map((e) => normalizeElement(e)),
     }));
   } catch {
-    return [defaultFullArtTemplate()];
+    return [];
   }
 }
 
@@ -958,7 +818,9 @@ export async function renderTemplate(
         const symSize = Math.round(fontSize * 0.9);
         const visual = wrapText(ctx, text, Math.max(20, maxW), symSize, el.wrapMode || "wrap", el.letterSpacing || 0, el.maxLines || 0);
         const totalH = visual.length * Math.round(fontSize * (el.lineHeight || 1.25));
-        if (totalH <= maxH) break;
+        // Wrapping can't break up one very long word, so each word has to fit across too.
+        const tooWide = visual.some((line) => line.pieces.some((piece) => piece.width > maxW));
+        if (totalH <= maxH && !tooWide) break;
         fontSize -= 1;
       }
     }
