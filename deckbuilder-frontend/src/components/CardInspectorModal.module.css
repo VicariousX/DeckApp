@@ -877,7 +877,6 @@
     min-height: 0;
     --panel-bg: var(--color-surface);
     background: transparent;
-    background: transparent;
   }
   .tabPanelTitle {
     display: none;
