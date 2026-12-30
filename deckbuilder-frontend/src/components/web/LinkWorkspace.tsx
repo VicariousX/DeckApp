@@ -142,6 +142,7 @@ export function LinkWorkspace({
                 onLink={(from, to) => onStart([from, ...(to ? [to] : [])].map((card) => shown.cards.get(card)!.card))}
                 onPair={(link, a, b) => onUpdate(link, (combo) => toggleLink(combo, a, b))}
                 lit={lit}
+                hovered={peek?.card ?? null}
                 onHover={(card, at) => setPeek(card && at ? { card, at } : null)}
                 phone={phone}
               />

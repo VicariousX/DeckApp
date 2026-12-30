@@ -172,12 +172,12 @@
   stroke-width: 2.4;
 }
 
-.card[data-clash] .disc {
+.pair[data-pair="no"] .disc {
   fill: var(--color-surface);
   stroke: var(--color-text-muted);
 }
 
-.card[data-clash] .pair path {
+.pair[data-pair="no"] path {
   stroke: var(--color-text);
 }
 

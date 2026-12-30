@@ -24,6 +24,8 @@ type Props = {
   onPair: (link: string, a: string, b: string) => void;
   /** A card pointed at elsewhere, such as in the outline. */
   lit: string | null;
+  /** The card pointed at here. */
+  hovered: string | null;
   onHover: (card: string | null, at?: DOMRect) => void;
   phone: boolean;
 };
@@ -40,7 +42,7 @@ const curve = (a: Spot, b: Spot) => `Q${(a.x + b.x) / 2 + (b.y - a.y) * BEND} ${
  * Every link as a label with lines to its cards. React draws what there is; where it is and the
  * camera are moved by hand on each frame, so a large web still follows the pointer.
  */
-export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onPick, onLink, onPair, lit, onHover, phone }: Props) {
+export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onPick, onLink, onPair, lit, hovered, onHover, phone }: Props) {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
   const view = useRef<SVGGElement>(null);
@@ -66,6 +68,14 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   const words = wordScale(phone);
   const cards = useMemo(() => [...graph.cards.values()], [graph]);
   const clashes = useMemo(() => (picked ? new Set<string>() : clashesOf(graph, focus)), [graph, focus, picked]);
+  // Pointing at a card asks about that one for as long as it lasts.
+  const pointed = picked ? null : hovered ?? lit;
+  const asked = picked ? null : pointed ? { link: focus?.link, card: pointed } : focus;
+  const dimmed = pointed ? clashesOf(graph, asked) : clashes;
+  const parted = (link: WebLink, card: string) => {
+    const from = asked?.card;
+    return Boolean(from && link.cards.includes(from) && !slotOf(link, from)!.cards.includes(card) && !link.works(from, card));
+  };
   // Which cards go with the open one is asked and answered inside one link.
   const own = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
   const paired = own.length === 1 && hasSwaps(own[0].combo) ? own[0] : undefined;
@@ -386,7 +396,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
                   data-to={cardKey(card)}
                   data-fork={fork ? `${fork.x} ${fork.y}` : undefined}
                   data-missing={graph.cards.get(card)!.missing || undefined}
-                  data-clash={(clashes.has(card) && link.cards.includes(focus!.card!)) || undefined}
+                  data-clash={parted(link, card) || undefined}
                   data-off={off || undefined}
                 />
               );
@@ -413,8 +423,8 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
             role={roles.get(card.id) ?? ""}
             off={hiddenBy(card.id)}
             marked={lit === card.id || (picked ? picked.has(card.id) : focus?.card === card.id)}
-            clash={clashes.has(card.id)}
-            pair={pairable(card.id)}
+            clash={dimmed.has(card.id)}
+            pair={pairable(card.id) ? (clashes.has(card.id) ? "no" : "yes") : undefined}
             pullable={!picked && !focus?.link && focus?.card === card.id}
           />
         ))}
@@ -482,10 +492,10 @@ function Node({ card, clip, words, named, role, off, marked, clash, pair, pullab
   role: string;
   off: boolean;
   marked: boolean;
-  /** Doesn't go with the open card. */
+  /** Doesn't go with the card pointed at, or else the open one. */
   clash: boolean;
-  /** Carries the mark that says whether it goes with the open card. */
-  pair: boolean;
+  /** The mark that says whether it goes with the open card. */
+  pair?: "yes" | "no";
   pullable: boolean;
 }) {
   const r = radiusOf(card);
@@ -501,7 +511,7 @@ function Node({ card, clip, words, named, role, off, marked, clash, pair, pullab
       data-clash={clash || undefined}
       role="button"
       tabIndex={off ? -1 : 0}
-      aria-label={`${card.card.name}${card.missing ? ", not in this deck" : ""}${clash ? ", doesn’t work with the open card" : ""}`}
+      aria-label={`${card.card.name}${card.missing ? ", not in this deck" : ""}${pair === "no" ? ", doesn’t work with the open card" : ""}`}
     >
       <circle r={r} className={styles.back} />
       <image href={linkArtOf(card.card)} x={-r * 1.37} y={-r} width={r * 2.74} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />
@@ -516,11 +526,11 @@ function Node({ card, clip, words, named, role, off, marked, clash, pair, pullab
       )}
       {/* The side panel has the same switch for the keyboard. */}
       {pair && (
-        <g data-pair="" className={styles.pair} transform={`translate(${r * 0.75} ${-r * 0.75}) scale(${words})`} aria-hidden>
-          <title>{clash ? "They don’t work together" : "They work together"}</title>
+        <g data-pair={pair} className={styles.pair} transform={`translate(${r * 0.75} ${-r * 0.75}) scale(${words})`} aria-hidden>
+          <title>{pair === "no" ? "They don’t work together" : "They work together"}</title>
           <circle r={18} fill="transparent" />
           <circle r={11} className={styles.disc} />
-          <path d={clash ? "M-4-4l8 8M4-4l-8 8" : "M-5 .5l3.5 3.5 6.5-8"} />
+          <path d={pair === "no" ? "M-4-4l8 8M4-4l-8 8" : "M-5 .5l3.5 3.5 6.5-8"} />
         </g>
       )}
       {pullable && (

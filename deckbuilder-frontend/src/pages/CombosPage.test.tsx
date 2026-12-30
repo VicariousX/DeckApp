@@ -96,6 +96,27 @@ describe("Combos page", () => {
   });
 });
 
+describe("pointing at a card on the web", () => {
+  it("dims the cards it doesn't work with, until the pointer leaves", async () => {
+    saveCombos(null, [{
+      id: "m", name: "Infinite mana", updated_at: "",
+      columns: [
+        { ...newColumn("Rock"), id: "a", cards: ["Basalt", "Grim"].map(card) },
+        { ...newColumn("Booster"), id: "b", cards: ["Gadgeteer", "Nyxbloom"].map(card) },
+      ],
+      links: [{ a: "Basalt", b: "Gadgeteer" }, { a: "Basalt", b: "Nyxbloom" }, { a: "Grim", b: "Nyxbloom" }],
+    }]);
+    await openPage();
+    const grim = await screen.findByRole("button", { name: "Grim" });
+    const faded = () => [...document.querySelectorAll<SVGElement>("[data-card][data-clash]")].map((el) => el.dataset.card);
+    expect(faded()).toEqual([]);
+    fireEvent.pointerOver(grim, { pointerType: "mouse" });
+    expect(faded()).toEqual(["gadgeteer"]);
+    fireEvent.pointerLeave(grim.closest("svg")!);
+    expect(faded()).toEqual([]);
+  });
+});
+
 describe("the lock's way out of a clash", () => {
   it("keeps the card that was just turned to", async () => {
     const four = (ids: string[]) => ids.map(card);
