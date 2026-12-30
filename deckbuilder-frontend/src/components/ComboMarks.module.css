@@ -1,0 +1,87 @@
+.marks {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.side {
+  min-width: 0;
+}
+
+.side h4 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.side p {
+  margin: 0.1rem 0 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 1.9rem;
+  padding-left: 0.6rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+}
+
+.mark[data-guess] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.mark button {
+  width: 1.8rem;
+  height: 1.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row input {
+  box-sizing: border-box;
+  flex: 0 1 11rem;
+  min-width: 8rem;
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-surface-alt, var(--color-surface)) 90%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.reset {
+  min-height: 2.1rem;
+  padding: 0 0.6rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .mark {
+    min-height: 2.4rem;
+  }
+  .mark button {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+  .row input {
+    height: 2.6rem;
+    font-size: 16px;
+  }
+}

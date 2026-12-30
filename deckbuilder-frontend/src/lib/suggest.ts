@@ -77,16 +77,23 @@ const JOINED: Theme[] = [
 const NOT_THEMES = new Set(["tribal", "lord", "changeling", "kindred", "colorless-creatures", "sea-creatures", "mounts", "nephilim", "outlaws", "planets", "command-zone", "partner", "creature-color", "color-spell", "modal", "hybrid", "same-name", "tap-untap"]);
 const ODD: Record<string, string> = { elves: "Elf", wolves: "Wolf", werewolves: "Werewolf", dwarves: "Dwarf", allies: "Ally", mercenaries: "Mercenary", heroes: "Hero", phoenixes: "Phoenix", sphinxes: "Sphinx" };
 
+const single = (mechanic: (typeof MECHANICS)[number]): Theme => ({
+  id: mechanic.id,
+  name: mechanic.name,
+  gains: [mechanic.id],
+  feeds: [mechanic.id],
+  type: mechanic.family === "tribes" ? ODD[mechanic.id] ?? mechanic.name.replace(/s$/, "") : undefined,
+});
+
 export const THEMES: Theme[] = (() => {
   const joined = new Set(JOINED.flatMap((theme) => theme.gains));
-  const single = MECHANICS.filter((mechanic) => !joined.has(mechanic.id) && !NOT_THEMES.has(mechanic.id)).map((mechanic) => ({
-    id: mechanic.id,
-    name: mechanic.name,
-    gains: [mechanic.id],
-    feeds: [mechanic.id],
-    type: mechanic.family === "tribes" ? ODD[mechanic.id] ?? mechanic.name.replace(/s$/, "") : undefined,
-  }));
-  return [...JOINED, ...single];
+  return [...JOINED, ...MECHANICS.filter((mechanic) => !joined.has(mechanic.id) && !NOT_THEMES.has(mechanic.id)).map(single)];
+})();
+
+/** What a person can pick themselves: also the mechanics that are never suggested, or only as part of a wider theme. */
+export const PICKABLE: Theme[] = (() => {
+  const known = new Set(THEMES.map((theme) => theme.id));
+  return [...THEMES, ...MECHANICS.filter((mechanic) => !known.has(mechanic.id)).map(single)];
 })();
 
 export const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();

@@ -1,4 +1,6 @@
+import { partIn } from "./comboPlan";
 import type { ComboCard, ComboLock } from "./combos";
+import { linkInDeck } from "./links";
 import { THEMES, idOf, knownPairs, pair, readMarks } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 
@@ -34,6 +36,11 @@ const USUAL = Object.fromEntries(
 
 /** Partners a card needs to count in full. */
 const PARTNERS = 3;
+/** A theme weaker than this is more likely chance than a plan. */
+export const CLEAR = 0.3;
+/** Fewer cards than this are not a theme. */
+const MINOR = 4;
+const MINOR_KEPT = 3;
 /** Fewer nonland cards than this say little. */
 export const ENOUGH = 20;
 /** The middle half of the Commander decks it was tried on. */
@@ -48,8 +55,10 @@ export type DeckSynergy = {
   /** Cards with something to work with, and how many of those are in a pair the person vouched for. */
   connected: number;
   verified: number;
-  /** What the deck is built around, strongest first. */
+  /** What the deck leans on, the most common first. */
   themes: DeckTheme[];
+  /** Themes it has some of, but too little to tell from chance. The three furthest above it, the most common first. */
+  minor: DeckTheme[];
   /** Cards with the most partners. */
   core: ComboCard[];
   /** Cards with nothing, or next to nothing, to work with here. */
@@ -65,7 +74,7 @@ export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: Co
   const n = list.length;
   const { read } = readMarks(marks);
   const works = list.map(() => new Float64Array(n));
-  const themes: DeckTheme[] = [];
+  const found: (DeckTheme & { lift: number })[] = [];
 
   for (const theme of THEMES) {
     const part = read(theme);
@@ -82,14 +91,32 @@ export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: Co
     const either = Math.max(0.004, feedRate + gainRate - feedRate * gainRate);
     // Each ramp keeps one card more or less from tipping a whole theme in or out.
     const strength = ramp((above(count, n, either) - 1.5) / 2.5) * ramp((count - 3) / 3) * ramp(above(gains, n, gainRate) / 0.75);
-    if (!strength) continue;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (paired(i, j)) works[i][j] = Math.max(works[i][j], strength);
+    if (count < MINOR) continue;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (strength && paired(i, j)) works[i][j] = Math.max(works[i][j], strength);
     const members = list.filter((_, i) => inIt[i]);
     const gaining = new Set(list.filter((_, i) => parts[i].gain));
-    themes.push({
+    found.push({
+      lift: above(count, n, either),
       id: theme.id, name: theme.name, strength, count,
       feeds: members.filter((card) => !gaining.has(card)),
       gains: members.filter((card) => gaining.has(card)),
+    });
+  }
+
+  // What the person marked on a combo ties its pieces to the cards that feed it or gain from it.
+  const { feeder, gainer } = partIn(marks);
+  const inDeck = new Set(cards.map(idOf));
+  for (const combo of mine) {
+    if (!combo.feeds?.length && !combo.gains?.length) continue;
+    if (!linkInDeck(combo, inDeck).ready) continue;
+    const own = new Set(combo.columns.flatMap((column) => column.cards.map(idOf)));
+    const feeds = feeder(combo.gains ?? []);
+    const gains = gainer(combo.feeds ?? []);
+    list.forEach((card, i) => {
+      if (own.has(idOf(card)) || !(feeds(card) || gains(card))) return;
+      list.forEach((piece, j) => {
+        if (own.has(idOf(piece))) works[i][j] = works[j][i] = 1;
+      });
     });
   }
 
@@ -112,7 +139,8 @@ export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: Co
     cards: n,
     connected: partners.filter((item) => item.sum >= 1).length,
     verified: vouched.size,
-    themes: themes.sort((a, b) => b.strength * b.count - a.strength * a.count || a.name.localeCompare(b.name)),
+    themes: found.filter((theme) => theme.strength >= CLEAR).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    minor: found.filter((theme) => theme.strength < CLEAR && theme.lift > 0).sort((a, b) => b.lift - a.lift || a.name.localeCompare(b.name)).slice(0, MINOR_KEPT).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     core: partners.filter((item) => item.sum >= PARTNERS).sort((a, b) => b.sum - a.sum || a.card.name.localeCompare(b.card.name)).slice(0, 4).map((item) => item.card),
     alone: partners.filter((item) => item.sum < 1).map((item) => item.card).sort((a, b) => a.name.localeCompare(b.name)),
   };

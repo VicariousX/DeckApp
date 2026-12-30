@@ -1765,6 +1765,7 @@ export function DeckBuilderPage() {
               totalCards={totalCards}
               boardCounts={boardCounts}
               links={links.combos}
+              plan={isOwner ? { userId: user?.id ?? null, near: links.links.map((link) => link.combo), onUpdate: links.update } : undefined}
               onOpenCard={(card) => {
                 const mine = detail.cards.find((item) => item.oracle_id === card.oracle_id);
                 if (mine) openCardModal(mine);

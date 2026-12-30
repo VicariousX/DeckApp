@@ -240,3 +240,65 @@
   align-items: center;
   justify-content: space-between;
 }
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.plan + .plan {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.planName {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.pick {
+  align-self: flex-start;
+  max-width: 100%;
+  height: var(--control-h);
+  padding: 0 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-surface-alt, var(--color-surface)) 90%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.modes {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.modes button {
+  min-height: var(--control-h);
+  padding: 0 0.9rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.adding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pick {
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .pick {
+    font-size: 16px;
+  }
+}

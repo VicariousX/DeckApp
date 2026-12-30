@@ -24,6 +24,7 @@ import {
 import type { DeckCard, DeckTag } from "../types/deck";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import { linkCardOf } from "../utils/linkCard";
+import { DeckPlanCard } from "./DeckPlanCard";
 import { DeckSynergyCard } from "./DeckSynergyCard";
 import { SynergyMap } from "./SynergyMap";
 import type { SynergyCard } from "../lib/synergy/engine";
@@ -36,6 +37,8 @@ type Props = {
   totalCards: number;
   boardCounts: Record<string, number>;
   links?: ComboLock[];
+  /** The ones that touch this deck, and how to change one. Only for the deck's owner. */
+  plan?: { userId: string | null; near: ComboLock[]; onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void };
   onOpenCard?: (card: ComboCard) => void;
   onWeb?: (theme?: string) => void;
 };
@@ -55,6 +58,7 @@ export function DeckStatsPanel({
   totalCards,
   boardCounts,
   links,
+  plan,
   onOpenCard,
   onWeb,
 }: Props) {
@@ -181,6 +185,7 @@ export function DeckStatsPanel({
       </div>
 
       <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} onOpen={onOpenCard} onWeb={onWeb} />
+      {plan && links && <DeckPlanCard userId={plan.userId} deckId={deckId} cards={played} marks={marksIn ? community : null} mine={links} near={plan.near} onUpdate={plan.onUpdate} onOpen={onOpenCard} />}
 
       <div className={styles.grid3}>
         <section className={styles.card}>

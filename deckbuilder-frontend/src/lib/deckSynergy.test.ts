@@ -27,6 +27,15 @@ it("gives nothing for a theme no commoner here than in any pile of cards", () =>
   expect(deckSynergy(deck, usual)).toMatchObject({ score: 0, themes: [] });
 });
 
+it("lists the most common theme first, and names the ones too small to count", () => {
+  const elves = marked(loose.slice(0, 30), "landfall", "cause");
+  const found = deckSynergy(deck, [...marks, ...elves, ...marked(loose.slice(30, 36), "landfall", "benefit"), ...marked(makers.slice(0, 3), "enchantress", "cause"), ...marked(outlets.slice(0, 1), "enchantress", "benefit")]);
+  expect(found.themes.map((theme) => theme.count)).toEqual([...found.themes.map((theme) => theme.count)].sort((a, b) => b - a));
+  expect(found.themes[0].id).toBe("landfall");
+  expect(found.minor.map((theme) => theme.count)).toEqual(found.minor.map((theme) => theme.count).sort((a, b) => b - a));
+  expect(found.minor.every((theme) => theme.strength < 0.3)).toBe(true);
+});
+
 it("moves little when one card leaves", () => {
   const whole = deckSynergy(deck, marks).score;
   for (const gone of [makers[0], outlets[0], loose[0]]) expect(Math.abs(deckSynergy(deck.filter((item) => item !== gone), marks).score - whole)).toBeLessThanOrEqual(3);

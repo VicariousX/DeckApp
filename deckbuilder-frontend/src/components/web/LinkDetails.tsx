@@ -3,6 +3,7 @@ import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
 import { SIDE, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
+import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
 import { hasSwaps, notWith } from "../../lib/ways";
 import { CardWords } from "./CardWords";
@@ -135,6 +136,12 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
           </div>
         ))}
       </div>
+      {link.kind === "combo" && (
+        <details className={styles.says} open={Boolean(link.combo.feeds?.length || link.combo.gains?.length)}>
+          <summary>What it feeds and gains from</summary>
+          <ComboMarks combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />
+        </details>
+      )}
       <div className={styles.row}>
         {onTry && swaps && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onTry(link.id)}>Try combinations</button>}
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => onEdit(link.id)}>Edit</button>

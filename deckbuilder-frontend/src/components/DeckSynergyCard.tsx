@@ -4,8 +4,6 @@ import type { ComboCard, ComboLock } from "../lib/combos";
 import type { CommunityMark } from "../lib/synergy/engine";
 import styles from "./DeckSynergyCard.module.css";
 
-/** Weaker than this is more likely chance than a plan. */
-const CLEAR = 0.3;
 const THEMES_SHOWN = 5;
 const ALONE_SHOWN = 12;
 
@@ -36,8 +34,9 @@ export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, o
   } else if (found.cards < ENOUGH) {
     body = <p className={styles.note}>Add at least {ENOUGH} nonland cards to see how well they work together.</p>;
   } else {
-    const themes = found.themes.filter((theme) => theme.strength >= CLEAR).slice(0, THEMES_SHOWN);
-    const most = Math.max(...themes.map((theme) => theme.count), 1);
+    const themes = found.themes.slice(0, THEMES_SHOWN);
+    const most = Math.max(...themes.map((theme) => theme.count), ...found.minor.map((theme) => theme.count), 1);
+    const { minor } = found;
     const alone = all ? found.alone : found.alone.slice(0, ALONE_SHOWN);
     body = (
       <>
@@ -64,27 +63,22 @@ export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, o
           <ul>
             <li>At 100%, every nonland card works with at least three others in the deck. Removal, mana and other staples rarely do, so a great deck won’t get there.</li>
             <li>Two cards work together when one does something the other rewards. One makes tokens, for example, and the other does something when creatures enter.</li>
-            <li>This only counts for the themes the deck leans on, listed under “Built around”. Any pile of cards has a few matches by luck. Links you made or kept always count.</li>
+            <li>This only counts for the themes the deck leans on, listed below. Any pile of cards has a few matches by luck. Links you made or kept always count.</li>
             <li>Of 39 public Commander decks we tried, half landed between {TYPICAL.low}% and {TYPICAL.high}%, between the two lines above.</li>
             <li>A low score isn’t a fault. Some decks don’t rely on synergy, and some have a plan the card marks don’t cover yet. Links you make fill that in.</li>
           </ul>
         </details>
         <div className={styles.columns}>
           <div className={styles.block}>
-            <h4 className={styles.heading}>Built around</h4>
+            <h4 className={styles.heading}>Themes it leans on</h4>
             {!themes.length && <p className={styles.note}>No clear theme found. The deck may not lean on synergy, or its plan is one the card marks don’t cover.</p>}
-            <ul className={styles.themes}>
-              {themes.map((theme) => (
-                <li key={theme.id}>
-                  <button type="button" className={`btn-menu ${styles.theme}`} aria-expanded={open === theme.id} onClick={() => setOpen(open === theme.id ? null : theme.id)}>
-                    <span>{theme.name}</span>
-                    <i className={styles.bar} aria-hidden="true"><i style={{ width: `${(theme.count / most) * 100}%` }} /></i>
-                    <small>{theme.count} cards</small>
-                  </button>
-                  {open === theme.id && <Members theme={theme} onOpen={onOpen} onWeb={onWeb} />}
-                </li>
-              ))}
-            </ul>
+            <Themes list={themes} {...{ most, open, setOpen, onOpen, onWeb }} />
+            {minor.length > 0 && (
+              <>
+                <h4 className={styles.heading}>Smaller themes</h4>
+                <Themes list={minor} {...{ most, open, setOpen, onOpen, onWeb }} />
+              </>
+            )}
           </div>
           <div className={styles.block}>
             {found.core.length > 0 && (
@@ -120,6 +114,25 @@ export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, o
   );
 }
 
+type ThemesProps = { list: DeckTheme[]; most: number; open: string | null; setOpen: (id: string | null) => void } & Pick<Props, "onOpen" | "onWeb">;
+
+function Themes({ list: themes, most, open, setOpen, onOpen, onWeb }: ThemesProps) {
+  return (
+    <ul className={styles.themes}>
+      {themes.map((theme) => (
+        <li key={theme.id}>
+          <button type="button" className={`btn-menu ${styles.theme}`} aria-expanded={open === theme.id} onClick={() => setOpen(open === theme.id ? null : theme.id)}>
+            <span>{theme.name}</span>
+            <i className={styles.bar} aria-hidden="true"><i style={{ width: `${(theme.count / most) * 100}%` }} /></i>
+            <small>{theme.count} cards</small>
+          </button>
+          {open === theme.id && <Members theme={theme} onOpen={onOpen} onWeb={onWeb} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Members({ theme, onOpen, onWeb }: { theme: DeckTheme } & Pick<Props, "onOpen" | "onWeb">) {
   return (
     <div className={styles.members}>
@@ -132,7 +145,7 @@ function Members({ theme, onOpen, onWeb }: { theme: DeckTheme } & Pick<Props, "o
   );
 }
 
-function Cards({ cards, onOpen }: { cards: ComboCard[]; onOpen?: (card: ComboCard) => void }) {
+export function Cards({ cards, onOpen }: { cards: ComboCard[]; onOpen?: (card: ComboCard) => void }) {
   if (!cards.length) return null;
   return (
     <ul className={styles.cards}>

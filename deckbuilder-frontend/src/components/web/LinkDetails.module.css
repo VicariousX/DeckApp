@@ -269,3 +269,10 @@
   align-items: flex-start;
   gap: 0.5rem;
 }
+
+.says summary {
+  padding: 0.4rem 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
