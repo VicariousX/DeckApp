@@ -1,8 +1,8 @@
-interface Env {
+import { json, signedIn, type AccountEnv } from "../../_lib/account";
+
+interface Env extends AccountEnv {
   /** Workers AI, bound in the Pages project's settings. */
   AI?: { run(model: string, input: unknown): Promise<{ image?: string }> };
-  VITE_SUPABASE_URL?: string;
-  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 }
 
 /** The free model that both draws and changes pictures. */
@@ -11,24 +11,12 @@ const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const WIDTH = 832;
 const HEIGHT = 1168;
 
-function json(data: unknown, status: number): Response {
-  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-}
-
-/** The daily allowance is shared, so only people with an account can use it. */
-async function allowed(request: Request, env: Env): Promise<boolean> {
-  const token = request.headers.get("Authorization");
-  if (!token?.startsWith("Bearer ") || !env.VITE_SUPABASE_URL) return false;
-  const res = await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/user`, {
-    headers: { Authorization: token, apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "" },
-  });
-  return res.ok;
-}
-
 /** Draws a picture from words, or changes the picture that is sent along. */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.AI) return json({ error: "Image generation is not turned on yet." }, 503);
-  if (!(await allowed(request, env))) return json({ error: "Sign in to generate art." }, 401);
+  // The daily allowance is shared, so only people with an account can use it.
+  const user = await signedIn(request, env, "Sign in to generate art.");
+  if (user instanceof Response) return user;
 
   const sent = await request.formData();
   const prompt = String(sent.get("prompt") || "").trim().slice(0, 4000);

@@ -1,3 +1,4 @@
+import { authHeader } from "./authHeader";
 import { fetchNamedCard } from "./scryfallApi";
 import type { ScryfallCard } from "../types/scryfallCard";
 
@@ -38,7 +39,7 @@ export async function uploadProxyImage(
   body.set("side", side);
   if (typeof source === "string") body.set("source_url", source);
   else body.set("file", source, "proxy");
-  const res = await fetch("/api/proxy-art", { method: "POST", body });
+  const res = await fetch("/api/proxy-art", { method: "POST", headers: await authHeader("Sign in to save proxies."), body });
   const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!res.ok || !data.url) throw new Error(data.error || "The image could not be uploaded.");
   return data.url;
