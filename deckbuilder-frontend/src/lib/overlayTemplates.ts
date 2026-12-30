@@ -1,3 +1,4 @@
+import { drawBacking, isBackingStyle, joined, type BackingStyle, type Rect } from "./textBacking";
 import { parseManaCost, symbolToSvgUri } from "../utils/symbols";
 
 export const CARD_W = 750;
@@ -16,7 +17,9 @@ export type OverlayElementType =
   | "setSymbol"
   | "watermark"
   | "collector"
-  | "frameImage";
+  | "frameImage"
+  /** A plain box to sit behind other parts. */
+  | "panel";
 export type ColorSource = "custom" | "art" | "invert";
 
 export type OverlayElement = {
@@ -71,8 +74,8 @@ export type OverlayElement = {
   highlightColor: string;
   /** Highlighter opacity 0–1. */
   highlightOpacity: number;
-  /** Paint style for the highlighter. */
-  highlightStyle: "brush" | "marker" | "underline" | "wash" | "ribbon" | "double" | "fade" | "chalk" | "paint";
+  /** Paint style for the highlighter. The ones that are not a BackingStyle are only kept for older templates. */
+  highlightStyle: "brush" | "marker" | "underline" | "wash" | "ribbon" | "double" | "fade" | "chalk" | "paint" | BackingStyle;
   /** Extra horizontal spread around the text in px. */
   highlightSpread: number;
   /** Extra vertical spread around the text in px. */
@@ -104,7 +107,7 @@ function uid(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-function normalize(el: Partial<OverlayElement> & { id: string; type: OverlayElementType }): OverlayElement {
+export function normalizeElement(el: Partial<OverlayElement> & { id: string; type: OverlayElementType }): OverlayElement {
   const borderSource: ColorSource = el.borderSource ?? (el.useArtBorder ? "art" : "custom");
   return {
     id: el.id,
@@ -157,124 +160,18 @@ function normalize(el: Partial<OverlayElement> & { id: string; type: OverlayElem
   };
 }
 
-export function defaultFullArtTemplate(): OverlayTemplate {
-  return {
-    id: "default-full-art",
-    name: "Full Art",
-    updatedAt: new Date().toISOString(),
-    elements: [
-      normalize({
-        id: "name",
-        type: "name",
-        x: 24,
-        y: 18,
-        width: 700,
-        height: 48,
-        fontSize: 34,
-        fontWeight: "bold",
-        color: "#ffffff",
-        background: "transparent",
-        borderWidth: 0,
-        textAlign: "left",
-        verticalAlign: "middle",
-        textShadow: "#000000",
-        textOutline: "#000000",
-        textOutlineWidth: 1,
-        highlightColor: "#1a1a1a",
-        highlightOpacity: 0.45,
-        highlightStyle: "brush",
-        highlightSpread: 8,
-        zIndex: 1,
-      }),
-      normalize({
-        id: "mana",
-        type: "mana",
-        x: 480,
-        y: 20,
-        width: 240,
-        height: 42,
-        fontSize: 28,
-        background: "transparent",
-        borderWidth: 0,
-        textAlign: "right",
-        verticalAlign: "middle",
-        zIndex: 2,
-      }),
-      normalize({
-        id: "type",
-        type: "typeLine",
-        x: 24,
-        y: 72,
-        width: 700,
-        height: 36,
-        fontSize: 22,
-        fontStyle: "italic",
-        color: "#ffffff",
-        background: "transparent",
-        borderWidth: 0,
-        textAlign: "left",
-        verticalAlign: "middle",
-        textShadow: "#000000",
-        highlightColor: "#1a1a1a",
-        highlightOpacity: 0.35,
-        highlightStyle: "brush",
-        highlightSpread: 6,
-        zIndex: 1,
-      }),
-      normalize({
-        id: "rules",
-        type: "rules",
-        x: 32,
-        y: 720,
-        width: 686,
-        height: 220,
-        fontSize: 20,
-        color: "#111111",
-        background: "rgba(245,245,245,0.78)",
-        borderColor: "#888888",
-        borderWidth: 3,
-        textAlign: "left",
-        verticalAlign: "top",
-        borderSource: "art",
-        padding: 12,
-        cornerRadius: 6,
-        zIndex: 1,
-      }),
-      normalize({
-        id: "pt",
-        type: "pt",
-        x: 600,
-        y: 960,
-        width: 120,
-        height: 48,
-        fontSize: 24,
-        fontWeight: "bold",
-        color: "#ffffff",
-        background: "rgba(0,0,0,0.65)",
-        borderColor: "#888888",
-        borderWidth: 2,
-        textAlign: "center",
-        verticalAlign: "middle",
-        borderSource: "art",
-        cornerRadius: 4,
-        zIndex: 2,
-      }),
-    ],
-  };
-}
-
 export function loadTemplates(): OverlayTemplate[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [defaultFullArtTemplate()];
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as OverlayTemplate[];
-    if (!Array.isArray(parsed) || parsed.length === 0) return [defaultFullArtTemplate()];
+    if (!Array.isArray(parsed)) return [];
     return parsed.map((t) => ({
       ...t,
-      elements: (t.elements || []).map((e) => normalize(e)),
+      elements: (t.elements || []).map((e) => normalizeElement(e)),
     }));
   } catch {
-    return [defaultFullArtTemplate()];
+    return [];
   }
 }
 
@@ -282,25 +179,8 @@ export function saveTemplates(templates: OverlayTemplate[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
 }
 
-export function upsertTemplate(template: OverlayTemplate): OverlayTemplate[] {
-  const all = loadTemplates();
-  const next = { ...template, updatedAt: new Date().toISOString(), elements: template.elements.map((e) => normalize(e)) };
-  const idx = all.findIndex((t) => t.id === next.id);
-  if (idx >= 0) all[idx] = next;
-  else all.push(next);
-  saveTemplates(all);
-  return all;
-}
-
-export function deleteTemplate(id: string): OverlayTemplate[] {
-  const all = loadTemplates().filter((t) => t.id !== id);
-  if (all.length === 0) all.push(defaultFullArtTemplate());
-  saveTemplates(all);
-  return all;
-}
-
 export function newElement(type: OverlayElementType, z = 0): OverlayElement {
-  return normalize({
+  return normalizeElement({
     id: uid(),
     type,
     x: 40,
@@ -323,7 +203,7 @@ export function newElement(type: OverlayElementType, z = 0): OverlayElement {
 
 // --- Color helpers ---
 
-function parseRgb(color: string): [number, number, number] {
+export function parseRgb(color: string): [number, number, number] {
   const hex = color.trim();
   if (hex.startsWith("#")) {
     let h = hex.slice(1);
@@ -434,7 +314,7 @@ function hash01(n: number): number {
   return x - Math.floor(x);
 }
 
-export type HighlightStyle = "brush" | "marker" | "underline" | "wash" | "ribbon" | "double" | "fade" | "chalk" | "paint";
+export type HighlightStyle = OverlayElement["highlightStyle"];
 
 /** Artistic paint-stroke highlighter behind text. */
 function drawHighlighter(
@@ -779,8 +659,26 @@ function textFor(el: OverlayElement, fields: ProxyFields): string {
 /** True when an element has nothing to show for this card. Empty elements are not drawn. */
 export function elementHasContent(el: OverlayElement, fields: ProxyFields): boolean {
   if (el.type === "mana") return parseManaCost(fields.mana).length > 0;
+  if (el.type === "panel") return true;
   if (el.type === "frameImage") return !!(fields.frameImageUrl || el.customText);
   return textFor(el, fields).trim().length > 0;
+}
+
+/** The space each line's letters take up, without the empty part of the line height. */
+function wordBoxes(ctx: CanvasRenderingContext2D, lines: VisualLine[], top: number, lineH: number, end: number, left: (line: VisualLine) => number): Rect[] {
+  const letter = ctx.measureText("Hg");
+  const above = -letter.actualBoundingBoxAscent;
+  const height = letter.actualBoundingBoxDescent - above;
+  return lines.flatMap((line, i) => {
+    const y = top + i * lineH;
+    return line.pieces.length && y <= end - 4 ? [{ x: left(line), y: y + above, w: Math.max(line.width, 12), h: height }] : [];
+  });
+}
+
+function around(rects: Rect[]): Rect {
+  const x = Math.min(...rects.map((r) => r.x));
+  const y = Math.min(...rects.map((r) => r.y));
+  return { x, y, w: Math.max(...rects.map((r) => r.x + r.w)) - x, h: Math.max(...rects.map((r) => r.y + r.h)) - y };
 }
 
 export async function renderTemplate(
@@ -805,6 +703,16 @@ export async function renderTemplate(
   }
 
   const ordered = [...template.elements].sort((a, b) => a.zIndex - b.zIndex);
+
+  // Bands run across the card behind everything, so parts near each other share one.
+  const bands = ordered
+    .filter((el) => el.highlightStyle === "band" && (el.highlightColor || el.highlightColorSource !== "custom") && elementHasContent(el, fields))
+    .map((el) => ({ el, x: 0, w: CARD_W, y: el.y - el.highlightSpreadY + el.highlightOffsetY, h: el.height + el.highlightSpreadY * 2 }));
+  for (const group of joined(bands, 110)) {
+    const { el } = group[0];
+    const color = resolveColor(el.highlightColorSource, el.highlightColor || "#000000", 1, artColor);
+    await drawBacking(ctx, "band", group, { color: parseRgb(color), opacity: el.highlightOpacity, row: 0, seed: 1 }, { w: CARD_W, h: CARD_H });
+  }
 
   for (const el of ordered) {
     if (!elementHasContent(el, fields)) continue;
@@ -910,7 +818,9 @@ export async function renderTemplate(
         const symSize = Math.round(fontSize * 0.9);
         const visual = wrapText(ctx, text, Math.max(20, maxW), symSize, el.wrapMode || "wrap", el.letterSpacing || 0, el.maxLines || 0);
         const totalH = visual.length * Math.round(fontSize * (el.lineHeight || 1.25));
-        if (totalH <= maxH) break;
+        // Wrapping can't break up one very long word, so each word has to fit across too.
+        const tooWide = visual.some((line) => line.pieces.some((piece) => piece.width > maxW));
+        if (totalH <= maxH && !tooWide) break;
         fontSize -= 1;
       }
     }
@@ -983,7 +893,7 @@ export async function renderTemplate(
     await Promise.all([...codes].map(async (c) => symImgs.set(c, await loadSymbol(c))));
 
     // Highlighter strokes sit under the text.
-    if (el.highlightColor || el.highlightColorSource === "art" || el.highlightColorSource === "invert") {
+    if (el.highlightStyle !== "band" && (el.highlightColor || el.highlightColorSource === "art" || el.highlightColorSource === "invert")) {
       const prevShadow = ctx.shadowColor;
       ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
@@ -1001,7 +911,23 @@ export async function renderTemplate(
         const sh = h * scaleY;
         return { x: x - (sw - w) / 2, y: y - (sh - h) / 2, w: sw, h: sh };
       }
-      if (mode === "block") {
+      if (isBackingStyle(style)) {
+        const rects = wordBoxes(ctx, visual, ty, lineH, el.y + boxH, (line) => {
+          if (el.textAlign === "center") return drawX + (drawWidth - line.width) / 2;
+          return el.textAlign === "right" ? drawX + drawWidth - pad - line.width : drawX + pad;
+        });
+        const boxes = mode === "block" ? [around(rects)] : rects;
+        await drawBacking(
+          ctx,
+          style,
+          boxes.map((r) => {
+            const b = sized(r.x, r.y, r.w, r.h);
+            return { x: b.x - spreadX + offX, y: b.y - spreadY + offY, w: b.w + spreadX * 2, h: b.h + spreadY * 2 };
+          }),
+          { color: parseRgb(hlColor), opacity: el.highlightOpacity, row: lineH + spreadY * 2, seed: el.type.length },
+          { w: CARD_W, h: CARD_H }
+        );
+      } else if (mode === "block") {
         let minX = Infinity;
         let maxX = -Infinity;
         visual.forEach((line) => {

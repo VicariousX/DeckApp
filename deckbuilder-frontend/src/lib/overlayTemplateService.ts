@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
-import type { OverlayTemplate } from "./overlayTemplates";
+import { normalizeElement, type OverlayElement, type OverlayTemplate } from "./overlayTemplates";
 
 export async function loadTemplatesRemote(): Promise<{ templates: OverlayTemplate[]; error: string | null }> {
   const { data, error } = await supabase
@@ -10,7 +10,7 @@ export async function loadTemplatesRemote(): Promise<{ templates: OverlayTemplat
   const templates = ((data ?? []) as Array<{ id: string; name: string; elements: unknown; updated_at: string }>).map((row) => ({
     id: row.id,
     name: row.name,
-    elements: Array.isArray(row.elements) ? row.elements : [],
+    elements: Array.isArray(row.elements) ? (row.elements as OverlayElement[]).map((el) => normalizeElement(el)) : [],
     updatedAt: row.updated_at,
   })) as OverlayTemplate[];
   return { templates, error: null };

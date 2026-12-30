@@ -1,359 +1,235 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { isProxyAdmin } from "../lib/proxyAdmin";
-import { useCardNames } from "../hooks/useCardNames";
-import { fetchNamedCard } from "../lib/scryfallApi";
-import {
-  deleteProxyCard,
-  ensureDefaultProxySet,
-  listProxyCards,
-  upsertProxyCard,
-  type ProxySet,
-  type ProxySetCard,
-} from "../services/proxySetService";
-import { isDrivePickerConfigured, pickDriveImage } from "../lib/googleDrivePicker";
-import { ProxyCreator } from "../components/ProxyCreator";
-import { OverlayTemplateEditor } from "../components/OverlayTemplateEditor";
+import { namesFromList } from "../lib/proxyCard";
+import { downloadBlob } from "../lib/proxyImages";
+import { useProxyTemplates } from "../hooks/useProxyTemplates";
+import { deleteProxyCard, ensureDefaultProxySet, listProxyCards, type ProxySet, type ProxySetCard } from "../services/proxySetService";
+import { Button } from "../components/Button";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorNotice } from "../components/ErrorNotice";
-import styles from "./LoginPage.module.css";
+import { Modal } from "../components/Modal";
+import { ProxyEditor, type EditorStart } from "../components/proxy/ProxyEditor";
+import { ProxyImport, type ImportItem } from "../components/proxy/ProxyImport";
+import { TemplateEditor } from "../components/proxy/TemplateEditor";
+import styles from "../components/proxy/Proxy.module.css";
+
+type View = { at: "set" } | { at: "card"; start: EditorStart } | { at: "templates" };
 
 export function ProxySetPage() {
   const { user, loading } = useAuth();
+  const allowed = Boolean(user && isProxyAdmin(user));
+  const userId = user?.id;
   const [set, setSet] = useState<ProxySet | null>(null);
-  const [cards, setCards] = useState<ProxySetCard[]>([]);
-  const [tab, setTab] = useState<"upload" | "create" | "templates">("upload");
-  const [query, setQuery] = useState("");
-  const suggestions = useCardNames(query, 8);
-  const [imageUrl, setImageUrl] = useState("");
-  const [backUrl, setBackUrl] = useState("");
-  const [frontFile, setFrontFile] = useState<File | null>(null);
-  const [backFile, setBackFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [cards, setCards] = useState<ProxySetCard[] | null>(null);
+  const [view, setView] = useState<View>({ at: "set" });
+  const [items, setItems] = useState<ImportItem[]>([]);
+  const [find, setFind] = useState("");
+  const [list, setList] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const [removing, setRemoving] = useState<ProxySetCard | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState("");
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const { templates, error: templateError, save, remove: removeTemplate } = useProxyTemplates(allowed);
 
-  const driveReady = isDrivePickerConfigured();
-
-  useEffect(() => {
-    if (!user || !isProxyAdmin(user)) return;
-    void loadSet();
-  }, [user]);
-
-  async function loadSet() {
-    if (!user) return;
-    setError(null);
-    const { set: next, error: err } = await ensureDefaultProxySet(user.id);
-    if (err) setError(err);
-    setSet(next);
-    if (next) {
-      const { cards: rows, error: listErr } = await listProxyCards(next.id);
-      if (listErr) setError(listErr);
-      setCards(rows);
-    }
-  }
-
-  async function refresh(setId: string) {
-    const { cards: rows } = await listProxyCards(setId);
-    setCards(rows);
-  }
-
-  async function uploadToR2(
-    opts: { file?: File | null; sourceUrl?: string },
-    oracleId: string,
-    side: "front" | "back"
-  ): Promise<string> {
-    const body = new FormData();
-    body.set("oracle_id", oracleId);
-    body.set("side", side);
-    if (opts.file) body.set("file", opts.file);
-    else if (opts.sourceUrl) body.set("source_url", opts.sourceUrl);
-    else throw new Error("No image source.");
-    const res = await fetch("/api/proxy-art", { method: "POST", body });
-    const data = (await res.json()) as { url?: string; error?: string };
-    if (!res.ok || !data.url) throw new Error(data.error || "Upload failed.");
-    return data.url;
-  }
-
-  async function pickFromDrive(side: "front" | "back") {
-    setError(null);
-    setInfo(null);
-    try {
-      const file = await pickDriveImage();
-      if (!file) return;
-      if (side === "front") setFrontFile(file);
-      else setBackFile(file);
-      setInfo(`Selected ${file.name} from Google Drive.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Drive picker failed.");
-    }
-  }
-
-  async function pasteFromClipboard(side: "front" | "back") {
-    setError(null);
-    setInfo(null);
-    try {
-      const items = await navigator.clipboard.read();
-      for (const item of items) {
-        const type = item.types.find((t) => t.startsWith("image/"));
-        if (!type) continue;
-        const blob = await item.getType(type);
-        const file = new File([blob], `pasted-${side}.png`, { type });
-        if (side === "front") setFrontFile(file);
-        else setBackFile(file);
-        setInfo(`Pasted ${file.name} from clipboard.`);
-        return;
-      }
-      setError("Clipboard has no image.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not read clipboard.");
-    }
-  }
-
-  async function addCard(name: string) {
-    if (!set || !user) return;
-    setBusy(true);
-    setError(null);
-    setInfo(null);
-    const { card, error: lookupErr } = await fetchNamedCard(name);
-    if (lookupErr || !card) {
-      setBusy(false);
-      setError(lookupErr ?? "Card not found.");
+  const load = useCallback(async () => {
+    if (!userId) return;
+    const { set: found, error: failed } = await ensureDefaultProxySet(userId);
+    if (!found) {
+      setError(failed ?? "The proxy set could not be loaded.");
       return;
     }
-    const oracleId = card.oracle_id || card.id;
-    try {
-      let image = "";
-      if (frontFile) {
-        image = await uploadToR2({ file: frontFile }, oracleId, "front");
-      } else if (imageUrl.trim()) {
-        image = await uploadToR2({ sourceUrl: imageUrl.trim() }, oracleId, "front");
-      }
-      if (!image) {
-        setBusy(false);
-        setError("Choose an image file, pick from Google Drive, or paste a public URL.");
-        return;
-      }
-      let back = "";
-      if (backFile) {
-        back = await uploadToR2({ file: backFile }, oracleId, "back");
-      } else if (backUrl.trim()) {
-        back = await uploadToR2({ sourceUrl: backUrl.trim() }, oracleId, "back");
-      }
-      const { error: saveErr } = await upsertProxyCard(set.id, {
-        oracle_id: oracleId,
-        name: card.name,
-        image_url: image,
-        back_image_url: back || null,
-      });
-      setBusy(false);
-      if (saveErr) {
-        setError(saveErr);
-        return;
-      }
-      setQuery("");
-      setImageUrl("");
-      setBackUrl("");
-      setFrontFile(null);
-      setBackFile(null);
-      setInfo(`${card.name} added to the proxy set.`);
-      await refresh(set.id);
-    } catch (err) {
-      setBusy(false);
-      setError(err instanceof Error ? err.message : "Upload failed.");
-    }
+    setSet(found);
+    const { cards: rows, error: listFailed } = await listProxyCards(found.id);
+    setError(listFailed);
+    if (!listFailed) setCards(rows);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state is set once the set arrives
+    void load();
+  }, [allowed, load]);
+
+  function keep(card: ProxySetCard) {
+    setCards((all) => [...(all ?? []).filter((c) => c.id !== card.id), card].sort((a, b) => a.name.localeCompare(b.name)));
   }
 
-  async function saveCreated(oracleId: string, name: string, blob: Blob) {
-    if (!set) throw new Error("No proxy set.");
-    const file = new File([blob], "proxy.png", { type: "image/png" });
-    const image = await uploadToR2({ file }, oracleId, "front");
-    const { error: saveErr } = await upsertProxyCard(set.id, {
-      oracle_id: oracleId,
-      name,
-      image_url: image,
-      back_image_url: null,
-    });
-    if (saveErr) throw new Error(saveErr);
-    setInfo(`${name} added from the creator.`);
-    await refresh(set.id);
+  function take(files: Iterable<File>) {
+    const images = [...files].filter((f) => f.type.startsWith("image/"));
+    if (!images.length) {
+      setError("Those files are not images.");
+      return;
+    }
+    setInfo("");
+    setItems((all) => [...all, ...images.map((file) => ({ file }))]);
   }
 
   async function remove(card: ProxySetCard) {
-    if (!set) return;
-    const { error: err } = await deleteProxyCard(card.id);
-    if (err) {
-      setError(err);
+    setRemoving(null);
+    const before = cards;
+    setCards((all) => all?.filter((c) => c.id !== card.id) ?? null);
+    const { error: failed } = await deleteProxyCard(card.id);
+    if (failed) {
+      setCards(before);
+      setError(`${card.name} was not removed. ${failed}`);
       return;
     }
-    // Best-effort R2 cleanup for this oracle's proxy images
+    setInfo(`${card.name} removed.`);
+    // The card is gone from the set either way; this clears its stored images.
+    await fetch(`/api/proxy-art?oracle_id=${encodeURIComponent(card.oracle_id)}`, { method: "DELETE" }).catch(() => undefined);
+  }
+
+  async function download(card: ProxySetCard) {
     try {
-      await fetch(`/api/proxy-art?oracle_id=${encodeURIComponent(card.oracle_id)}`, { method: "DELETE" });
+      const sides = [[card.image_url, card.name], [card.back_image_url, `${card.name} back`]] as const;
+      for (const [url, name] of sides) {
+        if (!url) continue;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        downloadBlob(await res.blob(), name);
+      }
     } catch {
-      /* ignore; card is already removed from the set */
+      setError(`${card.name} could not be downloaded.`);
     }
-    await refresh(set.id);
   }
 
   if (loading) return null;
-  if (!user || !isProxyAdmin(user)) return <Navigate to="/login" replace />;
+  if (!allowed) return <Navigate to="/login" replace />;
+
+  const shown = (cards ?? []).filter((c) => c.name.toLowerCase().includes(find.trim().toLowerCase()));
+  const ready = Boolean(set && cards && templates.length);
 
   return (
-    <div className={styles.accountContent} style={{ maxWidth: 1400, margin: "0 auto", padding: "1.5rem" }}>
-      <h1 className={styles.title}>Proxy set</h1>
-      <p className={styles.subtitle}>
-        Upload existing art or create a live proxy with an overlay. Images are stored on Cloudflare R2.
-      </p>
-      <div style={{ display: "flex", gap: 4, marginBottom: "1.25rem", borderBottom: "1px solid var(--color-border)", paddingBottom: 2 }}>
-        {(["upload", "create", "templates"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            className="btn-choice"
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-            style={{ padding: "0.45rem 0.9rem", fontWeight: 650, fontSize: "0.9rem" }}
-          >
-            {t[0].toUpperCase() + t.slice(1)}
-          </button>
-        ))}
-      </div>
-
-      <ErrorNotice message={error} onRetry={() => void loadSet()} onDismiss={() => setError(null)} />
-      {info && <p className={styles.subtitle}>{info}</p>}
-
-      {tab === "templates" ? (
-        <OverlayTemplateEditor />
-      ) : tab === "upload" ? (
-        <>
-          {!driveReady && (
-            <p className={styles.subtitle}>
-              Google Drive picker is not configured. Set VITE_GOOGLE_CLIENT_ID and VITE_GOOGLE_API_KEY to enable it.
-            </p>
-          )}
-          <div className={styles.field}>
-            <label className={styles.label}>Card name</label>
-            <input
-              className={styles.input}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Scryfall…"
-              autoComplete="off"
-            />
-            {suggestions.length > 0 && (
-              <div>
-                {suggestions.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    className={(styles.secondaryBtn + " btn-action")}
-                    onClick={() => setQuery(name)}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Front image (file)</label>
-            <input
-              className={styles.input}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={(e) => setFrontFile(e.target.files?.[0] ?? null)}
-            />
-            {frontFile && <p className={styles.subtitle}>Selected: {frontFile.name}</p>}
-            <button
-              type="button"
-              className={(styles.secondaryBtn + " btn-action")}
-              disabled={!driveReady || busy}
-              onClick={() => void pickFromDrive("front")}
-            >
-              Pick front from Google Drive
-            </button>
-            <button
-              type="button"
-              className={(styles.secondaryBtn + " btn-action")}
-              disabled={busy}
-              onClick={() => void pasteFromClipboard("front")}
-            >
-              Paste front from clipboard
-            </button>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Or import front from URL</label>
-            <input
-              className={styles.input}
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://… or public share link"
-            />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Back image (optional file)</label>
-            <input
-              className={styles.input}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={(e) => setBackFile(e.target.files?.[0] ?? null)}
-            />
-            {backFile && <p className={styles.subtitle}>Selected: {backFile.name}</p>}
-            <button
-              type="button"
-              className={(styles.secondaryBtn + " btn-action")}
-              disabled={!driveReady || busy}
-              onClick={() => void pickFromDrive("back")}
-            >
-              Pick back from Google Drive
-            </button>
-            <button
-              type="button"
-              className={(styles.secondaryBtn + " btn-action")}
-              disabled={busy}
-              onClick={() => void pasteFromClipboard("back")}
-            >
-              Paste back from clipboard
-            </button>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Or import back from URL</label>
-            <input
-              className={styles.input}
-              type="url"
-              value={backUrl}
-              onChange={(e) => setBackUrl(e.target.value)}
-              placeholder="https://…"
-            />
-          </div>
-          <button
-            type="button"
-            className={(styles.primaryBtn + " btn-main")}
-            disabled={busy || !query.trim() || (!frontFile && !imageUrl.trim())}
-            onClick={() => void addCard(query.trim())}
-          >
-            {busy ? "Saving…" : "Add to proxy set"}
-          </button>
-        </>
-      ) : (
-        <ProxyCreator onSave={saveCreated} />
+    <div className={styles.page}>
+      {view.at === "card" && set && (
+        <ProxyEditor
+          setId={set.id}
+          cards={cards ?? []}
+          start={view.start}
+          templates={templates}
+          onSaveTemplate={save}
+          onDeleteTemplate={removeTemplate}
+          onSaved={(card, note) => {
+            keep(card);
+            setInfo(note);
+            setView({ at: "set" });
+          }}
+          onClose={() => setView({ at: "set" })}
+        />
+      )}
+      {view.at === "templates" && (
+        <TemplateEditor templates={templates} startId={templates[0].id} on={null} backLabel="Back to set" onSave={save} onDelete={removeTemplate} onClose={() => setView({ at: "set" })} />
       )}
 
-      <h2 className={styles.title} style={{ marginTop: "1.5rem" }}>
-        {cards.length} card{cards.length === 1 ? "" : "s"}
-      </h2>
-      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-        {cards.map((card) => (
-          <li key={card.id} style={{ display: "flex", gap: "0.75rem", alignItems: "center", padding: "0.45rem 0" }}>
-            <img src={card.image_url} alt="" style={{ width: 48, borderRadius: 4 }} />
-            <span style={{ flex: 1 }}>{card.name}</span>
-            <button type="button" className={`is-danger ${(styles.secondaryBtn + " btn-action")}`} onClick={() => void remove(card)}>
-              Remove
-            </button>
+      {/* The set stays in place behind the editors, so images waiting to be saved are still there after. */}
+      <div
+        hidden={view.at !== "set"}
+        onDragOver={(e) => {
+          if (!ready || !e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setDropping(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(e) => {
+          if (!ready) return;
+          e.preventDefault();
+          setDropping(false);
+          take(e.dataTransfer.files);
+        }}
+      >
+        <div className={styles.bar}>
+          <div>
+            <h1>Proxy set</h1>
+            <p className={styles.note}>{cards ? `${cards.length} card${cards.length === 1 ? "" : "s"}. Everyone can pick these as a card's art.` : "Loading…"}</p>
+          </div>
+          <span className={styles.grow} />
+          {(cards?.length ?? 0) > 8 && <input className={`${styles.input} ${styles.barInput}`} type="search" aria-label="Find a card" placeholder="Find a card" value={find} onChange={(e) => setFind(e.target.value)} />}
+          <Button kind="action" disabled={!ready} onClick={() => setView({ at: "templates" })}>Templates</Button>
+          <Button kind="action" disabled={!ready} onClick={() => setList("")}>From a list</Button>
+          <Button kind="main" disabled={!ready} onClick={() => setView({ at: "card", start: {} })}>Make a proxy</Button>
+        </div>
+        <ErrorNotice message={error ?? templateError} onRetry={cards ? undefined : () => void load()} onDismiss={error ? () => setError(null) : undefined} />
+        {info && <p className={styles.note} role="status" style={{ marginBottom: "0.8rem" }}>{info}</p>}
+
+        {items.length > 0 && set && (
+          <ProxyImport
+            items={items}
+            setId={set.id}
+            cards={cards ?? []}
+            templates={templates}
+            onSaved={keep}
+            onDesign={(file, name) => setView({ at: "card", start: { file, name } })}
+            onClose={() => setItems([])}
+          />
+        )}
+
+        <ul className={styles.gallery}>
+          <li>
+            <div className={`${styles.drop} ${styles.dropTall} ${dropping ? styles.dropping : ""}`}>
+              <strong>Drop images here</strong>
+              <p className={styles.note}>One or many. A file named after a card finds that card.</p>
+              <Button kind="action" disabled={!ready} onClick={() => fileInput.current?.click()}>Choose files</Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files?.length) take(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </div>
           </li>
-        ))}
-      </ul>
+          {shown.map((card) => (
+            <li key={card.id} className={styles.card}>
+              <button type="button" className={styles.face} aria-label={`Edit ${card.name}`} disabled={!ready} onClick={() => setView({ at: "card", start: { saved: card } })}>
+                <img src={card.image_url} alt="" loading="lazy" />
+              </button>
+              <p className={styles.cardName}>{card.name}</p>
+              <div className={styles.cardTools}>
+                <Button kind="action" disabled={!ready} onClick={() => setView({ at: "card", start: { saved: card } })}>Edit</Button>
+                <Button kind="action" onClick={() => void download(card)}>Download</Button>
+                <Button kind="action" className="is-danger" onClick={() => setRemoving(card)}>Remove</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {find && !shown.length && <p className={styles.note}>No card in the set matches “{find}”.</p>}
+      </div>
+
+      {list !== null && (
+        <Modal onClose={() => setList(null)} style={{ width: "min(460px, 92vw)", flex: "0 1 auto", margin: "auto" }}>
+          <form
+            className={`${styles.page} ${styles.column}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setItems((all) => [...all, ...namesFromList(list).map((name) => ({ name }))]);
+              setList(null);
+            }}
+          >
+            <h2 style={{ margin: 0 }}>Make proxies from a list</h2>
+            <p className={styles.note}>Paste card names or a decklist. Each card starts with its own art and a template, and nothing is saved until you say so.</p>
+            <textarea className={styles.input} rows={8} aria-label="Card names" placeholder={"1 Sol Ring\n4 Lightning Bolt\nSerra Ascendant"} value={list} onChange={(e) => setList(e.target.value)} />
+            <Button kind="main" type="submit" disabled={!namesFromList(list).length}>Continue</Button>
+          </form>
+        </Modal>
+      )}
+      {removing && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          message="Its images are deleted from the set. People who already chose this art keep their copy."
+          confirmLabel="Remove"
+          onConfirm={() => void remove(removing)}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
     </div>
   );
 }
