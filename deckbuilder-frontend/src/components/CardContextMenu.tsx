@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ToolNumber } from "./CardTools";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -148,7 +149,10 @@ export function CardContextMenu({
   useEffect(() => {
     function onDoc(e: MouseEvent) {
       const el = document.getElementById("card-ctx-menu");
-      if (el && !el.contains(e.target as Node)) onClose();
+      if (!el || el.contains(e.target as Node)) return;
+      // The menu goes before the browser moves focus, so a number being typed is saved first.
+      if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      onClose();
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -469,7 +473,9 @@ export function CardContextMenu({
           <button className="btn-icon" type="button" onClick={() => onQty(-1)} aria-label="Decrease quantity">
             −
           </button>
-          <strong>{quantity ?? "–"}</strong>
+          {quantity === undefined ? <strong>–</strong> : (
+            <ToolNumber value={quantity} min={0} label="Quantity" className={styles.number} onCommit={(next) => onQty(next - quantity)} />
+          )}
           <button className="btn-icon" type="button" onClick={() => onQty(1)} aria-label="Increase quantity">
             +
           </button>
@@ -494,7 +500,9 @@ export function CardContextMenu({
           <button className="btn-icon" type="button" onClick={() => onTier(-1)} aria-label="Decrease tier">
             −
           </button>
-          <strong>{tier ?? "–"}</strong>
+          {tier === undefined ? <strong>–</strong> : (
+            <ToolNumber value={tier} min={1} label="Tier" className={styles.number} onCommit={(next) => onTier(next - tier)} />
+          )}
           <button className="btn-icon" type="button" onClick={() => onTier(1)} aria-label="Increase tier">
             +
           </button>

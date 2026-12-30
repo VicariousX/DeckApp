@@ -72,7 +72,7 @@ function tapPlus(name: string, times: number) {
 }
 
 function shownQuantity(name: string) {
-  const text = openMenu(name).getByLabelText("Decrease quantity").nextElementSibling?.textContent;
+  const text = openMenu(name).getByLabelText<HTMLInputElement>("Quantity").value;
   closeMenu();
   return text;
 }
@@ -126,6 +126,15 @@ describe("deck page: each edit reaches the server", () => {
     tapPlus("Sol Ring", 1);
     expect(shownQuantity("Sol Ring")).toBe("2");
     await waitFor(() => expect(saved()).toEqual(["2 Sol Ring @main"]));
+  });
+
+  it("saves a quantity typed in the menu", async () => {
+    const field = openMenu("Sol Ring").getByLabelText("Quantity");
+    field.focus();
+    fireEvent.change(field, { target: { value: "12" } });
+    fireEvent.mouseDown(document.body);
+    expect(shownQuantity("Sol Ring")).toBe("12");
+    await waitFor(() => expect(saved()).toEqual(["12 Sol Ring @main"]));
   });
 
   it("moves a card to another board", async () => {
