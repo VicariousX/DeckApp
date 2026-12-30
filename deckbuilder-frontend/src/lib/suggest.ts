@@ -24,7 +24,7 @@ export type Suggestion = {
   all: string[];
 };
 
-type Theme = {
+export type Theme = {
   id: string;
   name: string;
   /** Marks that make a card gain from it. */
@@ -74,7 +74,7 @@ const JOINED: Theme[] = [
 const NOT_THEMES = new Set(["tribal", "lord", "changeling", "kindred", "colorless-creatures", "sea-creatures", "mounts", "nephilim", "outlaws", "planets", "command-zone", "partner", "creature-color", "color-spell", "modal", "hybrid", "same-name", "tap-untap"]);
 const ODD: Record<string, string> = { elves: "Elf", wolves: "Wolf", werewolves: "Werewolf", dwarves: "Dwarf", allies: "Ally", mercenaries: "Mercenary", heroes: "Hero", phoenixes: "Phoenix", sphinxes: "Sphinx" };
 
-const THEMES: Theme[] = (() => {
+export const THEMES: Theme[] = (() => {
   const joined = new Set(JOINED.flatMap((theme) => theme.gains));
   const single = MECHANICS.filter((mechanic) => !joined.has(mechanic.id) && !NOT_THEMES.has(mechanic.id)).map((mechanic) => ({
     id: mechanic.id,
@@ -86,14 +86,10 @@ const THEMES: Theme[] = (() => {
   return [...JOINED, ...single];
 })();
 
-const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();
+export const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();
 
-/**
- * The themes found in a deck, strongest first. Pairs that are already in the person's own links are
- * left out, and a theme they dealt with only comes back for cards that are new in it.
- */
-export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}): Suggestion[] {
-  const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
+/** Reads a card's part in a theme from the marks: the mark it gains by, the one it feeds by, or its type. */
+export function readMarks(marks: CommunityMark[]) {
   const causes = new Map<string, string[]>();
   const benefits = new Map<string, string[]>();
   for (const mark of marks) {
@@ -101,27 +97,46 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     if (mark.relation !== "benefit") causes.set(key, [...(causes.get(key) ?? []), mark.mechanic]);
     if (mark.relation !== "cause") benefits.set(key, [...(benefits.get(key) ?? []), mark.mechanic]);
   }
+  const read = (theme: Theme) => {
+    const type = theme.type ? new RegExp(`\\b(${theme.type})\\b`) : null;
+    return (card: ComboCard) => {
+      const id = idOf(card);
+      return {
+        gain: benefits.get(id)?.find((mark) => theme.gains.includes(mark)) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
+        feed: causes.get(id)?.find((mark) => theme.feeds.includes(mark)),
+        typed: Boolean(type?.test(card.type_line)),
+      };
+    };
+  };
+  return { causes, read };
+}
+
+/**
+ * The themes found in a deck, strongest first. Pairs that are already in the person's own links are
+ * left out, and a theme they dealt with only comes back for cards that are new in it.
+ */
+export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}): Suggestion[] {
+  const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
+  const { causes, read } = readMarks(marks);
   const known = knownPairs(mine);
   const found: (Suggestion & { weight: number })[] = [];
   /** Which themes one card feeds another in, for the marked ones. */
   const helps = new Map<string, Set<string>>();
 
   for (const theme of THEMES) {
-    const type = theme.type ? new RegExp(`\\b(${theme.type})\\b`) : null;
+    const part = read(theme);
     const gains: { piece: DeckPiece; why: string }[] = [];
     const feeds: { piece: DeckPiece; why: string; marked: boolean }[] = [];
     for (const piece of cards) {
-      const id = idOf(piece.card);
-      const gain = benefits.get(id)?.find((mark) => theme.gains.includes(mark)) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark));
-      const feed = causes.get(id)?.find((mark) => theme.feeds.includes(mark));
+      const { gain, feed, typed } = part(piece.card);
       // A card that does both stands with the ones that gain, where there are fewer of them.
       if (gain) gains.push({ piece, why: mechanicLabel(gain) });
       else if (feed) feeds.push({ piece, why: mechanicLabel(feed), marked: true });
-      else if (type?.test(piece.card.type_line)) feeds.push({ piece, why: theme.type!.replace("|", " or "), marked: false });
+      else if (typed) feeds.push({ piece, why: theme.type!.replace("|", " or "), marked: false });
     }
     // Every card in it does both, such as Slivers: one of them is enough for the other side.
     if (!feeds.length && gains.length > 1) {
-      const both = gains.findIndex(({ piece }) => causes.get(idOf(piece.card))?.some((mark) => theme.feeds.includes(mark)) || type?.test(piece.card.type_line));
+      const both = gains.findIndex(({ piece }) => part(piece.card).feed || part(piece.card).typed);
       if (both >= 0) feeds.push({ ...gains.splice(both, 1)[0], marked: true });
     }
     if (JOINED.includes(theme)) {
@@ -207,10 +222,10 @@ const guess = (id: string, name: string, kind: ComboKind, parts: [string, ComboC
   updated_at: "",
 });
 
-const pair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+export const pair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 /** Pairs of cards that already work together in a link of the person's own. */
-function knownPairs(mine: ComboLock[]): Set<string> {
+export function knownPairs(mine: ComboLock[]): Set<string> {
   const known = new Set<string>();
   for (const combo of mine) {
     const works = worksIn(combo);

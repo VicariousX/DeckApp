@@ -48,7 +48,8 @@ const NO_MARKS: CommunityMark[] = [];
  */
 export function useSynergyData(cards: CardRef[]) {
   const names = useStableList(cards.map((card) => card.name));
-  const marks = useAcceptedMarks(cards).marks ?? NO_MARKS;
+  const { marks: accepted, error } = useAcceptedMarks(cards);
+  const marks = accepted ?? NO_MARKS;
   const [text, setText] = useState<Record<string, string>>({});
   const [keywords, setKeywords] = useState<Record<string, string[]>>({});
 
@@ -73,5 +74,5 @@ export function useSynergyData(cards: CardRef[]) {
     };
   }, [names]);
 
-  return { text, keywords, marks };
+  return { text, keywords, marks, marksIn: accepted !== null, marksFailed: accepted === null && error !== null };
 }

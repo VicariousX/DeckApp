@@ -64,6 +64,7 @@ import { DrawerPanel } from "../components/DrawerPanel";
 import type { BulkResolvedEntry } from "../lib/cards/importList";
 import { TextExportMenu } from "../components/TextExportMenu";
 import type { ScryfallCard } from "../types/scryfallCard";
+import { suggestionId } from "../lib/suggest";
 import { DeckStatsPanel } from "../components/DeckStatsPanel";
 import {
   generateDeckTokens,
@@ -1763,6 +1764,19 @@ export function DeckBuilderPage() {
               tags={detail.tags}
               totalCards={totalCards}
               boardCounts={boardCounts}
+              links={links.combos}
+              onOpenCard={(card) => {
+                const mine = detail.cards.find((item) => item.oracle_id === card.oracle_id);
+                if (mine) openCardModal(mine);
+              }}
+              onWeb={
+                isOwner
+                  ? (theme) => {
+                      links.look(theme ? { link: suggestionId(theme) } : null);
+                      setPanel("combos");
+                    }
+                  : undefined
+              }
             />
           )}
 
