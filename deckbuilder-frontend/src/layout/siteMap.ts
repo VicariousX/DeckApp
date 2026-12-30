@@ -20,6 +20,7 @@ export const ZONES = {
   advanced: { id: "advanced", label: "Syntax", col: 2, row: 0, cluster: "search", heavy: false },
   results: { id: "results", label: "Results", col: 3, row: 0, cluster: "search", heavy: true },
   feed: { id: "feed", label: "Explore", col: 0, row: 3, cluster: "search", heavy: true },
+  marks: { id: "marks", label: "Marks", col: 1, row: 3, cluster: "search", heavy: false },
   card: { id: "card", label: "Card", col: 4, row: 0, cluster: "search", heavy: true },
   login: { id: "login", label: "You", col: 1, row: 1, cluster: "home", heavy: false },
   home: { id: "home", label: "Home", col: 2, row: 1, cluster: "home", heavy: false },
@@ -48,6 +49,8 @@ export function zoneHref(id: string, deckId?: string | null): string | null {
       return "/search/results";
     case "feed":
       return "/search?mode=explore";
+    case "marks":
+      return "/search?mode=marks";
     case "login":
       return "/login";
     case "home":
@@ -84,6 +87,7 @@ export function placeKey(pathname: string, search: string) {
     const mode = new URLSearchParams(search).get("mode");
     if (mode === "advanced") return "/search?mode=advanced";
     if (mode === "explore") return "/search?mode=explore";
+    if (mode === "marks") return "/search?mode=marks";
     if (mode === "simple") return "/search?mode=simple";
     return "/search?mode=standard";
   }
@@ -94,6 +98,7 @@ export function zoneFor(key: string): Zone {
   const path = key.split("?")[0];
   if (key.includes("mode=advanced")) return ZONES.advanced;
   if (key.includes("mode=explore") || path.startsWith("/feed")) return ZONES.feed;
+  if (key.includes("mode=marks")) return ZONES.marks;
   if (key.includes("mode=simple") || path.startsWith("/search/simple")) return ZONES.simple;
   if (path === "/search") return ZONES.standard;
   if (path.startsWith("/search/results")) return ZONES.results;
@@ -110,6 +115,6 @@ export function zoneFor(key: string): Zone {
   if (path.startsWith("/formats")) return ZONES.formats;
   if (path.startsWith("/decks")) return ZONES.public;
   if (path.startsWith("/proxy-set")) return ZONES.proxy;
-  if (path.startsWith("/login") || path.startsWith("/marks")) return ZONES.login;
+  if (path.startsWith("/login")) return ZONES.login;
   return ZONES.home;
 }
