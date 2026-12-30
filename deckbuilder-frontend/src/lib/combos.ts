@@ -11,6 +11,8 @@ export type ComboColumn = {
   id: string;
   /** What these cards do in the combo, such as "Untapper". */
   label: string;
+  /** How they do it, in the person's own words. */
+  note?: string;
   face: number;
   cards: ComboCard[];
 };

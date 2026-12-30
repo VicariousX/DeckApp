@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { newColumn, saveCombos, type ComboCard } from "../lib/combos";
+import { loadCombos, newColumn, saveCombos, type ComboCard } from "../lib/combos";
 
 const lookup = vi.hoisted(() => ({ open: null as null | (() => void), textCalls: 0 }));
 
@@ -51,9 +51,23 @@ beforeEach(() => {
   ]);
 });
 
+const openView = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
 describe("Combos page", () => {
+  it("opens on the web, where a picked link shows its cards and keeps a note", async () => {
+    await openPage();
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Wheel, combo" }), { key: "Enter" });
+    const note = await screen.findByLabelText("What Draw does here");
+    fireEvent.change(note, { target: { value: "Digs for the rest" } });
+    fireEvent.blur(note);
+    expect(loadCombos(null)[0].columns[0].note).toBe("Digs for the rest");
+    fireEvent.click(screen.getByRole("button", { name: /^Opt/, expanded: false }));
+    expect(await screen.findByText("Draw two cards.")).toBeTruthy();
+  });
+
   it("removes one card and leaves the rest", async () => {
     await openPage();
+    openView("One of each");
     fireEvent.click(screen.getByRole("button", { name: "Remove Opt" }));
     expect(screen.queryByRole("button", { name: "Remove Opt" })).toBeNull();
     expect(screen.getByRole("button", { name: "Remove Shock" })).toBeTruthy();
@@ -62,6 +76,7 @@ describe("Combos page", () => {
 
   it("keeps a rename made while a card is being looked up", async () => {
     await openPage();
+    openView("One of each");
     const box = screen.getAllByPlaceholderText("Add card…")[0];
     fireEvent.change(box, { target: { value: "Brainstorm" } });
     fireEvent.keyDown(box, { key: "Enter" });
@@ -73,7 +88,7 @@ describe("Combos page", () => {
 
   it("finds shared mechanics from rules text on the map", async () => {
     await openPage();
-    fireEvent.click(screen.getByRole("button", { name: "Synergy map" }));
+    openView("Synergy map");
     expect(await screen.findByRole("heading", { name: "Draw" })).toBeTruthy();
     expect(lookup.textCalls).toBe(1);
   });

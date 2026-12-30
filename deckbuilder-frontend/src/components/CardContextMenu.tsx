@@ -96,6 +96,8 @@ type Props = {
   onStartScroll?: () => void;
   /** Starts a combo or synergy with this card. */
   onLink?: () => void;
+  /** Shows the combos and synergies it is already in. */
+  links?: { count: number; onShow: () => void };
 };
 
 const MODAL_ITEMS: { id: ModalJump; label: string }[] = [
@@ -127,6 +129,7 @@ export function CardContextMenu({
   moveTargets,
   onStartScroll,
   onLink,
+  links,
 }: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -516,15 +519,28 @@ export function CardContextMenu({
       </div>
 
       {onLink && (
-        <button className="btn-menu"
-          type="button"
-          onClick={() => {
-            onLink();
-            onClose();
-          }}
-        >
-          Link to…
-        </button>
+        <div className={styles.pair}>
+          <button className="btn-menu"
+            type="button"
+            onClick={() => {
+              onLink();
+              onClose();
+            }}
+          >
+            Link to…
+          </button>
+          {links && links.count > 0 && (
+            <button className="btn-menu"
+              type="button"
+              onClick={() => {
+                links.onShow();
+                onClose();
+              }}
+            >
+              Show {links.count === 1 ? "its link" : `its ${links.count} links`}
+            </button>
+          )}
+        </div>
       )}
       {onStartScroll && (
         <button className="btn-menu"

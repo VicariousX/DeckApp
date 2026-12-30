@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isLinked, newColumn, toggleLink, type ComboCard, type ComboLock } from "./combos";
 import {
   addToDraft, applyDraft, draftKind, draftNeeds, draftOf, guessKind, linkCounts, linkInDeck, linksForDeck,
-  newDraft, partnersOf, removeFromDraft, toggleInDraft,
+  newDraft, removeFromDraft, toggleInDraft,
 } from "./links";
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
@@ -33,9 +33,8 @@ describe("a link against a deck", () => {
     expect(found.map((link) => link.combo.id)).toEqual(["done", "near", "far"]);
   });
 
-  it("finds partners, but not the cards that replace this one", () => {
+  it("counts the links a card is in", () => {
     const list = [goblins, { ...combo("syn", ["altar"], ["krenko", "mons"]), kind: "synergy" as const }];
-    expect([...partnersOf(list, "altar")]).toEqual([["krenko", "combo"], ["staff", "combo"], ["mons", "synergy"]]);
     expect(linkCounts(list).get("altar")).toBe(2);
   });
 });

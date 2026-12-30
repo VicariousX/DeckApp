@@ -49,7 +49,7 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [] 
   }, []);
 
   return (
-    <aside ref={panel} className={styles.maker} aria-label={title}>
+    <aside ref={panel} className={styles.maker} data-web-cover="" aria-label={title}>
       <header className={styles.head}>
         <h2>{title}</h2>
         {hint && <span className={styles.hint}>{hint}</span>}

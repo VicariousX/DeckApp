@@ -13,7 +13,7 @@ import {
 } from "./ImageDeckDnd";
 import { RateLimitedImg } from "./RateLimitedImg";
 import { StackCards } from "./StackCards";
-import { useCardLinks } from "../hooks/useDeckLinks";
+import { useLinkPicking } from "../hooks/useDeckLinks";
 import type { DeckBoard, DeckCard } from "../types/deck";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
@@ -90,7 +90,7 @@ export function DeckImageView({
   handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
-  const { links, mark } = useCardLinks();
+  const { onPick, mark } = useLinkPicking();
   /** At this width stacks go one under the other, over the full width. */
   const stacked = useIsMobile(900);
   const [peekCard, setPeekCard] = useState<DeckCard | null>(null);
@@ -209,8 +209,8 @@ export function DeckImageView({
         className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}${freshKey === `${c.oracle_id.toLowerCase()}:${c.board}` ? ` ${styles.cardFresh}` : ""}${newKeys?.has(`${c.oracle_id.toLowerCase()}:${c.board}`) ? ` ${styles.cardNew}` : ""}`}
         onPointerUp={() => {
           if (!isMobile || variant !== "stack") return;
-          if (links?.picking) {
-            links.onPick(c);
+          if (onPick) {
+            onPick(c);
             return;
           }
           setPeekCard((cur) => (cur?.id === c.id ? null : c));
@@ -220,7 +220,7 @@ export function DeckImageView({
             e.stopPropagation();
             return;
           }
-          if (links?.picking) links.onPick(c);
+          if (onPick) onPick(c);
           else onOpenScroll(c);
         }}
         onContextMenu={(e) => {

@@ -1,0 +1,185 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  height: max(30rem, calc(100dvh - var(--web-above, 12rem)));
+  color: var(--color-text);
+}
+
+.tools button,
+.foot button {
+  font-family: inherit;
+}
+
+.tools {
+  --choice-line: var(--btn-line);
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: var(--control-h);
+  padding: 0 0.8rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.kinds,
+.controls {
+  display: inline-flex;
+}
+
+.kinds button,
+.controls button {
+  height: var(--control-h);
+  padding: 0 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.find {
+  box-sizing: border-box;
+  width: 15rem;
+  height: var(--control-h);
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.find::placeholder {
+  color: var(--color-text-muted);
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+}
+
+.middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  scroll-margin-top: 4.25rem;
+}
+
+.none,
+.working {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: max-content;
+  height: max-content;
+  margin: auto;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.1rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.zoom {
+  font-size: 1.05rem;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.key li::before {
+  width: 1.4rem;
+  border-top: 2px solid var(--color-accent);
+  content: "";
+}
+
+.key [data-line="combo"]::before {
+  border-top: 3px solid var(--link-combo);
+}
+
+.key [data-line="missing"]::before {
+  border-top: 2px dashed var(--color-text-muted);
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    height: max(27rem, calc(100dvh - var(--web-above, 12rem) - var(--app-tab-h, 0px)));
+  }
+
+  .kinds,
+  .kinds button {
+    flex: 1;
+  }
+
+  .kinds button {
+    padding: 0 0.4rem;
+  }
+
+  .find {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .foot {
+    padding: 0.5rem;
+  }
+
+  /* Two fingers do this. */
+  .zoom {
+    display: none;
+  }
+
+  /* The link maker covers the lower half, so what's left goes to the web. */
+  .workspace[data-drafting] .tools,
+  .workspace[data-drafting] .foot {
+    display: none;
+  }
+}

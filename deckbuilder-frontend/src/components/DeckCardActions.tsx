@@ -31,6 +31,8 @@ type Props = {
   onOpenModal: (c: DeckCard, jump?: string) => void;
   /** Puts the card in a link: the one being made, or a new one. */
   onLink?: (c: DeckCard) => void;
+  /** The links it is already in, by oracle id, and where to see them. */
+  links?: { counts: ReadonlyMap<string, number>; onShow: (c: DeckCard) => void };
   onQty: (c: DeckCard, d: number) => void;
   onRemove: (c: DeckCard) => void;
   onApplyQuantity: (c: DeckCard, q: number) => void;
@@ -42,7 +44,7 @@ export function DeckCardActions({
   imageActionId, imageActionPos, isMobile, viewMode, detail, tokenCards,
   ctxMenu, enhanceCard, isOwner, panel, groupMode, listLayouts, boards,
   deckTokens, stackImageSrc, onCloseMenu, onOpenMenu, onEnhance, onCloseEnhance,
-  onOpenModal, onLink, onQty, onRemove, onApplyQuantity, moveCardToBoard, placeCardInListColumn,
+  onOpenModal, onLink, links, onQty, onRemove, onApplyQuantity, moveCardToBoard, placeCardInListColumn,
 }: Props) {
   const liveCard = (id: string) =>
     detail?.cards.find((c) => c.id === id) ?? tokenCards.find((c) => c.id === id);
@@ -104,6 +106,7 @@ export function DeckCardActions({
           onEnhance={() => onEnhance(ctxMenu.card)}
           onOpenModal={(jump) => onOpenModal(ctxMenu.card, jump)}
           onLink={onLink ? () => onLink(ctxMenu.card) : undefined}
+          links={links && { count: links.counts.get(ctxMenu.card.oracle_id.toLowerCase()) ?? 0, onShow: () => links.onShow(ctxMenu.card) }}
           onQty={isOwner ? (d) => void onQty(liveCard(ctxMenu.card.id) ?? ctxMenu.card, d) : undefined}
           onRemove={
             isOwner

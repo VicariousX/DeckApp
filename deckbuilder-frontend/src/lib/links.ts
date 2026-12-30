@@ -96,24 +96,6 @@ export function linkCounts(combos: ComboLock[]): Map<string, number> {
   return counts;
 }
 
-/** The cards that work with this one. A card that shares both kinds of link shows as a combo. */
-export function partnersOf(combos: ComboLock[], oracle: string): Map<string, ComboKind> {
-  const out = new Map<string, ComboKind>();
-  for (const combo of combos) {
-    if (!hasCard(combo, oracle)) continue;
-    for (const column of combo.columns) {
-      // Cards in the same part replace each other. They don't work together.
-      if (column.cards.some((card) => oracleOf(card) === oracle)) continue;
-      for (const card of column.cards) {
-        const key = oracleOf(card);
-        if (out.get(key) !== "combo") out.set(key, kindOf(combo));
-      }
-    }
-  }
-  out.delete(oracle);
-  return out;
-}
-
 /* ---------- making and changing a link ---------- */
 
 export type DraftPart = { id: string; role: string; cards: ComboCard[] };

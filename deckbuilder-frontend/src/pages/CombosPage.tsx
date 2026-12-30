@@ -19,9 +19,10 @@ import {
   type ComboColumn,
   type ComboLock,
 } from "../lib/combos";
-import { ComboAtlas } from "../components/ComboAtlas";
+import { LinkWorkspace } from "../components/web/LinkWorkspace";
+import type { WebFocus } from "../lib/web/view";
 import { LinkMaker } from "../components/LinkMaker";
-import { applyDraft, draftOf, kindOf, newDraft, type LinkDraft } from "../lib/links";
+import { addToDraft, applyDraft, draftOf, kindOf, newDraft, type LinkDraft } from "../lib/links";
 import { comboStore, useCombos } from "../services/comboStore";
 import { CardEnlargeOverlay } from "../components/CardImage";
 import { CardInspectorModal } from "../components/CardInspectorModal";
@@ -38,10 +39,9 @@ import transitions from "../styles/pageTransitions.module.css";
 import styles from "./CombosPage.module.css";
 
 const VIEWS = [
+  { id: "web", label: "Web", hint: "Every combo and synergy you have saved, and the cards that join them." },
   { id: "lock", label: "One of each", hint: "One card from every column. Turn a column to swap its card." },
-  { id: "mesh", label: "All cards", hint: "Every card in this combo, column by column." },
   { id: "map", label: "Synergy map", hint: "How this combo’s cards work together, by the mechanics they share." },
-  { id: "atlas", label: "All combos", hint: "Every combo you have saved, on one map." },
 ] as const;
 type ViewMode = (typeof VIEWS)[number]["id"];
 
@@ -293,7 +293,8 @@ export function CombosPage() {
   const store = comboStore(userId);
   const { combos, loaded, unsaved, error: syncError } = useCombos(userId);
   const [pickedId, setActiveId] = useState<string | null>(null);
-  const [view, setView] = useState<ViewMode>("lock");
+  const [view, setView] = useState<ViewMode>("web");
+  const [focus, setFocus] = useState<WebFocus>(null);
   const [draft, setDraft] = useState<LinkDraft | null>(null);
   const cardSize = useCardSize("combos");
   useEffect(() => {
@@ -349,20 +350,52 @@ export function CombosPage() {
     });
   }
 
+  const known = useMemo(() => [...new Map(combos.flatMap((combo) => combo.columns).flatMap((column) => column.cards).map((card) => [card.oracle_id, card])).values()], [combos]);
+
+  function openCard(card: ComboCard) {
+    setModalJump("info");
+    setModalCard(card);
+  }
+
   function saveDraft() {
     if (!draft) return;
     const current = combos.find((c) => c.id === draft.editing);
+    const made = applyDraft(draft, current);
     if (current) store.update(current.id, (now) => applyDraft(draft, now));
-    else {
-      const made = applyDraft(draft);
-      store.add(made);
-      setActiveId(made.id);
-    }
+    else store.add(made);
+    setActiveId(made.id);
+    setFocus({ link: made.id });
     setDraft(null);
   }
 
+  const maker = draft && (
+    <LinkMaker
+      draft={draft}
+      onChange={(change) => setDraft((now) => now && change(now))}
+      onSave={saveDraft}
+      onClose={() => setDraft(null)}
+      hint={view === "web" && combos.length > 0 ? "Tap cards or type a name" : undefined}
+      nearby={view === "web" ? known : undefined}
+    />
+  );
+  const trouble = syncError && (
+    <p className={styles.error} role="status">
+      {unsaved
+        ? "Your changes are kept in this browser, but have not reached your account."
+        : "Your combos could not be loaded from your account. This is the copy in this browser."}{" "}
+      <button type="button" className={`btn-action ${styles.textBtn}`} onClick={store.refresh}>
+        Try again
+      </button>
+    </p>
+  );
+  const nothing = !combos.length && (loaded || !syncError) && (
+    <p className={styles.muted}>
+      {loaded ? "No combos yet. Make a link between two or more cards to start." : "Loading your combos…"}
+    </p>
+  );
+
   return (
-    <div className={`${styles.page} ${transitions.page}`} style={{ ["--combo-card" as string]: `${cardSize}px` }}>
+    <div className={`${styles.page} ${view === "web" ? styles.wide : ""} ${transitions.page}`} style={{ ["--combo-card" as string]: `${cardSize}px` }}>
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Combos</h1>
@@ -370,32 +403,53 @@ export function CombosPage() {
             {VIEWS.find((v) => v.id === view)?.hint}
           </p>
         </div>
-        <div className={styles.viewToggle} role="group" aria-label="View">
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={view === v.id}
-              className={view === v.id ? styles.viewBtnActive : styles.viewBtn}
-              onClick={() => setView(v.id)}
-            >
-              {v.label}
-            </button>
-          ))}
+        <div className={styles.headTools}>
+          <div className={styles.viewToggle} role="group" aria-label="View">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={view === v.id}
+                className={view === v.id ? styles.viewBtnActive : styles.viewBtn}
+                onClick={() => setView(v.id)}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={styles.primaryBtn} onClick={() => setDraft(newDraft())}>New link</button>
         </div>
       </header>
 
+      {view === "web" ? (
+        <div className={draft ? styles.webMaking : undefined}>
+          <div className={styles.webStage}>
+            {trouble}
+            {nothing}
+            {combos.length > 0 && (
+              <LinkWorkspace
+                id={`all.${userId ?? "local"}`}
+                combos={combos}
+                focus={focus}
+                onFocus={setFocus}
+                draft={draft}
+                onChange={(change) => setDraft((now) => now && change(now))}
+                onStart={(cards) => setDraft((now) => (now ? cards.reduce(addToDraft, now) : newDraft(cards)))}
+                onEdit={(id) => {
+                  const combo = combos.find((item) => item.id === id);
+                  if (combo) setDraft(draftOf(combo));
+                }}
+                onUpdate={(id, change) => store.update(id, change)}
+                onDelete={(id) => store.remove(id)}
+                onOpen={openCard}
+              />
+            )}
+          </div>
+          {maker}
+        </div>
+      ) : (
       <div className={`${styles.layout}${draft ? ` ${styles.making}` : ""}`}>
         <aside className={styles.sidebar}>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={() => {
-              setDraft(newDraft());
-            }}
-          >
-            New link
-          </button>
           <ul className={styles.comboList}>
             {combos.map((c) => (
               <li key={c.id}>
@@ -413,18 +467,8 @@ export function CombosPage() {
         </aside>
 
         <section className={styles.stage}>
-          {syncError && (
-            <p className={styles.error} role="status">
-              {unsaved
-                ? "Your changes are kept in this browser, but have not reached your account."
-                : "Your combos could not be loaded from your account. This is the copy in this browser."}{" "}
-              <button type="button" className={`btn-action ${styles.textBtn}`} onClick={store.refresh}>
-                Try again
-              </button>
-            </p>
-          )}
-          {!active && !loaded && !syncError && <p className={styles.muted}>Loading your combos…</p>}
-          {!active && loaded && <p className={styles.muted}>No combos yet. Make a link between two or more cards to start.</p>}
+          {trouble}
+          {nothing}
           {active && (
             <>
               <div className={styles.comboHead}>
@@ -491,7 +535,7 @@ export function CombosPage() {
                             e.preventDefault();
                             setCtx({ x: e.clientX, y: e.clientY, card, columnId: col.id });
                           }}
-                          onOpen={setModalCard}
+                          onOpen={openCard}
                         />
                       );
                     })}
@@ -511,42 +555,17 @@ export function CombosPage() {
                 </CardTileField>
               )}
 
-              {view === "mesh" && (
-                <div className={styles.mesh}>
-                  {active.columns.map((col) => (
-                    <div key={col.id} className={styles.meshCol}>
-                      <h3>{col.label || "Column"}</h3>
-                      <div className={styles.meshCards}>
-                        {col.cards.map((c) => (
-                          <button key={c.id} type="button" className={styles.meshCard} onClick={() => setModalCard(c)}>
-                            {c.image ? <img src={c.image} alt={c.name} /> : <span>{c.name}</span>}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {view === "map" && <ComboSynergyBody combo={active} onSelect={(id) => {
                 const card = active.columns.flatMap((c) => c.cards).find((x) => x.oracle_id === id);
-                if (card) setModalCard(card);
+                if (card) openCard(card);
               }} />}
-
-              {view === "atlas" && <ComboAtlas combos={combos} onSelect={setModalCard} />}
             </>
           )}
           {error && <p className={styles.error}>{error}</p>}
         </section>
-        {draft && (
-          <LinkMaker
-            draft={draft}
-            onChange={(change) => setDraft((now) => now && change(now))}
-            onSave={saveDraft}
-            onClose={() => setDraft(null)}
-          />
-        )}
+        {maker}
       </div>
+      )}
 
       {ctx && (
         <CardContextMenu
