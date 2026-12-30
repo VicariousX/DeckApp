@@ -72,6 +72,22 @@ export function partIn(marks: CommunityMark[]) {
   };
 }
 
+export type MarkedCombo = { combo: ComboLock; /** How many of its parts the deck lacks. */ missing: number };
+
+/** The combos marked as causing a theme or benefiting from it. One the deck has a single part of isn't its combo yet. */
+export function combosIn(theme: string, mine: ComboLock[], cards: ComboCard[]): { feeds: MarkedCombo[]; gains: MarkedCombo[] } {
+  const inDeck = new Set(cards.map(idOf));
+  const about = PICKABLE.find((item) => item.id === theme);
+  const near = mine
+    .filter((combo) => combo.feeds?.length || combo.gains?.length)
+    .map((combo) => ({ combo, said: marksOn(combo), link: linkInDeck(combo, inDeck) }))
+    .filter(({ link }) => link.ready || link.have > 1)
+    .sort((a, b) => a.link.need - a.link.have - (b.link.need - b.link.have) || a.combo.name.localeCompare(b.combo.name));
+  const on = (side: "feeds" | "gains") =>
+    near.filter(({ said }) => said[side]?.some((id) => about?.[side].includes(id))).map(({ combo, link }) => ({ combo, missing: link.need - link.have }));
+  return { feeds: on("feeds"), gains: on("gains") };
+}
+
 export function comboPlan(cards: ComboCard[], marks: CommunityMark[], combo: ComboLock, mine: ComboLock[] = []): ComboPlan {
   const all = [...new Map(cards.map((card) => [idOf(card), card])).values()];
   const list = all.filter((card) => !/\bLand\b/.test(card.type_line));

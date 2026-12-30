@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ENOUGH, TYPICAL, deckSynergy, type DeckTheme } from "../lib/deckSynergy";
+import { combosIn, type MarkedCombo } from "../lib/comboPlan";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import type { CommunityMark } from "../lib/synergy/engine";
 import styles from "./DeckSynergyCard.module.css";
@@ -20,11 +21,17 @@ type Props = {
   onOpen?: (card: ComboCard) => void;
   /** Goes to the web, at this theme when it is on it. */
   onWeb?: (theme?: string) => void;
+  /** Opens one of the person's combos. */
+  onCombo?: (id: string) => void;
 };
 
 /** How much the deck works together, with the themes and cards behind the number. */
-export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, onOpen, onWeb }: Props) {
+export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, onOpen, onWeb, onCombo }: Props) {
   const found = useMemo(() => marks && deckSynergy(cards, marks, mine), [cards, marks, mine]);
+  const combos = useMemo(
+    () => new Map([...(found?.themes ?? []), ...(found?.minor ?? [])].map((theme) => [theme.id, combosIn(theme.id, mine ?? [], cards)])),
+    [found, mine, cards]
+  );
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
 
@@ -72,11 +79,11 @@ export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, o
           <div className={styles.block}>
             <h4 className={styles.heading}>Themes it leans on</h4>
             {!themes.length && <p className={styles.note}>No clear theme found. The deck may not lean on synergy, or its plan is one the card marks don’t cover.</p>}
-            <Themes list={themes} {...{ most, open, setOpen, onOpen, onWeb }} />
+            <Themes list={themes} {...{ combos, most, open, setOpen, onOpen, onWeb, onCombo }} />
             {minor.length > 0 && (
               <>
                 <h4 className={styles.heading}>Smaller themes</h4>
-                <Themes list={minor} {...{ most, open, setOpen, onOpen, onWeb }} />
+                <Themes list={minor} {...{ combos, most, open, setOpen, onOpen, onWeb, onCombo }} />
               </>
             )}
           </div>
@@ -114,34 +121,60 @@ export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, o
   );
 }
 
-type ThemesProps = { list: DeckTheme[]; most: number; open: string | null; setOpen: (id: string | null) => void } & Pick<Props, "onOpen" | "onWeb">;
+type InTheme = ReturnType<typeof combosIn>;
+type ThemesProps = { list: DeckTheme[]; combos: Map<string, InTheme>; most: number; open: string | null; setOpen: (id: string | null) => void } & Pick<Props, "onOpen" | "onWeb" | "onCombo">;
 
-function Themes({ list: themes, most, open, setOpen, onOpen, onWeb }: ThemesProps) {
+function Themes({ list: themes, combos, most, open, setOpen, onOpen, onWeb, onCombo }: ThemesProps) {
   return (
     <ul className={styles.themes}>
       {themes.map((theme) => (
         <li key={theme.id}>
           <button type="button" className={`btn-menu ${styles.theme}`} aria-expanded={open === theme.id} onClick={() => setOpen(open === theme.id ? null : theme.id)}>
-            <span>{theme.name}</span>
+            <span>{theme.name}{says(combos.get(theme.id))}</span>
             <i className={styles.bar} aria-hidden="true"><i style={{ width: `${(theme.count / most) * 100}%` }} /></i>
             <small>{theme.count} cards</small>
           </button>
-          {open === theme.id && <Members theme={theme} onOpen={onOpen} onWeb={onWeb} />}
+          {open === theme.id && <Members theme={theme} combos={combos.get(theme.id)} onOpen={onOpen} onWeb={onWeb} onCombo={onCombo} />}
         </li>
       ))}
     </ul>
   );
 }
 
-function Members({ theme, onOpen, onWeb }: { theme: DeckTheme } & Pick<Props, "onOpen" | "onWeb">) {
+function says(combos?: InTheme) {
+  const count = new Set([...(combos?.feeds ?? []), ...(combos?.gains ?? [])].map(({ combo }) => combo.id)).size;
+  return count > 0 && <em className={styles.has}> {count} {count === 1 ? "combo" : "combos"}</em>;
+}
+
+function Members({ theme, combos, onOpen, onWeb, onCombo }: { theme: DeckTheme; combos?: InTheme } & Pick<Props, "onOpen" | "onWeb" | "onCombo">) {
   return (
     <div className={styles.members}>
-      {theme.feeds.length > 0 && <p className={styles.side}>Cause</p>}
+      {theme.feeds.length + (combos?.feeds.length ?? 0) > 0 && <p className={styles.side}>Cause</p>}
+      <ComboChips combos={combos?.feeds} onCombo={onCombo} />
       <Cards cards={theme.feeds} onOpen={onOpen} />
-      {theme.gains.length > 0 && <p className={styles.side}>Benefit</p>}
+      {theme.gains.length + (combos?.gains.length ?? 0) > 0 && <p className={styles.side}>Benefit</p>}
+      <ComboChips combos={combos?.gains} onCombo={onCombo} />
       <Cards cards={theme.gains} onOpen={onOpen} />
       {onWeb && <button type="button" className={`btn-action ${styles.more} ${styles.web}`} onClick={() => onWeb(theme.id)}>Open the web</button>}
     </div>
+  );
+}
+
+/** The person's combos beside the cards, in the color combos have on the web. */
+export function ComboChips({ combos, onCombo }: { combos?: MarkedCombo[]; onCombo?: (id: string) => void }) {
+  if (!combos?.length) return null;
+  return (
+    <ul className={styles.cards}>
+      {combos.map(({ combo, missing }) => (
+        <li key={combo.id}>
+          <button type="button" className={`btn-action ${styles.chip} ${styles.comboChip}`} title="Open this combo" onClick={() => onCombo?.(combo.id)}>
+            <b>Combo</b>
+            <span>{combo.name || "Untitled"}</span>
+            {missing > 0 && <small>{missing} missing</small>}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -302,3 +302,37 @@
     font-size: 16px;
   }
 }
+
+.cards .chip.comboChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--link-combo);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--link-combo) 14%, transparent);
+}
+
+.comboChip b {
+  font-size: 0.68rem;
+  font-weight: 750;
+  color: var(--link-combo-ink);
+}
+
+.comboChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comboChip small {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.has {
+  margin-left: 0.4rem;
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--link-combo-ink);
+}

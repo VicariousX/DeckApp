@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { comboPlan, mechanicPlan, themeName, themeNamed, type ComboPlan } from "../lib/comboPlan";
+import { comboPlan, combosIn, mechanicPlan, themeName, themeNamed, type ComboPlan, type MarkedCombo } from "../lib/comboPlan";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import { deckSynergy } from "../lib/deckSynergy";
 import { kindOf } from "../lib/links";
@@ -7,7 +7,7 @@ import { PICKABLE } from "../lib/suggest";
 import type { CommunityMark } from "../lib/synergy/engine";
 import { useDeckPlan, type DeckPlan } from "../services/deckPlan";
 import { ComboMarks } from "./ComboMarks";
-import { Cards } from "./DeckSynergyCard";
+import { Cards, ComboChips } from "./DeckSynergyCard";
 import styles from "./DeckSynergyCard.module.css";
 
 type Props = {
@@ -20,6 +20,7 @@ type Props = {
   near: ComboLock[];
   onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void;
   onOpen?: (card: ComboCard) => void;
+  onCombo?: (id: string) => void;
 };
 
 const MODES: { id: DeckPlan["mode"]; label: string }[] = [
@@ -29,7 +30,7 @@ const MODES: { id: DeckPlan["mode"]; label: string }[] = [
 ];
 
 /** What a deck is built around, and how much of it helps with that. */
-export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, onUpdate, onOpen }: Props) {
+export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, onUpdate, onOpen, onCombo }: Props) {
   const { plan, save } = useDeckPlan(userId, deckId);
   return (
     <section className={styles.card} aria-labelledby="deck-plan">
@@ -41,7 +42,7 @@ export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, onUpdat
       </div>
       {plan.mode === "none" && <p className={styles.note}>Pick a combo or a mechanic to see how much of the deck helps with it. A deck doesn’t need one, and the synergy score works without it.</p>}
       {plan.mode === "combo" && <Combos {...{ cards, marks, mine, near, onUpdate, onOpen }} picked={plan.combos} onPick={(combos) => save({ ...plan, combos })} />}
-      {plan.mode === "mechanic" && <Mechanics {...{ cards, marks, mine, onOpen }} picked={plan.mechanics} onPick={(mechanics) => save({ ...plan, mechanics })} />}
+      {plan.mode === "mechanic" && <Mechanics {...{ cards, marks, mine, onOpen, onCombo }} picked={plan.mechanics} onPick={(mechanics) => save({ ...plan, mechanics })} />}
     </section>
   );
 }
@@ -79,7 +80,7 @@ function Combos({ cards, marks, mine, near, onUpdate, onOpen, picked, onPick }: 
   );
 }
 
-function Mechanics({ cards, marks, mine, onOpen, picked, onPick }: Pick<Props, "cards" | "marks" | "mine" | "onOpen"> & Picking) {
+function Mechanics({ cards, marks, mine, onOpen, onCombo, picked, onPick }: Pick<Props, "cards" | "marks" | "mine" | "onOpen" | "onCombo"> & Picking) {
   const [text, setText] = useState("");
   const list = useId();
   const leans = useMemo(() => {
@@ -88,8 +89,8 @@ function Mechanics({ cards, marks, mine, onOpen, picked, onPick }: Pick<Props, "
     return [...themes, ...minor].slice(0, 5);
   }, [cards, marks, mine]);
   const plans = useMemo(
-    () => (marks ? picked.map((id) => ({ id, plan: mechanicPlan(cards, marks, id) })).sort((a, b) => b.plan.share - a.plan.share || themeName(a.id).localeCompare(themeName(b.id))) : []),
-    [cards, marks, picked]
+    () => (marks ? picked.map((id) => ({ id, plan: mechanicPlan(cards, marks, id), combos: combosIn(id, mine, cards) })).sort((a, b) => b.plan.share - a.plan.share || themeName(a.id).localeCompare(themeName(b.id))) : []),
+    [cards, marks, mine, picked]
   );
   const offers = leans.filter((theme) => !picked.includes(theme.id));
   function look(next: string, enter: boolean) {
@@ -99,10 +100,10 @@ function Mechanics({ cards, marks, mine, onOpen, picked, onPick }: Pick<Props, "
   }
   return (
     <>
-      {plans.map(({ id, plan }) => (
+      {plans.map(({ id, plan, combos }) => (
           <Plan key={id} name={themeName(id)} share={plan.share} onDrop={() => onPick(picked.filter((item) => item !== id))} says={`${plan.helping} of ${plan.cards} nonland cards cause it or benefit from it.`}>
-            <Group title="Cause" cards={plan.feeds} onOpen={onOpen} />
-            <Group title="Benefit" cards={plan.gains} onOpen={onOpen} />
+            <Group title="Cause" cards={plan.feeds} combos={combos.feeds} onOpen={onOpen} onCombo={onCombo} />
+            <Group title="Benefit" cards={plan.gains} combos={combos.gains} onOpen={onOpen} onCombo={onCombo} />
           </Plan>
       ))}
       <div className={styles.adding}>
@@ -167,12 +168,13 @@ function Plan({ name, share, says, onDrop, side, children }: { name: string; sha
   );
 }
 
-function Group({ title, note, cards, onOpen }: { title: string; note?: string; cards: ComboCard[]; onOpen?: (card: ComboCard) => void }) {
-  if (!cards.length) return null;
+function Group({ title, note, cards, combos = [], onOpen, onCombo }: { title: string; note?: string; cards: ComboCard[]; combos?: MarkedCombo[] } & Pick<Props, "onOpen" | "onCombo">) {
+  if (!cards.length && !combos.length) return null;
   return (
     <div className={styles.block}>
       <h5 className={styles.heading}>{title} ({cards.length})</h5>
       {note && <p className={styles.note}>{note}</p>}
+      <ComboChips combos={combos} onCombo={onCombo} />
       <Cards cards={cards} onOpen={onOpen} />
     </div>
   );

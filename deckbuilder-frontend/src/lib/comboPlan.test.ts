@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { comboPlan, marksOn, mechanicPlan, themeNamed } from "./comboPlan";
+import { comboPlan, combosIn, marksOn, mechanicPlan, themeNamed } from "./comboPlan";
 import { newColumn, readComboList, type ComboLock } from "./combos";
 import { deckSynergy } from "./deckSynergy";
 import type { CommunityMark } from "./synergy/engine";
@@ -49,6 +49,14 @@ it("reads a combo's marks the way a card's are read, and the first ones that wer
   expect(names(comboPlan(cards, marks, combo({ gains: [], feeds: ["creature-tokens"] })).payoffs)).toEqual(["tremors"]);
   expect(marksOn({ gains: ["fodder", "goblins", "nonsense"], feeds: ["death", "etb"] })).toEqual({ gains: ["creature-tokens", "goblins"], feeds: ["sacrifice", "etb"] });
   expect(marksOn({})).toEqual({ gains: undefined, feeds: undefined });
+});
+
+it("lists the person's combos in the themes they are marked for, when the deck has most of one", () => {
+  const said = combo({ feeds: ["landfall"], gains: ["plus1"] });
+  expect(combosIn("landfall", [said, combo({ id: "plain" })], cards)).toMatchObject({ feeds: [{ combo: { id: "c" }, missing: 0 }], gains: [] });
+  expect(combosIn("plus1", [said], cards).gains).toHaveLength(1);
+  expect(combosIn("etb", [said], cards)).toEqual({ feeds: [], gains: [] });
+  expect(combosIn("landfall", [said], cards.filter((item) => item.name !== "ballista")).feeds).toEqual([]);
 });
 
 it("counts cards the person linked to a piece, and says when a part is missing", () => {

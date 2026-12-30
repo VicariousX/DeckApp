@@ -1778,6 +1778,10 @@ export function DeckBuilderPage() {
                     }
                   : undefined
               }
+              onCombo={(id) => {
+                links.look({ link: id });
+                setPanel("combos");
+              }}
             />
           )}
 

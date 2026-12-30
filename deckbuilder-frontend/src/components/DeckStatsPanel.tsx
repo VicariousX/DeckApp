@@ -41,6 +41,7 @@ type Props = {
   plan?: { userId: string | null; near: ComboLock[]; onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void };
   onOpenCard?: (card: ComboCard) => void;
   onWeb?: (theme?: string) => void;
+  onCombo?: (id: string) => void;
 };
 
 const KINDS: { id: StatKind; label: string }[] = [
@@ -61,6 +62,7 @@ export function DeckStatsPanel({
   plan,
   onOpenCard,
   onWeb,
+  onCombo,
 }: Props) {
   const curve = useMemo(() => manaCurve(cards), [cards]);
   const colors = useMemo(() => colorBalance(cards), [cards]);
@@ -184,8 +186,8 @@ export function DeckStatsPanel({
         ))}
       </div>
 
-      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} onOpen={onOpenCard} onWeb={onWeb} />
-      {plan && links && <DeckPlanCard userId={plan.userId} deckId={deckId} cards={played} marks={marksIn ? community : null} mine={links} near={plan.near} onUpdate={plan.onUpdate} onOpen={onOpenCard} />}
+      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} onOpen={onOpenCard} onWeb={onWeb} onCombo={onCombo} />
+      {plan && links && <DeckPlanCard userId={plan.userId} deckId={deckId} cards={played} marks={marksIn ? community : null} mine={links} near={plan.near} onUpdate={plan.onUpdate} onOpen={onOpenCard} onCombo={onCombo} />}
 
       <div className={styles.grid3}>
         <section className={styles.card}>
