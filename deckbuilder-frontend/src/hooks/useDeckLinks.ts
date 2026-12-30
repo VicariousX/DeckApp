@@ -5,7 +5,7 @@ import { newColumn, type ComboCard, type ComboLock } from "../lib/combos";
 import {
   addToDraft, applyDraft, draftOf, linkCounts, linksForDeck, newDraft, toggleInDraft, type LinkDraft,
 } from "../lib/links";
-import type { Suggestion } from "../lib/suggest";
+import { joinTheme, type Suggestion } from "../lib/suggest";
 import type { WebFocus } from "../lib/web/view";
 import { comboStore, useCombos } from "../services/comboStore";
 import type { DeckCard } from "../types/deck";
@@ -89,17 +89,24 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
     setOrigin(null);
   }
 
-  /** The suggestion as a new link of the person's own, still to be saved. */
-  const draftFrom = ({ combo }: Suggestion): LinkDraft => {
+  /** The suggestion as a link of the person's own, still to be saved. Cards of a theme they kept before join that link. */
+  const draftFrom = ({ combo, into }: Suggestion): LinkDraft => {
+    if (into) return draftOf(joinTheme(into, combo));
     const draft = draftOf(combo);
     return { ...draft, editing: null, result: combo.kind === "combo" ? "" : combo.name, parts: draft.parts.map((part) => ({ ...part, id: newColumn().id })) };
   };
 
   function keep(suggestion: Suggestion) {
-    const made = applyDraft(draftFrom(suggestion));
-    store.add(made);
+    const { into } = suggestion;
+    if (into) {
+      store.update(into.id, (now) => joinTheme(now, suggestion.combo));
+      setFocus({ link: into.id });
+    } else {
+      const made = applyDraft(draftFrom(suggestion));
+      store.add(made);
+      setFocus({ link: made.id });
+    }
     suggestions.kept(suggestion);
-    setFocus({ link: made.id });
   }
 
   const pick = useCallback((card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))), [change]);

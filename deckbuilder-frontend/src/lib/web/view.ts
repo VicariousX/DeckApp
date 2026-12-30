@@ -38,14 +38,27 @@ export function boxesOf(graph: WebGraph, phone: boolean, focused = false): Layou
   return [...[...graph.cards.values()].map((card) => cardBox(card, phone, focused)), ...graph.links.map((link) => hubBox(link, phone))];
 }
 
+/** Cards around a link stand in rings, so a link with many of them has room for each. */
+const FIRST_RING = 10;
+const NEXT_RING = 125;
+
+function ringOut(at: number): number {
+  let ring = 0;
+  for (let left = at, holds = FIRST_RING; left >= holds; ring++) {
+    left -= holds;
+    holds += 6;
+  }
+  return ring && ring * NEXT_RING + 30;
+}
+
 export function layoutInput(graph: WebGraph, stage: { w: number; h: number }, phone: boolean): LayoutInput {
   return {
     nodes: boxesOf(graph, phone),
     lines: graph.links.flatMap((link) =>
-      link.cards.map((id) => ({
+      link.cards.map((id, i) => ({
         hub: hubKey(link.id),
         card: cardKey(id),
-        length: radiusOf(graph.cards.get(id)!) + (link.kind === "combo" || link.suggested ? 74 : 52),
+        length: radiusOf(graph.cards.get(id)!) + (link.kind === "combo" || link.suggested ? 74 : 52) + ringOut(i),
       }))
     ),
     stage,
@@ -87,8 +100,11 @@ export function ringOf(graph: WebGraph, focus: WebFocus, phone: boolean): Ring |
   const weights = parts.map((part) => Math.max(1.35, part.cards.length + (part.slot ? 0.7 : 0.35)));
   const all = weights.reduce((a, b) => a + b, 0);
   const least = only ? (phone ? 170 : 210) : phone ? 190 : 275;
-  const R = Math.max(least, (all * (phone ? 74 : 122)) / (Math.PI * 2));
+  // Many cards stand three deep, or the ring gets too wide to read.
+  const deep = all > 20;
+  const R = Math.max(least, (all * (phone ? 74 : 122)) / (Math.PI * (deep ? 3.4 : 2)));
   let from = -Math.PI / 2 - (weights[0] / all) * Math.PI;
+  let before = 0;
   parts.forEach((part, i) => {
     const span = (weights[i] / all) * Math.PI * 2;
     const middle = from + span / 2;
@@ -97,9 +113,10 @@ export function ringOf(graph: WebGraph, focus: WebFocus, phone: boolean): Ring |
     if (part.slot) forks.push({ slot: part.slot, count: part.cards.length, ...at(middle, R * (phone ? 0.37 : 0.5)) });
     part.cards.forEach((id, j) => {
       const angle = part.cards.length === 1 ? middle : from + (span * (j + 0.5)) / part.cards.length;
-      spots[cardKey(id)] = at(angle, R * (!part.slot && part.cards.length > 1 && j % 2 ? 1.13 : 1));
+      spots[cardKey(id)] = at(angle, R * (deep ? 1 + ((before + j) % 3) * 0.36 : !part.slot && part.cards.length > 1 && j % 2 ? 1.13 : 1));
     });
     from += span;
+    before += part.cards.length;
   });
   return { spots, forks };
 }

@@ -14,6 +14,9 @@ type Props = {
   /** Null until they are in. */
   marks: CommunityMark[] | null;
   failed: boolean;
+  busy: boolean;
+  /** Reads the marks again. */
+  onRefresh: () => void;
   /** The person's own links count too. */
   mine?: ComboLock[];
   onOpen?: (card: ComboCard) => void;
@@ -22,14 +25,14 @@ type Props = {
 };
 
 /** How much the deck works together, with the themes and cards behind the number. */
-export function DeckSynergyCard({ cards, marks, failed, mine, onOpen, onWeb }: Props) {
+export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, onOpen, onWeb }: Props) {
   const found = useMemo(() => marks && deckSynergy(cards, marks, mine), [cards, marks, mine]);
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
 
   let body;
   if (!found) {
-    body = <p className={styles.note}>{failed ? "The card marks could not be loaded. Check your connection and open this tab again." : "Looking at how the cards work together…"}</p>;
+    body = <p className={styles.note}>{failed ? "The card marks could not be loaded. Check your connection, then refresh." : "Looking at how the cards work together…"}</p>;
   } else if (found.cards < ENOUGH) {
     body = <p className={styles.note}>Add at least {ENOUGH} nonland cards to see how well they work together.</p>;
   } else {
@@ -48,26 +51,28 @@ export function DeckSynergyCard({ cards, marks, failed, mine, onOpen, onWeb }: P
             <p className={styles.note}>How much the deck’s cards work together. It isn’t a power meter, and it’s only as accurate as the links behind it.</p>
           </div>
         </div>
-        <div className={styles.trust}>
+        {found.connected > 0 && <div className={styles.trust}>
           <p>
-            {found.verified > 0 ? <><strong>{found.verified} of {found.connected}</strong> connected cards are in links you made or kept. The rest are</> : "These connections are"} worked out from card marks and can be wrong.
+            {found.verified > 0 && <><strong>{found.verified} of {found.connected}</strong> connected cards are in links you made or kept. </>}
+            {found.verified < found.connected && `${found.verified > 0 ? "The rest are" : "These connections are"} worked out from card marks and can be wrong.`}
             {onWeb && found.verified < found.connected && " Keep the suggestions that are right, and they count in all your decks."}
           </p>
           {onWeb && found.verified < found.connected && <button type="button" className={`btn-action ${styles.more}`} onClick={() => onWeb()}>Check suggestions</button>}
-        </div>
+        </div>}
         <details className={styles.how}>
           <summary>How to read this</summary>
           <ul>
-            <li>At 100%, every nonland card has three or more partners. Removal, mana and other staples rarely do, so a great deck won’t get there.</li>
-            <li>Partners count when they share a theme this deck has more of than most decks, or when you linked them yourself.</li>
+            <li>At 100%, every nonland card works with at least three others in the deck. Removal, mana and other staples rarely do, so a great deck won’t get there.</li>
+            <li>Two cards work together when one does something the other rewards. One makes tokens, for example, and the other does something when creatures enter.</li>
+            <li>This only counts for the themes the deck leans on, listed under “Built around”. Any pile of cards has a few matches by luck. Links you made or kept always count.</li>
             <li>Of 39 public Commander decks we tried, half landed between {TYPICAL.low}% and {TYPICAL.high}%, between the two lines above.</li>
-            <li>A low score can mean the deck’s plan is one the card marks don’t cover yet. Links you make fill that in.</li>
+            <li>A low score isn’t a fault. Some decks don’t rely on synergy, and some have a plan the card marks don’t cover yet. Links you make fill that in.</li>
           </ul>
         </details>
         <div className={styles.columns}>
           <div className={styles.block}>
             <h4 className={styles.heading}>Built around</h4>
-            {!themes.length && <p className={styles.note}>No clear theme found. The deck’s plan may be one the card marks don’t cover.</p>}
+            {!themes.length && <p className={styles.note}>No clear theme found. The deck may not lean on synergy, or its plan is one the card marks don’t cover.</p>}
             <ul className={styles.themes}>
               {themes.map((theme) => (
                 <li key={theme.id}>
@@ -106,7 +111,10 @@ export function DeckSynergyCard({ cards, marks, failed, mine, onOpen, onWeb }: P
 
   return (
     <section className={styles.card} aria-labelledby="deck-synergy">
-      <h3 id="deck-synergy" className={styles.title}>Synergy</h3>
+      <header className={styles.head}>
+        <h3 id="deck-synergy" className={styles.title}>Synergy</h3>
+        <button type="button" className={`btn-action ${styles.more}`} disabled={busy} title="Read the card marks again" onClick={onRefresh}>{busy ? "Refreshing…" : "Refresh"}</button>
+      </header>
       {body}
     </section>
   );

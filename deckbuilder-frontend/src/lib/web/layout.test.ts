@@ -83,3 +83,25 @@ describe("the web's cards", () => {
     expect(graph.cards.get("ashnod")!.missing).toBe(true);
   });
 });
+
+describe("a theme with many cards", () => {
+  const names = (at: string, n: number) => Array.from({ length: n }, (_, i) => `${at}${i}`);
+  const artifacts = link("Artifacts", "synergy", names("feeds", 40), names("gains", 16));
+
+  it("still gets its cards apart", () => {
+    const input = layoutInput(webGraph([artifacts]), desktop, false);
+    expect(tanglesIn(input, untangle(input, 3500)).overlaps).toBeLessThanOrEqual(2);
+  }, 15000);
+
+  it("has room for them all when it is picked", () => {
+    const graph = webGraph([artifacts]);
+    const { spots } = ringOf(graph, { link: "Artifacts" }, false)!;
+    expect(tanglesIn({ ...layoutInput(graph, desktop, false), lines: [] }, spots).overlaps).toBe(0);
+  });
+
+  it("only shows a deck the cards it has", () => {
+    const [shown] = webGraph([artifacts], new Set(["feeds1", "feeds2", "gains3"])).links;
+    expect(shown).toMatchObject({ ready: true, cards: ["feeds1", "feeds2", "gains3"] });
+    expect(webGraph([artifacts], new Set(["feeds1"])).links[0].cards).toHaveLength(17);
+  });
+});

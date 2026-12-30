@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
-import type { Suggestion } from "../../lib/suggest";
+import { SIDE, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
 import { LinkArt } from "../LinkArt";
 import { hasSwaps, notWith } from "../../lib/ways";
@@ -30,6 +30,8 @@ type Props = {
   suggestions?: {
     list: Suggestion[];
     onKeep: (item: Suggestion) => void;
+    /** Shows the next few cards of one, or all of them. */
+    widen: (item: Suggestion, all: boolean) => void;
     onAdjust: (item: Suggestion) => void;
     onHide: (item: Suggestion) => void;
   };
@@ -148,7 +150,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
   return (
     <Panel
       title={link.name}
-      note={combo ? "Suggested. These help each other in two ways, so they may loop" : "Suggested from the marks on these cards"}
+      note={combo ? "Suggested. These help each other in two ways, so they may loop" : guess.into ? "More cards for the synergy you kept" : "Suggested from the marks on these cards"}
       onClose={() => onFocus(null)}
     >
       <div className={styles.row}>
@@ -156,12 +158,21 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
           <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Make it a combo</button>
         ) : (
           <>
-            <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onKeep(guess)}>Keep synergy</button>
+            <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onKeep(guess)}>{guess.into ? "Add to synergy" : "Keep synergy"}</button>
             <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Change first</button>
           </>
         )}
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onHide(guess)}>Hide</button>
       </div>
+      {guess.more.length > 0 && (
+        <div className={styles.rest}>
+          <p className={styles.quiet}>Showing {link.cards.length} cards. {guess.more.length} more {guess.more.length === 1 ? "fits" : "fit"} here.</p>
+          <div className={styles.row}>
+            {guess.more.length > SIDE && <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.widen(guess, false)}>Show next few</button>}
+            <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.widen(guess, true)}>Show all</button>
+          </div>
+        </div>
+      )}
       <div>
         {link.slots.map((slot, i) => (
           <div key={slot.id}>
@@ -189,7 +200,6 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
           </div>
         ))}
       </div>
-      {guess.more > 0 && <p className={styles.quiet}>{guess.more} more {guess.more === 1 ? "card fits" : "cards fit"} here too.</p>}
     </Panel>
   );
 }

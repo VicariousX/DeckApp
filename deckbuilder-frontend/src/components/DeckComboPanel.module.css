@@ -215,3 +215,11 @@
     --web-above: 12rem;
   }
 }
+
+.more {
+  align-self: flex-start;
+  min-height: var(--control-h);
+  padding: 0 0.7rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}

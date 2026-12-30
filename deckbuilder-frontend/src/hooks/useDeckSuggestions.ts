@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ComboLock } from "../lib/combos";
-import { suggestFor, type Settled, type Suggestion } from "../lib/suggest";
+import { SIDE, suggestFor, type Settled, type Suggestion } from "../lib/suggest";
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
 import { useAcceptedMarks } from "./useSynergyData";
@@ -25,7 +25,11 @@ function read(key: string): Settled {
 
 const load = (deckId: string): Dealt => ({ kept: read(KEPT), hidden: read(HIDDEN + deckId) });
 
-const join = (into: Settled, { id, all }: Suggestion): Settled => ({ ...into, [id]: [...new Set([...(into[id] ?? []), ...all])] });
+/** Only what was shown is dealt with. The cards left out come up next. */
+const join = (into: Settled, { id }: Suggestion, seen: ComboLock): Settled => ({
+  ...into,
+  [id]: [...new Set([...(into[id] ?? []), ...seen.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase()))])],
+});
 
 /**
  * Synergies the deck's own cards suggest by their marks. Nothing is read until `open`, and then only
@@ -36,17 +40,20 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
   const [held, setHeld] = useState<{ deck: string | null; dealt: Dealt }>({ deck: null, dealt: load("") });
   if (held.deck !== deckId) setHeld({ deck: deckId, dealt: load(deckId ?? "") });
   const { dealt } = held;
+  /** How many cards a side a theme shows, where more were asked for, and how many suggestions there are at once. */
+  const [wide, setWide] = useState<Record<string, number>>({});
+  const [every, setEvery] = useState(false);
 
   const played = useMemo(() => cards.filter((card) => card.board === "main" || card.board === "commander"), [cards]);
-  const { marks, error } = useAcceptedMarks(open ? played : NONE);
+  const { marks, error, busy, refresh } = useAcceptedMarks(open ? played : NONE);
 
   const found = useMemo(() => {
     if (!open || !marks) return [];
     const settled = { ...dealt.kept };
     for (const [id, was] of Object.entries(dealt.hidden)) settled[id] = [...(settled[id] ?? []), ...was];
-    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled);
-  }, [open, marks, played, mine, dealt]);
-  const list = useMemo(() => (on ? found.slice(0, AT_ONCE) : []), [on, found]);
+    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide);
+  }, [open, marks, played, mine, dealt, wide]);
+  const list = useMemo(() => (on ? found.slice(0, every ? undefined : AT_ONCE) : []), [on, found, every]);
 
   function deal(next: Dealt) {
     setHeld({ deck: deckId, dealt: next });
@@ -69,8 +76,17 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
       localStorage.setItem(SHOW, on ? "0" : "1");
       setOn(!on);
     },
-    kept: (suggestion: Suggestion) => deal({ ...dealt, kept: join(dealt.kept, suggestion) }),
-    hide: (suggestion: Suggestion) => deal({ ...dealt, hidden: join(dealt.hidden, suggestion) }),
+    kept: (suggestion: Suggestion) => {
+      deal({ ...dealt, kept: join(dealt.kept, suggestion, suggestion.combo) });
+      setWide((now) => ({ ...now, [suggestion.id]: SIDE }));
+    },
+    /** Shows the next few cards of one suggestion, or all of them. */
+    widen: (suggestion: Suggestion, all: boolean) => setWide((now) => ({ ...now, [suggestion.id]: all ? Infinity : (now[suggestion.id] ?? SIDE) + SIDE })),
+    every,
+    showEvery: () => setEvery(!every),
+    hide: (suggestion: Suggestion) => deal({ ...dealt, hidden: join(dealt.hidden, suggestion, suggestion.whole) }),
+    busy,
+    refresh,
     unhide: () => deal({ ...dealt, hidden: {} }),
   };
 }

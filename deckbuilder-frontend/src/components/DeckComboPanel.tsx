@@ -39,7 +39,7 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
   else if (!combos.length) note = "No combos yet. Make a link between two or more cards to start.";
   else if (!links.links.length) note = "None of your combos share a card with this deck.";
   else note = `${ready.length} in this deck · ${started.length} started`;
-  if (found && links.links.length) note += ` · ${found} suggested`;
+  if (found && links.links.length) note += ` · ${suggestions.list.length < found ? `${suggestions.list.length} of ` : ""}${found} suggested`;
   if (suggestions.failed) note += " · Suggestions could not be loaded";
 
   return (
@@ -54,6 +54,12 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
         <p className={styles.note}>{note}</p>
         {suggestions.on && suggestions.hidden > 0 && (
           <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.unhide}>Bring back hidden</button>
+        )}
+        {suggestions.on && (suggestions.every || found > suggestions.list.length) && (
+          <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.showEvery}>{suggestions.every ? "Show fewer suggestions" : `Show all ${found} suggestions`}</button>
+        )}
+        {suggestions.on && (
+          <button type="button" className={`btn-menu ${styles.all}`} disabled={suggestions.busy} title="Look at the card marks again" onClick={suggestions.refresh}>{suggestions.busy ? "Refreshing…" : "Refresh suggestions"}</button>
         )}
         <Link to="/combos" className={`btn-menu ${styles.all}`}>All combos</Link>
         <Button kind="main" className={styles.new} onClick={() => links.start()}>New link</Button>
@@ -86,6 +92,7 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
               <article key={item.id} className={styles.combo}>
                 <header className={styles.comboHead}>
                   <strong data-kind={kindOf(item.combo)}>{item.combo.name}</strong>
+                  {item.into && <span>New cards</span>}
                   <button type="button" className={`btn-action ${styles.edit}`} aria-label={`Hide ${item.combo.name}`} onClick={() => links.hide(item)}>Hide</button>
                   <button
                     type="button"
@@ -102,6 +109,7 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
                     <p>{i > 0 && !part.label && "with "}{part.cards.map((card) => card.name).join(", ")}</p>
                   </div>
                 ))}
+                {item.more.length > 0 && <button type="button" className={`btn-menu ${styles.more}`} onClick={() => suggestions.widen(item, true)}>Show {item.more.length} more</button>}
               </article>
             ))}
           </div>

@@ -74,7 +74,7 @@ export function DeckStatsPanel({
   const [drawValue, setDrawValue] = useState("Creature");
   const [drawNeed, setDrawNeed] = useState(1);
   const [drawN, setDrawN] = useState(7);
-  const { text: oracleByName, keywords: kwByName, marks: community, marksIn, marksFailed } = useSynergyData(cards);
+  const { text: oracleByName, keywords: kwByName, marks: community, marksIn, marksFailed, marksBusy, refreshMarks } = useSynergyData(cards);
   const played = useMemo(() => mainboard(cards).map(linkCardOf), [cards]);
   const synergyCards: SynergyCard[] = useMemo(
     () =>
@@ -180,7 +180,7 @@ export function DeckStatsPanel({
         ))}
       </div>
 
-      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} mine={links} onOpen={onOpenCard} onWeb={onWeb} />
+      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} onOpen={onOpenCard} onWeb={onWeb} />
 
       <div className={styles.grid3}>
         <section className={styles.card}>

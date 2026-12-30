@@ -42,7 +42,7 @@ type Props = {
   fits?: (card: ComboCard) => boolean;
   onAdd?: (card: ComboCard) => void;
   /** Guesses from card marks, drawn beside the links. They are in `combos` as well. */
-  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => void };
+  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => void };
 };
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */

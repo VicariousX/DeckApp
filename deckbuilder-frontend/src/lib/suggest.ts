@@ -18,10 +18,12 @@ export type Suggestion = {
   combo: ComboLock;
   /** Why each card is in it, by oracle id. */
   why: Record<string, string>;
-  /** Cards left out, because a side holds only so many. */
-  more: number;
-  /** Every card in it, also the ones left out. */
-  all: string[];
+  /** New cards that didn't fit, because a side shows only so many. They come up once these are kept. */
+  more: ComboCard[];
+  /** The same with every card in it. */
+  whole: ComboLock;
+  /** The person's own link for this theme, which these cards would join. */
+  into?: ComboLock;
 };
 
 export type Theme = {
@@ -40,8 +42,8 @@ export type Theme = {
 /** Suggestions the person has dealt with, and the cards that were in them then. */
 export type Settled = Record<string, string[]>;
 
-/** More than this on a side can't be read as one thing. */
-const SIDE = 6;
+/** More than this on a side is hard to check at a glance. */
+export const SIDE = 6;
 /** At most this many guesses at a combo. */
 const LOOPS = 3;
 const PREFIX = "suggest:";
@@ -67,6 +69,7 @@ const JOINED: Theme[] = [
   { id: "artifacts", name: "Artifacts", gains: ["artifacts-matter", "metalcraft"], feeds: ["artifacts-matter", "treasure", "clues", "food", "powerstone", "blood"], type: "Artifact" },
   { id: "enchantments", name: "Enchantments", gains: ["enchantress", "constellation"], feeds: ["enchantress", "roles", "shrines"], type: "Enchantment" },
   { id: "gear", name: "Equipment and Auras", gains: ["equipment", "aura", "modified"], feeds: ["equipment", "aura", "roles"] },
+  { id: "toughness", name: "Toughness and defenders", gains: ["toughness", "defender"], feeds: ["toughness", "defender", "walls"], type: "Wall" },
   { id: "connect", name: "Hitting players", gains: ["connect"], feeds: ["evasion", "extra-combat", "connect"] },
 ];
 
@@ -115,7 +118,7 @@ export function readMarks(marks: CommunityMark[]) {
  * The themes found in a deck, strongest first. Pairs that are already in the person's own links are
  * left out, and a theme they dealt with only comes back for cards that are new in it.
  */
-export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}): Suggestion[] {
+export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}): Suggestion[] {
   const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
   const { causes, read } = readMarks(marks);
   const known = knownPairs(mine);
@@ -153,29 +156,31 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       const [x, y] = [idOf(a.card), idOf(b.card)];
       return !known.has(pair(x, y)) && !(done.has(x) && done.has(y));
     };
+    const into = mine.find((link) => isThemeLink(link, theme.name));
+    const has = new Set(into?.columns.flatMap((column) => column.cards.map(idOf)));
+    const fresh = ({ piece }: { piece: DeckPiece }) => !has.has(idOf(piece.card));
     const cheap = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => a.piece.cmc - b.piece.cmc || a.piece.card.name.localeCompare(b.piece.card.name);
-    const left = feeds.filter((feed) => gains.some((gain) => open(feed.piece, gain.piece))).sort((a, b) => Number(b.marked) - Number(a.marked) || cheap(a, b));
-    const right = gains.filter((gain) => feeds.some((feed) => open(feed.piece, gain.piece))).sort(cheap);
+    const left = feeds.filter((feed) => gains.some((gain) => open(feed.piece, gain.piece))).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || Number(b.marked) - Number(a.marked) || cheap(a, b));
+    const right = gains.filter((gain) => feeds.some((feed) => open(feed.piece, gain.piece))).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || cheap(a, b));
     if (!left.length || !right.length) continue;
-    const shown = { left: left.slice(0, SIDE), right: right.slice(0, SIDE) };
+    const side = wide[theme.id] ?? SIDE;
+    const shown = { left: left.slice(0, side), right: right.slice(0, side) };
     found.push({
       id: theme.id,
-      combo: guess(theme.id, theme.name, "synergy", [
-        ["Feeds it", shown.left.map(({ piece }) => piece.card)],
-        ["Gains from it", shown.right.map(({ piece }) => piece.card)],
-      ]),
+      combo: asLink(theme, shown.left, shown.right),
+      whole: asLink(theme, left, right),
+      into,
       why: Object.fromEntries([...shown.left, ...shown.right].map(({ piece, why }) => [idOf(piece.card), why])),
-      all: [...left, ...right].map(({ piece }) => idOf(piece.card)),
-      more: left.length + right.length - shown.left.length - shown.right.length,
+      more: [...left.slice(side), ...right.slice(side)].filter(fresh).map(({ piece }) => piece.card),
       weight: Math.min(left.filter((feed) => feed.marked).length, SIDE) + Math.min(right.length, SIDE),
     });
   }
   found.sort((a, b) => b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
-  return [...loopsIn(cards, helps, known, settled), ...found];
+  return [...loopsIn(cards, helps, known, settled, wide), ...found];
 }
 
 /** Two cards that feed each other in different ways may go round and round, which makes a combo. */
-function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled): Suggestion[] {
+function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled, wide: Record<string, number>): Suggestion[] {
   const names = new Map(JOINED.map((theme) => [theme.id, theme.name]));
   const ways = (a: string, b: string) => [...(helps.get(`${a}>${b}`) ?? [])];
   const used = new Set<string>();
@@ -198,20 +203,42 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
     const left = others.filter((other) => !used.has(pair(id, idOf(other))));
     if (!left.length || found.length === LOOPS) continue;
     for (const other of left) used.add(pair(id, idOf(other)));
-    const shown = left.slice(0, SIDE);
+    const side = wide[`loop-${id}`] ?? SIDE;
+    const shown = left.slice(0, side);
     const say = (list: string[]) => [...new Set(list)].map((way) => names.get(way)).join(", ");
+    const loop = (cards: ComboCard[]) => guess(`loop-${id}`, "Possible combo", "combo", [["", [card]], ["", cards]]);
     found.push({
       id: `loop-${id}`,
-      combo: guess(`loop-${id}`, "Possible combo", "combo", [["", [card]], ["", shown]]),
+      combo: loop(shown),
+      whole: loop(left),
       why: {
         [id]: say(shown.flatMap((other) => ways(id, idOf(other)))),
         ...Object.fromEntries(shown.map((other) => [idOf(other), say(ways(idOf(other), id))])),
       },
-      all: [id, ...left.map(idOf)],
-      more: left.length - shown.length,
+      more: left.slice(side),
     });
   }
   return found;
+}
+
+const FEEDS = "Feeds it";
+const GAINS = "Gains from it";
+
+const asLink = (theme: Theme, feeds: { piece: DeckPiece }[], gains: { piece: DeckPiece }[]) =>
+  guess(theme.id, theme.name, "synergy", [[FEEDS, feeds.map(({ piece }) => piece.card)], [GAINS, gains.map(({ piece }) => piece.card)]]);
+
+/** A link kept from this theme before, unless its pairs were picked by hand since. */
+const isThemeLink = (link: ComboLock, name: string) =>
+  link.kind === "synergy" && !link.links && link.name === name && link.columns.length === 2 && link.columns[0].label === FEEDS && link.columns[1].label === GAINS;
+
+/** The person's own link with a suggestion's cards in it as well. */
+export function joinTheme(link: ComboLock, suggested: ComboLock): ComboLock {
+  const has = new Set(link.columns.flatMap((column) => column.cards.map(idOf)));
+  return {
+    ...link,
+    columns: link.columns.map((column, i) => ({ ...column, cards: [...column.cards, ...(suggested.columns[i]?.cards ?? []).filter((card) => !has.has(idOf(card)))] })),
+    updated_at: new Date().toISOString(),
+  };
 }
 
 const guess = (id: string, name: string, kind: ComboKind, parts: [string, ComboCard[]][]): ComboLock => ({

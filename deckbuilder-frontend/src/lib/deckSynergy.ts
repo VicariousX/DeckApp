@@ -13,7 +13,7 @@ import type { CommunityMark } from "./synergy/engine";
 const USUAL = Object.fromEntries(
   `
   etb:177,60 death:91,30 fodder:161,19 tokens:161,28 plus1:142,30 lifegain:68,13 graveyard:81,15 discard:66,8 draw:242,27 landfall:29,63 spells:134,24
-  artifacts:245,42 enchantments:188,21 gear:89,27 connect:20,45 stax:18,0 rocks:40,1 dorks:46,3 cost-reduce:43,1 combat-trigger:54,0 evasion:15,0
+  artifacts:245,42 enchantments:188,21 gear:89,27 connect:20,45 toughness:10,8 stax:18,0 rocks:40,1 dorks:46,3 cost-reduce:43,1 combat-trigger:54,0 evasion:15,0
   goad:7,0 ping:6,0 lifeloss:18,4 historic:0,6 vehicles:7,4 pw:15,13 sagas:19,3 counterspell:16,1 removal:103,0 wipe:24,0 theft:20,0 hate:8,0 morph:7,2
   bounce:24,0 exile:10,2 reanimate:20,0 flashback:9,1 impulse:28,1 tutor:40,0 ramp:87,0 ritual:19,0 rogues:13,2 shamans:12,1 druids:37,1 allies:7,3
   transform:15,0 adventure:5,1 humans:177,3 elves:43,12 goblins:13,4 zombies:17,4 vampires:6,2 soldiers:19,2 wizards:63,9 dragons:16,4 angels:9,1
@@ -25,7 +25,7 @@ const USUAL = Object.fromEntries(
   cycling:13,2 kicker:8,0 living-weapon:6,0 beasts:10,1 elementals:21,2 faeries:7,1 hydras:7,0 horrors:13,1 illusions:7,1 insects:5,0 snakes:6,0
   wolves:10,6 birds:18,4 constructs:10,0 advisors:10,0 artificers:14,0 gods:7,0 walls:7,1 alt-win:8,0 planechase:8,0 sneak:9,0 firebending:7,0 heal:9,0
   regenerate:8,0 earthbend:6,0 ferocious:0,6 legacy:0,11 seek-out:1,5 dice:5,2 devotion:0,6 additional-trigger:8,0 spiders:8,3 bears:6,0 dogs:14,2
-  plants:8,1 monks:7,0 uncounterable:16,0 toughness:0,5 phyrexian-mana:7,0 named-counters:14,0 villains:22,5 citizens:9,0 heroes:46,10
+  plants:8,1 monks:7,0 uncounterable:16,0 phyrexian-mana:7,0 named-counters:14,0 villains:22,5 citizens:9,0 heroes:46,10
 `.trim().split(/\s+/).map((entry) => {
     const [id, rates] = entry.split(":");
     return [id, rates.split(",").map((rate) => Number(rate) / 1000)];

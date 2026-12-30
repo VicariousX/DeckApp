@@ -19,6 +19,19 @@ export type MechanicMark = {
   flag_count: number;
 };
 
+const listeners = new Set<() => void>();
+
+/** Told whenever a mark or a vote was saved from this page. */
+export function onMarksChanged(heard: () => void): () => void {
+  listeners.add(heard);
+  return () => void listeners.delete(heard);
+}
+
+function saved(error: { message: string } | null): { error: string | null } {
+  if (!error) listeners.forEach((tell) => tell());
+  return { error: error?.message ?? null };
+}
+
 const VISIBLE: MarkStatus[] = ["proposed", "accepted", "locked", "flagged"];
 
 export async function isCurrentUserAdmin(userId: string): Promise<boolean> {
@@ -104,6 +117,7 @@ export async function proposeMark(
       "id, oracle_id, mechanic_id, relation, status, proposed_by, endorse_count, flag_count"
     )
     .maybeSingle();
+  saved(error);
   if (error) return { mark: null, error: error.message };
   return { mark: data as MechanicMark, error: null };
 }
@@ -120,7 +134,7 @@ export async function updateMark(
       updated_at: new Date().toISOString(),
     })
     .eq("id", markId);
-  return { error: error?.message ?? null };
+  return saved(error);
 }
 
 /** Saves the vote. The database updates the mark's totals and status (20261229_mark_votes.sql). */
@@ -134,7 +148,7 @@ export async function voteMark(
     user_id: userId,
     kind,
   });
-  return { error: error?.message ?? null };
+  return saved(error);
 }
 
 export async function lockMark(
@@ -150,7 +164,7 @@ export async function lockMark(
       updated_at: new Date().toISOString(),
     })
     .eq("id", markId);
-  return { error: error?.message ?? null };
+  return saved(error);
 }
 
 /** Confirm or reject a plotted mechanic so the community table can learn it. */

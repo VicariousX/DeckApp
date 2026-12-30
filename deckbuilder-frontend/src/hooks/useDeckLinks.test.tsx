@@ -5,10 +5,11 @@ import type { DeckCard } from "../types/deck";
 const asked = vi.hoisted(() => [] as string[][]);
 const reset = vi.hoisted(() => ({ combos: () => {} }));
 vi.mock("../services/mechanicMarkService", () => ({
+  onMarksChanged: () => () => {},
   listMarksForOracles: async (ids: string[]) => {
     asked.push(ids);
     const mark = (oracle_id: string, mechanic_id: string, relation: string, status = "locked") => ({ oracle_id, mechanic_id, relation, status });
-    return { marks: [mark("krenko", "creature-tokens", "cause"), mark("tremors", "etb", "benefit"), mark("purphoros", "etb", "benefit"), mark("bolt", "etb", "benefit", "proposed")], error: null };
+    return { marks: [mark("krenko", "creature-tokens", "cause"), mark("tremors", "etb", "benefit"), mark("purphoros", "etb", "benefit"), ...ids.filter((id) => id.startsWith("gain")).map((id) => mark(id, "etb", "benefit")), mark("bolt", "etb", "benefit", "proposed")], error: null };
   },
 }));
 vi.mock("../lib/catalog/db", () => ({ getPreferredPrintsByOracle: async () => new Map() }));
@@ -30,7 +31,7 @@ vi.mock("../services/comboStore", async () => {
   const heard = new Set<() => void>();
   const set = (next: Combo[]) => { combos = next; heard.forEach((tell) => tell()); };
   reset.combos = () => set([]);
-  const store = { refresh() {}, add: (combo: Combo) => set([...combos, combo]), update: () => {}, remove: () => {} };
+  const store = { refresh() {}, add: (combo: Combo) => set([...combos, combo]), update: (id: string, next: (combo: Combo) => Combo) => set(combos.map((combo) => (combo.id === id ? next(combo) : combo))), remove: () => {} };
   return {
     comboStore: () => store,
     useCombos: () => ({ combos: useSyncExternalStore((tell) => { heard.add(tell); return () => heard.delete(tell); }, () => combos), loaded: true, error: null, unsaved: false }),
@@ -89,6 +90,34 @@ it("counts what was kept in one deck as kept in another, and only asks about car
   const more = await open(true, "f", [...cards, card("purphoros")]);
   await waitFor(() => expect(more.result.current.suggestions.total).toBe(1));
   expect(more.result.current.suggestions.list[0].combo.columns.map((part) => part.cards.map((item) => item.name))).toEqual([["krenko"], ["purphoros"]]);
+  act(() => more.result.current.keep(more.result.current.suggestions.list[0]));
+  // It joins the synergy kept before, so there is still one.
+  expect(more.result.current.combos.map((combo) => combo.columns.map((part) => part.cards.map((item) => item.name)))).toEqual([[["krenko"], ["tremors", "purphoros"]]]);
+  expect(more.result.current.suggestions.total).toBe(0);
+});
+
+it("brings up the cards that were left out once the first ones are kept, a few at a time", async () => {
+  const many = [card("krenko"), ...Array.from({ length: 9 }, (_, i) => card(`gain${i}`))];
+  const { result } = await open(true, "g", many);
+  await waitFor(() => expect(result.current.suggestions.total).toBe(1));
+  expect(result.current.suggestions.list[0].more).toHaveLength(3);
+  act(() => result.current.keep(result.current.suggestions.list[0]));
+  expect(result.current.suggestions.list[0]).toMatchObject({ more: [], into: { name: "Creatures entering" } });
+  expect(result.current.suggestions.list[0].combo.columns[1].cards.map((item) => item.name)).toEqual(["gain6", "gain7", "gain8"]);
+  act(() => result.current.keep(result.current.suggestions.list[0]));
+  expect(result.current.suggestions.total).toBe(0);
+  expect(result.current.combos[0].columns[1].cards).toHaveLength(9);
+});
+
+it("keeps every card of a suggestion once all are shown", async () => {
+  const many = [card("krenko"), ...Array.from({ length: 9 }, (_, i) => card(`gain${i}`))];
+  const { result } = await open(true, "g", many);
+  await waitFor(() => expect(result.current.suggestions.total).toBe(1));
+  act(() => result.current.suggestions.widen(result.current.suggestions.list[0], true));
+  expect(result.current.suggestions.list[0]).toMatchObject({ more: [] });
+  act(() => result.current.keep(result.current.suggestions.list[0]));
+  expect(result.current.combos[0].columns[1].cards).toHaveLength(9);
+  expect(result.current.suggestions.total).toBe(0);
 });
 
 it("keeps a hidden one hidden in that deck only", async () => {
