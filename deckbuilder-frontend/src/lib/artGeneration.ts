@@ -1,4 +1,4 @@
-import { supabase } from "./supabaseClient";
+import { authHeader } from "./authHeader";
 import { withSmearedEdges, type Box } from "./artPlacement";
 import { loadArt } from "./proxyImages";
 
@@ -27,14 +27,13 @@ export const keepPicture = (img: HTMLImageElement) => toBlob(img, 2100, "image/j
 
 /** Draws a picture from words, or changes the one given. Uses the free daily allowance. */
 export async function drawArt(prompt: string, from?: HTMLImageElement | HTMLCanvasElement): Promise<Blob> {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new Error("Sign in to generate art.");
+  const headers = await authHeader("Sign in to generate art.");
   const body = new FormData();
   body.set("prompt", prompt);
   if (from) body.set("image", await toBlob(from, MAX_INPUT, "image/png"), "picture.png");
   const res = await fetch("/api/proxy-art/generate", {
     method: "POST",
-    headers: { Authorization: `Bearer ${data.session.access_token}` },
+    headers,
     body,
   }).catch(() => {
     throw new Error("The picture could not be made. Check your connection and try again.");

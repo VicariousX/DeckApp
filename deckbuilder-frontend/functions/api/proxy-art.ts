@@ -1,12 +1,7 @@
-interface Env {
-  PROXY_ART: R2Bucket;
-}
+import { json, refuseUnlessAdmin, type AccountEnv } from "../_lib/account";
 
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+interface Env extends AccountEnv {
+  PROXY_ART: R2Bucket;
 }
 
 function extFor(type: string): string {
@@ -70,6 +65,8 @@ async function fetchImage(sourceUrl: string): Promise<{ buffer: ArrayBuffer; con
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
+  const refused = await refuseUnlessAdmin(context.request, context.env);
+  if (refused) return refused;
   const bucket = context.env.PROXY_ART;
   if (!bucket) return json({ error: "R2 binding PROXY_ART is not configured." }, 500);
   const form = await context.request.formData();
@@ -120,6 +117,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
+  const refused = await refuseUnlessAdmin(context.request, context.env);
+  if (refused) return refused;
   const bucket = context.env.PROXY_ART;
   if (!bucket) return json({ error: "R2 binding PROXY_ART is not configured." }, 500);
   const url = new URL(context.request.url);

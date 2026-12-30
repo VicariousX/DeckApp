@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { authHeader } from "../lib/authHeader";
 import type { OverlayTemplate, ProxyFields } from "../lib/overlayTemplates";
 
 export type ProxySet = {
@@ -145,8 +146,20 @@ export async function saveProxyDesign(oracleId: string, design: ProxyCardDesign)
   body.set("oracle_id", oracleId);
   body.set("side", "design");
   body.set("design", JSON.stringify(design));
-  const res = await fetch("/api/proxy-art", { method: "POST", body }).catch(() => null);
-  return Boolean(res?.ok);
+  return send("/api/proxy-art", { method: "POST", body });
+}
+
+/** Clears everything stored for a card. True when it worked. */
+export function deleteProxyImages(oracleId: string): Promise<boolean> {
+  return send(`/api/proxy-art?oracle_id=${encodeURIComponent(oracleId)}`, { method: "DELETE" });
+}
+
+async function send(url: string, init: RequestInit): Promise<boolean> {
+  try {
+    return (await fetch(url, { ...init, headers: await authHeader("Sign in to change the proxy set.") })).ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function deleteProxyCard(id: string): Promise<{ error: string | null }> {

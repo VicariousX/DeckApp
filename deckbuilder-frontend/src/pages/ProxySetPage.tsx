@@ -5,7 +5,7 @@ import { isProxyAdmin } from "../lib/proxyAdmin";
 import { namesFromList } from "../lib/proxyCard";
 import { downloadBlob } from "../lib/proxyImages";
 import { useProxyTemplates } from "../hooks/useProxyTemplates";
-import { deleteProxyCard, ensureDefaultProxySet, listProxyCards, type ProxySet, type ProxySetCard } from "../services/proxySetService";
+import { deleteProxyCard, deleteProxyImages, ensureDefaultProxySet, listProxyCards, type ProxySet, type ProxySetCard } from "../services/proxySetService";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorNotice } from "../components/ErrorNotice";
@@ -79,7 +79,7 @@ export function ProxySetPage() {
     }
     setInfo(`${card.name} removed.`);
     // The card is gone from the set either way; this clears its stored images.
-    await fetch(`/api/proxy-art?oracle_id=${encodeURIComponent(card.oracle_id)}`, { method: "DELETE" }).catch(() => undefined);
+    await deleteProxyImages(card.oracle_id);
   }
 
   async function download(card: ProxySetCard) {
