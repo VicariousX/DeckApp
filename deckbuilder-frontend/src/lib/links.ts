@@ -1,0 +1,220 @@
+import {
+  linksForNewCard,
+  newColumn,
+  pruneLinks,
+  type ComboCard,
+  type ComboColumn,
+  type ComboKind,
+  type ComboLock,
+} from "./combos";
+
+export const ROLES = [
+  "Engine", "Untapper", "Mana source", "Sacrifice outlet", "Token maker", "Payoff", "Copier",
+  "Tutor", "Setup", "Gives haste", "Protection", "Card draw", "Power boost",
+];
+
+export const RESULTS = [
+  "Infinite mana", "Infinite damage", "Infinite attackers", "Wins the game", "Draws cards",
+  "Makes mana", "Damage", "Protects it", "Finds the piece", "Bigger creatures",
+];
+
+const oracleOf = (card: { oracle_id: string }) => card.oracle_id.toLowerCase();
+
+export const kindOf = (combo: ComboLock): ComboKind => combo.kind ?? "combo";
+
+/** The role people gave a part. "Piece A" and the like were filled in by the app, so they say nothing. */
+export function roleOf(column: ComboColumn): string {
+  const label = (column.label ?? "").trim();
+  return /^piece [a-z]$/i.test(label) ? "" : label;
+}
+
+export function guessKind(result: string): ComboKind {
+  return /infinite|\bwins?\b/i.test(result) ? "combo" : "synergy";
+}
+
+/* ---------- a link against a deck ---------- */
+
+export type LinkPart = {
+  id: string;
+  role: string;
+  /** Any one of these is enough. */
+  cards: { card: ComboCard; inDeck: boolean }[];
+  filled: boolean;
+};
+
+export type DeckLink = {
+  combo: ComboLock;
+  parts: LinkPart[];
+  have: number;
+  need: number;
+  ready: boolean;
+};
+
+/** Counts parts, not cards: "one of these four" is one thing to have. */
+export function linkInDeck(combo: ComboLock, inDeck: ReadonlySet<string>): DeckLink {
+  const parts = combo.columns
+    .filter((column) => column.cards.length > 0)
+    .map((column) => {
+      const cards = column.cards.map((card) => ({ card, inDeck: inDeck.has(oracleOf(card)) }));
+      return { id: column.id, role: roleOf(column), cards, filled: cards.some((item) => item.inDeck) };
+    });
+  const have = parts.filter((part) => part.filled).length;
+  return { combo, parts, have, need: parts.length, ready: parts.length > 0 && have === parts.length };
+}
+
+/**
+ * The links that touch this deck: complete ones first, then the closest to it.
+ * `fits` leaves out links whose missing parts can't be played here.
+ */
+export function linksForDeck(
+  combos: ComboLock[],
+  inDeck: ReadonlySet<string>,
+  fits: (card: ComboCard) => boolean = () => true
+): DeckLink[] {
+  return combos
+    .map((combo) => linkInDeck(combo, inDeck))
+    .filter((link) => link.have > 0 && link.parts.every((part) => part.filled || part.cards.some((item) => fits(item.card))))
+    .sort(
+      (a, b) =>
+        Number(b.ready) - Number(a.ready) ||
+        a.need - a.have - (b.need - b.have) ||
+        a.combo.name.localeCompare(b.combo.name)
+    );
+}
+
+export function hasCard(combo: ComboLock, oracle: string): boolean {
+  return combo.columns.some((column) => column.cards.some((card) => oracleOf(card) === oracle));
+}
+
+/** How many links each card is in, by oracle id. */
+export function linkCounts(combos: ComboLock[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const combo of combos) {
+    const here = new Set(combo.columns.flatMap((column) => column.cards.map(oracleOf)));
+    for (const oracle of here) counts.set(oracle, (counts.get(oracle) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** The cards that work with this one. A card that shares both kinds of link shows as a combo. */
+export function partnersOf(combos: ComboLock[], oracle: string): Map<string, ComboKind> {
+  const out = new Map<string, ComboKind>();
+  for (const combo of combos) {
+    if (!hasCard(combo, oracle)) continue;
+    for (const column of combo.columns) {
+      // Cards in the same part replace each other. They don't work together.
+      if (column.cards.some((card) => oracleOf(card) === oracle)) continue;
+      for (const card of column.cards) {
+        const key = oracleOf(card);
+        if (out.get(key) !== "combo") out.set(key, kindOf(combo));
+      }
+    }
+  }
+  out.delete(oracle);
+  return out;
+}
+
+/* ---------- making and changing a link ---------- */
+
+export type DraftPart = { id: string; role: string; cards: ComboCard[] };
+
+export type LinkDraft = {
+  /** The link being changed, or null for a new one. */
+  editing: string | null;
+  parts: DraftPart[];
+  result: string;
+  /** Null until the person picks, so it can follow what they write. */
+  kind: ComboKind | null;
+  /** The part the next card is a swap for. */
+  swapFor: string | null;
+};
+
+const newPart = (card: ComboCard): DraftPart => ({ id: newColumn().id, role: "", cards: [card] });
+
+export function newDraft(cards: ComboCard[] = []): LinkDraft {
+  return { editing: null, parts: cards.map(newPart), result: "", kind: null, swapFor: null };
+}
+
+export function draftOf(combo: ComboLock): LinkDraft {
+  return {
+    editing: combo.id,
+    parts: combo.columns
+      .filter((column) => column.cards.length > 0)
+      .map((column) => ({ id: column.id, role: roleOf(column), cards: column.cards })),
+    result: combo.name,
+    kind: kindOf(combo),
+    swapFor: null,
+  };
+}
+
+export const draftKind = (draft: LinkDraft): ComboKind => draft.kind ?? guessKind(draft.result);
+
+export function draftHas(draft: LinkDraft, oracle: string): boolean {
+  return draft.parts.some((part) => part.cards.some((card) => oracleOf(card) === oracle));
+}
+
+export function addToDraft(draft: LinkDraft, card: ComboCard): LinkDraft {
+  if (draftHas(draft, oracleOf(card))) return draft;
+  const swap = draft.parts.find((part) => part.id === draft.swapFor);
+  if (!swap) return { ...draft, parts: [...draft.parts, newPart(card)] };
+  return {
+    ...draft,
+    swapFor: null,
+    parts: draft.parts.map((part) => (part === swap ? { ...part, cards: [...part.cards, card] } : part)),
+  };
+}
+
+export function removeFromDraft(draft: LinkDraft, partId: string, oracle: string): LinkDraft {
+  const parts = draft.parts
+    .map((part) => (part.id === partId ? { ...part, cards: part.cards.filter((card) => oracleOf(card) !== oracle) } : part))
+    .filter((part) => part.cards.length > 0);
+  return { ...draft, parts, swapFor: parts.some((part) => part.id === draft.swapFor) ? draft.swapFor : null };
+}
+
+/** A tap on a card in the deck puts it in, and a second tap takes it out. */
+export function toggleInDraft(draft: LinkDraft, card: ComboCard): LinkDraft {
+  const holder = draft.parts.find((part) => part.cards.some((item) => oracleOf(item) === oracleOf(card)));
+  return holder ? removeFromDraft(draft, holder.id, oracleOf(card)) : addToDraft(draft, card);
+}
+
+/** What is still missing before it can be saved, or "" when it can. */
+export function draftNeeds(draft: LinkDraft): string {
+  if (draft.parts.length === 0) return "Add two cards to save";
+  if (draft.parts.length === 1) return "Add one more card to save";
+  return draft.result.trim() ? "" : "Say what happens to save";
+}
+
+/** The link as it will be stored. Pass the current one when changing it, so nothing else in it is lost. */
+export function applyDraft(draft: LinkDraft, current?: ComboLock): ComboLock {
+  const before = new Map(current?.columns.map((column) => [column.id, column]));
+  const columns: ComboColumn[] = draft.parts.map((part) => {
+    const old = before.get(part.id);
+    const label = part.role.trim();
+    return {
+      ...(old ?? newColumn()),
+      id: part.id,
+      // "Piece A" stays as it was unless a role was given.
+      label: label || (old && !roleOf(old) ? old.label : ""),
+      cards: part.cards,
+      face: Math.min(old?.face ?? 0, part.cards.length - 1),
+    };
+  });
+  const next: ComboLock = {
+    ...(current ?? { id: `cmb-${crypto.randomUUID()}` }),
+    name: draft.result.trim(),
+    kind: draftKind(draft),
+    columns,
+    updated_at: new Date().toISOString(),
+  };
+  if (!current?.links) return next;
+
+  // Pairs were picked by hand, so keep those choices and link only the cards that are new.
+  const known = new Set(current.columns.flatMap((column) => column.cards.map((card) => card.oracle_id)));
+  let linked = next;
+  for (const column of columns) {
+    for (const card of column.cards) {
+      if (!known.has(card.oracle_id)) linked = { ...linked, links: linksForNewCard(linked, card.oracle_id, column.id) };
+    }
+  }
+  return pruneLinks(linked);
+}

@@ -58,12 +58,24 @@
   gap: 1rem;
 }
 
+.making {
+  grid-template-columns: 13.5rem minmax(0, 1fr) 22.5rem;
+}
+
+@media (max-width: 900px) {
+  .making {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    padding-bottom: 50dvh;
+  }
+}
+
 @media (max-width: 820px) {
   .header {
     flex-direction: column;
     gap: 0.75rem;
   }
-  .layout {
+  .layout,
+  .making {
     grid-template-columns: 1fr;
   }
 }

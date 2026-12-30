@@ -9,6 +9,7 @@ export type ComboCard = {
 
 export type ComboColumn = {
   id: string;
+  /** What these cards do in the combo, such as "Untapper". */
   label: string;
   face: number;
   cards: ComboCard[];
@@ -19,9 +20,15 @@ export type ComboLink = {
   b: string;
 };
 
+/** A combo loops or wins with every part. A synergy is cards that are better together. */
+export type ComboKind = "combo" | "synergy";
+
 export type ComboLock = {
   id: string;
+  /** What happens, such as "Infinite mana". */
   name: string;
+  /** Missing on anything saved before synergies existed, which were all combos. */
+  kind?: ComboKind;
   columns: ComboColumn[];
   /** Cross-column pairs. Missing means every pair is linked. */
   links?: ComboLink[];
@@ -115,6 +122,29 @@ export function removeCard(combo: ComboLock, columnId: string, cardId: string): 
       return { ...column, cards, face: cards.length ? Math.min(column.face, cards.length - 1) : 0 };
     }),
   });
+}
+
+/** A card as the card service sends it, in the shape combos keep. */
+export function comboCardFrom(card: {
+  id: string;
+  oracle_id?: string;
+  name: string;
+  type_line?: string;
+  image_uris?: { normal?: string; small?: string } | null;
+  card_faces?: { image_uris?: { normal?: string; small?: string } | null }[] | null;
+}): ComboCard {
+  return {
+    id: card.id,
+    oracle_id: card.oracle_id || card.id,
+    scryfall_id: card.id,
+    name: card.name,
+    type_line: card.type_line || "",
+    image:
+      card.image_uris?.normal ||
+      card.image_uris?.small ||
+      card.card_faces?.[0]?.image_uris?.normal ||
+      card.card_faces?.[0]?.image_uris?.small,
+  };
 }
 
 const PREFIX = "deckapp.combos.";

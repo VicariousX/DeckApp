@@ -6,10 +6,10 @@ import { useSynergyData } from "../hooks/useSynergyData";
 import { SynergyMap } from "../components/SynergyMap";
 import type { SynergyCard } from "../lib/synergy/engine";
 import {
+  comboCardFrom,
   isLinked,
   linksForNewCard,
   newColumn,
-  newCombo,
   pairingCount,
   pruneLinks,
   removeCard,
@@ -20,6 +20,8 @@ import {
   type ComboLock,
 } from "../lib/combos";
 import { ComboAtlas } from "../components/ComboAtlas";
+import { LinkMaker } from "../components/LinkMaker";
+import { applyDraft, draftOf, kindOf, newDraft, type LinkDraft } from "../lib/links";
 import { comboStore, useCombos } from "../services/comboStore";
 import { CardEnlargeOverlay } from "../components/CardImage";
 import { CardInspectorModal } from "../components/CardInspectorModal";
@@ -43,28 +45,6 @@ const VIEWS = [
 ] as const;
 type ViewMode = (typeof VIEWS)[number]["id"];
 
-
-function cardFromNamed(card: {
-  id: string;
-  oracle_id?: string;
-  name: string;
-  type_line?: string;
-  image_uris?: { normal?: string; small?: string } | null;
-  card_faces?: { image_uris?: { normal?: string; small?: string } | null }[] | null;
-}): ComboCard {
-  return {
-    id: card.id,
-    oracle_id: card.oracle_id || card.id,
-    scryfall_id: card.id,
-    name: card.name,
-    type_line: card.type_line || "",
-    image:
-      card.image_uris?.normal ||
-      card.image_uris?.small ||
-      card.card_faces?.[0]?.image_uris?.normal ||
-      card.card_faces?.[0]?.image_uris?.small,
-  };
-}
 
 function ColumnAdd({
   busy,
@@ -203,7 +183,8 @@ function Column({
         <input
           className={styles.columnLabel}
           value={column.label}
-          placeholder="Column"
+          placeholder="Role"
+          aria-label="What these cards do"
           onChange={(e) => onRename(e.target.value)}
         />
         <button type="button" className={`btn-icon ${styles.textBtn}`} onClick={onRemoveColumn} aria-label="Remove column">
@@ -313,6 +294,7 @@ export function CombosPage() {
   const { combos, loaded, unsaved, error: syncError } = useCombos(userId);
   const [pickedId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>("lock");
+  const [draft, setDraft] = useState<LinkDraft | null>(null);
   const cardSize = useCardSize("combos");
   useEffect(() => {
     return registerSettings((pathname) => {
@@ -352,7 +334,7 @@ export function CombosPage() {
       setError(err ?? "Card not found.");
       return;
     }
-    const next = cardFromNamed(card);
+    const next = comboCardFrom(card);
     store.update(comboId, (c) => {
       const col = c.columns.find((x) => x.id === colId);
       if (!col) return c;
@@ -365,6 +347,18 @@ export function CombosPage() {
         links: linksForNewCard(c, next.oracle_id, colId),
       };
     });
+  }
+
+  function saveDraft() {
+    if (!draft) return;
+    const current = combos.find((c) => c.id === draft.editing);
+    if (current) store.update(current.id, (now) => applyDraft(draft, now));
+    else {
+      const made = applyDraft(draft);
+      store.add(made);
+      setActiveId(made.id);
+    }
+    setDraft(null);
   }
 
   return (
@@ -391,18 +385,16 @@ export function CombosPage() {
         </div>
       </header>
 
-      <div className={styles.layout}>
+      <div className={`${styles.layout}${draft ? ` ${styles.making}` : ""}`}>
         <aside className={styles.sidebar}>
           <button
             type="button"
             className={styles.primaryBtn}
             onClick={() => {
-              const combo = newCombo(`Combo ${combos.length + 1}`);
-              store.add(combo);
-              setActiveId(combo.id);
+              setDraft(newDraft());
             }}
           >
-            New combo
+            New link
           </button>
           <ul className={styles.comboList}>
             {combos.map((c) => (
@@ -413,7 +405,7 @@ export function CombosPage() {
                   onClick={() => setActiveId(c.id)}
                 >
                   <span>{c.name}</span>
-                  <small>{c.columns.reduce((n, col) => n + col.cards.length, 0)} cards</small>
+                  <small>{kindOf(c) === "combo" ? "Combo" : "Synergy"} · {c.columns.reduce((n, col) => n + col.cards.length, 0)} cards</small>
                 </button>
               </li>
             ))}
@@ -432,7 +424,7 @@ export function CombosPage() {
             </p>
           )}
           {!active && !loaded && !syncError && <p className={styles.muted}>Loading your combos…</p>}
-          {!active && loaded && <p className={styles.muted}>No combos yet. Create one, then add cards.</p>}
+          {!active && loaded && <p className={styles.muted}>No combos yet. Make a link between two or more cards to start.</p>}
           {active && (
             <>
               <div className={styles.comboHead}>
@@ -444,6 +436,9 @@ export function CombosPage() {
                 <span className={styles.pairings}>
                   {pairs} pairing{pairs === 1 ? "" : "s"}
                 </span>
+                <button type="button" className={`btn-action ${styles.textBtn}`} onClick={() => setDraft(draftOf(active))}>
+                  Edit
+                </button>
                 <button type="button" className={`btn-action is-danger ${styles.textBtn}`} onClick={() => setDeleteId(active.id)}>
                   Delete
                 </button>
@@ -543,6 +538,14 @@ export function CombosPage() {
           )}
           {error && <p className={styles.error}>{error}</p>}
         </section>
+        {draft && (
+          <LinkMaker
+            draft={draft}
+            onChange={(change) => setDraft((now) => now && change(now))}
+            onSave={saveDraft}
+            onClose={() => setDraft(null)}
+          />
+        )}
       </div>
 
       {ctx && (
