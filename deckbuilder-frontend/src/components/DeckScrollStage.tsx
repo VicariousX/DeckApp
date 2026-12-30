@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CardEnlargeOverlay } from "./CardImage";
 import { CardInspectorModal } from "./CardInspectorModal";
@@ -81,6 +81,8 @@ type Props = {
   onToggleTarget?: (card: DeckCard) => void;
   onTargetSwipe?: (card: DeckCard, dir: "add" | "remove") => void;
   onArtBridge?: (api: ScrollArtBridge | null) => void;
+  /** Opens the card's menu. */
+  onContext?: (e: ReactMouseEvent, card: DeckCard) => void;
 };
 
 export type ScrollArtBridge = {
@@ -129,6 +131,7 @@ export function DeckScrollStage({
   onToggleTarget,
   onTargetSwipe,
   onArtBridge,
+  onContext,
 }: Props) {
   const isMobile = useIsMobile();
   const [span, setSpan] = useState(() =>
@@ -744,6 +747,7 @@ export function DeckScrollStage({
       {imageOpacity > 0.04 && (
         <div
           className={styles.cardFit}
+          onContextMenu={onContext && current ? (e) => onContext(e, current) : undefined}
           style={{
             opacity: imageOpacity,
             flex: "1 1 auto",

@@ -1,0 +1,28 @@
+.peek {
+  position: fixed;
+  z-index: var(--z-menu);
+  box-sizing: border-box;
+  width: 300px;
+  padding: 0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.peek h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.peek > p {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+}
+
+.peek > p strong {
+  color: var(--color-text-accent);
+}

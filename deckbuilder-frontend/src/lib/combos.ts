@@ -11,6 +11,8 @@ export type ComboColumn = {
   id: string;
   /** What these cards do in the combo, such as "Untapper". */
   label: string;
+  /** How they do it, in the person's own words. */
+  note?: string;
   face: number;
   cards: ComboCard[];
 };
@@ -35,7 +37,9 @@ export type ComboLock = {
   updated_at: string;
 };
 
-export function pairKey(a: string, b: string): string {
+export function pairKey(first: string, second: string): string {
+  const a = first.toLowerCase();
+  const b = second.toLowerCase();
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
@@ -104,24 +108,12 @@ export function linksForNewCard(combo: ComboLock, oracleId: string, colId: strin
 
 export function pruneLinks(combo: ComboLock): ComboLock {
   const live = new Set(
-    combo.columns.flatMap((c) => c.cards.map((x) => x.oracle_id))
+    combo.columns.flatMap((c) => c.cards.map((x) => x.oracle_id.toLowerCase()))
   );
   const links = resolvedLinks(combo).filter(
-    (l) => live.has(l.a) && live.has(l.b)
+    (l) => live.has(l.a.toLowerCase()) && live.has(l.b.toLowerCase())
   );
   return { ...combo, links };
-}
-
-/** Takes one card out of one column. The next card in the column comes to the front. */
-export function removeCard(combo: ComboLock, columnId: string, cardId: string): ComboLock {
-  return pruneLinks({
-    ...combo,
-    columns: combo.columns.map((column) => {
-      if (column.id !== columnId) return column;
-      const cards = column.cards.filter((card) => card.id !== cardId);
-      return { ...column, cards, face: cards.length ? Math.min(column.face, cards.length - 1) : 0 };
-    }),
-  });
 }
 
 /** A card as the card service sends it, in the shape combos keep. */
@@ -198,8 +190,4 @@ export function saveCombos(userId: string | null, combos: ComboLock[]): void {
   } catch {
     /* ignore quota */
   }
-}
-
-export function pairingCount(combo: ComboLock): number {
-  return resolvedLinks(combo).length;
 }

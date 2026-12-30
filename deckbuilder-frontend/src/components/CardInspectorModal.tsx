@@ -24,6 +24,7 @@ import {
   ART_SUBS,
   InfoTab,
   INFO_SUBS,
+  LinksTab,
   MechanicsTab,
   PlacesTab,
   SubTabRail,
@@ -179,10 +180,10 @@ export function CardInspectorModal({
   const shellRef = useRef<HTMLDivElement | null>(null);
 
   const card = displayCard;
-  /** The Keep tab reads nothing until it is opened, then keeps its place for that card. */
-  const [placesFor, setPlacesFor] = useState<string | null>(null);
-  if (active === "places" && placesFor !== scryfallId) setPlacesFor(scryfallId);
-  const placesOpened = placesFor === scryfallId;
+  /** Keep and Links read nothing until they are opened, then keep their place for that card. */
+  const [opened, setOpened] = useState<{ card: string; tabs: TabId[] }>({ card: scryfallId, tabs: [] });
+  const openedTabs = opened.card === scryfallId ? opened.tabs : [];
+  if (!openedTabs.includes(active)) setOpened({ card: scryfallId, tabs: [...openedTabs, active] });
   const twoFaced = Boolean(displayCard && isMultiCard(displayCard) && frontSrc && backSrc && frontSrc !== backSrc);
   const [flippedId, setFlippedId] = useState<string | null>(null);
   const flipped = flippedId === scryfallId;
@@ -226,6 +227,12 @@ export function CardInspectorModal({
             onLeave={onClose}
           />
         ),
+      },
+      {
+        id: "links",
+        label: "Links",
+        keepMounted: true,
+        render: () => <LinksTab card={baseCard} onLeave={onClose} />,
       },
       {
         id: "mechanics",
@@ -747,7 +754,7 @@ export function CardInspectorModal({
               )}
 
               {tabs.map((tab) => {
-                if (tab.id !== active && !(tab.keepMounted && placesOpened)) return null;
+                if (tab.id !== active && !(tab.keepMounted && openedTabs.includes(tab.id))) return null;
                 const subId = tab.subTabs
                   ? subByTab[tab.id] ?? tab.subTabs[0]?.id ?? null
                   : null;

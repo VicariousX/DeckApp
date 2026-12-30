@@ -81,6 +81,20 @@
   padding: 0.2rem;
 }
 
+.stepper .number {
+  width: 3rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+@media (pointer: coarse) {
+  /* Smaller text makes phones zoom in on the field. */
+  .stepper .number {
+    font-size: 16px;
+  }
+}
+
 .fly {
   display: flex;
   flex-direction: column;

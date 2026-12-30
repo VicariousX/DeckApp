@@ -1,0 +1,209 @@
+.web {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.web:active {
+  cursor: grabbing;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+  transition: opacity 0.25s;
+}
+
+.line[data-kind="combo"] {
+  stroke: var(--link-combo);
+  stroke-width: 3;
+  stroke-opacity: 0.85;
+}
+
+.line[data-missing] {
+  stroke-dasharray: 5 6;
+}
+
+.pull {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+}
+
+.hub,
+.card {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.25s;
+}
+
+.line[data-off],
+.hub[data-off],
+.card[data-off] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hub rect {
+  fill: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface));
+  stroke: var(--color-accent);
+}
+
+.hub text {
+  fill: var(--color-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.hub[data-kind="combo"] rect {
+  fill: var(--link-combo);
+  stroke: var(--link-combo);
+}
+
+.hub[data-kind="combo"] text {
+  fill: #2a1a00;
+}
+
+.hub[data-kind="combo"]:not([data-ready]) rect {
+  fill: var(--color-surface);
+  stroke-dasharray: 4 4;
+}
+
+.hub[data-kind="combo"]:not([data-ready]) text {
+  fill: var(--link-combo-ink);
+}
+
+.dot {
+  fill: var(--color-accent);
+}
+
+.hub:focus-visible rect,
+.hub:focus-visible .dot,
+.card:focus-visible .edge,
+.card[data-marked] .edge {
+  stroke: var(--color-text);
+  stroke-width: 4;
+}
+
+.back {
+  fill: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface));
+}
+
+.edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-bg) 70%, black);
+  stroke-width: 2.5;
+}
+
+.card[data-missing] image {
+  opacity: 0.5;
+}
+
+.card[data-missing] .edge {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 5 5;
+}
+
+/* Names keep a rim in the page's color, so a line behind them doesn't get in the way. */
+.card text {
+  fill: var(--color-text);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-linejoin: round;
+  stroke-width: 6px;
+  text-anchor: middle;
+}
+
+.role {
+  fill: var(--color-text-accent);
+  font-weight: 500;
+}
+
+.fork rect {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 4 3;
+}
+
+.fork text {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* The picture fades and the name stays readable. */
+.card[data-clash] image,
+.card[data-clash] .edge {
+  opacity: 0.28;
+}
+
+.card[data-clash] text {
+  fill: var(--color-text-muted);
+}
+
+.line[data-clash] {
+  stroke-dasharray: 2 7;
+  stroke-opacity: 0.35;
+}
+
+.disc {
+  fill: var(--color-text);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.pair path {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.pair[data-pair="no"] .disc {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+}
+
+.pair[data-pair="no"] path {
+  stroke: var(--color-text);
+}
+
+.pair:hover .disc {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.plus {
+  cursor: crosshair;
+}
+
+.plus circle {
+  fill: var(--color-text);
+}
+
+.plus path {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-width: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .hub,
+  .card {
+    transition: none;
+  }
+}

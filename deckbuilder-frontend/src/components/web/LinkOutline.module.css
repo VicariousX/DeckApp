@@ -1,0 +1,241 @@
+.outline {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.55rem;
+  box-sizing: border-box;
+  width: 19.5rem;
+  min-height: 0;
+  padding: 0.75rem 0 0;
+  border-right: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+}
+
+.outline button {
+  font-family: inherit;
+}
+
+.by {
+  display: inline-flex;
+  align-self: start;
+  margin: 0 0.75rem;
+}
+
+.by button {
+  height: 2.1rem;
+  padding: 0 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.search {
+  box-sizing: border-box;
+  height: var(--control-h);
+  margin: 0 0.75rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.search::placeholder {
+  color: var(--color-text-muted);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.5rem 1rem;
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list h3 {
+  margin: 0.5rem 0.4rem 0.2rem;
+  color: var(--color-text-accent);
+  font-size: 0.86rem;
+}
+
+.list h3[data-kind="combo"] {
+  color: var(--link-combo-ink);
+}
+
+.list h3 span,
+.count,
+.nothing {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.nothing {
+  margin: 0.4rem;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+}
+
+.folder[data-on],
+.file[data-on] {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+.toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 2.6rem;
+}
+
+.toggle svg {
+  width: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transition: transform 0.15s;
+}
+
+.toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name b {
+  display: block;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.name small {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.79rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardName {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.count {
+  padding: 0 0.6rem;
+}
+
+.list .inside {
+  margin-left: 0.9rem;
+  padding: 0 0 0.35rem 0.35rem;
+  border-left: 1px solid var(--color-border);
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.35rem;
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.file[data-deep] {
+  padding-left: 1.2rem;
+}
+
+.file > span:not(.art) {
+  flex: 1;
+  min-width: 0;
+}
+
+.file em,
+.any em {
+  color: var(--color-text-accent);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 500;
+  text-align: right;
+}
+
+.file[data-missing] > span:not(.art),
+.file[data-missing] em {
+  color: var(--color-text-muted);
+}
+
+.file[data-missing] .art {
+  opacity: 0.5;
+}
+
+.file i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 0.2rem;
+  border-radius: 4px;
+  background: var(--color-accent);
+}
+
+.file i[data-kind="combo"] {
+  background: var(--link-combo);
+}
+
+.any {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.art {
+  flex: none;
+  width: 34px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+@media (max-width: 900px) {
+  /* Lies over the web until something in it is picked. */
+  .outline {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    width: auto;
+    border: 0;
+  }
+
+  .search {
+    font-size: 16px;
+  }
+}

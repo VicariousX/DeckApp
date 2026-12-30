@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { fitsColorIdentity } from "../lib/cards/cardSort";
 import { getPreferredPrintsByOracle } from "../lib/catalog/db";
-import type { ComboCard, ComboKind } from "../lib/combos";
+import type { ComboCard, ComboLock } from "../lib/combos";
 import {
-  applyDraft, draftOf, hasCard, linkCounts, linksForDeck, newDraft, partnersOf, toggleInDraft, type LinkDraft,
+  addToDraft, applyDraft, draftOf, linkCounts, linksForDeck, newDraft, toggleInDraft, type LinkDraft,
 } from "../lib/links";
+import type { WebFocus } from "../lib/web/view";
 import { comboStore, useCombos } from "../services/comboStore";
 import type { DeckCard } from "../types/deck";
 import { scryfallCdnImage } from "../utils/scryfall";
@@ -25,7 +26,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const store = comboStore(userId);
   const { combos, loaded, error } = useCombos(userId);
   const [draft, setDraft] = useState<LinkDraft | null>(null);
-  const [focus, setFocus] = useState<{ oracle: string; name: string } | null>(null);
+  const [focus, setFocus] = useState<WebFocus>(null);
   const [colors, setColors] = useState<Record<string, string[] | null>>({});
 
   useEffect(() => {
@@ -38,7 +39,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   // Colors only matter for cards the deck would still have to take in.
   const missing = useMemo(
     () =>
-      [...new Set(touching.flatMap((link) => link.parts.filter((part) => !part.filled).flatMap((part) => part.cards.map((item) => item.card.oracle_id.toLowerCase()))))]
+      [...new Set(touching.flatMap((link) => link.parts.flatMap((part) => part.cards.filter((item) => !item.inDeck && (item.helps || !part.filled)).map((item) => item.card.oracle_id.toLowerCase()))))]
         .sort()
         .join(","),
     [touching]
@@ -65,44 +66,41 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   );
   const links = useMemo(() => linksForDeck(combos, inDeck, fits), [combos, inDeck, fits]);
 
-  // Links that can't happen here would light cards for no reason.
   const near = useMemo(() => links.map((link) => link.combo), [links]);
   const counts = useMemo(() => linkCounts(near), [near]);
-  const partners = useMemo(() => (focus && !draft ? partnersOf(near, focus.oracle) : null), [near, focus, draft]);
 
   const change = useCallback((next: (draft: LinkDraft) => LinkDraft) => setDraft((now) => now && next(now)), []);
 
-  function start(card?: DeckCard) {
-    setDraft((now) => (now && card ? toggleInDraft(now, linkCardOf(card)) : newDraft(card ? [linkCardOf(card)] : [])));
+  /** Puts cards in the link being made, or in a new one. */
+  function start(cards: ComboCard[] = []) {
+    setDraft((now) => (now && cards.length ? cards.reduce(addToDraft, now) : newDraft(cards)));
   }
 
   function save() {
     if (!draft) return;
     const current = combos.find((combo) => combo.id === draft.editing);
+    const made = applyDraft(draft, current);
     if (current) store.update(current.id, (now) => applyDraft(draft, now));
     // Also when the link was deleted on another device meanwhile: the work here is kept as a new one.
-    else store.add(applyDraft(draft));
-    const shown = draft.parts.flatMap((part) => part.cards).find((card) => inDeck.has(card.oracle_id.toLowerCase()));
-    setFocus(shown ? { oracle: shown.oracle_id.toLowerCase(), name: shown.name } : null);
+    else store.add(made);
+    setFocus({ link: made.id });
     setDraft(null);
   }
 
+  const pick = useCallback((card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))), [change]);
+
   return {
-    combos, loaded, error, links, fits, counts, partners, draft,
-    focus: draft ? null : focus,
-    focused: focus && !draft ? links.filter((link) => hasCard(link.combo, focus.oracle)) : [],
-    look: (card: DeckCard) => {
-      const oracle = card.oracle_id.toLowerCase();
-      setFocus((now) => (now?.oracle === oracle ? null : { oracle, name: card.name }));
-    },
-    clear: () => setFocus(null),
+    combos, loaded, error, inDeck, links, near, fits, counts, draft, focus,
+    look: setFocus,
     start,
     edit: (id: string) => {
       const combo = combos.find((item) => item.id === id);
       if (combo) setDraft(draftOf(combo));
     },
     change,
-    pick: (card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))),
+    pick,
+    update: (id: string, next: (combo: ComboLock) => ComboLock) => store.update(id, next),
+    remove: (id: string) => store.remove(id),
     save,
     close: () => setDraft(null),
   };
@@ -110,27 +108,16 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
 
 export type DeckLinks = ReturnType<typeof useDeckLinks>;
 
-/** What a card in the deck needs to show its links. Null where links are not offered. */
-export type CardLinks = {
-  counts: ReadonlyMap<string, number>;
-  /** Oracle ids lit up, and by which kind: the partners of a picked card, or the cards in the link being made. */
-  lit: ReadonlyMap<string, ComboKind | "self"> | null;
-  /** While a link is being made, a tap on a card puts it in. */
-  picking: boolean;
-  onLinks: (card: DeckCard) => void;
-  onPick: (card: DeckCard) => void;
-};
+/** While a link is being made, a tap on a card in the deck puts it in. Null the rest of the time. */
+export type LinkPicking = { picked: ReadonlySet<string>; onPick: (card: DeckCard) => void };
 
-export const CardLinksContext = createContext<CardLinks | null>(null);
+export const LinkPickingContext = createContext<LinkPicking | null>(null);
 
-/** One card's part in it, with the attributes that light or dim its row or picture. */
-export function useCardLinks() {
-  const links = useContext(CardLinksContext);
+/** One card's part in it, with the attribute that marks its row or picture. */
+export function useLinkPicking() {
+  const picking = useContext(LinkPickingContext);
   return {
-    links,
-    mark: (card: DeckCard) => {
-      if (!links?.lit) return undefined;
-      return links.lit.get(card.oracle_id.toLowerCase()) ?? (links.picking ? undefined : "none");
-    },
+    onPick: picking?.onPick,
+    mark: (card: DeckCard) => (picking?.picked.has(card.oracle_id.toLowerCase()) ? "in" : undefined),
   };
 }

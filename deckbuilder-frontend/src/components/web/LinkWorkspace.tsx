@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { useWebSpots } from "../../hooks/useWebSpots";
+import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
+import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
+import { slotOf, webGraph, type WebLink } from "../../lib/web/graph";
+import type { WebFocus } from "../../lib/web/view";
+import { ConfirmDialog } from "../ConfirmDialog";
+import { OutlineIcon } from "../ToolIcons";
+import { CardPeek } from "./CardPeek";
+import { LinkDetails } from "./LinkDetails";
+import { LinkOutline } from "./LinkOutline";
+import { LinkWeb, type WebHandle } from "./LinkWeb";
+import styles from "./LinkWorkspace.module.css";
+
+const KINDS: { id: ComboKind | "all"; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "combo", label: "Combos" },
+  { id: "synergy", label: "Synergies" },
+];
+const PHONE = 900;
+const OUTLINE = "deckapp.web.outline";
+
+type Props = {
+  /** Names this web, so its arrangement is found again. */
+  id: string;
+  combos: ComboLock[];
+  focus: WebFocus;
+  onFocus: (focus: WebFocus) => void;
+  /** The link being made, if any. Taps on the web go into it. */
+  draft: LinkDraft | null;
+  onChange: (change: (draft: LinkDraft) => LinkDraft) => void;
+  onStart: (cards: ComboCard[]) => void;
+  onEdit: (id: string) => void;
+  onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void;
+  onDelete: (id: string) => void;
+  onTry?: (id: string) => void;
+  onOpen?: (card: ComboCard) => void;
+  /** Only for the web of one deck. */
+  inDeck?: ReadonlySet<string>;
+  fits?: (card: ComboCard) => boolean;
+  onAdd?: (card: ComboCard) => void;
+};
+
+/** The web of links with its outline, filters and details. The page around it holds the link maker. */
+export function LinkWorkspace({
+  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd,
+}: Props) {
+  const phone = useIsMobile(PHONE);
+  const [kind, setKind] = useState<ComboKind | "all">("all");
+  const [outline, setOutline] = useState(() => !phone && localStorage.getItem(OUTLINE) === "1");
+  const [find, setFind] = useState("");
+  const [lit, setLit] = useState<string | null>(null);
+  const [peek, setPeek] = useState<{ card: string; at: DOMRect } | null>(null);
+  const [leaving, setLeaving] = useState<WebLink | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const web = useRef<WebHandle>(null);
+
+  // Everything keeps its place while the web is filtered, so the whole web is what gets arranged.
+  const whole = useMemo(() => webGraph(combos, inDeck), [combos, inDeck]);
+  const shown = useMemo(() => (kind === "all" ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck)), [whole, combos, inDeck, kind]);
+  const { spots, working, canUndo, move, undo, tidy } = useWebSpots(`${id}${phone ? ".tall" : ""}`, whole, phone, () => ({
+    w: stage.current?.clientWidth || 1000,
+    h: stage.current?.clientHeight || 600,
+  }));
+
+  // On phones the link maker takes the lower half, so the web moves up to where it can be seen.
+  const drafting = Boolean(draft);
+  useEffect(() => {
+    if (phone && drafting) stage.current?.scrollIntoView?.({ block: "start" });
+  }, [phone, drafting]);
+
+  // What was picked can be gone: deleted, or changed on another device.
+  const picked: WebFocus = focus?.link
+    ? shown.links.some((link) => link.id === focus.link) ? focus : null
+    : focus && shown.cards.has(focus.card!) ? focus : null;
+  const inDraft = useMemo(() => draft && new Set(draft.parts.flatMap((part) => part.cards).map((card) => card.oracle_id.toLowerCase())), [draft]);
+  const peeked = peek && shown.cards.get(peek.card);
+  const peekLink = picked?.link ? shown.links.find((link) => link.id === picked.link) : undefined;
+
+  function go(next: WebFocus) {
+    if (phone) setOutline(false);
+    setPeek(null);
+    onFocus(next);
+  }
+
+  function toggleOutline() {
+    setOutline(!outline);
+    if (!phone) localStorage.setItem(OUTLINE, outline ? "0" : "1");
+  }
+
+  function look(text: string, enter: boolean) {
+    const q = text.trim().toLowerCase();
+    const all = [...whole.cards.values()];
+    const card = all.find((item) => item.card.name.toLowerCase() === q) ?? (enter && q ? all.find((item) => item.card.name.toLowerCase().includes(q)) : undefined);
+    setFind(card ? "" : text);
+    if (!card) return;
+    if (!shown.cards.has(card.id)) setKind("all");
+    if (draft) onChange((now) => toggleInDraft(now, card.card));
+    else go({ card: card.id });
+  }
+
+  return (
+    <div className={styles.workspace} data-drafting={draft ? "" : undefined}>
+      <div className={styles.tools}>
+        <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={outline} onClick={toggleOutline}>
+          <OutlineIcon size={17} /> Outline
+        </button>
+        <div className={`btn-group ${styles.kinds}`} role="group" aria-label="Show">
+          {KINDS.map((item) => (
+            <button key={item.id} type="button" className="btn-choice" aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>
+          ))}
+        </div>
+        <input
+          className={styles.find}
+          value={find}
+          list={`${id}-cards`}
+          placeholder="Find a card"
+          aria-label="Find a card"
+          onChange={(e) => look(e.target.value, false)}
+          onKeyDown={(e) => e.key === "Enter" && look(find, true)}
+        />
+        <datalist id={`${id}-cards`}>
+          {[...whole.cards.values()].map((card) => <option key={card.id} value={card.card.name} />)}
+        </datalist>
+      </div>
+
+      <div className={styles.frame}>
+        {outline && !(phone && draft) && <LinkOutline graph={shown} focus={picked} onFocus={go} onLit={setLit} />}
+        <div className={styles.middle}>
+          <div ref={stage} className={styles.stage}>
+            {spots && shown.links.length > 0 && (
+              <LinkWeb
+                ref={web}
+                graph={shown}
+                spots={spots}
+                onMove={move}
+                focus={picked}
+                onFocus={go}
+                picked={inDraft}
+                onPick={(card) => onChange((now) => toggleInDraft(now, shown.cards.get(card)!.card))}
+                onLink={(from, to) => onStart([from, ...(to ? [to] : [])].map((card) => shown.cards.get(card)!.card))}
+                onPair={(link, a, b) => onUpdate(link, (combo) => toggleLink(combo, a, b))}
+                lit={lit}
+                hovered={peek?.card ?? null}
+                onHover={(card, at) => setPeek(card && at ? { card, at } : null)}
+                phone={phone}
+              />
+            )}
+            {!shown.links.length && <p className={styles.none}>{kind === "combo" ? "No combos here yet." : "No synergies here yet."}</p>}
+            {working && <p className={styles.working} role="status">Arranging…</p>}
+            {picked && !draft && (
+              <LinkDetails
+                graph={shown}
+                focus={picked}
+                onFocus={go}
+                onStart={(card) => onStart([card])}
+                onEdit={onEdit}
+                onDelete={setLeaving}
+                onUpdate={onUpdate}
+                onTry={onTry}
+                onNote={(link, slot, note) =>
+                  onUpdate(link, (combo) => ({ ...combo, columns: combo.columns.map((column) => (column.id === slot ? { ...column, note } : column)) }))
+                }
+                onOpen={onOpen}
+                onAdd={onAdd}
+                fits={fits}
+              />
+            )}
+          </div>
+          <div className={styles.foot}>
+            <div className={`btn-group ${styles.controls}`} role="group" aria-label="Web controls">
+              <button type="button" className="btn-choice" disabled={Boolean(picked || draft) || working} onClick={tidy}>Untangle</button>
+              {canUndo && <button type="button" className="btn-choice" disabled={Boolean(picked || draft) || working} onClick={undo}>Undo</button>}
+              <button type="button" className={`btn-choice ${styles.zoom}`} aria-label="Zoom out" onClick={() => web.current?.zoom(1 / 1.25)}>−</button>
+              <button type="button" className={`btn-choice ${styles.zoom}`} aria-label="Zoom in" onClick={() => web.current?.zoom(1.25)}>+</button>
+              <button type="button" className="btn-choice" onClick={() => web.current?.fit()}>Fit</button>
+            </div>
+            <ul className={styles.key}>
+              <li data-line="combo">Combo</li>
+              <li data-line="synergy">Synergy</li>
+              {inDeck && <li data-line="missing">Not in this deck</li>}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {peek && peeked && !draft && <CardPeek key={peek.card} card={peeked} at={peek.at} slot={peekLink && slotOf(peekLink, peek.card)} />}
+      {leaving && (
+        <ConfirmDialog
+          title={`Delete “${leaving.name}”?`}
+          message="The cards stay where they are. This cannot be undone."
+          confirmLabel="Delete"
+          onConfirm={() => {
+            onDelete(leaving.id);
+            setLeaving(null);
+            onFocus(null);
+          }}
+          onCancel={() => setLeaving(null)}
+        />
+      )}
+    </div>
+  );
+}

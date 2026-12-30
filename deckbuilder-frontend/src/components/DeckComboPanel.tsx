@@ -1,18 +1,28 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { DeckLinks } from "../hooks/useDeckLinks";
 import type { ComboCard } from "../lib/combos";
 import { kindOf, type DeckLink, type LinkPart } from "../lib/links";
 import { Button } from "./Button";
 import { LinkArt } from "./LinkArt";
+import { LinkWorkspace } from "./web/LinkWorkspace";
 import styles from "./DeckComboPanel.module.css";
 
+const VIEW = "deckapp.deckCombos.view";
+
 type Props = {
+  deckId: string;
   links: DeckLinks;
   onAdd: (card: ComboCard) => void;
 };
 
-/** Every link that touches this deck, with what it still needs. */
-export function DeckComboPanel({ links, onAdd }: Props) {
+/** Every link that touches this deck, as a web or as a list of what each still needs. */
+export function DeckComboPanel({ deckId, links, onAdd }: Props) {
+  const [view, setView] = useState<"web" | "list">(() => (localStorage.getItem(VIEW) === "list" ? "list" : "web"));
+  const pick = (next: "web" | "list") => {
+    localStorage.setItem(VIEW, next);
+    setView(next);
+  };
   const { combos, loaded, error } = links;
   const ready = links.links.filter((link) => link.ready);
   const started = links.links.filter((link) => !link.ready);
@@ -27,17 +37,40 @@ export function DeckComboPanel({ links, onAdd }: Props) {
   return (
     <div className={styles.list}>
       <div className={styles.top}>
+        {links.links.length > 0 && (
+          <div className={`btn-group ${styles.views}`} role="group" aria-label="View">
+            <button type="button" className="btn-choice" aria-pressed={view === "web"} onClick={() => pick("web")}>Web</button>
+            <button type="button" className="btn-choice" aria-pressed={view === "list"} onClick={() => pick("list")}>List</button>
+          </div>
+        )}
         <p className={styles.note}>{note}</p>
         <Link to="/combos" className={`btn-menu ${styles.all}`}>All combos</Link>
         <Button kind="main" className={styles.new} onClick={() => links.start()}>New link</Button>
       </div>
-      {ready.length > 0 && <Section title="In this deck" rows={ready} links={links} onAdd={onAdd} />}
-      {started.length > 0 && <Section title="Started" rows={started} links={links} onAdd={onAdd} />}
+      {view === "web" && links.links.length > 0 && (
+        <LinkWorkspace
+          id={`deck.${deckId}`}
+          combos={links.near}
+          inDeck={links.inDeck}
+          focus={links.focus}
+          onFocus={links.look}
+          draft={links.draft}
+          onChange={links.change}
+          onStart={links.start}
+          onEdit={links.edit}
+          onUpdate={links.update}
+          onDelete={links.remove}
+          onAdd={onAdd}
+          fits={links.fits}
+        />
+      )}
+      {view === "list" && ready.length > 0 && <Section title="In this deck" rows={ready} links={links} onAdd={onAdd} />}
+      {view === "list" && started.length > 0 && <Section title="Started" rows={started} links={links} onAdd={onAdd} />}
     </div>
   );
 }
 
-function Section({ title, rows, links, onAdd }: Props & { title: string; rows: DeckLink[] }) {
+function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title: string; rows: DeckLink[] }) {
   return (
     <section className={styles.section}>
       <h3 className={styles.heading}>{title}</h3>
@@ -51,6 +84,7 @@ function Section({ title, rows, links, onAdd }: Props & { title: string; rows: D
                 Edit
               </button>
             </header>
+            {!link.ready && clash(link) && <p className={styles.clash}>The cards in this deck don’t all work together.</p>}
             {link.parts.map((part, i) => (
               <Part key={part.id} part={part} first={i === 0} fits={links.fits} onAdd={onAdd} />
             ))}
@@ -60,6 +94,9 @@ function Section({ title, rows, links, onAdd }: Props & { title: string; rows: D
     </section>
   );
 }
+
+/** A card for every part is in the deck, and still it isn't ready. */
+const clash = (link: DeckLink) => link.parts.every((part) => part.cards.some((item) => item.inDeck));
 
 function Part({ part, first, fits, onAdd }: {
   part: LinkPart;
@@ -79,13 +116,13 @@ function Part({ part, first, fits, onAdd }: {
           </p>
         )}
         <ul className={styles.pieces}>
-          {part.cards.map(({ card, inDeck }) => (
+          {part.cards.map(({ card, inDeck, helps }) => (
             <li key={card.oracle_id} className={inDeck ? styles.in : styles.missing}>
               <LinkArt card={card} className={styles.art} />
               <span>{card.name}</span>
               {inDeck ? (
                 <em>In deck</em>
-              ) : part.filled ? null : fits(card) ? (
+              ) : !helps ? null : fits(card) ? (
                 <button type="button" className="btn-action" aria-label={`Add ${card.name}`} onClick={() => onAdd(card)}>
                   Add
                 </button>

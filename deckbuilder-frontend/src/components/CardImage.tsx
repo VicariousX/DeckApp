@@ -300,7 +300,7 @@ export function CardEnlargeOverlay({
       aria-modal={embedded ? undefined : true}
       aria-label={alt}
       onPointerDown={swipe ? (e) => {
-          if ((e.target as HTMLElement).closest("button, a, input, textarea")) return;
+          if (e.button > 0 || (e.target as HTMLElement).closest("button, a, input, textarea")) return;
           drag.current = { x: e.clientX, y: e.clientY, peak: 0 };
           setAxis(null);
           setOffset(0);

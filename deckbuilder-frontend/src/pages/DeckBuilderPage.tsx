@@ -114,9 +114,8 @@ import { CommanderHelp } from "../components/CommanderHelp";
 import { DeckBar } from "../components/DeckBar";
 import { DeckComboPanel } from "../components/DeckComboPanel";
 import type { ComboCard } from "../lib/combos";
-import { DeckLinkBar } from "../components/DeckLinkBar";
 import { LinkMaker } from "../components/LinkMaker";
-import { CardLinksContext, linkCardOf, useDeckLinks, type CardLinks } from "../hooks/useDeckLinks";
+import { LinkPickingContext, linkCardOf, useDeckLinks, type LinkPicking } from "../hooks/useDeckLinks";
 import { LibraryTool, type DeckTool } from "../components/LibraryTool";
 import { DeckSearchDockHost } from "../components/DeckSearchDockHost";
 import { DeckImageView } from "../components/DeckImageView";
@@ -1460,18 +1459,14 @@ export function DeckBuilderPage() {
   }
 
   const links = useDeckLinks(isOwner && user ? user.id : null, detail?.cards ?? NO_CARDS, commanderColorIdentity);
-  const lit = links.draft
-    ? new Map(links.draft.parts.flatMap((part) => part.cards).map((card) => [card.oracle_id.toLowerCase(), "self" as const]))
-    : links.partners && links.focus ? new Map([...links.partners, [links.focus.oracle, "self" as const]]) : null;
-  const cardLinks: CardLinks | null = isOwner && panel === "deck"
-    ? {
-        counts: links.counts,
-        lit,
-        picking: Boolean(links.draft),
-        onLinks: (card) => (links.draft ? links.pick(card) : links.counts.has(card.oracle_id.toLowerCase()) ? links.look(card) : links.start(card)),
-        onPick: links.pick,
-      }
-    : null;
+  const linking = isOwner && panel === "deck";
+  const picking = useMemo<LinkPicking | null>(
+    () =>
+      linking && links.draft
+        ? { picked: new Set(links.draft.parts.flatMap((part) => part.cards).map((card) => card.oracle_id.toLowerCase())), onPick: links.pick }
+        : null,
+    [linking, links.draft, links.pick]
+  );
   const addPiece = (card: ComboCard) =>
     stageCard({
       id: card.scryfall_id || card.id,
@@ -1515,7 +1510,7 @@ export function DeckBuilderPage() {
       empty={isOwner ? commanderHelp : <span>No commander.</span>}
       imageFor={(card) => imageUrls[card.id]}
       illegal={(card) => issuesByOracle.has(card.oracle_id.toLowerCase())}
-      onOpen={(card) => (cardLinks?.picking ? links.pick(card) : openCardModal(card))}
+      onOpen={(card) => (picking ? links.pick(card) : openCardModal(card))}
       onMenu={(card, x, y) => setCtxMenu({ x, y, card })}
       editing={artEditing}
       onAdjust={isOwner ? () => setArtEditing(true) : undefined}
@@ -1740,10 +1735,9 @@ export function DeckBuilderPage() {
             />
           )}
 
-          <CardLinksContext.Provider value={cardLinks}>
+          <LinkPickingContext.Provider value={picking}>
           <div className={links.draft && isOwner ? styles.withMaker : undefined}>
           <div className={styles.besideMaker}>
-          {panel === "deck" && isOwner && !links.draft && <DeckLinkBar links={links} cards={detail.cards} onAdd={addPiece} />}
           <FlowPanel id={panel} order={["deck", "stats", "combos", "tokens", "tags"]} kind="tab">
           {panel === "tags" && (
             <DeckTagsPanel
@@ -1758,7 +1752,7 @@ export function DeckBuilderPage() {
           )}
 
           {panel === "combos" && isOwner && (
-            <DeckComboPanel links={links} onAdd={addPiece} />
+            <DeckComboPanel deckId={detail.deck.id} links={links} onAdd={addPiece} />
           )}
 
           {panel === "stats" && (
@@ -1862,12 +1856,12 @@ export function DeckBuilderPage() {
               onChange={links.change}
               onSave={links.save}
               onClose={links.close}
-              hint={panel === "deck" ? "Tap cards or type a name" : undefined}
+              hint="Tap cards or type a name"
               nearby={detail.cards.map(linkCardOf)}
             />
           )}
           </div>
-          </CardLinksContext.Provider>
+          </LinkPickingContext.Provider>
         </>
       )}
 
@@ -1903,7 +1897,15 @@ export function DeckBuilderPage() {
         onEnhance={(c) => setEnhanceCard(c)}
         onCloseEnhance={() => setEnhanceCard(null)}
         onOpenModal={(c, jump) => openCardModal(c, jump as never)}
-        onLink={cardLinks ? (c) => links.start(c) : undefined}
+        onLink={linking ? (c) => { setScrollId(null); links.start([linkCardOf(c)]); } : undefined}
+        links={linking ? {
+          counts: links.counts,
+          onShow: (c) => {
+            setScrollId(null);
+            links.look({ card: c.oracle_id.toLowerCase() });
+            setPanel("combos");
+          },
+        } : undefined}
         onQty={(c, d) => onQty(c, d)}
         onRemove={(c) => onRemove(c)}
         onApplyQuantity={(c, q) => applyQuantity(c, q)}
@@ -1922,6 +1924,7 @@ export function DeckBuilderPage() {
           jumpToken={scrollToken}
           imageFor={(c) => stackImageSrc(c)}
           onClose={() => setScrollId(null)}
+          onContext={onCardContext}
           onQty={(c, d) => onQty(c, d)}
           onBoard={(c, b) => moveCardToBoard(c, b)}
           onRemove={(c) => onRemove(c)}

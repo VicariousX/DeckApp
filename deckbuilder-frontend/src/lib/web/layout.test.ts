@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { newColumn, type ComboCard, type ComboLock } from "../combos";
+import { cardKey, hubKey, webGraph, wrapName } from "./graph";
+import { placeNew, tanglesIn, untangle } from "./layout";
+import { layoutInput, ringOf } from "./view";
+
+const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
+const link = (id: string, kind: "combo" | "synergy", ...parts: string[][]): ComboLock => ({
+  id, name: id, kind, updated_at: "",
+  columns: parts.map((names, i) => ({ ...newColumn(), id: `${id}-${i}`, cards: names.map(card) })),
+});
+
+const goblins = [
+  link("Infinite goblins", "combo", ["krenko"], ["staff"], ["prospector", "ashnod", "phyrexian", "bombardment"]),
+  link("Infinite attackers", "combo", ["kiki"], ["conscripts", "felidar", "angel"]),
+  link("Infinite mana", "combo", ["monolith"], ["rings"]),
+  link("Infinite Snoops", "combo", ["recruiter"], ["snoop"], ["kiki"]),
+  link("More goblins", "combo", ["krenko"], ["echoes"], ["mantle", "paruns"]),
+  link("Damage", "synergy", ["krenko", "siege"], ["tremors", "purphoros"]),
+  link("Draws", "synergy", ["krenko"], ["skullclamp"]),
+  link("Stacks", "synergy", ["recruiter"], ["ringleader", "muxus"]),
+  link("Haste", "synergy", ["krenko"], ["chieftain", "warchief", "greaves"]),
+  link("Pings", "synergy", ["pashalik"], ["prospector", "ashnod"]),
+  link("Attacks", "synergy", ["krenko"], ["coat", "animosity"]),
+  link("Finds", "synergy", ["matron"], ["kiki"]),
+];
+const desktop = { w: 1100, h: 560 };
+
+describe("the web's layout", () => {
+  it.each([["desktop", desktop, false], ["phone", { w: 390, h: 520 }, true]] as const)("has no tangles on a %s", (_, stage, phone) => {
+    const input = layoutInput(webGraph(goblins), stage, phone);
+    const spots = untangle(input);
+    expect(Object.keys(spots)).toHaveLength(input.nodes.length);
+    expect(tanglesIn(input, spots)).toEqual({ crossings: 0, through: 0, overlaps: 0 });
+  });
+
+  it("gives the same picture for the same links", () => {
+    const input = layoutInput(webGraph(goblins.slice(0, 4)), desktop, false);
+    expect(untangle(input)).toEqual(untangle(input));
+  });
+
+  it("places new cards without moving the others", () => {
+    const before = untangle(layoutInput(webGraph(goblins), desktop, false));
+    const more = [...goblins, link("New", "synergy", ["krenko"], ["mimic"]), link("Apart", "combo", ["heliod"], ["ballista"])];
+    const input = layoutInput(webGraph(more), desktop, false);
+    const after = placeNew(input, before);
+    for (const [id, spot] of Object.entries(before)) expect(after[id]).toEqual(spot);
+    expect(after[cardKey("mimic")]).toBeTruthy();
+    expect(tanglesIn(input, after).overlaps).toBe(0);
+  });
+
+  it("handles nothing at all", () => {
+    expect(untangle(layoutInput(webGraph([]), desktop, false))).toEqual({});
+  });
+});
+
+describe("the ring around a pick", () => {
+  const graph = webGraph(goblins);
+  it("puts a link in the middle with its interchangeable cards behind one fork", () => {
+    const ring = ringOf(graph, { link: "Infinite goblins" }, false)!;
+    expect(ring.spots[hubKey("Infinite goblins")]).toEqual({ x: 0, y: 0 });
+    expect(Object.keys(ring.spots)).toHaveLength(7);
+    expect(ring.forks).toMatchObject([{ slot: "Infinite goblins-2", count: 4 }]);
+  });
+  it("puts a card in the middle with every partner once", () => {
+    const ring = ringOf(graph, { card: "krenko" }, false)!;
+    expect(ring.spots[cardKey("krenko")]).toEqual({ x: 0, y: 0 });
+    expect(ring.spots[cardKey("siege")]).toBeUndefined();
+    expect(ring.spots[cardKey("skullclamp")]).toBeTruthy();
+  });
+});
+
+describe("the web's cards", () => {
+  it("shortens names, but not when two cards would read the same", () => {
+    const graph = webGraph([link("x", "combo", ["Krenko, Mob Boss"], ["Krenko, Tin Street Kingpin"], ["Kiki-Jiki, Mirror Breaker"])]);
+    expect([...graph.cards.values()].map((item) => item.short)).toEqual(["Krenko, Mob Boss", "Krenko, Tin Street Kingpin", "Kiki-Jiki"]);
+    expect(wrapName("Sword of Feast and Famine")).toEqual(["Sword of Feast", "and Famine"]);
+  });
+  it("knows what a deck is missing", () => {
+    const graph = webGraph(goblins, new Set(["krenko", "staff"]));
+    expect(graph.links[0].ready).toBe(false);
+    expect(graph.cards.get("staff")!.missing).toBe(false);
+    expect(graph.cards.get("ashnod")!.missing).toBe(true);
+  });
+});

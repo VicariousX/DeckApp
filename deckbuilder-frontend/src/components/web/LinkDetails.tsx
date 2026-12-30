@@ -1,0 +1,178 @@
+import { useState, type ReactNode } from "react";
+import type { ComboCard, ComboLock } from "../../lib/combos";
+import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import type { WebFocus } from "../../lib/web/view";
+import { LinkArt } from "../LinkArt";
+import { hasSwaps, notWith } from "../../lib/ways";
+import { CardWords } from "./CardWords";
+import { WorksWith } from "./WorksWith";
+import styles from "./LinkDetails.module.css";
+
+const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+type Props = {
+  graph: WebGraph;
+  focus: NonNullable<WebFocus>;
+  onFocus: (focus: WebFocus) => void;
+  onStart: (card: ComboCard) => void;
+  onEdit: (link: string) => void;
+  onDelete: (link: WebLink) => void;
+  onUpdate: (link: string, change: (combo: ComboLock) => ComboLock) => void;
+  /** Turns through the cards that can replace each other. */
+  onTry?: (link: string) => void;
+  onNote: (link: string, slot: string, note: string) => void;
+  /** The whole card, with its printings and rulings. */
+  onOpen?: (card: ComboCard) => void;
+  /** Puts a card in the deck. Without it there is no deck here. */
+  onAdd?: (card: ComboCard) => void;
+  fits?: (card: ComboCard) => boolean;
+};
+
+/** Beside the web: what the picked link or card does, and what can be done with it. */
+export function LinkDetails(props: Props) {
+  const { graph, focus, onFocus } = props;
+  const link = focus.link ? graph.links.find((item) => item.id === focus.link) : undefined;
+  const card = focus.card ? graph.cards.get(focus.card) : undefined;
+  if (link) return <AboutLink {...props} link={link} open={focus.card} />;
+  if (card) return <AboutCard {...props} card={card} />;
+  return (
+    <Panel title="No links yet" onClose={() => onFocus(null)}>
+      <p className={styles.quiet}>This card isn’t in a combo or synergy.</p>
+    </Panel>
+  );
+}
+
+function Panel({ title, note, art, onClose, children }: { title: string; note?: string; art?: ReactNode; onClose: () => void; children: ReactNode }) {
+  return (
+    <aside className={styles.panel} aria-label={title} data-web-cover="">
+      <header className={styles.head}>
+        {art}
+        <div>
+          <h2>{title}</h2>
+          {note && <p className={styles.quiet}>{note}</p>}
+        </div>
+        <button type="button" className={`btn-icon ${styles.close}`} aria-label="Close" onClick={onClose}>×</button>
+      </header>
+      {children}
+    </aside>
+  );
+}
+
+function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, link, open }: Props & { link: WebLink; open?: string }) {
+  const finish = (onAdd ? link.helps : []).map((id) => graph.cards.get(id)!).filter((card) => fits?.(card.card) ?? true);
+  // A card for every part is in the deck, and still it isn't ready.
+  const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.cards.some((id) => !graph.cards.get(id)!.missing));
+  const swaps = hasSwaps(link.combo);
+  return (
+    <Panel
+      title={link.name}
+      note={link.kind === "combo" ? "Combo, needs every part" : "Synergy, better together"}
+      onClose={() => onFocus(null)}
+    >
+      {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
+      {finish.length > 0 && (
+        <div className={styles.finish}>
+          {finish.map((card) => (
+            <button key={card.id} type="button" className={`btn-main ${styles.act}`} onClick={() => onAdd!(card.card)}>Add {card.short} to deck</button>
+          ))}
+        </div>
+      )}
+      <div>
+        {link.slots.map((slot, i) => (
+          <div key={slot.id}>
+            {i > 0 && <p className={styles.and}>and</p>}
+            <section className={styles.slot} data-many={slot.cards.length > 1 || undefined}>
+              <p className={styles.slotHead}>
+                <span>{slot.cards.length > 1 ? `One of these ${COUNT[slot.cards.length] ?? slot.cards.length}` : "This card"}</span>
+                <strong>{slot.role}</strong>
+              </p>
+              <Note key={slot.note} slot={slot} onSave={(note) => onNote(link.id, slot.id, note)} />
+              {slot.cards.map((id) => {
+                const card = graph.cards.get(id)!;
+                const shown = open === id;
+                const never = shown || !swaps ? [] : notWith(link.combo, id);
+                return (
+                  <div key={id}>
+                    <button
+                      type="button"
+                      className={`btn-menu ${styles.card}`}
+                      aria-expanded={shown}
+                      onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}
+                    >
+                      <LinkArt card={card.card} className={styles.art} />
+                      <span>
+                        {card.short}
+                        {never.length > 0 && <small>Not with {never.map((item) => shortName(item.name)).join(", ")}</small>}
+                      </span>
+                      <em>{shown ? "Hide text" : "Read"}</em>
+                    </button>
+                    {shown && (
+                      <div className={styles.read}>
+                        <CardWords name={card.card.name} />
+                        <WorksWith combo={link.combo} card={id} onUpdate={(change) => onUpdate(link.id, change)} />
+                        {card.degree > 1 && (
+                          <button type="button" className={`btn-action ${styles.act}`} onClick={() => onFocus({ card: id })}>
+                            All {card.degree} of its links
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        ))}
+      </div>
+      <div className={styles.row}>
+        {onTry && swaps && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onTry(link.id)}>Try combinations</button>}
+        <button type="button" className={`btn-action ${styles.act}`} onClick={() => onEdit(link.id)}>Edit</button>
+        <button type="button" className={`btn-action is-danger ${styles.act}`} onClick={() => onDelete(link)}>Delete</button>
+      </div>
+    </Panel>
+  );
+}
+
+/** Saved when people leave the field, so a half-typed word doesn't go to the account. */
+function Note({ slot, onSave }: { slot: WebSlot; onSave: (note: string) => void }) {
+  const [text, setText] = useState(slot.note);
+  return (
+    <textarea
+      className={styles.note}
+      rows={1}
+      value={text}
+      placeholder="Say what it does here"
+      aria-label={`What ${slot.role || "this part"} does here`}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => text.trim() !== slot.note && onSave(text.trim())}
+    />
+  );
+}
+
+function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { card: WebCard }) {
+  return (
+    <Panel title={card.card.name} art={<LinkArt card={card.card} className={styles.bigArt} />} onClose={() => onFocus(null)}>
+      <CardWords name={card.card.name} />
+      <div className={styles.row}>
+        <button type="button" className={`btn-main ${styles.act}`} onClick={() => onStart(card.card)}>Link to…</button>
+        {onAdd && card.missing && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onAdd(card.card)}>Add to deck</button>}
+        {onOpen && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onOpen(card.card)}>Open card</button>}
+      </div>
+      <ul className={styles.links}>
+        {linksOf(graph, card.id).map((link) => {
+          const slot = slotOf(link, card.id)!;
+          const others = link.slots.filter((item) => item !== slot).map((item) => item.cards.map((id) => graph.cards.get(id)!.short).join(" or "));
+          return (
+            <li key={link.id}>
+              <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>
+                <b data-kind={link.kind}>{link.name}</b>
+                {(slot.role || slot.note) && <span>{[slot.role, slot.note].filter(Boolean).join(". ")}</span>}
+                {others.length > 0 && <small>With {others.join(", and ")}</small>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}

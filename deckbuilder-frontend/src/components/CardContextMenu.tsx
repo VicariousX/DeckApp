@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ToolNumber } from "./CardTools";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -18,6 +19,7 @@ export type ModalJump =
   | "info:details"
   | "info:rulings"
   | "places"
+  | "links"
   | "mechanics"
   | "artwork"
   | "artwork:prints"
@@ -27,6 +29,7 @@ export type ModalJump =
 export type InspectorTabName =
   | "info"
   | "places"
+  | "links"
   | "mechanics"
   | "artwork";
 
@@ -50,6 +53,7 @@ export function initialTabFromJump(jump: ModalJump): InspectorTabName {
   if (jump.startsWith("info")) return "info";
   if (
     jump === "places" ||
+    jump === "links" ||
     jump === "mechanics"
   ) {
     return jump;
@@ -96,12 +100,15 @@ type Props = {
   onStartScroll?: () => void;
   /** Starts a combo or synergy with this card. */
   onLink?: () => void;
+  /** Shows the combos and synergies it is already in. */
+  links?: { count: number; onShow: () => void };
 };
 
 const MODAL_ITEMS: { id: ModalJump; label: string }[] = [
   { id: "info:details", label: "Info" },
   { id: "info:rulings", label: "Rulings" },
   { id: "places", label: "Keep" },
+  { id: "links", label: "Links" },
   { id: "mechanics", label: "Mechanics" },
   { id: "artwork:prints", label: "Printings" },
   { id: "artwork:proxy", label: "Proxy" },
@@ -127,6 +134,7 @@ export function CardContextMenu({
   moveTargets,
   onStartScroll,
   onLink,
+  links,
 }: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -141,7 +149,10 @@ export function CardContextMenu({
   useEffect(() => {
     function onDoc(e: MouseEvent) {
       const el = document.getElementById("card-ctx-menu");
-      if (el && !el.contains(e.target as Node)) onClose();
+      if (!el || el.contains(e.target as Node)) return;
+      // The menu goes before the browser moves focus, so a number being typed is saved first.
+      if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      onClose();
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -462,7 +473,9 @@ export function CardContextMenu({
           <button className="btn-icon" type="button" onClick={() => onQty(-1)} aria-label="Decrease quantity">
             −
           </button>
-          <strong>{quantity ?? "–"}</strong>
+          {quantity === undefined ? <strong>–</strong> : (
+            <ToolNumber value={quantity} min={0} label="Quantity" className={styles.number} onCommit={(next) => onQty(next - quantity)} />
+          )}
           <button className="btn-icon" type="button" onClick={() => onQty(1)} aria-label="Increase quantity">
             +
           </button>
@@ -487,7 +500,9 @@ export function CardContextMenu({
           <button className="btn-icon" type="button" onClick={() => onTier(-1)} aria-label="Decrease tier">
             −
           </button>
-          <strong>{tier ?? "–"}</strong>
+          {tier === undefined ? <strong>–</strong> : (
+            <ToolNumber value={tier} min={1} label="Tier" className={styles.number} onCommit={(next) => onTier(next - tier)} />
+          )}
           <button className="btn-icon" type="button" onClick={() => onTier(1)} aria-label="Increase tier">
             +
           </button>
@@ -516,15 +531,28 @@ export function CardContextMenu({
       </div>
 
       {onLink && (
-        <button className="btn-menu"
-          type="button"
-          onClick={() => {
-            onLink();
-            onClose();
-          }}
-        >
-          Link to…
-        </button>
+        <div className={styles.pair}>
+          <button className="btn-menu"
+            type="button"
+            onClick={() => {
+              onLink();
+              onClose();
+            }}
+          >
+            Link to…
+          </button>
+          {links && links.count > 0 && (
+            <button className="btn-menu"
+              type="button"
+              onClick={() => {
+                links.onShow();
+                onClose();
+              }}
+            >
+              Show {links.count === 1 ? "its link" : `its ${links.count} links`}
+            </button>
+          )}
+        </div>
       )}
       {onStartScroll && (
         <button className="btn-menu"

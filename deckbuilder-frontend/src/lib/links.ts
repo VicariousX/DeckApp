@@ -7,6 +7,7 @@ import {
   type ComboKind,
   type ComboLock,
 } from "./combos";
+import { mostParts, worksIn } from "./ways";
 
 export const ROLES = [
   "Engine", "Untapper", "Mana source", "Sacrifice outlet", "Token maker", "Payoff", "Copier",
@@ -38,7 +39,12 @@ export type LinkPart = {
   id: string;
   role: string;
   /** Any one of these is enough. */
-  cards: { card: ComboCard; inDeck: boolean }[];
+  cards: {
+    card: ComboCard;
+    inDeck: boolean;
+    /** Adding it would bring the deck one part closer. */
+    helps: boolean;
+  }[];
   filled: boolean;
 };
 
@@ -50,16 +56,27 @@ export type DeckLink = {
   ready: boolean;
 };
 
-/** Counts parts, not cards: "one of these four" is one thing to have. */
+/**
+ * Counts parts, not cards: "one of these four" is one thing to have. Cards that don't go together
+ * don't count together either.
+ */
 export function linkInDeck(combo: ComboLock, inDeck: ReadonlySet<string>): DeckLink {
-  const parts = combo.columns
-    .filter((column) => column.cards.length > 0)
-    .map((column) => {
-      const cards = column.cards.map((card) => ({ card, inDeck: inDeck.has(oracleOf(card)) }));
-      return { id: column.id, role: roleOf(column), cards, filled: cards.some((item) => item.inDeck) };
-    });
-  const have = parts.filter((part) => part.filled).length;
-  return { combo, parts, have, need: parts.length, ready: parts.length > 0 && have === parts.length };
+  const works = worksIn(combo);
+  const columns = combo.columns.filter((column) => column.cards.length > 0);
+  const hands = columns.map((column) => column.cards.map(oracleOf).filter((id) => inDeck.has(id)));
+  const filled = mostParts(hands, works);
+  const parts = columns.map((column, at) => ({
+    id: column.id,
+    role: roleOf(column),
+    filled: filled.has(at),
+    cards: column.cards.map((card) => {
+      const id = oracleOf(card);
+      const has = inDeck.has(id);
+      const grown = () => mostParts(hands.map((hand, i) => (i === at ? [id] : hand)), works).size;
+      return { card, inDeck: has, helps: !has && filled.size < columns.length && grown() > filled.size };
+    }),
+  }));
+  return { combo, parts, have: filled.size, need: columns.length, ready: columns.length > 0 && filled.size === columns.length };
 }
 
 /**
@@ -96,24 +113,6 @@ export function linkCounts(combos: ComboLock[]): Map<string, number> {
   return counts;
 }
 
-/** The cards that work with this one. A card that shares both kinds of link shows as a combo. */
-export function partnersOf(combos: ComboLock[], oracle: string): Map<string, ComboKind> {
-  const out = new Map<string, ComboKind>();
-  for (const combo of combos) {
-    if (!hasCard(combo, oracle)) continue;
-    for (const column of combo.columns) {
-      // Cards in the same part replace each other. They don't work together.
-      if (column.cards.some((card) => oracleOf(card) === oracle)) continue;
-      for (const card of column.cards) {
-        const key = oracleOf(card);
-        if (out.get(key) !== "combo") out.set(key, kindOf(combo));
-      }
-    }
-  }
-  out.delete(oracle);
-  return out;
-}
-
 /* ---------- making and changing a link ---------- */
 
 export type DraftPart = { id: string; role: string; cards: ComboCard[] };
@@ -146,6 +145,15 @@ export function draftOf(combo: ComboLock): LinkDraft {
     swapFor: null,
   };
 }
+
+/** The link with this card in it as well: as a swap for a part, or as a part of its own. */
+export const joinDraft = (combo: ComboLock, card: ComboCard, part: string | null): LinkDraft =>
+  addToDraft({ ...draftOf(combo), swapFor: part }, card);
+
+/** Every card in these links once. */
+export const cardsIn = (combos: ComboLock[]): ComboCard[] => [
+  ...new Map(combos.flatMap((combo) => combo.columns).flatMap((column) => column.cards).map((card) => [oracleOf(card), card])).values(),
+];
 
 export const draftKind = (draft: LinkDraft): ComboKind => draft.kind ?? guessKind(draft.result);
 
