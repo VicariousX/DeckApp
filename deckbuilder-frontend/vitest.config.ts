@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"],
+    // The second one only measures the mark rules: src/lib/mechanics/checker/README.md.
+    include: ["src/**/*.test.{ts,tsx}", ...(process.env.MARK_DATA ? ["scripts/*.test.ts"] : [])],
     setupFiles: ["src/test/setup.ts"],
     env: {
       VITE_SUPABASE_URL: "https://fake.supabase.test",

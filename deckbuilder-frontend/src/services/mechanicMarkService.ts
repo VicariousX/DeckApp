@@ -15,6 +15,7 @@ export type MechanicMark = {
   relation: Agency;
   status: MarkStatus;
   proposed_by: string | null;
+  locked_by: string | null;
   endorse_count: number;
   flag_count: number;
 };
@@ -27,8 +28,12 @@ export function onMarksChanged(heard: () => void): () => void {
   return () => void listeners.delete(heard);
 }
 
+export function marksSaved() {
+  listeners.forEach((tell) => tell());
+}
+
 function saved(error: { message: string } | null): { error: string | null } {
-  if (!error) listeners.forEach((tell) => tell());
+  if (!error) marksSaved();
   return { error: error?.message ?? null };
 }
 
@@ -68,7 +73,7 @@ async function marksForChunk(oracleIds: string[]): Promise<{ marks: MechanicMark
   const { data, error } = await supabase
     .from("card_mechanic_marks")
     .select(
-      "id, oracle_id, mechanic_id, relation, status, proposed_by, endorse_count, flag_count"
+      "id, oracle_id, mechanic_id, relation, status, proposed_by, locked_by, endorse_count, flag_count"
     )
     .in("oracle_id", oracleIds)
     .in("status", VISIBLE)
@@ -115,10 +120,11 @@ export async function proposeMark(
       status: "proposed",
     })
     .select(
-      "id, oracle_id, mechanic_id, relation, status, proposed_by, endorse_count, flag_count"
+      "id, oracle_id, mechanic_id, relation, status, proposed_by, locked_by, endorse_count, flag_count"
     )
     .maybeSingle();
   saved(error);
+  if (error?.code === "23505") return { mark: null, error: "You already suggested this mark for this card." };
   if (error) return { mark: null, error: error.message };
   return { mark: data as MechanicMark, error: null };
 }
@@ -138,7 +144,7 @@ export async function updateMark(
   return saved(error);
 }
 
-/** Saves the vote. The database updates the mark's totals and status (20261229_mark_votes.sql). */
+/** Saves the vote. The database updates the mark's totals and status (20270105_mark_suggestions.sql). */
 export async function voteMark(
   userId: string,
   markId: string,
@@ -161,7 +167,8 @@ export async function lockMark(
     .from("card_mechanic_marks")
     .update({
       status: locked ? "locked" : "accepted",
-      locked_by: locked ? adminId : null,
+      // Kept when unlocking: the owner let it through, so one flag only questions it.
+      locked_by: adminId,
       updated_at: new Date().toISOString(),
     })
     .eq("id", markId);

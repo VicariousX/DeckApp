@@ -171,6 +171,7 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
     const { marks: list, error } = await listMarksForOracle(oracleId);
     if (error) setStatus(error);
     else setMarks(list);
+    return list;
   }
 
   useEffect(() => {
@@ -244,7 +245,7 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
       relation,
     });
     setBusy(false);
-    setStatus(error ?? `Proposed ${selected.name}.`);
+    setStatus(error ?? `Proposed ${selected.name}. It waits for a vote under Search, Marks, Suggestions.`);
     if (!error) void reload();
   }
 
@@ -258,10 +259,11 @@ export function MechanicMarkPicker({ oracleId, oracleText = "" }: Props) {
       return;
     }
     const name = mechanicById(mark.mechanic_id)?.name ?? mark.mechanic_id;
+    const now = (await reload()).find((item) => item.id === mark.id);
     if (kind === "endorse") setStatus(`Endorsed ${name}.`);
-    else if (mark.status === "locked") setStatus(`Flagged ${name}. It is locked, so it stays until the owner changes it.`);
-    else setStatus(`Flagged ${name}.`);
-    void reload();
+    else if (!now) setStatus(`${name} is off this card.`);
+    else if (now.status === "locked") setStatus(`Flagged ${name}. The owner locked it, so it stays until they change it.`);
+    else setStatus(`Flagged ${name}. It waits for a vote under Search, Marks, Suggestions.`);
   }
 
   return (
