@@ -139,3 +139,8 @@ html {
   --motion-ease: ease;
   --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* One part of the page has the whole window: hooks/useFullScreen.ts. */
+html[data-full-screen] {
+  overflow: hidden;
+}
