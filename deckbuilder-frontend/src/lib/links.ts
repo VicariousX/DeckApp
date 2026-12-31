@@ -6,6 +6,7 @@ import {
   type ComboColumn,
   type ComboKind,
   type ComboLock,
+  type ComboOutcome,
 } from "./combos";
 import { mostParts, worksIn } from "./ways";
 
@@ -14,10 +15,15 @@ export const ROLES = [
   "Tutor", "Setup", "Gives haste", "Protection", "Card draw", "Power boost",
 ];
 
-export const RESULTS = [
-  "Infinite mana", "Infinite damage", "Infinite attackers", "Wins the game", "Draws cards",
-  "Makes mana", "Damage", "Protects it", "Finds the piece", "Bigger creatures",
-];
+export const RESULTS: Record<ComboKind, string[]> = {
+  combo: ["Infinite mana", "Infinite damage", "Infinite attackers", "Wins the game"],
+  synergy: ["Draws cards", "Makes mana", "Damage", "Protects it", "Finds the piece", "Bigger creatures"],
+};
+
+/** Offered as more payoffs of one combo. */
+export const PAYOFFS = ["Infinite mana", "Infinite damage", "Infinite lifegain", "Infinite lifeloss", "Infinite card draw", "Infinite tokens", "Infinite mill", "Infinite turns"];
+
+export const OUTCOMES: Record<ComboOutcome, string> = { win: "Wins the game", repeat: "As much as you want" };
 
 const oracleOf = (card: { oracle_id: string }) => card.oracle_id.toLowerCase();
 
@@ -29,9 +35,30 @@ export function roleOf(column: ComboColumn): string {
   return /^piece [a-z]$/i.test(label) ? "" : label;
 }
 
-export function guessKind(result: string): ComboKind {
-  return /infinite|\bwins?\b/i.test(result) ? "combo" : "synergy";
+/** The outcome that a result names, if it names one that makes a combo. */
+export function guessOutcome(result: string): ComboOutcome | undefined {
+  if (/\binfinite(ly)?\b|\bendless(ly)?\b|\bunlimited\b|\barbitrar(y|ily)\b|\bas (much|many|often) as you (want|like)\b/i.test(result)) return "repeat";
+  return /\bwins?\b(?! (more|a clash|the flip|the coin))/i.test(result) ? "win" : undefined;
 }
+
+export const guessKind = (result: string): ComboKind => (guessOutcome(result) ? "combo" : "synergy");
+
+export const payoffsOf = (combo: ComboLock): string[] => (kindOf(combo) === "combo" ? combo.payoffs ?? [] : []);
+
+/** A payoff as it is compared: "Infinite life gain" and "infinite lifegain" are one. */
+export const payoffKey = (text: string) => text.trim().toLowerCase().replace(/\blife[ -](?=gain|loss)/g, "life");
+
+/** These payoffs and the new ones, each once, without the one the combo is named for. */
+export function addPayoffs(have: string[], more: string[], name: string): string[] {
+  const seen = new Set([payoffKey(name)]);
+  return [...have, ...more].map((text) => text.trim()).filter((text) => {
+    const key = payoffKey(text);
+    return Boolean(key) && !seen.has(key) && Boolean(seen.add(key));
+  });
+}
+
+export const outcomeOf = (combo: ComboLock): ComboOutcome | undefined =>
+  kindOf(combo) === "combo" ? combo.outcome ?? guessOutcome(combo.name) : undefined;
 
 /* ---------- a link against a deck ---------- */
 
@@ -124,6 +151,10 @@ export type LinkDraft = {
   result: string;
   /** Null until the person picks, so it can follow what they write. */
   kind: ComboKind | null;
+  /** The same, for what makes it a combo. */
+  outcome: ComboOutcome | null;
+  /** What else it gives, if it is a combo. */
+  payoffs: string[];
   /** The part the next card is a swap for. */
   swapFor: string | null;
 };
@@ -131,7 +162,7 @@ export type LinkDraft = {
 const newPart = (card: ComboCard): DraftPart => ({ id: newColumn().id, role: "", cards: [card] });
 
 export function newDraft(cards: ComboCard[] = []): LinkDraft {
-  return { editing: null, parts: cards.map(newPart), result: "", kind: null, swapFor: null };
+  return { editing: null, parts: cards.map(newPart), result: "", kind: null, outcome: null, payoffs: [], swapFor: null };
 }
 
 export function draftOf(combo: ComboLock): LinkDraft {
@@ -142,6 +173,8 @@ export function draftOf(combo: ComboLock): LinkDraft {
       .map((column) => ({ id: column.id, role: roleOf(column), cards: column.cards })),
     result: combo.name,
     kind: kindOf(combo),
+    outcome: combo.outcome ?? null,
+    payoffs: combo.payoffs ?? [],
     swapFor: null,
   };
 }
@@ -156,6 +189,8 @@ export const cardsIn = (combos: ComboLock[]): ComboCard[] => [
 ];
 
 export const draftKind = (draft: LinkDraft): ComboKind => draft.kind ?? guessKind(draft.result);
+export const draftOutcome = (draft: LinkDraft): ComboOutcome | undefined =>
+  draftKind(draft) === "combo" ? draft.outcome ?? guessOutcome(draft.result) : undefined;
 
 export function draftHas(draft: LinkDraft, oracle: string): boolean {
   return draft.parts.some((part) => part.cards.some((card) => oracleOf(card) === oracle));
@@ -189,7 +224,9 @@ export function toggleInDraft(draft: LinkDraft, card: ComboCard): LinkDraft {
 export function draftNeeds(draft: LinkDraft): string {
   if (draft.parts.length === 0) return "Add two cards to save";
   if (draft.parts.length === 1) return "Add one more card to save";
-  return draft.result.trim() ? "" : "Say what happens to save";
+  if (!draft.result.trim()) return "Say what happens to save";
+  // An older combo can still be changed without it.
+  return !draft.editing && draftKind(draft) === "combo" && !draftOutcome(draft) ? "Pick how it ends to save" : "";
 }
 
 /** The link as it will be stored. Pass the current one when changing it, so nothing else in it is lost. */
@@ -214,6 +251,12 @@ export function applyDraft(draft: LinkDraft, current?: ComboLock): ComboLock {
     columns,
     updated_at: new Date().toISOString(),
   };
+  const outcome = draftOutcome(draft);
+  if (outcome) next.outcome = outcome;
+  else delete next.outcome;
+  const payoffs = next.kind === "combo" ? addPayoffs([], draft.payoffs, next.name) : [];
+  if (payoffs.length) next.payoffs = payoffs;
+  else delete next.payoffs;
   if (!current?.links) return next;
 
   // Pairs were picked by hand, so keep those choices and link only the cards that are new.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isLinked, newColumn, toggleLink, type ComboCard, type ComboLock } from "./combos";
 import {
-  addToDraft, applyDraft, draftKind, draftNeeds, draftOf, guessKind, linkCounts, linkInDeck, linksForDeck,
+  addToDraft, applyDraft, draftKind, draftNeeds, draftOf, guessKind, guessOutcome, linkCounts, outcomeOf, linkInDeck, linksForDeck,
   newDraft, removeFromDraft, toggleInDraft,
 } from "./links";
 
@@ -64,6 +64,19 @@ describe("a draft", () => {
     expect(guessKind("Wins the game")).toBe("combo");
     expect(guessKind("Drawing cards")).toBe("synergy");
     expect(draftKind({ ...newDraft(), result: "Infinite mana", kind: "synergy" })).toBe("synergy");
+  });
+
+  it("asks how a new combo ends unless its result says so, and keeps that only on combos", () => {
+    const two = { ...newDraft([card("a"), card("b")]), result: "Draws the deck", kind: "combo" as const };
+    expect(draftNeeds(two)).toBe("Pick how it ends to save");
+    expect(draftNeeds({ ...two, result: "Infinite mana" })).toBe("");
+    const made = applyDraft({ ...two, outcome: "repeat" });
+    expect(made).toMatchObject({ kind: "combo", outcome: "repeat" });
+    expect(applyDraft({ ...draftOf(made), kind: "synergy" }, made)).not.toHaveProperty("outcome");
+    expect(guessOutcome("Wins more often")).toBeUndefined();
+    expect(outcomeOf({ ...made, outcome: undefined, name: "Wins the game" })).toBe("win");
+    // Saved before it was asked for, so it can still be changed.
+    expect(draftNeeds(draftOf(combo("old", ["a"], ["b"])))).toBe("");
   });
 
   it("opens and saves an older combo without changing it", () => {

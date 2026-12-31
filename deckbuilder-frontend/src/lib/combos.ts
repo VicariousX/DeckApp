@@ -22,8 +22,15 @@ export type ComboLink = {
   b: string;
 };
 
-/** A combo loops or wins with every part. A synergy is cards that are better together. */
+/**
+ * A synergy is a link where one card benefits from another. A combo is a synergy that also ends in a
+ * win, or in as much of something as you want, every time and without luck. So every combo is a
+ * synergy, and "synergy" here marks the ones that are no more than that.
+ */
 export type ComboKind = "combo" | "synergy";
+
+/** What makes a link a combo: it wins, or it goes on for as long as you want. */
+export type ComboOutcome = "win" | "repeat";
 
 export type ComboLock = {
   id: string;
@@ -31,6 +38,18 @@ export type ComboLock = {
   name: string;
   /** Missing on anything saved before synergies existed, which were all combos. */
   kind?: ComboKind;
+  /** Only on combos. Missing on ones saved before it was asked for. */
+  outcome?: ComboOutcome;
+  /** What else a combo gives, beside its name. */
+  payoffs?: string[];
+  /** How it works, one step a line: the person's words, or the listed combo's if they took those. */
+  steps?: string;
+  /** Where the steps came from when they aren't the person's own. */
+  stepsFrom?: { id: string; url: string; /** They changed the words since. The source still gets its credit. */ edited?: boolean };
+  /** Their own words from before they took the listed ones, so they can go back. */
+  stepsBefore?: string;
+  /** The listed combo whose wording they turned down. */
+  stepsKept?: string;
   columns: ComboColumn[];
   /** Cross-column pairs. Missing means every pair is linked. */
   links?: ComboLink[];

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import { comboCardFrom, type ComboCard, type ComboLock } from "../../lib/combos";
-import { applyDraft, cardsIn, draftOf, hasCard, joinDraft, kindOf, newDraft, roleOf, type LinkDraft } from "../../lib/links";
+import { applyDraft, cardsIn, draftOf, hasCard, joinDraft, kindOf, newDraft, payoffsOf, roleOf, type LinkDraft } from "../../lib/links";
 import { comboStore, useCombos } from "../../services/comboStore";
 import type { ScryfallCard } from "../../types/scryfallCard";
 import { LinkArt } from "../LinkArt";
@@ -157,6 +157,7 @@ function LinkBlock({ combo, mark, onEdit, children }: { combo: ComboLock; mark: 
           </li>
         ))}
       </ul>
+      {payoffsOf(combo).length > 0 && <p className={styles.quiet}>Also gives {payoffsOf(combo).join(", ")}</p>}
       {children}
     </article>
   );

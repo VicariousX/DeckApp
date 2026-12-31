@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cardKey, hubKey, linksOf, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import { payoffsOf } from "../../lib/links";
 import type { WebFocus } from "../../lib/web/view";
 import { LinkArt } from "../LinkArt";
 import styles from "./LinkOutline.module.css";
@@ -84,7 +85,7 @@ export function LinkOutline({ graph, focus, onFocus, onLit }: Props) {
   const kinds = (["combo", "synergy"] as const).map((kind) => ({
     kind,
     links: graph.links.filter(
-      (link) => link.kind === kind && (!q || hit(link.name) || link.cards.some((id) => hit(cardOf(id).card.name)) || link.slots.some((slot) => hit(slot.role)))
+      (link) => link.kind === kind && (!q || hit(link.name) || payoffsOf(link.combo).some(hit) || link.cards.some((id) => hit(cardOf(id).card.name)) || link.slots.some((slot) => hit(slot.role)))
     ),
   }));
   const cards = [...graph.cards.values()]
@@ -95,16 +96,16 @@ export function LinkOutline({ graph, focus, onFocus, onLit }: Props) {
   return (
     <aside className={styles.outline} aria-label="Outline">
       <div className={`btn-group ${styles.by}`} role="group" aria-label="Group by">
-        <button type="button" className="btn-choice" aria-pressed={by === "link"} onClick={() => setBy("link")}>By combo</button>
+        <button type="button" className="btn-choice" aria-pressed={by === "link"} onClick={() => setBy("link")}>By link</button>
         <button type="button" className="btn-choice" aria-pressed={by === "card"} onClick={() => setBy("card")}>By card</button>
       </div>
-      <input className={styles.search} type="search" value={query} placeholder="Card, combo or role" aria-label="Search the outline" onChange={(e) => setQuery(e.target.value)} />
+      <input className={styles.search} type="search" value={query} placeholder="Card, link or role" aria-label="Search the outline" onChange={(e) => setQuery(e.target.value)} />
       <div className={styles.list}>
         {empty && <p className={styles.nothing}>Nothing matches.</p>}
         {by === "link" &&
           kinds.filter((group) => group.links.length > 0).map(({ kind, links }) => (
             <section key={kind}>
-              <h3 data-kind={kind}>{kind === "combo" ? "Combos" : "Synergies"} <span>{links.length}</span></h3>
+              <h3 data-kind={kind}>{kind === "combo" ? "Combos" : "Other synergies"} <span>{links.length}</span></h3>
               <ul>
                 {links.map((link) =>
                   fold(

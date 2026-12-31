@@ -12,6 +12,8 @@ vi.mock("../services/mechanicMarkService", () => ({
     return { marks: [mark("krenko", "creature-tokens", "cause"), mark("tremors", "etb", "benefit"), mark("purphoros", "etb", "benefit"), ...ids.filter((id) => id.startsWith("gain")).map((id) => mark(id, "etb", "benefit")), mark("bolt", "etb", "benefit", "proposed")], error: null };
   },
 }));
+const confirmed = vi.hoisted(() => ({ asked: [] as string[][], combos: [] as unknown[] }));
+vi.mock("../services/comboCheck", () => ({ confirmCombos: async (cards: string[]) => (confirmed.asked.push(cards), confirmed.combos) }));
 vi.mock("../lib/catalog/db", () => ({ getPreferredPrintsByOracle: async () => new Map() }));
 
 const card = (name: string, board = "main") => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "", cmc: 1, board }) as DeckCard;
@@ -41,6 +43,8 @@ vi.mock("../services/comboStore", async () => {
 beforeEach(() => {
   localStorage.clear();
   asked.length = 0;
+  confirmed.asked.length = 0;
+  confirmed.combos = [];
   reset.combos();
 });
 
@@ -126,4 +130,18 @@ it("keeps a hidden one hidden in that deck only", async () => {
   act(() => first.result.current.hide(first.result.current.suggestions.list[0]));
   const other = await open(true, "e");
   await waitFor(() => expect(other.result.current.suggestions.total).toBe(1));
+});
+
+it("shows a confirmed combo the deck holds, apart from suggestions, and saves it as the person's own", async () => {
+  confirmed.combos = [{ id: "1-2", cards: ["krenko", "bolt"], makes: ["Infinite damage"], outcome: "repeat", steps: "", before: "", mana: "", also: [], url: "" }];
+  const { result, rerender } = await open(false);
+  expect(confirmed.asked).toEqual([]);
+  rerender({ open: true });
+  await waitFor(() => expect(result.current.found).toHaveLength(1));
+  // A card on the maybe board isn't in the deck.
+  expect(confirmed.asked).toEqual([["bolt", "krenko", "tremors"]]);
+  act(() => result.current.saveFound(result.current.found[0]));
+  expect(result.current.combos).toMatchObject([{ name: "Infinite damage", kind: "combo", outcome: "repeat" }]);
+  expect(JSON.stringify(result.current.combos)).not.toContain("found:");
+  expect(result.current.found).toEqual([]);
 });

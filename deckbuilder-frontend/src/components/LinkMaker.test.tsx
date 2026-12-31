@@ -62,4 +62,23 @@ describe("the link maker", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() => expect(screen.getByText("No card by that name.")).toBeTruthy());
   });
+
+  it("adds more payoffs to a combo, picked or written", async () => {
+    const saved = vi.fn();
+    render(<Maker onSaved={saved} />, { wrapper: MemoryRouter });
+    expect(screen.queryByRole("group", { name: "Also gives" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Combo" }));
+    const also = within(screen.getByRole("group", { name: "Also gives" }));
+    fireEvent.click(also.getByRole("button", { name: "Infinite lifegain" }));
+    fireEvent.change(also.getByLabelText("Also gives"), { target: { value: "Everyone discards" } });
+    fireEvent.keyDown(also.getByLabelText("Also gives"), { key: "Enter" });
+    expect(also.getByRole("button", { name: "Everyone discards" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(also.getByRole("button", { name: "Infinite mill" }));
+    fireEvent.click(also.getByRole("button", { name: "Infinite mill" }));
+    fireEvent.change(screen.getByLabelText("Next card"), { target: { value: "clamp" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Skullclamp/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Infinite mana" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Save link" }));
+    expect(applyDraft(saved.mock.calls[0][0])).toMatchObject({ kind: "combo", payoffs: ["Infinite lifegain", "Everyone discards"] });
+  });
 });

@@ -3,6 +3,7 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import { useWebSpots } from "../../hooks/useWebSpots";
 import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
+import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
 import { slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
@@ -14,10 +15,11 @@ import { LinkOutline } from "./LinkOutline";
 import { LinkWeb, type WebHandle } from "./LinkWeb";
 import styles from "./LinkWorkspace.module.css";
 
+/** Every combo is a synergy too, so the first one shows both. */
 const KINDS: { id: ComboKind | "all"; label: string }[] = [
-  { id: "all", label: "All" },
+  { id: "all", label: "Synergies" },
   { id: "combo", label: "Combos" },
-  { id: "synergy", label: "Synergies" },
+  { id: "synergy", label: "Others" },
 ];
 const PHONE = 900;
 const OUTLINE = "deckapp.web.outline";
@@ -41,13 +43,15 @@ type Props = {
   inDeck?: ReadonlySet<string>;
   fits?: (card: ComboCard) => boolean;
   onAdd?: (card: ComboCard) => void;
+  /** Confirmed combos the deck holds. They are in `combos` as well. */
+  found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void };
   /** Guesses from card marks, drawn beside the links. They are in `combos` as well. */
   suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => void };
 };
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */
 export function LinkWorkspace({
-  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd, suggestions,
+  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd, found, suggestions,
 }: Props) {
   const phone = useIsMobile(PHONE);
   const [kind, setKind] = useState<ComboKind | "all">("all");
@@ -155,7 +159,7 @@ export function LinkWorkspace({
                 phone={phone}
               />
             )}
-            {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "No synergies here yet." : "Nothing here yet."}</p>}
+            {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
             {working && <p className={styles.working} role="status">Arranging…</p>}
             {picked && !draft && (
               <LinkDetails
@@ -172,6 +176,7 @@ export function LinkWorkspace({
                 }
                 onOpen={onOpen}
                 onAdd={onAdd}
+                found={found}
                 suggestions={suggestions}
                 fits={fits}
               />

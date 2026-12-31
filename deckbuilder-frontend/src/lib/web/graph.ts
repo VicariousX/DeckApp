@@ -1,5 +1,6 @@
 import type { ComboCard, ComboKind, ComboLock } from "../combos";
-import { kindOf, linkInDeck, roleOf } from "../links";
+import { kindOf, linkInDeck, payoffsOf, roleOf } from "../links";
+import { isFound } from "../confirmed";
 import { isSuggestion } from "../suggest";
 import { worksIn, type Works } from "../ways";
 
@@ -9,7 +10,7 @@ export type WebLink = {
   id: string;
   combo: ComboLock;
   name: string;
-  /** The name, cut to what fits on its label. */
+  /** The name, cut to what fits on its label, and how many more payoffs there are. */
   label: string;
   kind: ComboKind;
   slots: WebSlot[];
@@ -23,6 +24,8 @@ export type WebLink = {
   helps: string[];
   /** Guessed from card marks, and not one of the person's own links. */
   suggested: boolean;
+  /** Listed for the deck's own cards, and not saved by the person. */
+  found: boolean;
 };
 
 export type WebCard = {
@@ -92,13 +95,14 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
       id: combo.id,
       combo,
       name,
-      label: cut(name, LABEL),
+      label: cut(name, LABEL) + (payoffsOf(combo).length ? ` +${payoffsOf(combo).length}` : ""),
       kind: kindOf(combo),
       slots,
       cards: own,
       ready: !deck || deck.ready,
       works: worksIn(combo),
       suggested: isSuggestion(combo.id),
+      found: isFound(combo.id),
       helps: deck ? deck.parts.flatMap((part) => part.cards.filter((item) => item.helps).map((item) => item.card.oracle_id.toLowerCase())).filter((id) => own.includes(id)) : [],
     });
   }
