@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { checkCard, readCard, type LiveMark } from "./check";
+import { fromScryfall, type CheckCard } from "./text";
+import type { ScryfallCard } from "../../../types/scryfallCard";
+
+const card = (name: string, type: string, text: string, more: Partial<CheckCard> = {}): CheckCard => ({ id: name, name, type, cost: "{2}", text, keywords: [], layout: "normal", ...more });
+const says = (of: CheckCard) => readCard(of).flatMap((reading) => (reading.role ? [`${reading.mark} ${reading.role}`] : []));
+const bot = (mark: string, relation: LiveMark["relation"]): LiveMark => ({ mark, relation });
+
+const fling = card("Fling", "Instant", "As an additional cost to cast this spell, sacrifice a creature.\nFling deals damage equal to the sacrificed creature's power to any target.");
+const artist = card("Blood Artist", "Creature — Vampire", "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.");
+const pyromancer = card("Young Pyromancer", "Creature — Human Shaman", "Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.");
+
+describe("Reading a card's wording", () => {
+  it("tells causes from payoffs", () => {
+    expect(says(artist)).toEqual(expect.arrayContaining(["dies benefit", "drain cause"]));
+    expect(says(pyromancer)).toEqual(expect.arrayContaining(["spellslinger benefit", "creature-tokens cause"]));
+    expect(says(card("Glorious Anthem", "Enchantment", "Creatures you control get +1/+1."))).toContain("lord cause");
+  });
+
+  it("keeps Ramp for extra mana without a condition", () => {
+    const mana = (of: CheckCard) => says(of).filter((mark) => /ramp|fixing/.test(mark));
+    expect(mana(card("Sol Ring", "Artifact", "{T}: Add {C}{C}."))).toEqual(["ramp cause"]);
+    expect(mana(card("Stoic Farmer", "Creature — Dwarf Peasant", "When this creature enters, search your library for a basic Plains card and reveal it. If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand. Then shuffle."))).toContain("conditional-ramp cause");
+    expect(mana(fling)).toEqual([]);
+  });
+
+  it("shows the printed line it went by, and skips reminder text", () => {
+    const drifter = card("Mulldrifter", "Creature — Elemental", "Flying\nWhen this creature enters, draw two cards.\nEvoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)", { keywords: ["Flying", "Evoke"] });
+    expect(readCard(drifter).find((reading) => reading.mark === "enters-ability")?.line).toBe("When this creature enters, draw two cards.");
+    expect(says(drifter).filter((mark) => mark.startsWith("aristocrats"))).toEqual([]);
+  });
+
+  it("joins the faces of a card", () => {
+    const read = fromScryfall({ id: "1", oracle_id: "AB", name: "A // B", layout: "transform", card_faces: [{ name: "A", type_line: "Creature", oracle_text: "Flying" }, { name: "B", type_line: "Land", oracle_text: "{T}: Add {G}." }] } as unknown as ScryfallCard);
+    expect(read).toMatchObject({ id: "ab", type: "Creature // Land", text: "Flying\n//\n{T}: Add {G}." });
+  });
+});
+
+describe("Comparing it with a card's marks", () => {
+  it("is only clear about cards nobody has checked", () => {
+    const fresh = checkCard(artist, []).suggestions;
+    expect(fresh.find((tip) => tip.mark === "dies")).toMatchObject({ action: "add", relation: "benefit", clear: true });
+    const again = checkCard(artist, [bot("drain", "cause")]).suggestions;
+    expect(again.map((tip) => tip.mark)).toContain("dies");
+    expect(again.some((tip) => tip.clear || tip.mark === "drain")).toBe(false);
+  });
+
+  it("never suggests changing a mark a person made, but says where the wording differs", () => {
+    const marks: LiveMark[] = [{ mark: "spellslinger", relation: "cause", person: true }, { mark: "mill", relation: "cause", person: true }];
+    const { suggestions, people } = checkCard(pyromancer, marks);
+    expect(suggestions.map((tip) => tip.mark)).not.toEqual(expect.arrayContaining(["spellslinger"]));
+    expect(people).toEqual([
+      expect.objectContaining({ mark: "spellslinger", says: expect.stringContaining("looks like benefit") }),
+      expect.objectContaining({ mark: "mill", says: "No wording found for this mark" }),
+    ]);
+  });
+
+  it("keeps to what was decided before", () => {
+    expect(checkCard(artist, [], [{ card: artist.id, mark: "dies", has: false }]).suggestions.map((tip) => tip.mark)).not.toContain("dies");
+    const ramp = [bot("ramp", "cause")];
+    expect(checkCard(fling, ramp).suggestions).toContainEqual(expect.objectContaining({ mark: "ramp", action: "remove", clear: false }));
+    expect(checkCard(fling, ramp, [{ card: fling.id, mark: "ramp", has: true }]).suggestions.map((tip) => tip.mark)).not.toContain("ramp");
+  });
+
+  it("says when it can't tell", () => {
+    expect(checkCard(card("Odd", "Enchantment", "Players play with their shoes off."), []).puzzling).toBe(true);
+    expect(checkCard(card("Bear", "Creature — Bear", ""), []).puzzling).toBe(false);
+  });
+});

@@ -27,8 +27,12 @@ export function onMarksChanged(heard: () => void): () => void {
   return () => void listeners.delete(heard);
 }
 
+export function marksSaved() {
+  listeners.forEach((tell) => tell());
+}
+
 function saved(error: { message: string } | null): { error: string | null } {
-  if (!error) listeners.forEach((tell) => tell());
+  if (!error) marksSaved();
   return { error: error?.message ?? null };
 }
 
