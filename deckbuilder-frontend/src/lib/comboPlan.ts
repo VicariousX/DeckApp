@@ -26,6 +26,8 @@ export type ComboPlan = {
 };
 
 const FINDERS = new Set(["tutor", "transmute", "transfigure"]);
+/** A tutor with one of these finds lands. */
+const LAND_FINDERS = new Set(["ramp", "conditional-ramp", "mana-fixing", "fetch", "lands-matter"]);
 
 export const themeName = (id: string) => PICKABLE.find((theme) => theme.id === id)?.name ?? id;
 
@@ -114,12 +116,12 @@ export function comboPlan(cards: ComboCard[], marks: CommunityMark[], combo: Com
   const known = knownPairs(mine.filter((link) => link.id !== combo.id));
 
   // A tutor that cares about a type (Goblin Matron) can't be counted on for a combo with no such card,
-  // and one that ramps finds lands.
+  // and one that ramps or fixes mana finds lands.
   const typed = THEMES.filter((theme) => theme.type).map((theme) => ({ part: read(theme), type: typePattern(theme.type!) }));
   const mayFind = (card: ComboCard) => {
     const does = causes.get(idOf(card)) ?? [];
     if (!does.some((mark) => FINDERS.has(mark))) return false;
-    if (does.includes("ramp") && !pieces.some((piece) => /\bLand\b/.test(piece.type_line))) return false;
+    if (does.some((mark) => LAND_FINDERS.has(mark)) && !pieces.some((piece) => /\bLand\b/.test(piece.type_line))) return false;
     const types = typed.filter(({ part }) => part(card).gain);
     return !types.length || types.some(({ type }) => pieces.some((piece) => type.test(piece.type_line)));
   };
