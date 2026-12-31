@@ -5,11 +5,13 @@ import { newColumn, type ComboCard, type ComboLock } from "../lib/combos";
 import {
   addToDraft, applyDraft, draftOf, linkCounts, linksForDeck, newDraft, toggleInDraft, type LinkDraft,
 } from "../lib/links";
+import { foundIn, type FoundCombo } from "../lib/confirmed";
 import { joinTheme, type Suggestion } from "../lib/suggest";
 import type { WebFocus } from "../lib/web/view";
 import { comboStore, useCombos } from "../services/comboStore";
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
+import { useConfirmedCombos } from "./useConfirmedCombos";
 import { useDeckSuggestions } from "./useDeckSuggestions";
 
 /** The person's links as they meet one deck, and the link being made or looked at on its page. */
@@ -61,7 +63,12 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
 
   const near = useMemo(() => links.map((link) => link.combo), [links]);
   const suggestions = useDeckSuggestions(suggest.deckId, cards, combos, suggest.open && Boolean(userId) && (loaded || Boolean(error)));
-  const shown = useMemo(() => [...near, ...suggestions.list.map((item) => item.combo)], [near, suggestions.list]);
+  const played = useMemo(() => cards.filter((card) => card.board === "main" || card.board === "commander"), [cards]);
+  const idsOn = (board: string) => played.filter((card) => card.board === board).map((card) => card.oracle_id.toLowerCase());
+  const { list: confirmed, ...check } = useConfirmedCombos(idsOn("main"), idsOn("commander"), suggest.open && Boolean(userId));
+  // The person's own come first, so one they saved isn't shown twice while their list is still loading.
+  const found = useMemo(() => (loaded || error ? foundIn(confirmed, played.map(linkCardOf), combos) : []), [confirmed, played, combos, loaded, error]);
+  const shown = useMemo(() => [...near, ...found.map((item) => item.combo), ...suggestions.list.map((item) => item.combo)], [near, found, suggestions.list]);
   const counts = useMemo(() => linkCounts(near), [near]);
 
   const change = useCallback((next: (draft: LinkDraft) => LinkDraft) => setDraft((now) => now && next(now)), []);
@@ -109,10 +116,17 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
     suggestions.kept(suggestion);
   }
 
+  /** Keeps a confirmed combo as one of the person's own. */
+  function saveFound({ combo, about }: FoundCombo) {
+    const id = `cmb-${crypto.randomUUID()}`;
+    store.add({ ...combo, id, name: about.makes[0], columns: combo.columns.map((column) => ({ ...column, id: newColumn().id })), updated_at: new Date().toISOString() });
+    setFocus({ link: id });
+  }
+
   const pick = useCallback((card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))), [change]);
 
   return {
-    combos, loaded, error, inDeck, links, shown, suggestions, fits, counts, draft, focus,
+    combos, loaded, error, inDeck, links, shown, suggestions, found, check, saveFound, fits, counts, draft, focus,
     look: setFocus,
     start,
     edit: (id: string) => {

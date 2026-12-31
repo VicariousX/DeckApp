@@ -4,9 +4,11 @@ import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, 
 import { OUTCOMES, outcomeOf } from "../../lib/links";
 import { SIDE, isMutual, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
+import type { FoundCombo } from "../../lib/confirmed";
 import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
 import { hasSwaps, notWith } from "../../lib/ways";
+import { ComboCheck, ComboSteps } from "./ComboCheck";
 import { CardWords } from "./CardWords";
 import { WorksWith } from "./WorksWith";
 import styles from "./LinkDetails.module.css";
@@ -29,6 +31,8 @@ type Props = {
   /** Puts a card in the deck. Without it there is no deck here. */
   onAdd?: (card: ComboCard) => void;
   fits?: (card: ComboCard) => boolean;
+  /** Confirmed combos the deck holds that the person hasn't saved. */
+  found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void };
   suggestions?: {
     list: Suggestion[];
     onKeep: (item: Suggestion) => void;
@@ -45,6 +49,8 @@ export function LinkDetails(props: Props) {
   const link = focus.link ? graph.links.find((item) => item.id === focus.link) : undefined;
   const card = focus.card ? graph.cards.get(focus.card) : undefined;
   const guess = link?.suggested ? props.suggestions?.list.find((item) => item.combo.id === link.id) : undefined;
+  const held = link?.found ? props.found?.list.find((item) => item.combo.id === link.id) : undefined;
+  if (link && held) return <AboutFound {...props} link={link} held={held} open={focus.card} />;
   if (link && guess) return <AboutSuggestion {...props} link={link} guess={guess} open={focus.card} />;
   if (link) return <AboutLink {...props} link={link} open={focus.card} />;
   if (card) return <AboutCard {...props} card={card} />;
@@ -83,6 +89,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
       note={link.kind === "combo" ? `Combo, needs every part.${outcome === "repeat" ? " Gives as much as you want." : outcome ? ` ${OUTCOMES[outcome]}.` : ""}` : "Synergy, one benefits from another"}
       onClose={() => onFocus(null)}
     >
+      {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} />}
       {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
       {finish.length > 0 && (
         <div className={styles.finish}>
@@ -149,6 +156,34 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => onEdit(link.id)}>Edit</button>
         <button type="button" className={`btn-action is-danger ${styles.act}`} onClick={() => onDelete(link)}>Delete</button>
       </div>
+    </Panel>
+  );
+}
+
+/** A confirmed combo this deck already holds: how it works, and whether to keep it. */
+function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link: WebLink; held: FoundCombo; open?: string }) {
+  return (
+    <Panel title={link.name} note="Confirmed combo. Every card is in this deck" onClose={() => onFocus(null)}>
+      <div className={styles.row}>
+        <button type="button" className={`btn-main ${styles.act}`} onClick={() => found!.onSave(held)}>Save to my combos</button>
+      </div>
+      <section className={styles.slot}>
+        {link.cards.map((id) => {
+          const card = graph.cards.get(id)!;
+          const shown = open === id;
+          return (
+            <div key={id}>
+              <button type="button" className={`btn-menu ${styles.card}`} aria-expanded={shown} onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}>
+                <LinkArt card={card.card} className={styles.art} />
+                <span>{card.short}</span>
+                <em>{shown ? "Hide text" : "Read"}</em>
+              </button>
+              {shown && <div className={styles.read}><CardWords name={card.card.name} /></div>}
+            </div>
+          );
+        })}
+      </section>
+      <ComboSteps about={held.about} open />
     </Panel>
   );
 }
@@ -239,7 +274,7 @@ function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { c
           return (
             <li key={link.id}>
               <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>
-                <b data-kind={link.kind}>{link.name}{link.suggested && <i> Suggested</i>}</b>
+                <b data-kind={link.kind}>{link.name}{(link.suggested || link.found) && <i> {link.found ? "Confirmed" : "Suggested"}</i>}</b>
                 {(slot.role || slot.note) && <span>{[slot.role, slot.note].filter(Boolean).join(". ")}</span>}
                 {others.length > 0 && <small>With {others.join(", and ")}</small>}
               </button>

@@ -28,18 +28,21 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
   const started = links.links.filter((link) => !link.ready);
 
   const { suggestions } = links;
-  const found = suggestions.on ? suggestions.total : 0;
-  const web = links.links.length > 0 || suggestions.total > 0;
+  const guesses = suggestions.on ? suggestions.total : 0;
+  const { found, check } = links;
+  const web = links.links.length > 0 || found.length > 0 || suggestions.total > 0;
 
   let note: string;
   if (!combos.length && error) note = "Your combos could not be loaded. Check your connection. This will try again.";
   else if (!combos.length && !loaded) note = "Loading your combos…";
-  else if (suggestions.loading && !links.links.length) note = "Looking for synergies in this deck…";
-  else if (found && !links.links.length) note = "Nothing of your own here yet. These are suggestions from the marks on your cards.";
+  else if ((suggestions.loading || check.busy) && !links.links.length) note = "Looking for synergies in this deck…";
+  else if (found.length && !links.links.length) note = "None of your own here yet.";
+  else if (guesses && !links.links.length) note = "Nothing of your own here yet. These are suggestions from the marks on your cards.";
   else if (!combos.length) note = "No combos yet. Make a link between two or more cards to start.";
   else if (!links.links.length) note = "None of your combos share a card with this deck.";
-  else note = `${ready.length} in this deck · ${started.length} started`;
-  if (found && links.links.length) note += ` · ${suggestions.list.length < found ? `${suggestions.list.length} of ` : ""}${found} suggested`;
+  else note = `${ready.length} of yours in this deck · ${started.length} started`;
+  if (found.length) note += ` · ${found.length} confirmed ${found.length === 1 ? "combo" : "combos"} not saved yet`;
+  if (guesses && (links.links.length || found.length)) note += ` · ${suggestions.list.length < guesses ? `${suggestions.list.length} of ` : ""}${guesses} suggested`;
   if (suggestions.failed) note += " · Suggestions could not be loaded";
 
   return (
@@ -52,11 +55,14 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
           </div>
         )}
         <p className={styles.note}>{note}</p>
+        {check.failed && (
+          <button type="button" className={`btn-menu ${styles.all}`} onClick={check.retry}>Combos could not be checked. Try again</button>
+        )}
         {suggestions.on && suggestions.hidden > 0 && (
           <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.unhide}>Bring back hidden</button>
         )}
-        {suggestions.on && (suggestions.every || found > suggestions.list.length) && (
-          <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.showEvery}>{suggestions.every ? "Show fewer suggestions" : `Show all ${found} suggestions`}</button>
+        {suggestions.on && (suggestions.every || guesses > suggestions.list.length) && (
+          <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.showEvery}>{suggestions.every ? "Show fewer suggestions" : `Show all ${guesses} suggestions`}</button>
         )}
         {suggestions.on && (
           <button type="button" className={`btn-menu ${styles.all}`} disabled={suggestions.busy} title="Look at the card marks again" onClick={suggestions.refresh}>{suggestions.busy ? "Refreshing…" : "Refresh suggestions"}</button>
@@ -79,8 +85,26 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
           onDelete={links.remove}
           onAdd={onAdd}
           fits={links.fits}
+          found={{ list: found, onSave: links.saveFound }}
           suggestions={{ ...suggestions, onKeep: links.keep, onAdjust: links.adjust, onHide: links.hide }}
         />
+      )}
+      {view === "list" && found.length > 0 && (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Confirmed combos in this deck</h3>
+          <div className={styles.grid}>
+            {found.map((item) => (
+              <article key={item.combo.id} className={styles.combo}>
+                <header className={styles.comboHead}>
+                  <strong data-kind="combo">{item.combo.name}</strong>
+                  <button type="button" className={`btn-main ${styles.edit}`} aria-label={`Save ${item.combo.name}`} onClick={() => links.saveFound(item)}>Save</button>
+                </header>
+                <p className={styles.guess}>{item.combo.columns.map((part) => part.cards[0].name).join(" + ")}</p>
+                <a className={styles.note} href={item.about.url} target="_blank" rel="noreferrer">Steps on Commander Spellbook</a>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
       {view === "list" && ready.length > 0 && <Section title="In this deck" rows={ready} links={links} onAdd={onAdd} />}
       {view === "list" && started.length > 0 && <Section title="Started" rows={started} links={links} onAdd={onAdd} />}

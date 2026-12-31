@@ -195,7 +195,8 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   useLayoutEffect(() => {
     latestFit.current = fit;
   });
-  const seen = `${graph.links.map((link) => link.id).join()}|${focus?.link ?? ""}|${focus?.link ? "" : focus?.card ?? ""}|${Boolean(picked)}`;
+  // New links get their places a moment later, and only then can the camera take them in.
+  const seen = `${graph.links.filter((link) => spots[hubKey(link.id)]).map((link) => link.id).join()}|${focus?.link ?? ""}|${focus?.link ? "" : focus?.card ?? ""}|${Boolean(picked)}`;
   useEffect(() => {
     const timer = requestAnimationFrame(() => latestFit.current());
     return () => cancelAnimationFrame(timer);
