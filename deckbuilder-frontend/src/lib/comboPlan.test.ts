@@ -32,7 +32,7 @@ it("leaves out a tutor that looks for a type none of the pieces have", () => {
   const goblin = combo({ columns: [{ ...newColumn(), cards: [card("mikaeus")] }, { ...newColumn(), cards: [card("ballista")] }] });
   const typed = cards.map((item) => (item.name === "ballista" ? card("ballista", "Creature — Goblin") : item));
   expect(names(comboPlan(typed, more, goblin).finds)).toEqual(["tutor"]);
-  expect(comboPlan(cards, [...marks, { key: "tutor", mechanic: "ramp", relation: "cause" as const }], combo()).finds).toEqual([]);
+  for (const mechanic of ["ramp", "mana-fixing"]) expect(comboPlan(cards, [...marks, { key: "tutor", mechanic, relation: "cause" as const }], combo()).finds).toEqual([]);
 });
 
 it("goes by what the person says it feeds and gains from instead", () => {

@@ -14,10 +14,10 @@ import type { CommunityMark } from "./synergy/engine";
 /** Of 1,000 nonland cards, how many feed each theme and how many gain from it. The rest are rarer. */
 const USUAL = Object.fromEntries(
   `
-  etb:181,62 death:64,36 fodder:166,24 tokens:166,37 plus1:137,34 lifegain:82,19 graveyard:82,15 discard:66,8 draw:245,33 landfall:32,63 spells:134,24
+  etb:181,62 death:64,36 fodder:166,24 tokens:166,37 plus1:137,34 lifegain:82,19 graveyard:82,15 discard:66,8 draw:245,33 landfall:35,63 spells:134,24
   artifacts:245,43 enchantments:187,23 gear:89,27 connect:22,46 toughness:15,9 stax:18,0 rocks:40,1 dorks:48,3 cost-reduce:44,1 combat-trigger:71,0
   evasion:16,0 goad:7,0 ping:6,0 lifeloss:19,4 historic:0,5 vehicles:7,4 pw:15,13 sagas:19,3 counterspell:16,1 removal:103,0 wipe:25,0 theft:20,0 hate:8,0
-  morph:7,2 bounce:24,0 exile:10,2 reanimate:21,0 flashback:9,1 impulse:28,1 tutor:44,0 ramp:87,0 ritual:19,0 rogues:13,2 shamans:12,1 druids:37,1 allies:7,3
+  morph:7,2 bounce:24,0 exile:10,2 reanimate:21,0 flashback:9,1 impulse:28,1 tutor:44,0 ramp:110,0 conditional-ramp:57,0 mana-fixing:79,0 ritual:19,0 rogues:13,2 shamans:12,1 druids:37,1 allies:7,3
   transform:15,0 adventure:5,1 humans:177,3 elves:43,12 goblins:13,4 zombies:17,4 vampires:6,2 soldiers:19,2 wizards:63,9 dragons:16,4 angels:9,1 spirits:19,4
   merfolk:10,2 dinosaurs:8,2 cats:15,1 warriors:45,3 clerics:12,2 eldrazi:9,1 phyrexian:28,1 robots:7,0 politics:7,0 treasure:27,5 clues:6,2 food:16,12
   minus1:6,1 group-hug:16,0 token-copy:27,0 mill:25,1 blink:13,0 loot:11,0 rummage:5,0 surveil:8,1 connive:13,2 scry:14,1 topdeck:31,1 bottom-library:12,0
