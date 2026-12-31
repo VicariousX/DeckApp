@@ -66,7 +66,7 @@ describe("The mark catalog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Take off the list" }));
     await screen.findByText(/^ETB is off the list/);
     expect(screen.queryByRole("button", { name: "Edit ETB" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Off the list (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Off the list (7)" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit ETB" }));
     fireEvent.click(screen.getByRole("button", { name: "Put back on the list" }));
     await screen.findByText("ETB is back on the list.");
@@ -86,8 +86,8 @@ describe("The mark catalog", () => {
   it("won't add a mark twice", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Edit ETB" }));
-    type("Name", "flicker");
-    expect(screen.getByText("Battlefield already has Flicker.")).toBeTruthy();
+    type("Name", "blink");
+    expect(screen.getByText("Battlefield already has Blink.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
   });
 
