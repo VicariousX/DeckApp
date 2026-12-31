@@ -1,5 +1,6 @@
 import type { ComboCard, ComboLock, ComboOutcome } from "./combos";
 import { kindOf } from "./links";
+import { shortName } from "./web/graph";
 import { waysOf } from "./ways";
 
 /**
@@ -47,10 +48,56 @@ export function foundIn(confirmed: ConfirmedCombo[], cards: ComboCard[], mine: C
         name: about.makes[0],
         kind: "combo",
         outcome: about.outcome,
+        ...wordingOf(about),
         columns: about.cards.map((id) => ({ id: `${PREFIX}${about.id}:${id}`, label: "", face: 0, cards: [byId.get(id)!] })),
         updated_at: "",
       },
     }));
+}
+
+/** The listed wording, as a combo keeps it. Its steps refer to each other by number. */
+export function wordingOf(about: ConfirmedCombo): Pick<ComboLock, "steps" | "stepsFrom"> {
+  const before = [...linesOf(about.before), ...(about.mana ? [`Mana: ${about.mana}.`] : []), ...about.also.map((part) => `Also uses: ${part}.`)];
+  return {
+    steps: [...(before.length ? [`Before you start: ${before.join(" ")}`] : []), ...linesOf(about.steps).map((line, i) => `${i + 1}. ${line}`)].join("\n"),
+    stepsFrom: { id: about.id, url: about.url },
+  };
+}
+
+export const linesOf = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+
+/** Takes the listed wording. What the person wrote for each card stays, and their steps can be brought back. */
+export function takeWording(combo: ComboLock, about: ConfirmedCombo): ComboLock {
+  const next: ComboLock = { ...combo, ...wordingOf(about) };
+  if (!combo.stepsFrom && combo.steps?.trim()) next.stepsBefore = combo.steps;
+  delete next.stepsKept;
+  return next;
+}
+
+export function ownWording(combo: ComboLock, steps: string): ComboLock {
+  const next: ComboLock = { ...combo, steps };
+  delete next.stepsFrom;
+  delete next.stepsBefore;
+  return next;
+}
+
+/** Their own words again, and the listed ones aren't offered any more. */
+export const keepWording = (combo: ComboLock, about: ConfirmedCombo): ComboLock => ({ ...ownWording(combo, combo.stepsFrom ? combo.stepsBefore ?? "" : combo.steps ?? ""), stepsKept: about.id });
+
+/**
+ * What the listed wording says that the person's doesn't: a part it leaves out, what is needed first, or
+ * what repeats. This is about what is covered. Which one reads better is for the person to say.
+ */
+export function gapsIn(combo: ComboLock, about: ConfirmedCombo): string[] {
+  const steps = combo.steps ?? "";
+  const all = [steps, ...combo.columns.map((part) => part.note ?? "")].join("\n").toLowerCase();
+  const gaps = combo.columns
+    .filter((part) => part.cards.length > 0 && !part.note?.trim() && part.cards.some((card) => about.cards.includes(card.oracle_id.toLowerCase())))
+    .filter((part) => !part.cards.some((card) => all.includes(shortName(card.name).toLowerCase())))
+    .map((part) => `what ${part.cards.map((card) => shortName(card.name)).join(" or ")} does`);
+  if ((about.before || about.mana) && !/\b(needs?|before|starts?|starting|first|already|have|requires?)\b/.test(all)) gaps.push("what you need before you start");
+  if (about.outcome === "repeat" && !/\b(repeats?|again|loops?|infinite(ly)?|over and over|as (many|much|often))\b/.test(all)) gaps.push("what repeats");
+  return gaps;
 }
 
 export type Verdict = {

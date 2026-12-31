@@ -89,7 +89,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
       note={link.kind === "combo" ? `Combo, needs every part.${outcome === "repeat" ? " Gives as much as you want." : outcome ? ` ${OUTCOMES[outcome]}.` : ""}` : "Synergy, one benefits from another"}
       onClose={() => onFocus(null)}
     >
-      {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} />}
+      {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />}
       {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
       {finish.length > 0 && (
         <div className={styles.finish}>
@@ -183,7 +183,7 @@ function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link:
           );
         })}
       </section>
-      <ComboSteps about={held.about} open />
+      <section className={styles.how}><strong>How it works</strong><ComboSteps about={held.about} /></section>
     </Panel>
   );
 }

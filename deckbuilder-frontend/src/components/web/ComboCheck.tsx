@@ -1,62 +1,119 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useConfirmedCombos } from "../../hooks/useConfirmedCombos";
 import type { ComboLock } from "../../lib/combos";
-import { verdictOn, type ConfirmedCombo } from "../../lib/confirmed";
+import { gapsIn, keepWording, linesOf, ownWording, takeWording, verdictOn, type ConfirmedCombo } from "../../lib/confirmed";
 import { shortName } from "../../lib/web/graph";
 import styles from "./LinkDetails.module.css";
 
 const NOBODY: string[] = [];
+type Update = (change: (combo: ComboLock) => ComboLock) => void;
 
-/** Whether a combo someone made is a listed one. It confirms and offers nothing to add. */
-export function ComboCheck({ combo }: { combo: ComboLock }) {
-  const cards = useMemo(() => combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase())), [combo]);
+/** How someone's own combo works, and whether it is a listed one. It confirms and offers nothing to add. */
+export function ComboCheck({ combo, onUpdate }: { combo: ComboLock; onUpdate: Update }) {
+  const cards = useMemo(() => combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase())), [combo.columns]);
   const { list, busy, failed, retry } = useConfirmedCombos(cards, NOBODY, true);
-  if (new Set(cards).size < 2) return null;
-  if (busy) return <p className={styles.quiet} role="status">Checking this combo…</p>;
-  if (failed)
-    return (
+  const { listed, ways, about, spare } = useMemo(() => verdictOn(combo, list), [combo, list]);
+  let verdict;
+  if (new Set(cards).size < 2) verdict = null;
+  else if (busy) verdict = <p className={styles.quiet} role="status">Checking this combo…</p>;
+  else if (failed)
+    verdict = (
       <p className={styles.quiet} role="status">
         This combo could not be checked. <button type="button" className={`btn-action ${styles.act}`} onClick={retry}>Try again</button>
       </p>
     );
-  const { listed, ways, about, spare } = verdictOn(combo, list);
-  if (!about)
-    return (
+  else if (!about)
+    verdict = (
       <div className={styles.check} role="status">
         <strong>Not confirmed</strong>
         <p>Commander Spellbook doesn’t list a combo with only these cards. It can still work, if it is new or few people play it.</p>
       </div>
     );
+  else
+    verdict = (
+      <div className={styles.check} data-ok="" role="status">
+        <strong>{listed === ways ? "Confirmed" : `Confirmed for ${listed} of ${ways} combinations`}</strong>
+        {spare.length > 0 && <p>The listed combo doesn’t use {spare.map((card) => shortName(card.name)).join(" or ")}.</p>}
+        <p>Listed on <a href={about.url} target="_blank" rel="noreferrer">Commander Spellbook</a></p>
+      </div>
+    );
   return (
-    <div className={styles.check} data-ok="" role="status">
-      <strong>{listed === ways ? "Confirmed" : `Confirmed for ${listed} of ${ways} combinations`}</strong>
-      {spare.length > 0 && <p>The listed combo doesn’t use {spare.map((card) => shortName(card.name)).join(" or ")}.</p>}
+    <>
+      {verdict}
+      <Steps key={combo.steps ?? ""} combo={combo} onSave={(steps) => onUpdate((now) => ownWording(now, steps))} />
+      {about && !busy && <Wording combo={combo} about={about} onUpdate={onUpdate} />}
+    </>
+  );
+}
+
+const Credit = ({ url }: { url: string }) => <>From <a href={url} target="_blank" rel="noreferrer">Commander Spellbook</a></>;
+
+/** Saved when people leave the field, like the notes on each card. */
+function Steps({ combo, onSave }: { combo: ComboLock; onSave: (steps: string) => void }) {
+  const [text, setText] = useState(combo.steps ?? "");
+  return (
+    <section className={styles.how}>
+      <label>
+        <strong>How it works</strong>
+        <textarea
+          className={styles.note}
+          rows={3}
+          value={text}
+          placeholder="Say how it works, one step a line"
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => text.trim() !== (combo.steps ?? "").trim() && onSave(text.trim())}
+        />
+      </label>
+      {combo.stepsFrom && <p className={styles.quiet}><Credit url={combo.stepsFrom.url} /></p>}
+    </section>
+  );
+}
+
+/** The person's explanation beside the listed one. Nothing changes until they choose. */
+function Wording({ combo, about, onUpdate }: { combo: ComboLock; about: ConfirmedCombo; onUpdate: Update }) {
+  const take = () => onUpdate((now) => takeWording(now, about));
+  if (combo.stepsFrom?.id === about.id) {
+    if (!combo.stepsBefore) return null;
+    return <button type="button" className={`btn-action ${styles.act}`} onClick={() => onUpdate((now) => keepWording(now, about))}>Go back to my wording</button>;
+  }
+  const own = Boolean(combo.steps?.trim() || combo.columns.some((part) => part.note?.trim()));
+  const gaps = own ? gapsIn(combo, about) : [];
+  const kept = combo.stepsKept === about.id;
+  const says = !own
+    ? "You haven’t explained this combo yet. You can use this wording."
+    : gaps.length
+      ? `This also says ${gaps.length < 3 ? gaps.join(" and ") : `${gaps.slice(0, -1).join(", ")} and ${gaps.at(-1)}`}. Yours doesn’t.`
+      : "Yours covers the same things. Keep the one you find clearer.";
+  return (
+    <details className={styles.says} open={!kept}>
+      <summary>Commander Spellbook’s wording</summary>
+      <p className={styles.quiet}>{says}</p>
       <ComboSteps about={about} />
-    </div>
+      <div className={styles.row}>
+        <button type="button" className={`${own ? "btn-action" : "btn-main"} ${styles.act}`} onClick={take}>Use this wording</button>
+        {own && !kept && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onUpdate((now) => keepWording(now, about))}>Keep mine</button>}
+      </div>
+    </details>
   );
 }
 
 /** How a listed combo works, in the list's own words, with the credit its terms ask for. */
-export function ComboSteps({ about, open }: { about: ConfirmedCombo; open?: boolean }) {
-  const lines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+export function ComboSteps({ about }: { about: ConfirmedCombo }) {
   return (
-    <>
-      <details className={styles.says} open={open}>
-        <summary>How it works</summary>
-        {(about.before || about.mana || about.also.length > 0) && (
-          <>
-            <p className={styles.quiet}>Before you start</p>
-            <ul className={styles.steps}>
-              {lines(about.before).map((line) => <li key={line}>{line}</li>)}
-              {about.mana && <li>Mana: {about.mana}</li>}
-              {about.also.map((part) => <li key={part}>Also uses: {part}</li>)}
-            </ul>
-          </>
-        )}
-        <ol className={styles.steps}>{lines(about.steps).map((line, i) => <li key={i}>{line}</li>)}</ol>
-        <p className={styles.quiet}>Gives: {about.makes.join(", ")}</p>
-      </details>
-      <p className={styles.quiet}>From <a href={about.url} target="_blank" rel="noreferrer">Commander Spellbook</a></p>
-    </>
+    <div>
+      {(about.before || about.mana || about.also.length > 0) && (
+        <>
+          <p className={styles.quiet}>Before you start</p>
+          <ul className={styles.steps}>
+            {linesOf(about.before).map((line) => <li key={line}>{line}</li>)}
+            {about.mana && <li>Mana: {about.mana}</li>}
+            {about.also.map((part) => <li key={part}>Also uses: {part}</li>)}
+          </ul>
+        </>
+      )}
+      <ol className={styles.steps}>{linesOf(about.steps).map((line, i) => <li key={i}>{line}</li>)}</ol>
+      <p className={styles.quiet}>Gives: {about.makes.join(", ")}</p>
+      <p className={styles.quiet}><Credit url={about.url} /></p>
+    </div>
   );
 }

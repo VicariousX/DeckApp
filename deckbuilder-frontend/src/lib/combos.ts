@@ -40,6 +40,14 @@ export type ComboLock = {
   kind?: ComboKind;
   /** Only on combos. Missing on ones saved before it was asked for. */
   outcome?: ComboOutcome;
+  /** How it works, one step a line: the person's words, or the listed combo's if they took those. */
+  steps?: string;
+  /** Where the steps came from when they aren't the person's own. */
+  stepsFrom?: { id: string; url: string };
+  /** Their own words from before they took the listed ones, so they can go back. */
+  stepsBefore?: string;
+  /** The listed combo whose wording they turned down. */
+  stepsKept?: string;
   columns: ComboColumn[];
   /** Cross-column pairs. Missing means every pair is linked. */
   links?: ComboLink[];
