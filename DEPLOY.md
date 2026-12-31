@@ -24,6 +24,8 @@ SUPABASE_URL=https://azwbntxmgriswgucqwji.supabase.co
 SUPABASE_ANON_KEY=<anon key>
 ```
 
+The combo check needs `SUPABASE_URL` and `SUPABASE_ANON_KEY`: it answers logged-in accounts only.
+
 Render sets `PORT`. Bind `0.0.0.0`. Health check: `/health`.
 
 `BULK_ENABLED=false` keeps the process small. The API is a polite, rate-limited Scryfall router. Do not enable bulk on a 512MB instance — `default_cards` is ~100k objects and will OOM.

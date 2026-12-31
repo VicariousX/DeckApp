@@ -1,4 +1,5 @@
 import { apiUrl } from "../lib/apiBase";
+import { authHeader } from "../lib/authHeader";
 import type { ConfirmedCombo } from "../lib/confirmed";
 
 /** Answers for this visit. The server keeps them for a day. */
@@ -7,7 +8,7 @@ const known = new Map<string, Promise<ConfirmedCombo[]>>();
 async function ask(cards: string[], commanders: string[]): Promise<ConfirmedCombo[]> {
   const res = await fetch(apiUrl("/api/combos/confirm"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await authHeader("Log in to check combos.")) },
     body: JSON.stringify({ cards, commanders }),
   });
   if (!res.ok) throw new Error(`Combo check failed (${res.status})`);

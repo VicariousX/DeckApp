@@ -20,6 +20,7 @@ import {
 import { BULK_ENABLED, CORS_ORIGINS, HOST, PORT } from "./config.js";
 import { appendAction, getRoom, putRoom } from "./tableRooms.js";
 import { confirmCombos } from "./comboCheck.js";
+import { membersOnly } from "./signedIn.js";
 import { importDeckFromUrl } from "./importDeck.js";
 import { mountMechanicBot } from "./mechanicBot.js";
 import type { TableState, TableWire } from "./wire.js";
@@ -769,8 +770,11 @@ app.get("/api/scryfall/named", async (req: Request, res: Response) => {
 });
 
 // Collection — try resolve each id/name from bulk first; only miss → live
-/** Which combos these cards hold. It never names a card that wasn't sent. */
-app.post("/api/combos/confirm", async (req: Request, res: Response) => {
+/**
+ * Which combos these cards hold. It never names a card that wasn't sent. Commander Spellbook's terms don't
+ * allow passing their service on, so this answers DeckApp's own accounts only.
+ */
+app.post("/api/combos/confirm", membersOnly(200), async (req: Request, res: Response) => {
   const { status, data } = await confirmCombos(req.body?.cards, req.body?.commanders ?? []);
   res.status(status).json(data);
 });

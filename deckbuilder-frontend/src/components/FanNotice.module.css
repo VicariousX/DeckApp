@@ -1,0 +1,17 @@
+.notice {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.75rem 1rem 1rem;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.notice a {
+  color: inherit;
+}
+
+.notice a:hover {
+  color: var(--color-text);
+}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "../../auth/AuthProvider";
 import { useConfirmedCombos } from "../../hooks/useConfirmedCombos";
 import type { ComboLock } from "../../lib/combos";
 import { editWording, gapsIn, keepWording, linesOf, missingPayoffs, takePayoffs, takeWording, verdictOn, type ConfirmedCombo } from "../../lib/confirmed";
@@ -11,12 +12,14 @@ type Update = (change: (combo: ComboLock) => ComboLock) => void;
 
 /** How someone's own combo works, and whether it is a listed one. It confirms and offers nothing to add. */
 export function ComboCheck({ combo, onUpdate }: { combo: ComboLock; onUpdate: Update }) {
+  const { user } = useAuth();
   const cards = useMemo(() => combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase())), [combo.columns]);
-  const { list, busy, failed, retry } = useConfirmedCombos(cards, NOBODY, true);
+  const { list, busy, failed, retry } = useConfirmedCombos(cards, NOBODY, Boolean(user));
   const { listed, ways, about, spare } = useMemo(() => verdictOn(combo, list), [combo, list]);
   const extra = about ? missingPayoffs(combo, about) : [];
   let verdict;
   if (new Set(cards).size < 2) verdict = null;
+  else if (!user) verdict = <p className={styles.quiet}>Log in to check this combo.</p>;
   else if (busy) verdict = <p className={styles.quiet} role="status">Checking this combo…</p>;
   else if (failed)
     verdict = (

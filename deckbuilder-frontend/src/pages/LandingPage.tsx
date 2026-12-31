@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { getDisplayName } from "../auth/userDisplay";
 import { getLastViewedDeck } from "../lib/deckPreferences";
 import { Button } from "../components/Button";
+import { FanNotice } from "../components/FanNotice";
 import { CardSearch } from "../components/CardSearch";
 import { SEARCH_MODES } from "../lib/search/modes";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
@@ -131,6 +132,7 @@ export function LandingPage() {
             to save decks and preferences.
           </p>
         )}
+        <FanNotice />
       </div>
     </>
   );
