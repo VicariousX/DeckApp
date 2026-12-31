@@ -49,6 +49,21 @@ const isSpell = (words: Wording) => /^(kindred )?(instant|sorcery)/.test(words.c
 has("creature-tokens", "creature-tokens", "cause", "Makes creature tokens", /creates? [^.\n]*creature tokens?\b/, { not: /would (create|be created)/ });
 custom("creature-token-copies", "creature-tokens", "cause", "Makes creature tokens as copies", ({ text }) =>
   /noncreature|creature card named/.test(text) ? null : at(text, /creates? [^.\n]*tokens? that('s| are) (a copy|copies) of [^.\n]*creature/));
+/** Tokens of one card type, by the type or by a kind that always has it, with copies of permanents of that type. */
+function typedTokens(type: "artifact" | "enchantment", kinds: string, words = "") {
+  const id = `${type}-tokens`;
+  const made = new RegExp(
+    `creates?\\b[^.\\n]*\\b(${type}|${kinds})( (creature|artifact|enchantment))* tokens?\\b|creates? [^.\\n]*tokens? that('s| are) (a copy|copies) of ([^.,\\n]*\\b${type}s?\\b(?! card)|[^.\\n]*except [^.\\n]*\\b${type}\\b)${words && `|${words}`}`
+  );
+  custom(id, id, "cause", `Makes ${type} tokens`, ({ text, own, card }) => at(text, made) ?? (new RegExp(`\\b${type}\\b`, "i").test(card.type) ? at(own, /creates? [^.\n]*tokens? that('s| are) (a copy|copies) of ~/) : null));
+  has(`${id}-payoff`, id, "benefit", `Cares about ${type} tokens`, new RegExp(`(sacrifice|each|target|number of|if|whenever)( [^.,\\n]*)? ${type} tokens?\\b(?! named)`), { not: new RegExp(`(destroy|exile) target ${type} token`) });
+}
+typedTokens(
+  "artifact",
+  "treasure|clue|food|blood|map|powerstone|gold|junk|lander|mutagen|incubator|vibranium|thopter|servo",
+  "\\b(investigates?|incubates?|fabricate)\\b|\\bgift a (treasure|food)|those tokens plus [^.\\n]*\\b(food|clue|treasure) token"
+);
+typedTokens("enchantment", "role|shard");
 has("token-copy", "token-copy", "cause", "Makes a token that is a copy", /tokens? that('s a copy|'s a [^.\n]*copy| are copies|'re copies)/);
 lacks("lord-for-a-turn", "lord", "The bonus doesn't last, so it isn't a Lord", ({ text }) =>
   /\bget[^.\n]*until end of turn/.test(text) && !/\b(get|gets|have|has|can't|gain)\b/.test(text.replace(/[^.\n]*(until (end of turn|your next turn)|this turn)[^.\n]*/g, "")));
@@ -68,6 +83,16 @@ has("fights", "fight", "cause", "Fights", /\bfights?\b(?! (club|crime|the|fire))
 lacks("fight-one-sided", "fight", "One-sided damage, not a fight", ({ text }) =>
   !/fight|deals damage equal to its power to (this|that)|each other|deal damage|that creature deals damage equal|each of those creatures deals/.test(text));
 has("dealt-damage", "enrage", "benefit", "Triggers when it is dealt damage", /whenever ~ is dealt damage/);
+
+// One card type or event, where the wider mark would join it with the wrong cards --------------------
+has("artifacts-entering", "artifact-etb", "benefit", "Watches artifacts enter", /whenever [^,.\n]*\bartifacts?\b[^,.\n]*\b(enters?|(is|are) created)\b/);
+has("enchantments-entering", "constellation", "benefit", "Watches enchantments enter", /whenever [^,.\n]*\benchantments?\b[^,.\n]*\benters?\b/, { unless: ["eerie"] });
+has("leaves-graveyard", "gy-leave", "benefit", "Cares about cards leaving your graveyard", /whenever [^,.\n]*\b(leaves?) your graveyard|cards? left your graveyard/);
+has("opponent-draws", "opponent-draws", "benefit", "Watches opponents draw", /whenever [^,.\n]*\bopponent draws/);
+has("your-attackers", "attackers", "benefit", "Cares about your creatures attacking",
+  /whenever (you attack\b|(one or more|two or more|three or more|a|another|~ or another|each)( (?!goaded)[a-z-]+)*? (creatures? |tokens? |[a-z]+ )?you control[^,.\n]* attacks?\b(?! alone))|for each (other )?attacking [a-z]+ you control|number of (other )?attacking creatures|for each other (attacking creature|creature attacking)/);
+has("noncombat-damage", "direct-damage", "benefit", "Cares about noncombat damage", /whenever [^,.\n]*noncombat damage|if [^,.\n]*would deal noncombat damage/);
+has("must-block", "must-block", "cause", "Makes creatures block", /must be blocked|able to block [^.\n]* do so|blocks? [^.\n]*this (turn|combat) if able/);
 
 // Death and sacrifice -------------------------------------------------------------------------------
 has("dies", "dies", "benefit", "Triggers when it goes to the graveyard", /when(ever)? ~[^.\n,]* (enters or is put|is put) into a graveyard from the battlefield|when(ever)? ~ [^,.\n]*\bdies\b|when(ever)? ~ dies/, { own: true });
@@ -102,7 +127,7 @@ has("draws", "draw", "cause", "Draws cards", /(?<!would )(?<!opponent )(?<!whene
   not: /whenever (you|an opponent|a player) draws? (a|their|your)|(that|defending|target) (player|opponent)[^.\n]* draws?/,
 });
 has("draw-payoff", "draw", "benefit", "Rewards drawing", /whenever you draw a card/);
-has("others-draw", "draw", "benefit", "Watches players draw", /whenever (an|each) (opponent|player) draws|whenever a player draws/);
+has("others-draw", "draw", "benefit", "Watches players draw", /whenever (a|each) player draws/);
 has("everyone-draws", "group-hug", "cause", "Every player draws", /(?<!whenever )each player (may )?draws? (a|two|three|x|an additional) cards?/, { not: /whenever each|would draw/ });
 has("everyone-draws-too", "draw", "cause", "Every player draws", /(?<!whenever )each player (may )?draws? (a|two|three|x|an additional) cards?/, { not: /whenever each|would draw/, unless: ["wheels"] });
 has("second-draw", "seek-out", "benefit", "Second card drawn each turn", /whenever you draw your second card|draws? your second card/);
@@ -126,7 +151,7 @@ has("artifacts-cheaper", "artifacts-matter", "benefit", "Artifacts cost less", /
 has("enchantments-cheaper", "enchantress", "benefit", "Enchantments cost less", /enchantment (and [a-z]+ )?spells you cast cost/);
 has("enchantments-payoff", "enchantress", "benefit", "Watches enchantment spells", /whenever you cast an enchantment/);
 has("not-from-hand", "paradox", "benefit", "Casting from outside your hand", /(whenever|spells?) (you )?(play a land or )?cast [^.\n]*from anywhere other than (your|their) hand/);
-has("from-graveyard", "paradox", "benefit", "Casting from outside your hand", /whenever (you|a player) casts? a spell from (exile|your graveyard|a graveyard)/);
+has("from-graveyard", "paradox", "benefit", "Casting from outside your hand", /whenever (you|a player) (casts?|plays?) [^,.\n]*from (exile|your graveyard|a graveyard)|spells? you cast from exile/);
 has("cheaper-spells", "cost-reduce", "cause", "Makes something cost less", /(spells?|cast|~)[^.\n]* costs? \{[^}]+\} less to cast/);
 has("free-spell", "free-spell", "cause", "Casts without paying", /without paying (its|their|that spell's|that card's) mana costs?/, { unless: ["cascade", "suspend", "discover", "rebound", "plot"] });
 has("counters-spells", "counterspell", "cause", "Counters a spell", /(?<!can't be )\bcounter target [^.\n]*spell/, { not: /spell you control that/ });
@@ -240,7 +265,7 @@ has("chosen-type", "tribal", "benefit", "Cares about a creature type", /choose a
 has("artifacts-you-control", "artifacts-matter", "benefit", "Cares about artifacts", /affinity for artifacts|artifacts? (creatures? |tokens? )?you control(?! (gain|leave)[^.\n]*opponent)|whenever (you cast|a|another|one or more|~ or another) (an )?(noncreature )?artifacts?\b|sacrifice (an|another|two|three|x) (other )?artifacts?\b|artifact cards? (from|in) (your|a) (graveyard|hand)|search your library for an? [^.\n]*artifact|(an|for each|number of|whenever you cast an) artifacts?\b(?! creature token)[^.\n]*you control/);
 has("enchantments-you-control", "enchantress", "benefit", "Cares about enchantments", /enchantments? (creatures? )?you control|enchantment cards? (from|in) your|whenever (an|another|one or more) enchantments?/);
 has("lands-you-control", "lands-matter", "benefit", "Cares about lands", /(for each|number of|x or more|five or more|six or more|seven or more|eight or more) (basic |other |tapped |untapped )?(lands?|plains|islands?|swamps?|mountains?|forests?)\b|as long as you control (a|an) (plains|island|swamp|mountain|forest)|lands you control|land cards? (in|from) your graveyard/, { not: /whenever a land|choose up to/ });
-has("legends", "legacy", "benefit", "Cares about legendary things", /(another|other|a|each|target|nontoken|whenever you cast a|one or more|number of) (attacking |nontoken )?legendary (creature|permanent|spell|card)|legendary (creatures|permanents|spells)( and [^.\n]*)? you|was legendary/);
+has("legends", "legacy", "benefit", "Cares about legendary things", /(another|other|a|each|target|nontoken|whenever you cast a|one or more|number of) (attacking |nontoken )?legendary (creature|permanent|spell|card)|legendary (creatures|permanents|spells)( and [^.\n]*)? you|was legendary/, { not: /(destroy|exile) target legendary|legendary [a-z]+ named|legendary (creature|permanent) an opponent|targets a legendary|doesn't control a legendary/ });
 has("walkers", "pw", "benefit", "Cares about planeswalkers", /planeswalkers? (you control|spells?|cards? from)|a card named [^.\n]*(gideon|jace|liliana|chandra|nissa|ajani|teferi|vraska|kaya)|loyalty abilit/);
 has("commanders", "command-zone", "benefit", "Cares about commanders", /your commander|commanders? you (own|control)|from the command zone|cast a commander|target commander/, { not: /color identity|can be your commander|"[^"]*commander/ });
 has("equipped", "equipment", "benefit", "Cares about Equipment", /as long as (~|it) is equipped|equipped creatures you|equipment (card|you control|spells?|abilit|attached)|(an|another|each) equipment (enters|card|you)|~ is equipped/);
@@ -285,7 +310,7 @@ has("type-dies", "aristocrats", "benefit", "Watches creatures die", /whenever [^
 has("spells-instant-sorcery", "spellslinger", "benefit", "Cares about instants and sorceries", /instant (and|or|and\/or) sorcery (spells?|cards?)|instant, sorcery|instants? and sorcer(y|ies) you/);
 has("combat-other", "combat-trigger", "cause", "Triggers in combat", /whenever [^,.\n]*\b(attacks?|blocks?|becomes blocked|deals combat damage)\b|attacking creatures you control|at the beginning of combat|at end of combat/);
 has("combat-hit", "connect", "benefit", "Triggers on combat damage to a player", /(whenever|when) [^,.\n]*(deals?|dealt) (combat )?damage to (a|an|one or more|that|target|defending|one of|each|any)[^,.\n]*(player|opponent|opponents)/);
-has("enters-others", "etb", "benefit", "Watches others enter", /whenever [^,.\n]*(another|a|an|one or more|each)[^,.\n]* enters?\b(?! or attacks)/, { not: /whenever (a|another|one or more) lands?( you control)? enters?/ });
+has("enters-others", "etb", "benefit", "Watches others enter", /whenever [^,.\n]*(another|a|an|one or more|each)[^,.\n]* enters?\b(?! or attacks)/, { not: /whenever (~ or )?(an?|another|one or more)( other| nontoken| double-faced)* (lands?|artifacts?|enchantments?)( you control)?( with [^,.\n]*)? enters?/ });
 has("mana-counter", "charge", "cause", "Uses charge counters", /charge counters?/);
 has("energy", "energy", "cause", "Uses energy", /\{e\}/);
 custom("adventure", "adventure", "cause", "Has an Adventure", ({ card }) => (card.type.includes("Adventure") ? 0 : null));

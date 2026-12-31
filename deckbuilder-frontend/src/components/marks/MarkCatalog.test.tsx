@@ -34,20 +34,20 @@ describe("The mark catalog", () => {
   it("adds a mark, in a new category", async () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "New mark" }));
-    type("Name", "Enchantment ETB");
+    type("Name", "Planeswalker ETB");
     fireEvent.change(within(document.querySelector<HTMLElement>("[data-modal-root]")!).getByLabelText("Category"), { target: { value: "+new" } });
     type("Name of the new category", "Entering");
-    type("What it means", "When an enchantment enters");
-    type("Every card of this type", "Enchantment");
+    type("What it means", "When a planeswalker enters");
+    type("Every card of this type", "Planeswalker");
     type("Cards that cause these marks", "Roles");
     fireEvent.click(screen.getByRole("button", { name: "Add mark" }));
 
-    await screen.findByText("Enchantment ETB added to Entering.");
+    await screen.findByText("Planeswalker ETB added to Entering.");
     expect(db.rows("mechanic_families")).toContainEqual(expect.objectContaining({ id: "entering", label: "Entering" }));
     expect(db.rows("mechanics")).toContainEqual({
-      id: "enchantment-etb", name: "Enchantment ETB", family: "entering", hint: "When an enchantment enters", fed_by: ["roles"], card_type: "Enchantment", retired: false,
+      id: "planeswalker-etb", name: "Planeswalker ETB", family: "entering", hint: "When a planeswalker enters", fed_by: ["roles"], card_type: "Planeswalker", retired: false,
     });
-    expect(screen.getByRole("button", { name: "Edit Enchantment ETB" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit Planeswalker ETB" })).toBeTruthy();
   });
 
   it("renames a mark under the id its cards are stored with, and shows how many have it", async () => {

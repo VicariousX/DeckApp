@@ -31,6 +31,20 @@ describe("Reading a card's wording", () => {
     expect(says(drifter).filter((mark) => mark.startsWith("aristocrats"))).toEqual([]);
   });
 
+  it("tells what kind of token a card makes, and what it waits for", () => {
+    expect(says(card("Tireless Tracker", "Creature — Human Scout", "Whenever a land you control enters, investigate."))).toContain("artifact-tokens cause");
+    expect(says(card("Monstrous Rage", "Instant", "Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it."))).toContain("enchantment-tokens cause");
+    expect(says(card("Aatchik", "Creature — Insect Druid", "When Aatchik enters, create a 1/1 green Insect creature token for each artifact card in your graveyard."))).not.toContain("artifact-tokens cause");
+
+    const fireweaver = says(card("Reckless Fireweaver", "Creature — Human Artificer", "Whenever an artifact you control enters, this creature deals 1 damage to each opponent."));
+    expect(fireweaver).toContain("artifact-etb benefit");
+    expect(fireweaver).not.toContain("etb benefit");
+
+    expect(says(card("Dreams", "Enchantment", "Whenever an opponent draws a card, this enchantment deals 1 damage to that player."))).toEqual(expect.arrayContaining(["opponent-draws benefit"]));
+    expect(says(card("Mentor", "Enchantment", "Whenever you attack, draw a card."))).toContain("attackers benefit");
+    expect(says(card("Prayer", "Enchantment", "Whenever a creature attacks you, you gain 1 life."))).not.toContain("attackers benefit");
+  });
+
   it("joins the faces of a card", () => {
     const read = fromScryfall({ id: "1", oracle_id: "AB", name: "A // B", layout: "transform", card_faces: [{ name: "A", type_line: "Creature", oracle_text: "Flying" }, { name: "B", type_line: "Land", oracle_text: "{T}: Add {G}." }] } as unknown as ScryfallCard);
     expect(read).toMatchObject({ id: "ab", type: "Creature // Land", text: "Flying\n//\n{T}: Add {G}." });
