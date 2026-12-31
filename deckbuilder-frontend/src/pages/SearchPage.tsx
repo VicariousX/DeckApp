@@ -21,7 +21,7 @@ export function SearchPage() {
       : mode === "explore"
         ? "A scrolling mix of new cards and synergies."
         : mode === "marks"
-          ? params.get("view") === "check" ? "Compare cards with their marks." : "Pick a mark to find the cards that cause it or benefit from it."
+          ? params.get("view") === "check" ? "Compare cards with their marks." : params.get("view") === "suggestions" ? "Vote on marks people suggested or questioned." : "Pick a mark to find the cards that cause it or benefit from it."
         : mode === "simple"
           ? "Colors, types, text, and mechanic marks."
           : "Look up a card by name.";

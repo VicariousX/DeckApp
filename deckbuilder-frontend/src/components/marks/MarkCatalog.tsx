@@ -4,13 +4,16 @@ import { Button } from "../Button";
 import { ErrorNotice } from "../ErrorNotice";
 import { MarkEditor } from "./MarkEditor";
 import styles from "./Marks.module.css";
+import { useAuth } from "../../auth/AuthProvider";
 import { useCatalog } from "../../hooks/useCatalog";
 import { useIsAdmin } from "../../hooks/useIsAdmin";
 import { MECHANIC_FAMILIES, allMechanics, type Agency, type MechanicDef, type MechanicFamilyDef, usedFamilies } from "../../lib/mechanics/catalog";
 import { loadMarkCounts, loadMechanics, saveFamily } from "../../services/mechanicCatalog";
+import { MOST, countSuggestions } from "../../services/markSuggestions";
 
 // Only the owner needs it, and it brings every wording rule along.
 const MarkCheck = lazy(() => import("./MarkCheck"));
+const MarkSuggestions = lazy(() => import("./MarkSuggestions"));
 
 const USES: { id: "" | Agency; label: string }[] = [
   { id: "", label: "Any" },
@@ -24,6 +27,7 @@ const USES: { id: "" | Agency; label: string }[] = [
  */
 export function MarkCatalog() {
   const version = useCatalog();
+  const { user } = useAuth();
   const owner = useIsAdmin() === true;
   // Kept in the address, so coming back from the results finds the list as it was.
   const [params, setParams] = useSearchParams();
@@ -32,6 +36,7 @@ export function MarkCatalog() {
   const uses = USES.find((item) => item.id === params.get("uses"))?.id ?? "";
   const [wantsOff, setOff] = useState(false);
   const off = owner && wantsOff;
+  const [waiting, setWaiting] = useState(0);
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [editing, setEditing] = useState<{ mark?: MechanicDef } | null>(null);
   const [info, setInfo] = useState("");
@@ -43,6 +48,11 @@ export function MarkCatalog() {
     void load();
     void loadMarkCounts().then(setCounts);
   }, []);
+
+  const view = params.get("view");
+  useEffect(() => {
+    if (user && !view) void countSuggestions().then(setWaiting);
+  }, [user, view]);
 
   function keep(name: "find" | "family" | "uses" | "view", value: string) {
     const next = new URLSearchParams(params);
@@ -72,7 +82,14 @@ export function MarkCatalog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [find, family, off, version]);
 
-  if (owner && params.get("view") === "check") {
+  if (user && view === "suggestions") {
+    return (
+      <Suspense fallback={<p className={styles.note} role="status">Loading suggestions…</p>}>
+        <MarkSuggestions userId={user.id} owner={owner} onBack={() => keep("view", "")} />
+      </Suspense>
+    );
+  }
+  if (owner && view === "check") {
     return (
       <Suspense fallback={<p className={styles.note} role="status">Loading the check…</p>}>
         <MarkCheck onBack={() => keep("view", "")} />
@@ -102,6 +119,7 @@ export function MarkCatalog() {
           {USES.map((item) => <button key={item.id} type="button" className="btn-choice" aria-pressed={uses === item.id} onClick={() => keep("uses", item.id)}>{item.label}</button>)}
         </div>
         {owner && (offList > 0 || off) && <Button kind="choice" aria-pressed={off} onClick={() => setOff(!off)}>Off the list ({offList})</Button>}
+        {user && <Button kind="action" onClick={() => keep("view", "suggestions")}>Suggestions{waiting ? ` (${waiting < MOST ? waiting : `${MOST - 1}+`})` : ""}</Button>}
         {owner && <Button kind="action" onClick={() => keep("view", "check")}>Check cards</Button>}
         {owner && <Button kind="main" onClick={() => setEditing({})}>New mark</Button>}
       </div>

@@ -49,7 +49,7 @@ describe("Voting on a card mark", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mark actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Flag 0" }));
 
-    await screen.findByText(/^Flagged Draw\. It is locked/);
+    await screen.findByText(/^Flagged Draw\. The owner locked it/);
     expect(db.votes).toEqual([{ mark_id: "m1", user_id: "u1", kind: "flag" }]);
     fireEvent.click(screen.getByRole("button", { name: "Mark actions" }));
     expect(await screen.findByRole("menuitem", { name: "Flag 1" })).toBeTruthy();
