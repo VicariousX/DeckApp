@@ -125,6 +125,7 @@ const BUNDLED: MechanicDef[] = [
   { id: "sagas", name: "Sagas", family: "permanents", hint: "Saga permanents" },
   { id: "enchant-become-creature", name: "Enchantments become creatures", family: "permanents", hint: "Enchantments that turn into creatures (e.g. bestow, or animate themselves)" },
   { id: "spellslinger", name: "Instants & sorceries", family: "spells", hint: "Instants and sorceries only, not every noncreature spell" },
+  { id: "creature-spell", name: "Creature spells", family: "spells", hint: "Whenever a creature spell is cast. Not every spell, and not a creature entering", cardType: "Creature" },
   { id: "noncreature-spell", name: "Noncreature spells", family: "spells", hint: "Whenever you cast a noncreature spell, or a cost that cares about one" },
   { id: "prowess", name: "Prowess", family: "spells", hint: "The prowess keyword, or a similar bonus when you cast a noncreature spell", cardType: "Instant|Sorcery" },
   { id: "storm", name: "Storm / copy spells", family: "spells", hint: "Copy or storm" },
