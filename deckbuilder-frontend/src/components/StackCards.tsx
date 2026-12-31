@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { DRAG_EVENT } from "./CardDragLayer";
 import styles from "../pages/DeckBuilderPage.module.css";
 
 const StackHoverContext = createContext<number | null>(null);
@@ -138,7 +139,15 @@ export function StackCards({
     [count, setHover]
   );
 
+  // A stack that opens under a dragged card would move the places it can land.
+  useEffect(() => {
+    const close = () => setHover(null);
+    window.addEventListener(DRAG_EVENT, close);
+    return () => window.removeEventListener(DRAG_EVENT, close);
+  }, [setHover]);
+
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (document.documentElement.hasAttribute("data-card-drag")) return;
     updateHoverFromPointer(e.clientX, e.clientY);
   }
 

@@ -892,16 +892,10 @@
 .groupsColumns:hover .listColAdd,
 .listColAdd:hover,
 .listColAdd:focus,
-.listColAddWrap.listColDrop .listColAdd {
+.listColAddWrap[data-drop-over] .listColAdd {
   opacity: 1;
   border-color: var(--color-accent);
   color: var(--color-text-accent);
-}
-
-.listColDrop {
-  outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent);
-  outline-offset: 3px;
-  border-radius: var(--radius-control);
 }
 
 .cardRowDrag {
@@ -911,20 +905,6 @@
 .cardRowDrag button,
 .cardRowDrag a {
   cursor: pointer;
-}
-
-.cardRowDrop {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-}
-
-.textDragOverlay {
-  width: max-content;
-  max-width: 220px;
-  padding: 0.35rem 0.65rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 0.82rem;
-  font-weight: 700;
 }
 
 .groupTitle {
@@ -1405,7 +1385,6 @@
     box-shadow 0.12s ease,
     filter 0.12s ease;
   cursor: grab;
-  touch-action: pan-y;
   /* tangible card edge + depth */
   box-shadow:
     0 3px 10px rgba(0, 0, 0, 0.4),
@@ -1425,21 +1404,6 @@
   box-shadow:
     0 6px 16px rgba(0, 0, 0, 0.5),
     0 0 0 1px color-mix(in srgb, var(--color-accent) 50%, transparent);
-}
-
-.stackCardDragging {
-
-  /* Source stays put; DragOverlay is the moving card */
-  opacity: 0.3;
-  transition: none;
-  cursor: grabbing;
-  filter: grayscale(0.15);
-}
-
-.stackCardDropTarget {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  z-index: 40;
 }
 
 .stackCardLink {
@@ -1955,24 +1919,6 @@
   min-width: 0;
 }
 
-.desktopDropBar {
-  position: fixed;
-  top: 0.7rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10001;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: calc(100vw - 1.5rem);
-  overflow-x: auto;
-  padding: 0.35rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-surface) 94%, #000);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-}
-
 .columnNameInput {
   flex: 1;
   min-width: 0;
@@ -2088,17 +2034,6 @@
   --board-col-min-h: 14rem;
 }
 
-.stackColumnDropActive {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 4px;
-  border-radius: var(--radius-card);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--color-accent) 22%, transparent),
-    0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  transition: box-shadow 0.12s ease, outline-color 0.12s ease;
-}
-
 .newColumnDrop {
   flex: 1 1 140px;
   min-width: 140px;
@@ -2120,16 +2055,6 @@
 
 .newColumnDropVisible {
   opacity: 0.85;
-}
-
-.newColumnDropActive {
-  opacity: 1;
-  border-style: solid;
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent),
-    0 0 24px color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 .newColumnDropLabel {
@@ -2187,29 +2112,6 @@
   color: var(--color-text-accent);
 }
 
-/* dnd-kit overlay */
-.dndOverlay {
-  width: var(--deck-card, 160px);
-  border-radius: var(--radius-control);
-  box-shadow:
-    0 18px 32px rgba(0, 0, 0, 0.65),
-    0 6px 12px rgba(0, 0, 0, 0.4),
-    0 0 0 2px color-mix(in srgb, var(--color-accent) 55%, transparent);
-  cursor: grabbing;
-  pointer-events: none;
-  /* position/left/top set inline from pointer client coords */
-}
-
-.dndOverlayImg {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 7;
-  object-fit: cover;
-  object-position: top center;
-  border-radius: 10px;
-}
-
 .topBarRight {
   display: flex;
   align-items: center;
@@ -2260,7 +2162,7 @@
 }
 
 /*
- * Droppable body is a normal flex child (not absolute) so dnd-kit measures
+ * Droppable body is a normal flex child (not absolute) so it fills
  * the full column height — same pattern as .newColumnDrop.
  */
 .stackColumnDropFill {
@@ -2733,75 +2635,6 @@
   letter-spacing: 0.02em;
 }
 
-.mobileDropBar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  z-index: 10001;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--color-surface) 94%, #000);
-  border-top: 1px solid var(--color-border);
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
-}
-
-.mobileDropBarTop {
-  top: 0;
-  border-top: none;
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  padding-top: calc(0.5rem + env(safe-area-inset-top));
-}
-
-.mobileDropBarBottom {
-  bottom: 0;
-}
-
-.mobileDropGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.mobileDropGroupLabel {
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  padding: 0 0.15rem;
-}
-
-.mobileDropRow {
-  display: flex;
-  gap: 0.35rem;
-  overflow-x: auto;
-  padding-bottom: 0.15rem;
-}
-
-.mobileDropZone {
-  flex: 0 0 auto;
-  min-width: 5.5rem;
-  padding: 0.55rem 0.6rem;
-  border-radius: var(--radius-control);
-  border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  color: var(--color-text);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.mobileDropZoneActive {
-  border-style: solid;
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
-  color: var(--color-text-accent);
-}
-
 .imageMoreBtn {
   position: fixed;
   z-index: 80;
@@ -2813,48 +2646,11 @@
   cursor: pointer;
 }
 
-.dndOrb {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: 0.02em;
-  opacity: 0.88;
-  background:
-    radial-gradient(circle at 32% 28%, color-mix(in srgb, #fff 55%, var(--color-accent)), transparent 42%),
-    radial-gradient(circle at 50% 55%, var(--color-accent), color-mix(in srgb, var(--color-accent) 35%, #000));
-  box-shadow:
-    0 10px 28px color-mix(in srgb, var(--color-accent) 55%, transparent),
-    inset 0 0 14px rgba(255, 255, 255, 0.35);
-  pointer-events: none;
-  user-select: none;
-}
-
 @media (max-width: 768px) {
-  .stackCardDragging {
-    opacity: 1;
-    filter: none;
-    outline: 2px solid var(--color-accent);
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--color-accent) 40%, transparent),
-      0 8px 22px rgba(0, 0, 0, 0.45);
-  }
   .stackCard {
     -webkit-touch-callout: none;
     user-select: none;
   }
-}
-
-.dndOverlayOrb {
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
 }
 
 @media (max-width: 768px) {
@@ -3042,4 +2838,153 @@
     /* Room to scroll the last cards out from under the maker. */
     padding-bottom: 50dvh;
   }
+}
+
+/* --- Dragging and picking (CardDragLayer.tsx) --- */
+
+:global(html[data-card-drag]),
+:global(html[data-card-drag]) * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-drag-card],
+[data-col-handle] {
+  -webkit-user-drag: none;
+}
+
+@media (pointer: coarse) {
+  [data-drag-card],
+  [data-col-handle] {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+/* Where a held card or column came from. */
+.page [data-held] {
+  opacity: 0.35;
+}
+
+.page [data-drop][data-drop-over] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+
+/* These sit in boxes that clip what is outside, so the outline goes inside. */
+.page .stackColumn[data-drop-over],
+.page .imageBoard[data-drop-over] {
+  outline-offset: -2px;
+}
+
+/* Room for the outline of columns, which the board would clip. */
+.imageBoard > .groupsColumns,
+.imageBoard > .groupsPacked {
+  box-sizing: border-box;
+  padding: 5px;
+}
+
+[data-col-handle] {
+  cursor: grab;
+}
+
+.columnGrip {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.4rem;
+  height: 1.6rem;
+  margin-left: -0.3rem;
+  padding: 0;
+  cursor: grab;
+  opacity: 0.45;
+}
+
+[data-col-handle]:hover .columnGrip,
+.columnGrip:focus-visible {
+  opacity: 1;
+}
+
+.stackHeader[data-col-handle] {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.2rem;
+}
+
+/* A stack is narrow, and its name needs the room. */
+.stackHeader .columnGrip {
+  width: 1rem;
+}
+
+.stackHeader .columnNameInput {
+  padding-inline: 0.15rem;
+}
+
+.stackHeader[data-col-handle] .stackCount {
+  margin-left: auto;
+}
+
+/* While picking, every row has a circle to tick. Pictures only show the ones picked, to leave the names readable. */
+.cardRow[data-picked] .cardPrimary::before,
+.stackCard[data-picked="true"]::before,
+.stackCard[data-picked="true"]::after,
+.gridCard[data-picked="true"]::before,
+.gridCard[data-picked="true"]::after {
+  content: "";
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.stackCard[data-picked="true"]::before,
+.stackCard[data-picked="true"]::after,
+.gridCard[data-picked="true"]::before,
+.gridCard[data-picked="true"]::after {
+  position: absolute;
+  z-index: 1;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* What shows through the tick on a picture. */
+.stackCard[data-picked="true"]::before,
+.gridCard[data-picked="true"]::before {
+  border: 3px solid transparent;
+  background: var(--color-on-accent) padding-box;
+}
+
+.cardRow[data-picked="true"] .cardPrimary::before,
+.stackCard[data-picked="true"]::after,
+.gridCard[data-picked="true"]::after {
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 12.5 3.8 3.8 7.2-8'/%3E%3C/svg%3E");
+  border: 0;
+  background: var(--color-accent);
+  /* The tick is cut out, so it shows on any theme color. */
+  -webkit-mask: var(--tick) center / 100% no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: var(--tick) center / 100% no-repeat exclude, linear-gradient(#000 0 0);
+}
+
+.cardRow[data-picked="true"] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.stackCard[data-picked="true"] .stackCardLink,
+.gridCard[data-picked="true"] .stackCardLink {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+/* Room to scroll the last cards out from under the bar for picked ones. */
+.withPicks {
+  padding-bottom: 7rem;
 }

@@ -187,3 +187,19 @@
 .looking {
   padding: 0.7rem 0.85rem;
 }
+
+/* Everything still fits in one row on a phone. */
+@media (max-width: 480px) {
+  .row,
+  .end {
+    gap: 0.25rem;
+  }
+
+  .row .btn {
+    padding: 0 0.5rem;
+  }
+
+  .row .icon {
+    width: 2rem;
+  }
+}

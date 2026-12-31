@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
 import type { DeckCard } from "../types/deck";
 import { CommanderArt } from "./CommanderArt";
-import { DroppableRegion, boardDropId } from "./ImageDeckDnd";
+import { boardDropId } from "../lib/deck/cardDrop";
 import { ManaCost } from "./ManaCost";
 import styles from "./CommandZone.module.css";
 
@@ -20,17 +19,18 @@ type Props = {
   /** Left out for people who can't keep a position. */
   onAdjust?: () => void;
   onDone: () => void;
-  /** Hands over the element that dragged cards can be dropped on. */
-  zoneRef: (el: HTMLElement | null) => void;
+  /** Cards can be dragged here, and out of here. */
+  drag?: boolean;
+  picked?: ReadonlySet<string> | null;
 };
 
 /** The commander apart from the card list: a line under the deck's name, or a banner above the cards. */
-export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onMenu, editing, onAdjust, onDone, zoneRef }: Props) {
+export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onMenu, editing, onAdjust, onDone, drag, picked }: Props) {
   const banner = look === "banner";
   return (
     <section
-      ref={zoneRef}
       className={`${styles.zone} ${banner ? styles.banner : styles.line}${cards.length ? "" : ` ${styles.empty}`}`}
+      data-drop={drag ? boardDropId("commander") : undefined}
       data-dual={cards.length > 1 ? "" : undefined}
       aria-label={cards.length > 1 ? "Commanders" : "Commander"}
     >
@@ -45,6 +45,8 @@ export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onM
             return (
               <li
                 key={card.id}
+                data-drag-card={drag && !editing ? card.id : undefined}
+                data-picked={picked?.has(card.id)}
                 data-deck-card={`${card.oracle_id.toLowerCase()}:${card.board}`}
                 className={illegal(card) ? styles.illegal : undefined}
                 onContextMenu={(e) => {
@@ -58,6 +60,7 @@ export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onM
                 </button>
                 <button
                   type="button"
+                  data-no-drag=""
                   className={`btn-icon ${styles.more}`}
                   aria-label={`Options for ${card.name}`}
                   onClick={(e) => {
@@ -86,16 +89,5 @@ export function CommandZone({ look, cards, empty, imageFor, illegal, onOpen, onM
         </button>
       )}
     </section>
-  );
-}
-
-/** Lets a card dragged in the views below land on the zone, which sits outside them. */
-export function CommandDrop({ zone }: { zone: HTMLElement | null }) {
-  if (!zone) return null;
-  return createPortal(
-    <DroppableRegion id={boardDropId("commander")} dataBoard="commander" className={styles.drop} activeClassName={styles.dropOver}>
-      {null}
-    </DroppableRegion>,
-    zone
   );
 }

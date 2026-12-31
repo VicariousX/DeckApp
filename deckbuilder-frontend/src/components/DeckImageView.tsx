@@ -1,23 +1,14 @@
 import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
-import {
-  ImageDndProvider,
-  DroppableRegion,
-  DraggableStackCard,
-  boardDropId,
-  groupDropId,
-  listColDropId,
-  listColNewDropId,
-  type MobileDropZone,
-  type DropTarget,
-} from "./ImageDeckDnd";
+import { boardDropId, groupDropId, listColDropId, listColNewDropId } from "../lib/deck/cardDrop";
+import { DRAG_EVENT } from "./CardDragLayer";
+import { ColumnGrip } from "./ColumnGrip";
 import { RateLimitedImg } from "./RateLimitedImg";
-import { StackCards } from "./StackCards";
+import { StackCards, useStackHoverIndex } from "./StackCards";
 import { useLinkPicking } from "../hooks/useDeckLinks";
 import type { DeckBoard, DeckCard } from "../types/deck";
 import type { ListColumnLayout } from "../lib/deckPreferences";
 import { useCardSize } from "./CardSizeSlider";
-import { CommandDrop } from "./CommandZone";
 import { StackColumns } from "./GroupColumns";
 import { useIsMobile } from "../hooks/useIsMobile";
 import styles from "../pages/DeckBuilderPage.module.css";
@@ -36,8 +27,6 @@ type Props = {
   isOwner: boolean;
   /** The commander is the first group. Otherwise it has its own place on the page. */
   commandGroup: boolean;
-  /** That other place, so a dragged card can land there. */
-  commandZone: HTMLElement | null;
   /** Shown to the owner while there is no commander. */
   commanderHelp: ReactNode;
   isMobile: boolean;
@@ -50,9 +39,6 @@ type Props = {
   listLayouts: Partial<Record<DeckBoard, ListColumnLayout>>;
   deckId: string;
   issuesByOracle: Map<string, unknown[]>;
-  mobileDropZones: MobileDropZone[];
-  desktopDropZones: MobileDropZone[];
-  tokenCards: DeckCard[];
   stackImageSrc: (c: DeckCard) => string | undefined;
   looksMultiFace: (c: DeckCard) => boolean;
   onImageCardTap: (c: DeckCard, el: HTMLElement) => void;
@@ -62,7 +48,11 @@ type Props = {
   onCardContext: (e: { preventDefault: () => void; clientX: number; clientY: number }, c: DeckCard) => void;
   onQty: (c: DeckCard, d: number) => void;
   toggleStackFace: (c: DeckCard, e: MouseEvent) => void;
-  handleImageDrop: (sourceCardId: string, target: DropTarget) => void;
+  /** Cards and columns can be dragged. */
+  drag: boolean;
+  /** Cards picked to act on together, or null when nobody is picking. */
+  picked: ReadonlySet<string> | null;
+  onMoveColumn: (board: DeckBoard, from: string, to: string) => void;
   faceView: Record<string, "front" | "back">;
   onRenameColumn?: (board: DeckBoard, colId: string, name: string) => void;
   onAddColumn?: (board: DeckBoard) => void;
@@ -84,10 +74,10 @@ function cardsInColumn(
 }
 
 export function DeckImageView({
-  panel, isOwner, commandGroup, commandZone, commanderHelp, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
-  issuesByOracle, mobileDropZones, desktopDropZones, tokenCards, stackImageSrc, looksMultiFace,
+  panel, isOwner, commandGroup, commanderHelp, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
+  issuesByOracle, stackImageSrc, looksMultiFace,
   onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
-  handleImageDrop, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
+  drag, picked, onMoveColumn, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
   const { onPick, mark } = useLinkPicking();
@@ -99,7 +89,11 @@ export function DeckImageView({
       setPeekCard(null);
     }
     window.addEventListener("deckapp:unreveal", clearPeek);
-    return () => window.removeEventListener("deckapp:unreveal", clearPeek);
+    window.addEventListener(DRAG_EVENT, clearPeek);
+    return () => {
+      window.removeEventListener("deckapp:unreveal", clearPeek);
+      window.removeEventListener(DRAG_EVENT, clearPeek);
+    };
   }, []);
   useEffect(() => {
     if (!peekCard) return;
@@ -201,26 +195,16 @@ export function DeckImageView({
       variant === "grid" ? styles.gridCardImg :
       styles.stackCardImg;
     return (
-      <DraggableStackCard
+      <PictureCard
         key={c.id}
-        card={c}
+        id={drag ? c.id : undefined}
+        name={c.name}
+        picked={picked?.has(c.id)}
         stackIndex={variant === "stack" ? index : undefined}
-        disabled={!isOwner}
         className={`${frame}${illegal ? ` ${styles.stackIllegal}` : ""}${freshKey === `${c.oracle_id.toLowerCase()}:${c.board}` ? ` ${styles.cardFresh}` : ""}${newKeys?.has(`${c.oracle_id.toLowerCase()}:${c.board}`) ? ` ${styles.cardNew}` : ""}`}
-        onPointerUp={() => {
-          if (!isMobile || variant !== "stack") return;
-          if (onPick) {
-            onPick(c);
-            return;
-          }
-          setPeekCard((cur) => (cur?.id === c.id ? null : c));
-        }}
-        onClick={(e) => {
-          if (isMobile && variant === "stack") {
-            e.stopPropagation();
-            return;
-          }
+        onClick={() => {
           if (onPick) onPick(c);
+          else if (isMobile && variant === "stack") setPeekCard((cur) => (cur?.id === c.id ? null : c));
           else onOpenScroll(c);
         }}
         onContextMenu={(e) => {
@@ -246,28 +230,49 @@ export function DeckImageView({
           <button
             type="button"
             className={styles.stackFlipBtn}
+            data-no-drag=""
             onClick={(e) => { e.stopPropagation(); toggleStackFace(c, e); }}
           >
             {faceView[c.id] === "back" ? "Front" : "Back"}
           </button>
         )}
-      </DraggableStackCard>
+      </PictureCard>
     );
   }
 
-  type Stack = { key: string; label: string; cards: DeckCard[]; dropId: string; empty?: ReactNode };
+  type Stack = {
+    key: string;
+    label: string;
+    cards: DeckCard[];
+    dropId: string;
+    empty?: ReactNode;
+    /** Its place among the columns of a board that can be moved around. */
+    among?: { board: DeckBoard; keys: string[]; at: number };
+  };
+
+  /** Marks a column as one that can be moved, and gives its heading the dots. */
+  function columnMarks(name: string, among: Stack["among"]) {
+    if (!drag || !among) return { marks: {}, handle: undefined, grip: null };
+    const { board, keys, at } = among;
+    return {
+      marks: { "data-col": keys[at], "data-cols": board, "data-col-at": at, "data-col-name": name },
+      handle: keys.length > 1 ? "" : undefined,
+      grip: <ColumnGrip name={name} keys={keys} at={at} onMove={(from, to) => onMoveColumn(board, from, to)} />,
+    };
+  }
 
   function stackNode(col: Stack) {
+    const { marks, handle, grip } = columnMarks(col.label, col.among);
     return (
-      <DroppableRegion
+      <div
         key={col.key}
-        id={col.dropId}
         className={`${styles.stackColumn}${col.key === "commander" ? ` ${styles.commandGroup}` : ""}`}
-        activeClassName={styles.stackColumnDropActive}
-        disabled={!isOwner}
+        data-drop={drag ? col.dropId : undefined}
+        {...marks}
       >
         {col.label ? (
-        <header className={styles.stackHeader}>
+        <header className={styles.stackHeader} data-col-handle={handle}>
+          {grip}
           <h3 className={styles.stackTitle}>{col.label}</h3>
           <span className={styles.stackCount}>
             {col.cards.reduce((n, c) => n + c.quantity, 0)}
@@ -281,7 +286,7 @@ export function DeckImageView({
           {stackOf(col.cards, col.cards.map((c, i) => renderCard(c, i, "stack")))}
           </>
         )}
-      </DroppableRegion>
+      </div>
     );
   }
 
@@ -296,32 +301,6 @@ export function DeckImageView({
   }
 
   return (
-    <ImageDndProvider
-      enabled={isOwner && panel === "deck"}
-      isMobile={isMobile}
-      mobileZones={mobileDropZones}
-      desktopZones={desktopDropZones}
-      onDropCard={handleImageDrop}
-      renderOverlay={(cardId) => {
-        const c =
-          displaySections.flatMap((s) => s.cards).find((x) => x.id === cardId) ??
-          tokenCards.find((x) => x.id === cardId);
-        if (!c) return null;
-        if (isMobile) {
-          return (
-            <div className={styles.dndOrb} aria-hidden>
-              <span>{c.name.slice(0, 1)}</span>
-            </div>
-          );
-        }
-        const src = stackImageSrc(c);
-        return src ? (
-          <RateLimitedImg src={src} alt={c.name} className={styles.dndOverlayImg} draggable={false} />
-        ) : (
-          <div className={styles.stackCardPlaceholder}>{c.name}</div>
-        );
-      }}
-    >
       <div className={styles.imageBoardLayout} style={{ ["--deck-card" as string]: `${cardSize}px` }}>
         {(() => {
           const command = commandGroup ? displaySections.find((board) => board.id === "commander") : undefined;
@@ -344,7 +323,6 @@ export function DeckImageView({
           const visible = boards.filter((board) => !parked.some((item) => item.id === board.id));
           return (
             <>
-            {panel === "deck" && <CommandDrop zone={isOwner ? commandZone : null} />}
             {visible.map((board) => {
           const layout = listLayouts[board.id] ?? getListColumnLayout(deckId, board.id);
 
@@ -363,27 +341,28 @@ export function DeckImageView({
             );
           } else if (groupMode === "none") {
             const cols = layout.columns;
+            const keys = cols.map((col) => col.id);
             body = (
               <div className={styles.stacksRow}>
                 {first && stackNode(first)}
                 {cols.map((col, i) => {
                   const cards = cardsInColumn(board.cards, layout, col.id, i === 0);
+                  const { marks, handle, grip } = columnMarks(col.name || "Cards", { board: board.id, keys, at: i });
                   return (
-                    <DroppableRegion
+                    <div
                       key={col.id}
-                      id={listColDropId(board.id, col.id)}
                       className={styles.stackColumn}
-                      activeClassName={styles.stackColumnDropActive}
-                      disabled={!isOwner}
+                      data-drop={drag ? listColDropId(board.id, col.id) : undefined}
+                      {...marks}
                     >
-                      <header className={styles.stackHeader}>
+                      <header className={styles.stackHeader} data-col-handle={handle}>
+                        {grip}
                         {isOwner ? (
                           <input
                             className={styles.columnNameInput}
                             value={col.name}
                             aria-label="Column name"
                             onChange={(e) => onRenameColumn?.(board.id, col.id, e.target.value)}
-                            onPointerDown={(e) => e.stopPropagation()}
                           />
                         ) : (
                           <h3 className={styles.stackTitle}>{col.name}</h3>
@@ -409,58 +388,52 @@ export function DeckImageView({
                         {stackOf(cards, cards.map((c, idx) => renderCard(c, idx, "stack")))}
                         </>
                       )}
-                    </DroppableRegion>
+                    </div>
                   );
                 })}
                 {isOwner ? (
-                  <DroppableRegion
-                    id={listColNewDropId(board.id)}
+                  <div
                     className={`${styles.newColumnDrop} ${styles.newColumnDropVisible}`}
-                    activeClassName={styles.newColumnDropActive}
+                    data-drop={drag ? listColNewDropId(board.id) : undefined}
                   >
                     <button
                       type="button"
                       className={styles.newColumnDropLabel}
                       onClick={() => onAddColumn?.(board.id)}
                     >
-                      + Column
+                      + New list
                     </button>
-                  </DroppableRegion>
+                  </div>
                 ) : null}
               </div>
             );
           } else {
             body = renderStacks([
               ...(first ? [first] : []),
-              ...(board.cards.length ? board.groups : []).map((g) => ({
+              ...(board.cards.length ? board.groups : []).map((g, at, all) => ({
                 key: g.key,
                 label: g.label,
                 cards: g.cards,
                 dropId: groupDropId(board.id, g.key),
+                among: { board: board.id, keys: all.map((other) => other.key), at },
               })),
             ]);
           }
 
           return (
-            <DroppableRegion
+            <section
               key={board.id}
-              id={boardDropId(board.id)}
-              dataBoard={board.id}
               className={styles.imageBoard}
-              activeClassName={styles.stackColumnDropActive}
-              disabled={!isOwner}
+              data-board={board.id}
+              data-drop={drag ? boardDropId(board.id) : undefined}
+              data-flow={groupMode === "grid" ? "grid" : undefined}
             >
               <header className={styles.stackHeader}>
                 <h2 className={styles.stackTitle}>{board.label}</h2>
                 <span className={styles.stackCount}>{board.count}</span>
               </header>
               {wide && (
-                <DroppableRegion
-                  id={wide.dropId}
-                  className={`${styles.commandGroup} ${styles.commandGrid}`}
-                  activeClassName={styles.stackColumnDropActive}
-                  disabled={!isOwner}
-                >
+                <div className={`${styles.commandGroup} ${styles.commandGrid}`} data-drop={drag ? wide.dropId : undefined}>
                   <header className={styles.stackHeader}>
                     <h3 className={styles.stackTitle}>{wide.label}</h3>
                     <span className={styles.stackCount}>{command?.count}</span>
@@ -468,25 +441,18 @@ export function DeckImageView({
                   {wide.cards.length
                     ? <div className={styles.imageGrid}>{wide.cards.map((c) => renderCard(c, undefined, "grid"))}</div>
                     : wide.empty}
-                </DroppableRegion>
+                </div>
               )}
               {body}
-            </DroppableRegion>
+            </section>
           );
         })}
             {isOwner && parked.length > 0 && (
               <div className={styles.emptyBoardRow}>
                 {parked.map((board) => (
-                  <DroppableRegion
-                    key={board.id}
-                    id={boardDropId(board.id)}
-                    dataBoard={board.id}
-                    className={styles.emptyBoardChip}
-                    activeClassName={styles.stackColumnDropActive}
-                    disabled={!isOwner}
-                  >
+                  <div key={board.id} data-board={board.id} className={styles.emptyBoardChip} data-drop={drag ? boardDropId(board.id) : undefined}>
                     {board.label}
-                  </DroppableRegion>
+                  </div>
                 ))}
               </div>
             )}
@@ -494,7 +460,48 @@ export function DeckImageView({
           );
         })()}
       </div>
-    </ImageDndProvider>
+  );
+}
+
+/** One card picture, in a stack or a grid. */
+function PictureCard({ id, name, picked, stackIndex, className, children, onClick, onContextMenu }: {
+  /** Set when it can be dragged. */
+  id: string | undefined;
+  name: string;
+  /** Undefined when nobody is picking cards. */
+  picked: boolean | undefined;
+  /** Its place in a stack, from the back. */
+  stackIndex: number | undefined;
+  className: string;
+  children: ReactNode;
+  onClick: () => void;
+  onContextMenu: (e: MouseEvent) => void;
+}) {
+  const shown = useStackHoverIndex();
+  // The cards in front of the shown one move down by a whole card.
+  const down = shown != null && stackIndex != null && stackIndex > shown;
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={name}
+      aria-pressed={picked}
+      data-drag-card={id}
+      data-picked={picked}
+      data-stack-idx={stackIndex}
+      data-haptic=""
+      className={`${className}${shown != null && shown === stackIndex ? ` ${styles.stackCardRevealed}` : ""}`}
+      style={down ? { transform: "translateY(var(--stack-reveal))" } : undefined}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        e.currentTarget.click();
+      }}
+    >
+      {children}
+    </div>
   );
 }
 

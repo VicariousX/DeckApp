@@ -1,0 +1,100 @@
+.bar {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: calc(var(--app-tab-h, 0px) + 1rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.45rem 0.5rem 0.45rem 1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+}
+
+/* The bar of places takes over while cards are dragged. */
+:global(html[data-card-drag]) .bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.head,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.count {
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.button,
+.select {
+  height: var(--control-h);
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button {
+  padding: 0 0.7rem;
+}
+
+.select {
+  width: 7.5rem;
+  min-width: 0;
+  padding: 0 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.select option,
+.select optgroup {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.select:disabled,
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(var(--app-tab-h, 0px) + 0.6rem);
+    max-width: none;
+    padding: 0.55rem;
+    transform: none;
+  }
+
+  .head {
+    justify-content: space-between;
+    padding-left: 0.35rem;
+  }
+
+  .select {
+    flex: 1 1 0;
+    width: 0;
+    /* iOS zooms in on smaller fields. */
+    font-size: 1rem;
+  }
+}

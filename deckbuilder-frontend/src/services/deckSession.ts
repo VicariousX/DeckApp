@@ -44,6 +44,10 @@ export type DeckBackend = {
   listChanged: (deckId: string) => Promise<void>;
 };
 
+/** Something outside the cards that an edit changed too, such as which list a card is in. */
+export type Beside = { undo: () => void; redo: () => void };
+type Step = CardChange & { beside?: Beside };
+
 export type DeckSnapshotState = {
   detail: DeckDetail | null;
   loading: boolean;
@@ -110,8 +114,8 @@ export class DeckSession {
   /** What we were sending when a write failed. The server may have any part of it until the next load says. */
   private attempted: DeckState | null = null;
 
-  private undoSteps: CardChange[] = [];
-  private redoSteps: CardChange[] = [];
+  private undoSteps: Step[] = [];
+  private redoSteps: Step[] = [];
 
   /** Goes up when another player signs in, so answers meant for the last one are dropped. */
   private epoch = 0;
@@ -213,12 +217,12 @@ export class DeckSession {
   // --- edits ---
 
   /** Change the cards on screen and queue the save. Every call is one undo step. */
-  edit(change: (cards: DeckCard[]) => DeckCard[]) {
+  edit(change: (cards: DeckCard[]) => DeckCard[], beside?: Beside) {
     if (!this.deck) return false;
     const next = change(this.view.cards);
-    const step = changeBetween(this.view.cards, next);
+    const step = changeBetween(this.view.cards, next) ?? (beside && { before: [], after: [] });
     if (!step) return false;
-    this.undoSteps.push(step);
+    this.undoSteps.push({ ...step, beside });
     if (this.undoSteps.length > UNDO_LIMIT) this.undoSteps.shift();
     this.redoSteps = [];
     this.show({ ...this.view, cards: next }, changesList(step));
@@ -229,6 +233,7 @@ export class DeckSession {
     const step = this.undoSteps.pop();
     if (!step) return;
     this.redoSteps.push(step);
+    step.beside?.undo();
     this.show(revertChange(this.view, step), changesList(step));
   }
 
@@ -236,6 +241,7 @@ export class DeckSession {
     const step = this.redoSteps.pop();
     if (!step) return;
     this.undoSteps.push(step);
+    step.beside?.redo();
     this.show(repeatChange(this.view, step), changesList(step));
   }
 
@@ -367,7 +373,7 @@ export class DeckSession {
     if (this.problem?.kind === "load") this.problem = null;
     this.deck = this.listDirty ? { ...detail.deck, completed_at: null } : detail.deck;
     if (merged.cardAliases.size || merged.tagAliases.size) {
-      const follow = (step: CardChange) => renameChange(step, merged.cardAliases, merged.tagAliases);
+      const follow = (step: Step) => ({ ...step, ...renameChange(step, merged.cardAliases, merged.tagAliases) });
       this.undoSteps = this.undoSteps.map(follow);
       this.redoSteps = this.redoSteps.map(follow);
     }

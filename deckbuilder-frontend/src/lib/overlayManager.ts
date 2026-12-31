@@ -12,8 +12,8 @@
  *     data-own-escape has the focus: that surface answers it itself
  *   - answers "is this the top surface?" so gesture handlers can yield
  *
- * ImageDeckDnd and PlaytestPage still call lockBodyScroll directly
- * because they are not dismissible overlays.
+ * PlaytestPage still calls lockBodyScroll directly
+ * because it is not a dismissible overlay.
  */
 import { lockBodyScroll } from "./scrollLock";
 

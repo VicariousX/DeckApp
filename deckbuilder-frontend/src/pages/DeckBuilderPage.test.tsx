@@ -342,3 +342,55 @@ describe("the deck bar", () => {
     await waitFor(() => expect(saved()).toContain("1 Arcane Signet @side"));
   });
 });
+
+describe("deck page: several cards and columns at once", () => {
+  beforeEach(async () => {
+    const ramp = seedTag(db, deckId, "Ramp");
+    seedTag(db, deckId, "Draw");
+    seedCard(db, deckId, "Sol Ring", { tags: [ramp] });
+    seedCard(db, deckId, "Island");
+    seedCard(db, deckId, "Forest");
+  });
+
+  async function openAs(group: string) {
+    localStorage.setItem("deckapp.tabView.deck", JSON.stringify({ view: "text", group, sort: "default", sortDir: "asc", filter: "" }));
+    openDeck();
+    await screen.findByText("Sol Ring");
+    await settle(20);
+  }
+
+  const columns = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-cols="main"]')]
+      .sort((a, b) => Number(a.dataset.colAt) - Number(b.dataset.colAt))
+      .map((el) => el.dataset.colName);
+
+  it("tags and moves the picked cards, one undo step each", async () => {
+    await openAs("type");
+    fireEvent.click(screen.getByText("Sol Ring"), { ctrlKey: true });
+    fireEvent.click(screen.getByText("Forest"), { shiftKey: true });
+    const bar = within(screen.getByRole("region", { name: "Selected cards" }));
+    expect(bar.getByText("3 selected")).toBeTruthy();
+    fireEvent.click(screen.getByText("Island"));
+    expect(bar.getByText("2 selected")).toBeTruthy();
+
+    const draw = (bar.getByRole("option", { name: "Draw" }) as HTMLOptionElement).value;
+    fireEvent.change(bar.getByLabelText("Tag selected cards"), { target: { value: draw } });
+    fireEvent.change(bar.getByLabelText("Move selected cards to"), { target: { value: "maybe" } });
+    await waitFor(() => expect(saved()).toEqual(["1 Forest @maybe #Draw", "1 Island @main", "1 Sol Ring @maybe #Draw #Ramp"]));
+    expect(screen.queryByRole("region", { name: "Selected cards" })).toBeNull();
+
+    undo();
+    await waitFor(() => expect(saved()).toEqual(["1 Forest @main #Draw", "1 Island @main", "1 Sol Ring @main #Draw #Ramp"]));
+    undo();
+    await waitFor(() => expect(saved()).toEqual(["1 Forest @main", "1 Island @main", "1 Sol Ring @main #Ramp"]));
+  });
+
+  it("reorders tag columns, and undo puts them back", async () => {
+    await openAs("tag");
+    expect(columns()).toEqual(["Ramp", "Untagged"]);
+    fireEvent.keyDown(screen.getByRole("button", { name: /Move Untagged column/ }), { key: "ArrowLeft" });
+    expect(columns()).toEqual(["Untagged", "Ramp"]);
+    undo();
+    expect(columns()).toEqual(["Ramp", "Untagged"]);
+  });
+});
