@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { loadCombos, newColumn, saveCombos, type ComboCard } from "../lib/combos";
 
@@ -50,6 +50,26 @@ beforeEach(() => {
 const openView = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("Combos page", () => {
+  it("gives the web the whole window, and gives it back on Escape or when the page closes", async () => {
+    await openPage();
+    const full = () => document.documentElement.hasAttribute("data-full-screen");
+    const toggle = await screen.findByRole("button", { name: "Full screen" });
+    fireEvent.click(toggle);
+    expect(full()).toBe(true);
+
+    // A picked link closes first.
+    fireEvent.keyDown(screen.getByRole("button", { name: "Wheel, combo" }), { key: "Enter" });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(full()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(full()).toBe(false);
+
+    fireEvent.click(toggle);
+    cleanup();
+    expect(full()).toBe(false);
+  });
+
   it("opens on the web, where a picked link shows its cards and keeps a note", async () => {
     await openPage();
     fireEvent.keyDown(await screen.findByRole("button", { name: "Wheel, combo" }), { key: "Enter" });

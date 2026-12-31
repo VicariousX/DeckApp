@@ -460,6 +460,8 @@ button.decksTrigger.decksTrigger.navLinkActive .chevron {
   text-overflow: ellipsis;
 }
 
+:global(html[data-full-screen]) .headerWrap,
+:global(html[data-full-screen]) .mobileNav,
 :global(body.play-nav-hidden) .mobileNav {
   display: none;
 }

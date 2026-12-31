@@ -63,6 +63,24 @@
   color: var(--color-text-muted);
 }
 
+.full {
+  margin-left: auto;
+}
+
+/* The header and tab bar are out of the way by then: see AppShell. The link maker keeps its place beside it. */
+.workspace[data-full] {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  height: auto;
+  padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--color-bg);
+}
+
+.workspace[data-full][data-drafting] {
+  padding-right: 24rem;
+}
+
 .frame {
   position: relative;
   display: flex;
@@ -172,6 +190,15 @@
     min-width: 0;
     width: auto;
     font-size: 16px;
+  }
+
+  .full span {
+    display: none;
+  }
+
+  .workspace[data-full][data-drafting] {
+    padding-right: 0.75rem;
+    padding-bottom: calc(50dvh + 0.75rem);
   }
 
   .foot {

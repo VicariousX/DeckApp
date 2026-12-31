@@ -336,6 +336,24 @@
   }
 }
 
+/* Beside a web that fills the screen. */
+@media (min-width: 901px) {
+  :global(html[data-full-screen]) .maker:not([data-embed]) {
+    position: fixed;
+    z-index: 36;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 22.5rem;
+    max-height: calc(100dvh - 1.5rem);
+  }
+}
+
+@media (max-width: 900px) {
+  :global(html[data-full-screen]) .maker:not([data-embed]) {
+    bottom: 0;
+  }
+}
+
 .maker[data-embed] {
   --maker-bg: var(--panel-bg, var(--color-surface));
   position: static;

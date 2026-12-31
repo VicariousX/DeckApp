@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useFullScreen } from "../../hooks/useFullScreen";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useWebSpots } from "../../hooks/useWebSpots";
 import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
@@ -8,7 +9,7 @@ import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
 import { slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
-import { OutlineIcon } from "../ToolIcons";
+import { ExpandIcon, OutlineIcon, ShrinkIcon } from "../ToolIcons";
 import { CardPeek } from "./CardPeek";
 import { LinkDetails } from "./LinkDetails";
 import { LinkOutline } from "./LinkOutline";
@@ -82,6 +83,7 @@ export function LinkWorkspace({
     ? shown.links.some((link) => link.id === focus.link) ? focus : null
     : focus && shown.cards.has(focus.card!) ? focus : null;
   const inDraft = useMemo(() => draft && new Set(draft.parts.flatMap((part) => part.cards).map((card) => card.oracle_id.toLowerCase())), [draft]);
+  const { full, toggle: toggleFull } = useFullScreen(Boolean(picked || draft || leaving));
   const peeked = peek && shown.cards.get(peek.card);
   const peekLink = picked?.link ? shown.links.find((link) => link.id === picked.link) : undefined;
 
@@ -108,7 +110,7 @@ export function LinkWorkspace({
   }
 
   return (
-    <div className={styles.workspace} data-drafting={draft ? "" : undefined}>
+    <div className={styles.workspace} data-drafting={draft ? "" : undefined} data-full={full || undefined}>
       <div className={styles.tools}>
         <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={outline} onClick={toggleOutline}>
           <OutlineIcon size={17} /> Outline
@@ -135,6 +137,11 @@ export function LinkWorkspace({
         <datalist id={`${id}-cards`}>
           {[...whole.cards.values()].map((card) => <option key={card.id} value={card.card.name} />)}
         </datalist>
+        <button type="button" className={`btn-choice ${styles.tool} ${styles.full}`} aria-pressed={full} aria-label="Full screen" onClick={toggleFull}>
+          {full ? <ShrinkIcon size={17} /> : <ExpandIcon size={17} />} <span>{full ? "Exit full screen" : "Full screen"}</span>
+        </button>
+        {/* The page's own button is behind this. */}
+        {full && !draft && <button type="button" className={`btn-main ${styles.tool}`} onClick={() => onStart([])}>New link</button>}
       </div>
 
       <div className={styles.frame}>

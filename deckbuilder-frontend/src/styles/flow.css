@@ -346,12 +346,13 @@ html[data-skynav="off"] .map-sky {
   min-width: 0;
 }
 
+/* Not kept once they end: even a translate of 0 would hold a full screen web inside the panel. */
 .flow-tab-next {
-  animation: flowTabNext 0.78s var(--flow-ease) both;
+  animation: flowTabNext 0.78s var(--flow-ease) backwards;
 }
 
 .flow-tab-prev {
-  animation: flowTabPrev 0.78s var(--flow-ease) both;
+  animation: flowTabPrev 0.78s var(--flow-ease) backwards;
 }
 
 .flow-sub-next {
