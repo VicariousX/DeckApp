@@ -90,7 +90,8 @@ export async function oracleIdsForMechanic(
       .in("status", VISIBLE);
     if (relation === "both") q = q.eq("relation", "both");
     else if (relation) q = q.in("relation", [relation, "both"]);
-    const { data, error } = await q.range(from, from + 999);
+    // Without an order, pages can overlap and leave cards out.
+    const { data, error } = await q.order("oracle_id").order("id").range(from, from + 999);
     if (error) return { ids: [], error: error.message };
     for (const row of data ?? []) ids.push(String((row as { oracle_id: string }).oracle_id).toLowerCase());
     if (!data || data.length < 1000) break;
