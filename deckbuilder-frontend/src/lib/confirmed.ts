@@ -1,5 +1,5 @@
 import type { ComboCard, ComboLock, ComboOutcome } from "./combos";
-import { kindOf } from "./links";
+import { addPayoffs, kindOf, payoffKey, payoffsOf } from "./links";
 import { shortName } from "./web/graph";
 import { waysOf } from "./ways";
 
@@ -45,9 +45,10 @@ export function foundIn(confirmed: ConfirmedCombo[], cards: ComboCard[], mine: C
       about,
       combo: {
         id: PREFIX + about.id,
-        name: about.makes[0],
+        name: resultsOf(about)[0],
         kind: "combo",
         outcome: about.outcome,
+        payoffs: missingPayoffs({ name: resultsOf(about)[0] }, about),
         ...wordingOf(about),
         columns: about.cards.map((id) => ({ id: `${PREFIX}${about.id}:${id}`, label: "", face: 0, cards: [byId.get(id)!] })),
         updated_at: "",
@@ -74,7 +75,13 @@ export function takeWording(combo: ComboLock, about: ConfirmedCombo): ComboLock 
   return next;
 }
 
-export function ownWording(combo: ComboLock, steps: string): ComboLock {
+/** What the person typed. Listed wording they changed is still based on the source, so its credit stays. */
+export function editWording(combo: ComboLock, steps: string): ComboLock {
+  if (!combo.stepsFrom || !steps) return ownWording(combo, steps);
+  return { ...combo, steps, stepsFrom: { ...combo.stepsFrom, edited: true } };
+}
+
+function ownWording(combo: ComboLock, steps: string): ComboLock {
   const next: ComboLock = { ...combo, steps };
   delete next.stepsFrom;
   delete next.stepsBefore;
@@ -83,6 +90,22 @@ export function ownWording(combo: ComboLock, steps: string): ComboLock {
 
 /** Their own words again, and the listed ones aren't offered any more. */
 export const keepWording = (combo: ComboLock, about: ConfirmedCombo): ComboLock => ({ ...ownWording(combo, combo.stepsFrom ? combo.stepsBefore ?? "" : combo.steps ?? ""), stepsKept: about.id });
+
+const wordsOf = (text: string) => payoffKey(text).split(/[^a-z0-9]+/).filter(Boolean);
+/** "Infinite mana" already says "Infinite green mana". */
+const covers = (text: string, listed: string) => wordsOf(text).every((word) => wordsOf(listed).includes(word));
+
+/** What it gives, less what another result already says: "Infinite lifegain" covers "Infinite lifegain triggers". */
+export const resultsOf = (about: ConfirmedCombo): string[] =>
+  about.makes.filter((text, i) => !about.makes.some((other, j) => i !== j && covers(other, text) && (j < i || !covers(text, other))));
+
+/** What the listed combo gives that this one doesn't say. */
+export function missingPayoffs(combo: Pick<ComboLock, "name" | "payoffs">, about: ConfirmedCombo): string[] {
+  const said = [combo.name, ...(combo.payoffs ?? [])].filter((text) => wordsOf(text).length > 1);
+  return resultsOf(about).filter((listed) => !said.some((text) => covers(text, listed)));
+}
+
+export const takePayoffs = (combo: ComboLock, about: ConfirmedCombo): ComboLock => ({ ...combo, payoffs: addPayoffs(payoffsOf(combo), missingPayoffs(combo, about), combo.name) });
 
 /**
  * What the listed wording says that the person's doesn't: a part it leaves out, what is needed first, or

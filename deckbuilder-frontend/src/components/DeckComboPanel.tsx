@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { DeckLinks } from "../hooks/useDeckLinks";
-import type { ComboCard } from "../lib/combos";
-import { kindOf, type DeckLink, type LinkPart } from "../lib/links";
+import type { ComboCard, ComboLock } from "../lib/combos";
+import { kindOf, payoffsOf, type DeckLink, type LinkPart } from "../lib/links";
 import { Button } from "./Button";
+import { SourceLink } from "./SourceLink";
 import { LinkArt } from "./LinkArt";
 import { LinkWorkspace } from "./web/LinkWorkspace";
 import styles from "./DeckComboPanel.module.css";
@@ -100,7 +101,8 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
                   <button type="button" className={`btn-main ${styles.edit}`} aria-label={`Save ${item.combo.name}`} onClick={() => links.saveFound(item)}>Save</button>
                 </header>
                 <p className={styles.guess}>{item.combo.columns.map((part) => part.cards[0].name).join(" + ")}</p>
-                <a className={styles.note} href={item.about.url} target="_blank" rel="noreferrer">Steps on Commander Spellbook</a>
+                <Also combo={item.combo} />
+                <SourceLink href={item.about.url} says="Steps on" />
               </article>
             ))}
           </div>
@@ -157,6 +159,7 @@ function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title:
                 Edit
               </button>
             </header>
+            <Also combo={link.combo} />
             {!link.ready && clash(link) && <p className={styles.clash}>The cards in this deck don’t all work together.</p>}
             {link.parts.map((part, i) => (
               <Part key={part.id} part={part} first={i === 0} fits={links.fits} onAdd={onAdd} />
@@ -167,6 +170,8 @@ function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title:
     </section>
   );
 }
+
+const Also = ({ combo }: { combo: ComboLock }) => (payoffsOf(combo).length ? <p className={styles.note}>Also gives {payoffsOf(combo).join(", ")}</p> : null);
 
 /** A card for every part is in the deck, and still it isn't ready. */
 const clash = (link: DeckLink) => link.parts.every((part) => part.cards.some((item) => item.inDeck));

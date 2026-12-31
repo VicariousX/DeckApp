@@ -20,6 +20,9 @@ export const RESULTS: Record<ComboKind, string[]> = {
   synergy: ["Draws cards", "Makes mana", "Damage", "Protects it", "Finds the piece", "Bigger creatures"],
 };
 
+/** Offered as more payoffs of one combo. */
+export const PAYOFFS = ["Infinite mana", "Infinite damage", "Infinite lifegain", "Infinite lifeloss", "Infinite card draw", "Infinite tokens", "Infinite mill", "Infinite turns"];
+
 export const OUTCOMES: Record<ComboOutcome, string> = { win: "Wins the game", repeat: "As much as you want" };
 
 const oracleOf = (card: { oracle_id: string }) => card.oracle_id.toLowerCase();
@@ -39,6 +42,20 @@ export function guessOutcome(result: string): ComboOutcome | undefined {
 }
 
 export const guessKind = (result: string): ComboKind => (guessOutcome(result) ? "combo" : "synergy");
+
+export const payoffsOf = (combo: ComboLock): string[] => (kindOf(combo) === "combo" ? combo.payoffs ?? [] : []);
+
+/** A payoff as it is compared: "Infinite life gain" and "infinite lifegain" are one. */
+export const payoffKey = (text: string) => text.trim().toLowerCase().replace(/\blife[ -](?=gain|loss)/g, "life");
+
+/** These payoffs and the new ones, each once, without the one the combo is named for. */
+export function addPayoffs(have: string[], more: string[], name: string): string[] {
+  const seen = new Set([payoffKey(name)]);
+  return [...have, ...more].map((text) => text.trim()).filter((text) => {
+    const key = payoffKey(text);
+    return Boolean(key) && !seen.has(key) && Boolean(seen.add(key));
+  });
+}
 
 export const outcomeOf = (combo: ComboLock): ComboOutcome | undefined =>
   kindOf(combo) === "combo" ? combo.outcome ?? guessOutcome(combo.name) : undefined;
@@ -136,6 +153,8 @@ export type LinkDraft = {
   kind: ComboKind | null;
   /** The same, for what makes it a combo. */
   outcome: ComboOutcome | null;
+  /** What else it gives, if it is a combo. */
+  payoffs: string[];
   /** The part the next card is a swap for. */
   swapFor: string | null;
 };
@@ -143,7 +162,7 @@ export type LinkDraft = {
 const newPart = (card: ComboCard): DraftPart => ({ id: newColumn().id, role: "", cards: [card] });
 
 export function newDraft(cards: ComboCard[] = []): LinkDraft {
-  return { editing: null, parts: cards.map(newPart), result: "", kind: null, outcome: null, swapFor: null };
+  return { editing: null, parts: cards.map(newPart), result: "", kind: null, outcome: null, payoffs: [], swapFor: null };
 }
 
 export function draftOf(combo: ComboLock): LinkDraft {
@@ -155,6 +174,7 @@ export function draftOf(combo: ComboLock): LinkDraft {
     result: combo.name,
     kind: kindOf(combo),
     outcome: combo.outcome ?? null,
+    payoffs: combo.payoffs ?? [],
     swapFor: null,
   };
 }
@@ -234,6 +254,9 @@ export function applyDraft(draft: LinkDraft, current?: ComboLock): ComboLock {
   const outcome = draftOutcome(draft);
   if (outcome) next.outcome = outcome;
   else delete next.outcome;
+  const payoffs = next.kind === "combo" ? addPayoffs([], draft.payoffs, next.name) : [];
+  if (payoffs.length) next.payoffs = payoffs;
+  else delete next.payoffs;
   if (!current?.links) return next;
 
   // Pairs were picked by hand, so keep those choices and link only the cards that are new.

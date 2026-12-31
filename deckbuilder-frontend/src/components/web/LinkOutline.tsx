@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cardKey, hubKey, linksOf, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import { payoffsOf } from "../../lib/links";
 import type { WebFocus } from "../../lib/web/view";
 import { LinkArt } from "../LinkArt";
 import styles from "./LinkOutline.module.css";
@@ -84,7 +85,7 @@ export function LinkOutline({ graph, focus, onFocus, onLit }: Props) {
   const kinds = (["combo", "synergy"] as const).map((kind) => ({
     kind,
     links: graph.links.filter(
-      (link) => link.kind === kind && (!q || hit(link.name) || link.cards.some((id) => hit(cardOf(id).card.name)) || link.slots.some((slot) => hit(slot.role)))
+      (link) => link.kind === kind && (!q || hit(link.name) || payoffsOf(link.combo).some(hit) || link.cards.some((id) => hit(cardOf(id).card.name)) || link.slots.some((slot) => hit(slot.role)))
     ),
   }));
   const cards = [...graph.cards.values()]

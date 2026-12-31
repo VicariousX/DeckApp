@@ -40,10 +40,12 @@ export type ComboLock = {
   kind?: ComboKind;
   /** Only on combos. Missing on ones saved before it was asked for. */
   outcome?: ComboOutcome;
+  /** What else a combo gives, beside its name. */
+  payoffs?: string[];
   /** How it works, one step a line: the person's words, or the listed combo's if they took those. */
   steps?: string;
   /** Where the steps came from when they aren't the person's own. */
-  stepsFrom?: { id: string; url: string };
+  stepsFrom?: { id: string; url: string; /** They changed the words since. The source still gets its credit. */ edited?: boolean };
   /** Their own words from before they took the listed ones, so they can go back. */
   stepsBefore?: string;
   /** The listed combo whose wording they turned down. */

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
-import { OUTCOMES, outcomeOf } from "../../lib/links";
+import { OUTCOMES, outcomeOf, payoffsOf } from "../../lib/links";
 import { SIDE, isMutual, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
 import type { FoundCombo } from "../../lib/confirmed";
@@ -89,6 +89,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
       note={link.kind === "combo" ? `Combo, needs every part.${outcome === "repeat" ? " Gives as much as you want." : outcome ? ` ${OUTCOMES[outcome]}.` : ""}` : "Synergy, one benefits from another"}
       onClose={() => onFocus(null)}
     >
+      <Payoffs combo={link.combo} />
       {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />}
       {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
       {finish.length > 0 && (
@@ -160,6 +161,18 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
   );
 }
 
+/** What a combo gives beside the thing it is named for. */
+function Payoffs({ combo }: { combo: ComboLock }) {
+  const payoffs = payoffsOf(combo);
+  if (!payoffs.length) return null;
+  return (
+    <div>
+      <p className={styles.quiet}>Also gives</p>
+      <ul className={styles.payoffs}>{payoffs.map((text) => <li key={text}>{text}</li>)}</ul>
+    </div>
+  );
+}
+
 /** A confirmed combo this deck already holds: how it works, and whether to keep it. */
 function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link: WebLink; held: FoundCombo; open?: string }) {
   return (
@@ -167,6 +180,7 @@ function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link:
       <div className={styles.row}>
         <button type="button" className={`btn-main ${styles.act}`} onClick={() => found!.onSave(held)}>Save to my combos</button>
       </div>
+      <Payoffs combo={link.combo} />
       <section className={styles.slot}>
         {link.cards.map((id) => {
           const card = graph.cards.get(id)!;

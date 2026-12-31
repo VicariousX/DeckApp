@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboLock } from "./combos";
-import { foundIn, gapsIn, isFound, keepWording, takeWording, verdictOn, type ConfirmedCombo } from "./confirmed";
+import { editWording, foundIn, gapsIn, isFound, keepWording, missingPayoffs, takePayoffs, takeWording, verdictOn, type ConfirmedCombo } from "./confirmed";
 
 const card = (name: string) => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
 const about = (id: string, ...cards: string[]): ConfirmedCombo => ({ id, cards, makes: ["Infinite mana"], outcome: "repeat", steps: "", before: "", mana: "", also: [], url: "" });
@@ -50,5 +50,27 @@ describe("the two ways to explain a combo", () => {
     expect(back).toMatchObject({ steps: "My words", stepsKept: "x" });
     expect(back).not.toHaveProperty("stepsFrom");
     expect(back).not.toHaveProperty("stepsBefore");
+  });
+});
+
+describe("everything a combo gives", () => {
+  const listed = { ...about("x", "blood", "bond"), makes: ["Infinite lifegain triggers", "Infinite lifeloss", "Infinite lifegain"] };
+
+  it("keeps every payoff of a confirmed combo", () => {
+    expect(foundIn([listed], [card("blood"), card("bond")], [])[0].combo).toMatchObject({ name: "Infinite lifeloss", payoffs: ["Infinite lifegain"] });
+  });
+
+  it("offers only what the person hasn't said, and leaves their own alone", () => {
+    const mine = { ...combo("combo", ["blood"], ["bond"]), name: "Infinite life loss", payoffs: ["Everyone cries"] };
+    expect(missingPayoffs(mine, listed)).toEqual(["Infinite lifegain"]);
+    const taken = takePayoffs(mine, listed);
+    expect(taken).toMatchObject({ name: "Infinite life loss", payoffs: ["Everyone cries", "Infinite lifegain"] });
+    expect(missingPayoffs(taken, listed)).toEqual([]);
+  });
+
+  it("keeps the credit on listed wording the person changed, until none is left", () => {
+    const taken = takeWording({ ...combo("combo", ["blood"], ["bond"]), steps: "Mine" }, { ...listed, steps: "Gain life.", url: "u" });
+    expect(editWording(taken, "Gain some life.")).toMatchObject({ steps: "Gain some life.", stepsFrom: { url: "u", edited: true } });
+    expect(editWording(taken, "")).not.toHaveProperty("stepsFrom");
   });
 });

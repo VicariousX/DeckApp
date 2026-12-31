@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useConfirmedCombos } from "../../hooks/useConfirmedCombos";
 import type { ComboLock } from "../../lib/combos";
-import { gapsIn, keepWording, linesOf, ownWording, takeWording, verdictOn, type ConfirmedCombo } from "../../lib/confirmed";
+import { editWording, gapsIn, keepWording, linesOf, missingPayoffs, takePayoffs, takeWording, verdictOn, type ConfirmedCombo } from "../../lib/confirmed";
 import { shortName } from "../../lib/web/graph";
+import { SourceLink } from "../SourceLink";
 import styles from "./LinkDetails.module.css";
 
 const NOBODY: string[] = [];
@@ -13,6 +14,7 @@ export function ComboCheck({ combo, onUpdate }: { combo: ComboLock; onUpdate: Up
   const cards = useMemo(() => combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase())), [combo.columns]);
   const { list, busy, failed, retry } = useConfirmedCombos(cards, NOBODY, true);
   const { listed, ways, about, spare } = useMemo(() => verdictOn(combo, list), [combo, list]);
+  const extra = about ? missingPayoffs(combo, about) : [];
   let verdict;
   if (new Set(cards).size < 2) verdict = null;
   else if (busy) verdict = <p className={styles.quiet} role="status">Checking this combo…</p>;
@@ -34,19 +36,23 @@ export function ComboCheck({ combo, onUpdate }: { combo: ComboLock; onUpdate: Up
       <div className={styles.check} data-ok="" role="status">
         <strong>{listed === ways ? "Confirmed" : `Confirmed for ${listed} of ${ways} combinations`}</strong>
         {spare.length > 0 && <p>The listed combo doesn’t use {spare.map((card) => shortName(card.name)).join(" or ")}.</p>}
-        <p>Listed on <a href={about.url} target="_blank" rel="noreferrer">Commander Spellbook</a></p>
+        <p><SourceLink href={about.url} says="Listed on" /></p>
+        {extra.length > 0 && (
+          <>
+            <p>It also gives {extra.map((text) => text.replace(/^I(?=nfinite)/, "i")).join(", ")}.</p>
+            <button type="button" className={`btn-action ${styles.act}`} onClick={() => onUpdate((now) => takePayoffs(now, about))}>Add {extra.length === 1 ? "this payoff" : "these payoffs"}</button>
+          </>
+        )}
       </div>
     );
   return (
     <>
       {verdict}
-      <Steps key={combo.steps ?? ""} combo={combo} onSave={(steps) => onUpdate((now) => ownWording(now, steps))} />
+      <Steps key={combo.steps ?? ""} combo={combo} onSave={(steps) => onUpdate((now) => editWording(now, steps))} />
       {about && !busy && <Wording combo={combo} about={about} onUpdate={onUpdate} />}
     </>
   );
 }
-
-const Credit = ({ url }: { url: string }) => <>From <a href={url} target="_blank" rel="noreferrer">Commander Spellbook</a></>;
 
 /** Saved when people leave the field, like the notes on each card. */
 function Steps({ combo, onSave }: { combo: ComboLock; onSave: (steps: string) => void }) {
@@ -64,7 +70,7 @@ function Steps({ combo, onSave }: { combo: ComboLock; onSave: (steps: string) =>
           onBlur={() => text.trim() !== (combo.steps ?? "").trim() && onSave(text.trim())}
         />
       </label>
-      {combo.stepsFrom && <p className={styles.quiet}><Credit url={combo.stepsFrom.url} /></p>}
+      {combo.stepsFrom && <SourceLink href={combo.stepsFrom.url} says={combo.stepsFrom.edited ? "Adapted from" : "From"} />}
     </section>
   );
 }
@@ -113,7 +119,7 @@ export function ComboSteps({ about }: { about: ConfirmedCombo }) {
       )}
       <ol className={styles.steps}>{linesOf(about.steps).map((line, i) => <li key={i}>{line}</li>)}</ol>
       <p className={styles.quiet}>Gives: {about.makes.join(", ")}</p>
-      <p className={styles.quiet}><Credit url={about.url} /></p>
+      <SourceLink href={about.url} />
     </div>
   );
 }

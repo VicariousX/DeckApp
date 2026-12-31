@@ -1,5 +1,5 @@
 import type { ComboCard, ComboKind, ComboLock } from "../combos";
-import { kindOf, linkInDeck, roleOf } from "../links";
+import { kindOf, linkInDeck, payoffsOf, roleOf } from "../links";
 import { isFound } from "../confirmed";
 import { isSuggestion } from "../suggest";
 import { worksIn, type Works } from "../ways";
@@ -10,7 +10,7 @@ export type WebLink = {
   id: string;
   combo: ComboLock;
   name: string;
-  /** The name, cut to what fits on its label. */
+  /** The name, cut to what fits on its label, and how many more payoffs there are. */
   label: string;
   kind: ComboKind;
   slots: WebSlot[];
@@ -95,7 +95,7 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>): Web
       id: combo.id,
       combo,
       name,
-      label: cut(name, LABEL),
+      label: cut(name, LABEL) + (payoffsOf(combo).length ? ` +${payoffsOf(combo).length}` : ""),
       kind: kindOf(combo),
       slots,
       cards: own,

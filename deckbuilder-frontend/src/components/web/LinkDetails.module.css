@@ -293,6 +293,11 @@
   line-height: 1.4;
 }
 
+.check button,
+.says .row {
+  margin-top: 0.6rem;
+}
+
 .steps {
   margin: 0.3rem 0 0.5rem;
   padding-left: 1.2rem;
@@ -333,6 +338,18 @@
   }
 }
 
-.panel a {
-  color: var(--color-text-accent);
+.payoffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payoffs li {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--link-combo) 55%, transparent);
+  border-radius: 999px;
+  font-size: 0.8rem;
 }

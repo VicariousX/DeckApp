@@ -117,9 +117,9 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   }
 
   /** Keeps a confirmed combo as one of the person's own. */
-  function saveFound({ combo, about }: FoundCombo) {
+  function saveFound({ combo }: FoundCombo) {
     const id = `cmb-${crypto.randomUUID()}`;
-    store.add({ ...combo, id, name: about.makes[0], columns: combo.columns.map((column) => ({ ...column, id: newColumn().id })), updated_at: new Date().toISOString() });
+    store.add({ ...combo, id, columns: combo.columns.map((column) => ({ ...column, id: newColumn().id })), updated_at: new Date().toISOString() });
     setFocus({ link: id });
   }
 

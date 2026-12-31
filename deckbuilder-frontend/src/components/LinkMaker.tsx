@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ComboCard, ComboOutcome } from "../lib/combos";
 import {
-  addToDraft, draftHas, draftKind, draftNeeds, draftOutcome, OUTCOMES, removeFromDraft, RESULTS, ROLES, type DraftPart, type LinkDraft,
+  addPayoffs, addToDraft, draftHas, draftKind, draftNeeds, draftOutcome, OUTCOMES, payoffKey, PAYOFFS, removeFromDraft, RESULTS, ROLES, type DraftPart, type LinkDraft,
 } from "../lib/links";
 import { Button } from "./Button";
 import { LinkArt } from "./LinkArt";
@@ -151,6 +151,7 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
             </button>
           ))}
         </div>
+        {kind === "combo" && <PayoffField name={draft.result} payoffs={draft.payoffs} onChange={(payoffs) => onChange((now) => ({ ...now, payoffs }))} />}
       </section>
 
       <footer className={styles.foot}>
@@ -158,6 +159,33 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
         <Button kind="main" className={styles.save} disabled={Boolean(needs)} onClick={onSave}>Save link</Button>
       </footer>
     </aside>
+  );
+}
+
+/** What else the combo gives. The usual ones are a click away, and any can be written. */
+function PayoffField({ name, payoffs, onChange }: { name: string; payoffs: string[]; onChange: (payoffs: string[]) => void }) {
+  const [text, setText] = useState("");
+  const same = (a: string, b: string) => payoffKey(a) === payoffKey(b);
+  const choices = [...payoffs, ...PAYOFFS.filter((item) => !payoffs.some((had) => same(had, item)))].filter((item) => !same(item, name));
+  const add = () => {
+    onChange(addPayoffs(payoffs, [text], name));
+    setText("");
+  };
+  return (
+    <div className={styles.result} role="group" aria-label="Also gives">
+      <label className={styles.also}>
+        Also gives
+        <input className={styles.field} value={text} placeholder="Another payoff" autoComplete="off" onChange={(e) => setText(e.target.value)} onBlur={() => text.trim() && add()} onKeyDown={(e) => e.key === "Enter" && add()} />
+      </label>
+      <div className={styles.picks}>
+        {choices.map((item) => {
+          const on = payoffs.some((had) => same(had, item));
+          return (
+            <button key={item} type="button" className="btn-choice" aria-pressed={on} onClick={() => onChange(on ? payoffs.filter((had) => !same(had, item)) : [...payoffs, item])}>{item}</button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
