@@ -30,9 +30,9 @@ describe("synergies suggested by card marks", () => {
     expect(Object.keys(found)).not.toContain("burn");
   });
 
-  it("takes two cards that feed each other as a possible combo, first in the list", () => {
+  it("puts two cards that feed each other first, as a synergy and not a combo", () => {
     const [first] = suggestFor(Object.keys(DECK).map(piece), marks);
-    expect(first.combo).toMatchObject({ kind: "combo", name: "Possible combo" });
+    expect(first.combo).toMatchObject({ kind: "synergy", name: "Help each other" });
     expect(first.combo.columns.flatMap((part) => part.cards.map((card) => card.name)).sort()).toEqual(["Altar", "Pashalik"]);
     expect(first.why.altar).toBe("Creatures dying");
   });

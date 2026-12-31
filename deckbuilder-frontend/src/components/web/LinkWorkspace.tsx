@@ -14,10 +14,11 @@ import { LinkOutline } from "./LinkOutline";
 import { LinkWeb, type WebHandle } from "./LinkWeb";
 import styles from "./LinkWorkspace.module.css";
 
+/** Every combo is a synergy too, so the first one shows both. */
 const KINDS: { id: ComboKind | "all"; label: string }[] = [
-  { id: "all", label: "All" },
+  { id: "all", label: "Synergies" },
   { id: "combo", label: "Combos" },
-  { id: "synergy", label: "Synergies" },
+  { id: "synergy", label: "Others" },
 ];
 const PHONE = 900;
 const OUTLINE = "deckapp.web.outline";
@@ -155,7 +156,7 @@ export function LinkWorkspace({
                 phone={phone}
               />
             )}
-            {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "No synergies here yet." : "Nothing here yet."}</p>}
+            {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
             {working && <p className={styles.working} role="status">Arranging…</p>}
             {picked && !draft && (
               <LinkDetails

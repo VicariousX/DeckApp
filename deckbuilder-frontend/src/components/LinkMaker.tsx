@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ComboCard } from "../lib/combos";
+import type { ComboCard, ComboOutcome } from "../lib/combos";
 import {
-  addToDraft, draftHas, draftKind, draftNeeds, removeFromDraft, RESULTS, ROLES, type DraftPart, type LinkDraft,
+  addToDraft, draftHas, draftKind, draftNeeds, draftOutcome, OUTCOMES, removeFromDraft, RESULTS, ROLES, type DraftPart, type LinkDraft,
 } from "../lib/links";
 import { Button } from "./Button";
 import { LinkArt } from "./LinkArt";
@@ -23,6 +23,10 @@ type Props = {
   embed?: boolean;
 };
 
+const MEANS = {
+  combo: "Wins the game, or repeats for as much as you want, every time. If it needs luck, it’s a synergy.",
+  synergy: "One card benefits from another.",
+};
 const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
 /** Makes or changes a link: the cards, what each does, and what happens when they meet. */
@@ -30,6 +34,9 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
   const resultId = useId();
   const needs = draftNeeds(draft);
   const kind = draftKind(draft);
+  const outcome = draftOutcome(draft);
+  // Until a kind is picked, any result can be, and picks the kind.
+  const results = draft.kind ? RESULTS[draft.kind] : [...RESULTS.combo, ...RESULTS.synergy];
   const title = draft.editing ? "Edit link" : "New link";
   const swap = draft.parts.find((part) => part.id === draft.swapFor);
   const panel = useRef<HTMLElement>(null);
@@ -101,11 +108,27 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
             ))}
           </div>
         </div>
+        <p className={styles.means}>{MEANS[kind]}</p>
+        {kind === "combo" && (
+          <div className={`btn-group ${styles.kinds} ${styles.ends}`} role="group" aria-label="How it ends">
+            {(Object.keys(OUTCOMES) as ComboOutcome[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="btn-choice"
+                aria-pressed={outcome === id}
+                onClick={() => onChange((now) => ({ ...now, kind: "combo", outcome: id }))}
+              >
+                {OUTCOMES[id]}
+              </button>
+            ))}
+          </div>
+        )}
         <input
           id={resultId}
           className={styles.field}
           value={draft.result}
-          placeholder="Infinite mana, draws cards…"
+          placeholder={draft.kind === "synergy" ? "Draws cards, makes mana…" : "Infinite mana, draws cards…"}
           autoComplete="off"
           onChange={(e) => {
             const result = e.target.value;
@@ -116,7 +139,7 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
           }}
         />
         <div className={styles.picks}>
-          {RESULTS.map((result) => (
+          {results.map((result) => (
             <button
               key={result}
               type="button"

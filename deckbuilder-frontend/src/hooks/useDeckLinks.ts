@@ -93,7 +93,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const draftFrom = ({ combo, into }: Suggestion): LinkDraft => {
     if (into) return draftOf(joinTheme(into, combo));
     const draft = draftOf(combo);
-    return { ...draft, editing: null, result: combo.kind === "combo" ? "" : combo.name, parts: draft.parts.map((part) => ({ ...part, id: newColumn().id })) };
+    return { ...draft, editing: null, parts: draft.parts.map((part) => ({ ...part, id: newColumn().id })) };
   };
 
   function keep(suggestion: Suggestion) {

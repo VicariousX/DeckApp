@@ -230,6 +230,21 @@
   cursor: pointer;
 }
 
+.means {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.ends {
+  display: flex;
+}
+
+.ends button {
+  flex: 1;
+}
+
 .picks {
   --choice-line: var(--btn-line);
   display: flex;

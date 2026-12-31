@@ -98,7 +98,7 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
                     type="button"
                     className={`btn-main ${styles.edit}`}
                     aria-label={`Keep ${item.combo.name}`}
-                    onClick={() => (item.combo.kind === "combo" ? links.adjust(item) : links.keep(item))}
+                    onClick={() => links.keep(item)}
                   >
                     Keep
                   </button>

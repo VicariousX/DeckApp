@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
-import { SIDE, type Suggestion } from "../../lib/suggest";
+import { OUTCOMES, outcomeOf } from "../../lib/links";
+import { SIDE, isMutual, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
 import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
@@ -75,10 +76,11 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
   // A card for every part is in the deck, and still it isn't ready.
   const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.cards.some((id) => !graph.cards.get(id)!.missing));
   const swaps = hasSwaps(link.combo);
+  const outcome = outcomeOf(link.combo);
   return (
     <Panel
       title={link.name}
-      note={link.kind === "combo" ? "Combo, needs every part" : "Synergy, better together"}
+      note={link.kind === "combo" ? `Combo, needs every part.${outcome === "repeat" ? " Gives as much as you want." : outcome ? ` ${OUTCOMES[outcome]}.` : ""}` : "Synergy, one benefits from another"}
       onClose={() => onFocus(null)}
     >
       {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
@@ -153,22 +155,16 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
 
 /** A guess from card marks: why each card is in it, and whether to keep it. */
 function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Props & { link: WebLink; guess: Suggestion; open?: string }) {
-  const combo = link.kind === "combo";
+  const mutual = isMutual(guess);
   return (
     <Panel
       title={link.name}
-      note={combo ? "Suggested. These help each other in two ways, so they may loop" : guess.into ? "More cards for the synergy you kept" : "Suggested from the marks on these cards"}
+      note={mutual ? "Suggested. Each of these benefits from the other" : guess.into ? "More cards for the synergy you kept" : "Suggested from the marks on these cards"}
       onClose={() => onFocus(null)}
     >
       <div className={styles.row}>
-        {combo ? (
-          <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Make it a combo</button>
-        ) : (
-          <>
-            <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onKeep(guess)}>{guess.into ? "Add to synergy" : "Keep synergy"}</button>
-            <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Change first</button>
-          </>
-        )}
+        <button type="button" className={`btn-main ${styles.act}`} onClick={() => suggestions!.onKeep(guess)}>{guess.into ? "Add to synergy" : "Keep synergy"}</button>
+        <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Change first</button>
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onHide(guess)}>Hide</button>
       </div>
       {guess.more.length > 0 && (
@@ -183,7 +179,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
       <div>
         {link.slots.map((slot, i) => (
           <div key={slot.id}>
-            {i > 0 && <p className={styles.and}>{combo ? "with" : "helps"}</p>}
+            {i > 0 && <p className={styles.and}>{mutual ? "with" : "helps"}</p>}
             <section className={styles.slot} data-many={slot.cards.length > 1 || undefined}>
               {slot.role && <p className={styles.slotHead}><strong>{slot.role}</strong></p>}
               {slot.cards.map((id) => {

@@ -48,11 +48,14 @@ export type Settled = Record<string, string[]>;
 
 /** More than this on a side is hard to check at a glance. */
 export const SIDE = 6;
-/** At most this many guesses at a combo. */
+/** At most this many cards with others they help both ways. */
 const LOOPS = 3;
 const PREFIX = "suggest:";
+const MUTUAL = "loop-";
 
 export const suggestionId = (theme: string) => PREFIX + theme;
+/** Whether its cards help each other both ways, instead of one side helping the other. */
+export const isMutual = (suggestion: Suggestion) => suggestion.id.startsWith(MUTUAL);
 export const isSuggestion = (linkId: string) => linkId.startsWith(PREFIX);
 
 const TOKENS = ["creature-tokens", "tokens", "token-copy", "populate", "saprolings", "thopters", "servos", "fabricate", "afterlife", "myriad"];
@@ -217,7 +220,10 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
   return [...loopsIn(cards, helps, known, settled, wide), ...found];
 }
 
-/** Two cards that feed each other in different ways may go round and round, which makes a combo. */
+/**
+ * Cards that feed each other in different ways. That is a synergy both ways and no more: marks don't
+ * say what a turn round costs, so they can't tell whether it goes on for as long as you want.
+ */
 function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled, wide: Record<string, number>): Suggestion[] {
   const names = new Map(JOINED.map((theme) => [theme.id, theme.name]));
   const ways = (a: string, b: string) => [...(helps.get(`${a}>${b}`) ?? [])];
@@ -225,7 +231,7 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
   const loops = cards
     .map(({ card }) => {
       const id = idOf(card);
-      const done = new Set(settled[`loop-${id}`]);
+      const done = new Set(settled[`${MUTUAL}${id}`]);
       const others = cards.filter((other) => {
         const there = idOf(other.card);
         if (there === id || done.has(there) || known.has(pair(id, there))) return false;
@@ -241,12 +247,12 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
     const left = others.filter((other) => !used.has(pair(id, idOf(other))));
     if (!left.length || found.length === LOOPS) continue;
     for (const other of left) used.add(pair(id, idOf(other)));
-    const side = wide[`loop-${id}`] ?? SIDE;
+    const side = wide[`${MUTUAL}${id}`] ?? SIDE;
     const shown = left.slice(0, side);
     const say = (list: string[]) => [...new Set(list)].map((way) => names.get(way)).join(", ");
-    const loop = (cards: ComboCard[]) => guess(`loop-${id}`, "Possible combo", "combo", [["", [card]], ["", cards]]);
+    const loop = (cards: ComboCard[]) => guess(`${MUTUAL}${id}`, "Help each other", "synergy", [["", [card]], ["", cards]]);
     found.push({
-      id: `loop-${id}`,
+      id: `${MUTUAL}${id}`,
       combo: loop(shown),
       whole: loop(left),
       why: {

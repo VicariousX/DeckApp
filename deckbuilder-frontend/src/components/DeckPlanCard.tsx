@@ -72,7 +72,7 @@ function Combos({ cards, marks, mine, near, onUpdate, onOpen, picked, onPick }: 
         <select className={styles.pick} value="" aria-label="Pick a combo this deck is built around" onChange={(e) => e.target.value && onPick([...picked, e.target.value])}>
           <option value="">{around.length ? "Add another combo" : "Pick a combo"}</option>
           {(["combo", "synergy"] as const).map((kind) => group(kind).length > 0 && (
-            <optgroup key={kind} label={kind === "combo" ? "Combos" : "Synergies"}>
+            <optgroup key={kind} label={kind === "combo" ? "Combos" : "Other synergies"}>
               {group(kind).map((combo) => <option key={combo.id} value={combo.id}>{combo.name || "Untitled"}</option>)}
             </optgroup>
           ))}
