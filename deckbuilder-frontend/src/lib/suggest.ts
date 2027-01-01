@@ -35,6 +35,8 @@ export type Theme = {
   feeds: string[];
   /** Gains from it by causing something: a sacrifice outlet wants tokens. */
   wants?: string[];
+  /** Marks that only make a creature feed it: a Treasure that is sacrificed is no creature dying. */
+  creatures?: string[];
   /** A card type that feeds it by being what it is. */
   type?: string;
   /** What the owner added to its feeds on the mark catalog page. */
@@ -58,24 +60,28 @@ export const suggestionId = (theme: string) => PREFIX + theme;
 export const isMutual = (suggestion: Suggestion) => suggestion.id.startsWith(MUTUAL);
 export const isSuggestion = (linkId: string) => linkId.startsWith(PREFIX);
 
-const TOKENS = ["creature-tokens", "tokens", "token-copy", "populate", "saprolings", "thopters", "servos", "fabricate", "afterlife", "myriad"];
+/** These are all creatures. Treasure and the like stay out: most cards that want creatures have no use for them. */
+const CREATURE_TOKENS = ["creature-tokens", "token-copy", "populate", "saprolings", "thopters", "servos", "fabricate", "afterlife", "myriad"];
 
 /** Where the cause and the benefit go by different marks. */
 const JOINED: Theme[] = [
-  { id: "etb", name: "Creatures entering", gains: ["etb", "alliance"], feeds: ["etb", "blink", "flicker", "copy-creature", ...TOKENS] },
-  { id: "death", name: "Creatures dying", gains: ["dies", "aristocrats", "morbid"], feeds: ["sacrifice", "aristocrats", "dies", "exploit", "devour"] },
-  { id: "fodder", name: "Tokens to sacrifice", gains: ["sacrifice"], wants: ["aristocrats"], feeds: TOKENS },
-  { id: "tokens", name: "Making tokens", gains: ["tokens", "creature-tokens", "go-wide"], feeds: [...TOKENS, "artifact-tokens", "enchantment-tokens"] },
-  { id: "plus1", name: "+1/+1 counters", gains: ["plus1", "proliferate", "modified", "any-counters"], feeds: ["plus1", "proliferate", "graft", "outlast", "bolster", "support", "adapt", "evolve", "mentor", "training"] },
+  { id: "etb", name: "Creatures entering", gains: ["etb", "alliance"], feeds: ["etb", "blink", "flicker", "copy-creature", ...CREATURE_TOKENS] },
+  { id: "death", name: "Creatures dying", gains: ["dies", "aristocrats", "morbid"], feeds: ["aristocrats", "dies", "exploit", "devour"], creatures: ["sacrifice"] },
+  { id: "fodder", name: "Tokens to sacrifice", gains: ["sacrifice"], wants: ["aristocrats"], feeds: CREATURE_TOKENS },
+  { id: "tokens", name: "Making tokens", gains: ["tokens"], feeds: [...CREATURE_TOKENS, "tokens", "artifact-tokens", "enchantment-tokens"] },
+  { id: "go-wide", name: "Having many creatures", gains: ["go-wide", "creature-tokens"], feeds: CREATURE_TOKENS },
+  { id: "plus1", name: "+1/+1 counters", gains: ["plus1", "modified", "any-counters"], feeds: ["plus1", "proliferate", "graft", "outlast", "bolster", "support", "adapt", "evolve", "mentor", "training"] },
   { id: "lifegain", name: "Gaining life", gains: ["lifegain", "lifelink-matter"], feeds: ["lifegain", "lifelink", "drain"] },
   { id: "graveyard", name: "Filling the graveyard", gains: ["gy-fill", "gy-recur", "gy-count", "threshold", "delirium", "descend", "undergrowth"], feeds: ["gy-fill", "mill", "surveil", "loot", "rummage", "dredge", "discard"] },
   { id: "discard", name: "Discarding", gains: ["discard", "discard-matters"], wants: ["madness"], feeds: ["discard", "loot", "rummage", "connive", "wheels", "cycling"] },
   { id: "draw", name: "Drawing cards", gains: ["draw"], feeds: ["draw", "loot", "wheels", "cantrip", "connive", "rummage"] },
-  { id: "landfall", name: "Lands entering", gains: ["landfall", "lands-matter"], feeds: ["landfall", "extra-lands", "fetch", "lands-matter"] },
+  { id: "landfall", name: "Lands entering", gains: ["landfall"], feeds: ["landfall", "extra-lands", "fetch", "lander"] },
+  { id: "lands-matter", name: "Lands you control", gains: ["lands-matter"], feeds: ["lands-matter", "landfall", "extra-lands", "lander"] },
   { id: "spells", name: "Casting instants and sorceries", gains: ["spellslinger", "magecraft", "noncreature-spell"], feeds: ["spellslinger", "copy-spell"], type: "Instant|Sorcery" },
   { id: "artifacts", name: "Artifacts", gains: ["artifacts-matter", "metalcraft"], feeds: ["artifacts-matter", "treasure", "clues", "food", "powerstone", "blood", "artifact-tokens"], type: "Artifact" },
   { id: "enchantments", name: "Enchantments", gains: ["enchantress", "constellation"], feeds: ["enchantress", "roles", "shrines", "enchantment-tokens"], type: "Enchantment" },
-  { id: "gear", name: "Equipment and Auras", gains: ["equipment", "aura", "modified"], feeds: ["equipment", "aura", "roles"] },
+  { id: "gear", name: "Equipment", gains: ["equipment", "modified"], feeds: ["equipment"] },
+  { id: "aura", name: "Auras", gains: ["aura", "modified"], feeds: ["aura", "roles"] },
   { id: "toughness", name: "Toughness and defenders", gains: ["toughness", "defender"], feeds: ["toughness", "defender", "walls"], type: "Wall" },
   { id: "connect", name: "Hitting players", gains: ["connect"], feeds: ["evasion", "extra-combat", "connect"] },
 ];
@@ -132,6 +138,12 @@ export const typePattern = (type: string) => new RegExp(`\\b(${type.split("|").m
 
 export const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();
 
+/** The marks that can feed a theme, whatever card they are on. */
+export const feedsOf = (theme: Theme) => [...theme.feeds, ...(theme.creatures ?? [])];
+/** Whether a mark on this card feeds the theme. */
+export const feedsBy = (theme: Theme, card: ComboCard, mark: string) =>
+  theme.feeds.includes(mark) || (Boolean(theme.creatures?.includes(mark)) && /\bCreature\b/.test(card.type_line));
+
 /** Reads a card's part in a theme from the marks: the mark it gains by, the one it feeds by, or its type. */
 export function readMarks(marks: CommunityMark[]) {
   const causes = new Map<string, string[]>();
@@ -147,7 +159,7 @@ export function readMarks(marks: CommunityMark[]) {
       const id = idOf(card);
       return {
         gain: benefits.get(id)?.find((mark) => theme.gains.includes(mark)) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
-        feed: causes.get(id)?.find((mark) => theme.feeds.includes(mark)),
+        feed: causes.get(id)?.find((mark) => feedsBy(theme, card, mark)),
         typed: Boolean(type?.test(card.type_line)),
       };
     };
@@ -184,7 +196,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       if (both >= 0) feeds.push({ ...gains.splice(both, 1)[0], marked: true });
     }
     if (isJoinedTheme(theme.id)) {
-      const givers = cards.map((piece) => idOf(piece.card)).filter((id) => causes.get(id)?.some((mark) => theme.feeds.includes(mark)));
+      const givers = cards.filter(({ card }) => causes.get(idOf(card))?.some((mark) => feedsBy(theme, card, mark))).map(({ card }) => idOf(card));
       for (const { piece } of gains) {
         for (const giver of givers) {
           const key = `${giver}>${idOf(piece.card)}`;

@@ -1,7 +1,7 @@
 import type { ComboCard, ComboLock } from "./combos";
 import { linkInDeck } from "./links";
 import { mechanicById } from "./mechanics/catalog";
-import { PICKABLE, THEMES, idOf, knownPairs, pair, readMarks, typePattern, type Theme } from "./suggest";
+import { PICKABLE, THEMES, feedsBy, feedsOf, idOf, knownPairs, pair, readMarks, typePattern, type Theme } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 
 /** What a deck built around one combo does for it. */
@@ -43,7 +43,7 @@ export function themeNamed(text: string, near = false): string | undefined {
 function mechanicOf(id: string, side: "gains" | "feeds"): string | undefined {
   if (mechanicById(id)) return id;
   const theme = THEMES.find((item) => item.id === id);
-  return side === "gains" && !theme?.wants ? theme?.gains[0] : theme?.feeds[0];
+  return side === "gains" && !theme?.wants ? theme?.gains[0] : theme?.creatures?.[0] ?? theme?.feeds[0];
 }
 
 /** The marks on a combo, read the way a card's are: which mechanics it benefits from and which it causes. */
@@ -53,7 +53,7 @@ export function marksOn(combo: Pick<ComboLock, "gains" | "feeds">) {
 }
 
 /** The themes a card, or a combo, is in through the mechanics it benefits from or causes. */
-const themesBy = (side: "gains" | "feeds", ids: string[]) => PICKABLE.filter((theme) => theme[side].some((id) => ids.includes(id)));
+const themesBy = (side: "gains" | "feeds", ids: string[]) => PICKABLE.filter((theme) => (side === "gains" ? theme.gains : feedsOf(theme)).some((id) => ids.includes(id)));
 
 /** Who works with something that has these marks, or takes part in a theme. */
 export function partIn(marks: CommunityMark[]) {
@@ -87,7 +87,7 @@ export function combosIn(theme: string, mine: ComboLock[], cards: ComboCard[]): 
     .filter(({ link }) => link.ready || link.have > 1)
     .sort((a, b) => a.link.need - a.link.have - (b.link.need - b.link.have) || a.combo.name.localeCompare(b.combo.name));
   const on = (side: "feeds" | "gains") =>
-    near.filter(({ said }) => said[side]?.some((id) => about?.[side].includes(id))).map(({ combo, link }) => ({ combo, missing: link.need - link.have }));
+    near.filter(({ said }) => about && said[side]?.some((id) => (side === "gains" ? about.gains : feedsOf(about)).includes(id))).map(({ combo, link }) => ({ combo, missing: link.need - link.have }));
   return { feeds: on("feeds"), gains: on("gains") };
 }
 
@@ -103,10 +103,12 @@ export function comboPlan(cards: ComboCard[], marks: CommunityMark[], combo: Com
   const has = (of: Map<string, string[]>) => [...new Set(pieces.flatMap((card) => of.get(idOf(card)) ?? []))].filter((id) => mechanicById(id));
   const caused = has(causes);
   const wanted = THEMES.filter((theme) => theme.wants?.some((id) => caused.includes(id))).map((theme) => theme.feeds[0]);
-  const inTheme = (id: string) => THEMES.some((theme) => theme.gains.includes(id) || theme.feeds.includes(id));
+  const inTheme = (id: string) => THEMES.some((theme) => theme.gains.includes(id) || feedsOf(theme).includes(id));
+  // A mark counts here only where it does on the piece that has it, so sacrificing a Treasure rewards no death trigger.
+  const causing = (id: string) => pieces.some((card) => causes.get(idOf(card))?.includes(id) && THEMES.some((theme) => feedsBy(theme, card, id)));
   const guess = {
     gains: [...new Set([...has(benefits), ...wanted])].filter((id) => inTheme(id) && others.some(helps([id]))),
-    feeds: caused.filter((id) => inTheme(id) && others.some(rewards([id]))),
+    feeds: caused.filter((id) => causing(id) && others.some(rewards([id]))),
   };
   const said = marksOn(combo);
   const gainsFrom = said.gains ?? guess.gains;
