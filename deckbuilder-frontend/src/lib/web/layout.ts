@@ -452,11 +452,12 @@ function packGroups(groups: { spots: Spots; x0: number; y0: number; w: number; h
 export function untangle(input: LayoutInput, budgetMs = 3500): Spots {
   if (!input.nodes.length) return {};
   const groups = groupsOf(input);
-  // Work grows faster than size, so the large ones get most of the time.
+  // Work grows faster than size, so the large ones get most of the time. A small one stops as soon as
+  // it is clear, and on a busy computer it may need a while for that.
   const weights = groups.map((group) => group.nodes.length ** 2);
   const all = weights.reduce((a, b) => a + b, 0);
   const solved = groups.map((group, i) => {
-    const spots = solve(group, 4242 + i, performance.now() + (budgetMs * weights[i]) / all);
+    const spots = solve(group, 4242 + i, performance.now() + Math.max((budgetMs * weights[i]) / all, budgetMs / 4));
     const box = boundsOf(group.nodes.map((node) => ({ ...node, ...spots[node.id] })));
     return { spots, ...box };
   });
