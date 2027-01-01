@@ -31,7 +31,8 @@ import { fetchDeckDetail } from "../services/deckService";
 import { fetchCollectionByIds, fetchNamedCard } from "../lib/scryfallApi";
 import { getFaceImage } from "../utils/scryfall";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
-import { loadDeckTokens } from "../lib/deck/deckTokens";
+import type { DeckToken } from "../lib/deck/deckTokens";
+import { readDeckTokens } from "../services/deckTokenStore";
 import { TiltFace } from "../components/CardImage";
 import { RateLimitedImg } from "../components/RateLimitedImg";
 import { CardInspectorModal } from "../components/CardInspectorModal";
@@ -737,7 +738,17 @@ export function PlaytestPage() {
 
   const seat = table?.seats[0];
   const libReveal = (seat && table?.libraryReveal?.[seat.id]) || "hidden";
-  const tokens = useMemo(() => (id ? loadDeckTokens(id) : []), [id]);
+  const [tokens, setTokens] = useState<DeckToken[]>([]);
+  useEffect(() => {
+    if (!id) return;
+    let left = false;
+    void readDeckTokens(id).then((list) => {
+      if (!left) setTokens(list);
+    }).catch(() => {});
+    return () => {
+      left = true;
+    };
+  }, [id, user?.id]);
 
   function snapField() {
     const rect = fieldRef.current?.getBoundingClientRect() ?? bfRef.current?.getBoundingClientRect();

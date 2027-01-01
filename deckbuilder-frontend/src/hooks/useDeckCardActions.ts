@@ -11,7 +11,7 @@ type Deps = {
   deckTokens: DeckToken[];
   setDeckTokens: Dispatch<SetStateAction<DeckToken[]>>;
   deckId: string | undefined;
-  saveDeckTokens: (id: string, list: DeckToken[]) => void;
+  saveDeckTokens: (id: string, list: DeckToken[], owner: boolean) => void;
   /** Keep a restore point under this name. */
   snapshot: (label: string) => void;
 };
@@ -37,7 +37,7 @@ export function useDeckCardActions({
         next <= 0
           ? prev.filter((t) => t.id !== card.id)
           : prev.map((t) => (t.id === card.id ? { ...t, quantity: next } : t));
-      if (deckId) saveDeckTokens(deckId, nextList);
+      if (deckId) saveDeckTokens(deckId, nextList, isOwner);
       return nextList;
     });
   }
