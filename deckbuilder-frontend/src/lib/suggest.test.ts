@@ -64,11 +64,14 @@ describe("synergies suggested by card marks", () => {
       made("rancor", "Enchantment — Aura", "+aura"),
       made("sword", "Artifact — Equipment", "+equipment"),
       made("cobra", "Creature — Snake", "-landfall"),
+      made("solemn", "Artifact Creature — Golem", "-own-death"),
+      made("spellbomb", "Artifact", "-own-death"),
+      made("altar", "Artifact", "+sacrifice +aristocrats"),
       made("omen", "Enchantment", "+lands-matter"),
       made("cultivate", "Sorcery", "+landfall"),
     ];
     const marks = deck.flatMap(({ piece, list }) => list.split(" ").map((mark) => ({ key: piece.card.id, mechanic: mark.slice(1), relation: mark[0] === "+" ? "cause" as const : "benefit" as const })));
     const found = suggestFor(deck.map((item) => item.piece), marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
-    expect(found.sort()).toEqual(["cultivate > cobra", "krenko > cradle", "mogg > artist", "sword > puresteel"]);
+    expect(found.sort()).toEqual(["altar > solemn", "altar mogg > artist", "cultivate > cobra", "krenko > altar", "krenko > cradle", "sword > puresteel"]);
   });
 });

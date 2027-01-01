@@ -37,6 +37,8 @@ export type Theme = {
   wants?: string[];
   /** Marks that only make a creature feed it: a Treasure that is sacrificed is no creature dying. */
   creatures?: string[];
+  /** Only cards of this type gain from it: nothing that sacrifices creatures helps an Aura into the graveyard. */
+  only?: string;
   /** A card type that feeds it by being what it is. */
   type?: string;
   /** What the owner added to its feeds on the mark catalog page. */
@@ -67,6 +69,7 @@ const CREATURE_TOKENS = ["creature-tokens", "token-copy", "populate", "saproling
 const JOINED: Theme[] = [
   { id: "etb", name: "Creatures entering", gains: ["etb", "alliance"], feeds: ["etb", "blink", "flicker", "copy-creature", ...CREATURE_TOKENS] },
   { id: "death", name: "Creatures dying", gains: ["dies", "aristocrats", "morbid"], feeds: ["aristocrats", "dies", "exploit", "devour"], creatures: ["sacrifice"] },
+  { id: "own-death", name: "Sacrificing it for its own death", gains: ["own-death"], feeds: ["aristocrats", "exploit", "devour"], only: "Creature" },
   { id: "fodder", name: "Tokens to sacrifice", gains: ["sacrifice"], wants: ["aristocrats"], feeds: CREATURE_TOKENS },
   { id: "tokens", name: "Making tokens", gains: ["tokens"], feeds: [...CREATURE_TOKENS, "tokens", "artifact-tokens", "enchantment-tokens"] },
   { id: "go-wide", name: "Having many creatures", gains: ["go-wide", "creature-tokens"], feeds: CREATURE_TOKENS },
@@ -155,10 +158,11 @@ export function readMarks(marks: CommunityMark[]) {
   }
   const read = (theme: Theme) => {
     const type = theme.type ? typePattern(theme.type) : null;
+    const only = theme.only ? typePattern(theme.only) : null;
     return (card: ComboCard) => {
       const id = idOf(card);
       return {
-        gain: benefits.get(id)?.find((mark) => theme.gains.includes(mark)) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
+        gain: (!only || only.test(card.type_line) ? benefits.get(id)?.find((mark) => theme.gains.includes(mark)) : undefined) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
         feed: causes.get(id)?.find((mark) => feedsBy(theme, card, mark)),
         typed: Boolean(type?.test(card.type_line)),
       };

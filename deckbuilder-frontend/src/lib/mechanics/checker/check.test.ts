@@ -45,6 +45,13 @@ describe("Reading a card's wording", () => {
     expect(says(card("Prayer", "Enchantment", "Whenever a creature attacks you, you gain 1 life."))).not.toContain("attackers benefit");
   });
 
+  it("tells a card's own death from watching others die", () => {
+    const own = says(card("Solemn", "Artifact Creature — Golem", "When this creature dies, you may draw a card."));
+    expect(own).toContain("own-death benefit");
+    expect(own).not.toContain("dies benefit");
+    expect(says(artist)).not.toContain("own-death benefit");
+  });
+
   it("joins the faces of a card", () => {
     const read = fromScryfall({ id: "1", oracle_id: "AB", name: "A // B", layout: "transform", card_faces: [{ name: "A", type_line: "Creature", oracle_text: "Flying" }, { name: "B", type_line: "Land", oracle_text: "{T}: Add {G}." }] } as unknown as ScryfallCard);
     expect(read).toMatchObject({ id: "ab", type: "Creature // Land", text: "Flying\n//\n{T}: Add {G}." });
@@ -54,7 +61,7 @@ describe("Reading a card's wording", () => {
 describe("Comparing it with a card's marks", () => {
   it("is only clear about cards nobody has checked", () => {
     const fresh = checkCard(artist, []).suggestions;
-    expect(fresh.find((tip) => tip.mark === "dies")).toMatchObject({ action: "add", relation: "benefit", clear: true });
+    expect(fresh.find((tip) => tip.mark === "aristocrats")).toMatchObject({ action: "add", relation: "benefit", clear: true });
     const again = checkCard(artist, [bot("drain", "cause")]).suggestions;
     expect(again.map((tip) => tip.mark)).toContain("dies");
     expect(again.some((tip) => tip.clear || tip.mark === "drain")).toBe(false);
