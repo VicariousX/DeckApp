@@ -196,15 +196,22 @@ export function readMarks(marks: CommunityMark[]) {
   return { causes, benefits, read };
 }
 
+/** Whether the first card helps the second by what their text says. Ids are in small letters. */
+export type Agrees = (from: string, to: string) => boolean;
+/** What a card counts for when only its marks say it works here. Links its text bears out are right more often. */
+const MARKS_ONLY = 0.5;
+
 /**
- * The themes found in a deck, strongest first. Pairs that are already in the person's own links are
- * left out, and a theme they dealt with only comes back for cards that are new in it.
+ * The themes found in a deck: first the ones the cards' text bears out, each time strongest first.
+ * The text only sorts. It misses much, so what it doesn't bear out is still shown. Pairs that are
+ * already in the person's own links are left out, and a theme they dealt with only comes back for
+ * cards that are new in it.
  */
-export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}): Suggestion[] {
+export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, agrees: Agrees = () => false): Suggestion[] {
   const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
   const { read } = readMarks(marks);
   const known = knownPairs(mine);
-  const found: (Suggestion & { weight: number })[] = [];
+  const found: (Suggestion & { weight: number; agreed: boolean })[] = [];
   /** Which themes one card feeds another in, for the marked ones. */
   const helps = new Map<string, Set<string>>();
 
@@ -242,8 +249,16 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     const has = new Set(into?.columns.flatMap((column) => column.cards.map(idOf)));
     const fresh = ({ piece }: { piece: DeckPiece }) => !has.has(idOf(piece.card));
     const cheap = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => a.piece.cmc - b.piece.cmc || a.piece.card.name.localeCompare(b.piece.card.name);
-    const left = feeds.filter((feed) => gains.some((gain) => open(feed.piece, gain.piece))).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || Number(b.marked) - Number(a.marked) || cheap(a, b));
-    const right = gains.filter((gain) => feeds.some((feed) => open(feed.piece, gain.piece))).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || cheap(a, b));
+    const agreed = new Set<DeckPiece>();
+    for (const feed of feeds) {
+      for (const gain of gains) {
+        if (open(feed.piece, gain.piece) && agrees(idOf(feed.piece.card), idOf(gain.piece.card))) agreed.add(feed.piece).add(gain.piece);
+      }
+    }
+    const first = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => Number(fresh(b)) - Number(fresh(a)) || Number(agreed.has(b.piece)) - Number(agreed.has(a.piece));
+    const count = (side: { piece: DeckPiece }[]) => Math.min(side.reduce((sum, { piece }) => sum + (agreed.has(piece) ? 1 : MARKS_ONLY), 0), SIDE);
+    const left = feeds.filter((feed) => gains.some((gain) => open(feed.piece, gain.piece))).sort((a, b) => first(a, b) || Number(b.marked) - Number(a.marked) || cheap(a, b));
+    const right = gains.filter((gain) => feeds.some((feed) => open(feed.piece, gain.piece))).sort((a, b) => first(a, b) || cheap(a, b));
     if (!left.length || !right.length) continue;
     const side = wide[theme.id] ?? SIDE;
     const shown = { left: left.slice(0, side), right: right.slice(0, side) };
@@ -254,10 +269,11 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       into,
       why: Object.fromEntries([...shown.left, ...shown.right].map(({ piece, why }) => [idOf(piece.card), why])),
       more: [...left.slice(side), ...right.slice(side)].filter(fresh).map(({ piece }) => piece.card),
-      weight: (Math.min(left.filter((feed) => feed.marked).length, SIDE) + Math.min(right.length, SIDE)) * rarityOf(theme.id),
+      weight: (count(left.filter((feed) => feed.marked)) + count(right)) * rarityOf(theme.id),
+      agreed: agreed.size > 0,
     });
   }
-  found.sort((a, b) => b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
+  found.sort((a, b) => Number(b.agreed) - Number(a.agreed) || b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
   // The same pairs can come up in two ways, such as artifacts entering and having artifacts.
   const shown = new Set<string>();
   const apart = found.filter(({ whole: { columns: [left, right] } }) => {
@@ -266,17 +282,19 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     pairs.forEach((key) => shown.add(key));
     return fresh;
   });
-  return [...loopsIn(cards, helps, known, settled, wide), ...apart];
+  return [...loopsIn(cards, helps, known, settled, wide, agrees), ...apart];
 }
 
 /**
  * Cards that feed each other in different ways. That is a synergy both ways and no more: marks don't
  * say what a turn round costs, so they can't tell whether it goes on for as long as you want.
  */
-function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled, wide: Record<string, number>): Suggestion[] {
+function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled, wide: Record<string, number>, agrees: Agrees): Suggestion[] {
   const names = new Map(JOINED.map((theme) => [theme.id, theme.name]));
   const ways = (a: string, b: string) => [...(helps.get(`${a}>${b}`) ?? [])];
   const used = new Set<string>();
+  /** How many of the two ways their text bears out. */
+  const borne = (a: string, b: string) => Number(agrees(a, b)) + Number(agrees(b, a));
   const loops = cards
     .map(({ card }) => {
       const id = idOf(card);
@@ -286,12 +304,12 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
         if (there === id || done.has(there) || known.has(pair(id, there))) return false;
         const back = ways(there, id);
         return ways(id, there).some((way) => back.some((other) => other !== way));
-      });
+      }).sort((a, b) => borne(id, idOf(b.card)) - borne(id, idOf(a.card)));
       const rare = (list: string[]) => Math.max(0, ...list.map(rarityOf));
-      return { card, id, others: others.map((other) => other.card), rare: Math.max(0, ...others.map((other) => rare(ways(id, idOf(other.card))) + rare(ways(idOf(other.card), id)))) };
+      return { card, id, others: others.map((other) => other.card), borne: others.length ? borne(id, idOf(others[0].card)) : 0, rare: Math.max(0, ...others.map((other) => rare(ways(id, idOf(other.card))) + rare(ways(idOf(other.card), id)))) };
     })
     .filter((loop) => loop.others.length > 0)
-    .sort((a, b) => b.rare - a.rare || b.others.length - a.others.length || a.card.name.localeCompare(b.card.name));
+    .sort((a, b) => b.borne - a.borne || b.rare - a.rare || b.others.length - a.others.length || a.card.name.localeCompare(b.card.name));
   const found: Suggestion[] = [];
   for (const { card, id, others } of loops) {
     const left = others.filter((other) => !used.has(pair(id, idOf(other))));

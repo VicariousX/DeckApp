@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCardsByNames } from "../lib/scryfallApi";
+import type { Agrees } from "../lib/suggest";
 import type { CommunityMark } from "../lib/synergy/engine";
 import { listMarksForOracles, listScopes, onMarksChanged, scopeKey } from "../services/mechanicMarkService";
 
@@ -47,6 +48,43 @@ export function useAcceptedMarks(cards: { oracle_id: string }[]) {
 }
 
 const NO_MARKS: CommunityMark[] = [];
+
+/**
+ * Whether one of these cards helps another by its rules text. Null until the text is in, and for good
+ * where it can't be read: `done` tells the two apart.
+ */
+export function useWording(cards: CardRef[]): { agrees: Agrees | null; done: boolean } {
+  const names = useStableList(cards.map((card) => card.name));
+  const [got, setGot] = useState<{ agrees: Agrees | null; done: boolean }>({ agrees: null, done: false });
+
+  useEffect(() => {
+    if (!names.length) return;
+    let cancelled = false;
+    // The reader is only needed here, so it is not in the page's first download.
+    void Promise.all([fetchCardsByNames(names), import("../lib/wording/helps")])
+      .then(([{ byName }, { wordingOf }]) => {
+        if (cancelled) return;
+        const found = [...new Map([...byName.values()].filter((card) => card.oracle_id).map((card) => [card.oracle_id!.toLowerCase(), card])).entries()];
+        setGot({
+          done: true,
+          agrees: wordingOf(
+            found.map(([id, card]) => {
+              const faces = card.card_faces?.some((face) => face.oracle_text) ? card.card_faces : [card];
+              return { id, name: card.name, cmc: card.cmc ?? 0, faces: faces.map((face) => ({ type: face.type_line ?? "", text: face.oracle_text ?? "" })) };
+            })
+          ),
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setGot((was) => ({ ...was, done: true }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [names]);
+
+  return got;
+}
 
 /**
  * Rules text, keywords (both by lower-case name) and accepted mechanic marks for
