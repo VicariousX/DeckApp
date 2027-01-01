@@ -28,6 +28,7 @@ Never put the service role key in the frontend.
 - **`card_mechanic_marks`** keyed by `oracle_id`. Community rows and bot rows (`source = 'bot'`, `status = 'locked'`) share this table.
 - **`mechanics`** and **`mechanic_families`** are the mark catalog. The owner edits them in the app under Search, Marks; everyone reads them. `lib/mechanics/catalog.ts` is the starting copy, and the database wins. Don't re-run the older catalog migrations, which would undo those edits. Check with `supabase/tests/mark_catalog.sql`.
 - **`card_mechanic_votes`** holds one endorse or flag per person per mark. A trigger keeps the mark's totals and status in step. A suggested or flagged mark waits until it leads by `mark_settings.votes_needed` votes, not counting whoever raised it. The owner (`user_prefs.is_admin`) settles one at once, and that stands (`locked_by`). Check with `supabase/tests/mark_suggestions.sql`.
+- **`deck_extras`** (branch link and tokens, one row per deck) and **`deck_history`** (restore points, the 12 newest per deck) can only be read by the deck's owner. The browser keeps what it could not save yet and sends it on the next visit. Check with `supabase/tests/deck_extras.sql`.
 - **`bot_set_jobs`** tracks which sets the mechanic bot has queued. The bot pages cards through the DeckApp API, not the UI.
 - **`oracle_id`** (uuid) groups printings of the same card
 - **`user_card_art`** per user + oracle:

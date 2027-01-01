@@ -18,6 +18,7 @@ import "./theme/styles.css";
 import App from "./App.tsx";
 import { AuthProvider } from "./auth/AuthProvider";
 import { ArtPreferencesProvider } from "./auth/ArtPreferencesProvider";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { bootMechanics } from "./services/mechanicCatalog";
 import { bootCatalog } from "./lib/catalog/manager";
@@ -32,15 +33,17 @@ keepServerReady();
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ThemeProvider>
-          <ArtPreferencesProvider>
-            <App />
-          </ArtPreferencesProvider>
-        </ThemeProvider>
-      </AuthProvider>
-      <ReactQueryDevtools initialIsOpen={false} />
-    </QueryClientProvider>
+    <ErrorBoundary outermost>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ThemeProvider>
+            <ArtPreferencesProvider>
+              <App />
+            </ArtPreferencesProvider>
+          </ThemeProvider>
+        </AuthProvider>
+        <ReactQueryDevtools initialIsOpen={false} />
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>
 );

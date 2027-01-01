@@ -16,7 +16,7 @@ import {
   updateDeck,
   type DeckCover,
 } from "../services/deckService";
-import { hasBranches, pruneBranches } from "../services/deckHistory";
+import { hasBranches, openBranches } from "../services/deckBranches";
 import {
   deleteFolder,
   loadFolderAssignments,
@@ -157,10 +157,9 @@ export function MyDecksPage() {
     if (!warm) setLoading(true);
     const { decks: list, error: err } = await listMyDecks(user.id);
     setDecks(list);
-    pruneBranches(new Set(list.map((d) => d.id)));
     const nextCovers = await listCommandersForDecks(list.map((d) => d.id));
     setCovers(nextCovers);
-    const library = await hydrateProfileLibrary(user.id);
+    const [library] = await Promise.all([hydrateProfileLibrary(user.id), openBranches(user.id).catch(() => {})]);
     setFolders(library.folders);
     setAssignments(library.assignments);
     librarySnap = {

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchDeckDetail } from "../services/deckService";
-import { branchTree, rememberBranchNode, type BranchNode } from "../services/deckHistory";
+import { useAuth } from "../auth/AuthProvider";
+import { branchTree, openBranches, type BranchNode } from "../services/deckBranches";
 import { colorBalance, copies, manaCurve, typeCounts } from "../lib/deck/deckAnalytics";
 import type { DeckCard, DeckDetail } from "../types/deck";
 import styles from "./BranchToolPage.module.css";
@@ -81,6 +82,7 @@ function depthOf(node: BranchNode, nodes: BranchNode[]) {
 
 export function BranchToolPage() {
   const { id } = useParams<{ id: string }>();
+  const userId = useAuth().user?.id ?? null;
   const [nodes, setNodes] = useState<BranchNode[]>([]);
   const [leftId, setLeftId] = useState(id ?? "");
   const [rightId, setRightId] = useState("");
@@ -94,21 +96,18 @@ export function BranchToolPage() {
 
   useEffect(() => {
     if (!id) return;
-    void fetchDeckDetail(id).then(({ detail }) => {
-      if (detail) {
-        rememberBranchNode({
-          id: detail.deck.id,
-          name: detail.deck.name,
-          parentId: branchTree(id).find((n) => n.id === id)?.parentId ?? null,
-          createdAt: detail.deck.created_at,
-        });
-      }
-      const tree = branchTree(id);
+    let left = false;
+    void Promise.all([fetchDeckDetail(id), userId ? openBranches(userId).catch(() => {}) : undefined]).then(([{ detail }]) => {
+      if (left) return;
+      const tree = branchTree(id).map((node) => (node.id === id && detail ? { ...node, name: detail.deck.name } : node));
       setNodes(tree);
       setLeftId(id);
       setRightId(tree.find((n) => n.id !== id)?.id ?? "");
     });
-  }, [id]);
+    return () => {
+      left = true;
+    };
+  }, [id, userId]);
 
   useEffect(() => {
     if (!leftId || !rightId || leftId === rightId) {

@@ -256,7 +256,7 @@ export function CardArtPanel({
     setMessage(`Custom ${side} image removed.`);
   }
 
-  async function useProxyArt() {
+  async function pickProxyArt() {
     if (!user || !proxy) return;
     setBusy(true);
     setError(null);
@@ -693,7 +693,7 @@ export function CardArtPanel({
                   type="button"
                   className={styles.secondaryBtn}
                   disabled={busy}
-                  onClick={() => void useProxyArt()}
+                  onClick={() => void pickProxyArt()}
                 >
                   Use as my art
                 </button>

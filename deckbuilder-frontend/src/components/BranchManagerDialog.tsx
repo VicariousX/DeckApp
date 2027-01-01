@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "./Button";
-import type { BranchNode } from "../services/deckHistory";
+import type { BranchNode } from "../services/deckBranches";
 import styles from "../pages/DeckBuilderPage.module.css";
 
 type Props = {
