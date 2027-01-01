@@ -132,8 +132,10 @@ has("everyone-draws", "group-hug", "cause", "Every player draws", /(?<!whenever 
 has("everyone-draws-too", "draw", "cause", "Every player draws", /(?<!whenever )each player (may )?draws? (a|two|three|x|an additional) cards?/, { not: /whenever each|would draw/, unless: ["wheels"] });
 has("second-draw", "seek-out", "benefit", "Second card drawn each turn", /whenever you draw your second card|draws? your second card/);
 has("discard-cost", "discard", "cause", "Discards as a cost", /additional cost to cast [^,\n]*, [^.\n]*discard|discard (a|two|three|your|x|another)[^:.\n]*:/);
-has("makes-discard", "discard", "cause", "Makes players discard", /(target|each|that) (player|opponent)s? discards/, { unless: ["wheels"] });
-has("discard-payoff", "discard-matters", "benefit", "Rewards discarding", /whenever you (cycle or )?discard|whenever (an opponent|a player|a creature|each player|one or more)[^.,\n]* discards?\b/);
+has("makes-discard", "opponent-discard", "cause", "Makes an opponent discard", /(target|each|each other|that|defending) (player|opponent)s? discards/, { unless: ["wheels"] });
+has("everyone-discards", "discard", "cause", "Every player discards", /each player discards/, { unless: ["wheels"] });
+has("discard-payoff", "discard-matters", "benefit", "Rewards discarding", /whenever (you (cycle or )?discard|a player discards)/);
+has("their-discard-payoff", "opponent-discard", "benefit", "Rewards an opponent discarding", /whenever (an opponent|a player)[^.,\n]* discards\b/);
 has("no-hand-limit", "hand-size", "cause", "No maximum hand size", /no maximum hand size/);
 has("searches", "tutor", "cause", "Searches a library", /(?<!opponent )search your library/);
 has("exile-and-play", "impulse", "cause", "Exiles cards you may play", /exile the top [^.\n]*cards? of your library[^\n]*(play|cast)/);
@@ -335,7 +337,7 @@ has("searches-more", "tutor", "cause", "Searches a library", /search your [^.\n]
 has("steals", "theft", "cause", "Takes something from another player", /gains? control of (?!~)|(cast|play)[^.\n]*(that player's|opponent's|they own|you don't own)|you control target player/, { not: /(opponent|player) gains control/ });
 has("bounces", "bounce", "cause", "Returns things to hand", /return(s)? (?!this card|~)(?![^.\n]*(graveyard|cards? exiled))[^.\n]*to (its|their|your|that player's|his or her)( owner'?s?'?)? hands?/);
 has("exile-zone", "exile", "cause", "Works with exiled cards", /cards? (you own )?(in|from) exile|exiled with ~|cards? exiled/);
-has("discards-more", "discard", "cause", "Discards", /(player|opponent|controller|they|you|then)( may)? discards?\b|discard (a|two|three|your|x|another|this|that|one)\b/, { unless: ["wheels", "loot", "rummage"] });
+has("discards-more", "discard", "cause", "Discards", /(you|then)( may)? discard\b|discard (a|two|three|your|x|another|this|that|one)\b/, { unless: ["wheels", "loot", "rummage"] });
 has("draws-more", "draw", "cause", "Draws cards", /(?<!controller |owner |player |opponent |players |opponents |they |of them )(?<!may )\bdraws? (a|an|one|two|three|four|five|six|seven|eight|x|that many|up to|cards|twice|half)\b[^.\n]*cards?/, { unless: ["cantrip", "loot", "rummage", "wheels", "connive", "learn", "recruit"], not: /would draw|whenever [^,.\n]*draws?/ });
 has("into-hand", "draw", "cause", "Puts cards into your hand", /(put|puts) [^.\n]* into (your|their) hand/, { unless: ["tutor", "cantrip", "loot", "rummage", "wheels", "gy-recur", "seek"] });
 has("sacrifices", "sacrifice", "cause", "Sacrifices something", /\bsacrifices? (a|an|another|two|three|four|any number|x|half|all|that many|one|it|~|this|all|the|[a-z]+)\b/, { not: /whenever [^,.\n]*sacrifices?|would sacrifice/ });

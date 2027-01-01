@@ -163,6 +163,10 @@
   border-top: 3px solid var(--link-combo);
 }
 
+.key [data-line="payoff"]::before {
+  border-top: 3px solid var(--link-payoff);
+}
+
 .key [data-line="any"]::before {
   border-top: 2px solid var(--link-any-line);
 }

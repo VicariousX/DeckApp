@@ -64,10 +64,11 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const near = useMemo(() => links.map((link) => link.combo), [links]);
   const suggestions = useDeckSuggestions(suggest.deckId, cards, combos, suggest.open && Boolean(userId) && (loaded || Boolean(error)));
   const played = useMemo(() => cards.filter((card) => card.board === "main" || card.board === "commander"), [cards]);
+  const deckCards = useMemo(() => played.map(linkCardOf), [played]);
   const idsOn = (board: string) => played.filter((card) => card.board === board).map((card) => card.oracle_id.toLowerCase());
   const { list: confirmed, ...check } = useConfirmedCombos(idsOn("main"), idsOn("commander"), suggest.open && Boolean(userId));
   // The person's own come first, so one they saved isn't shown twice while their list is still loading.
-  const found = useMemo(() => (loaded || error ? foundIn(confirmed, played.map(linkCardOf), combos) : []), [confirmed, played, combos, loaded, error]);
+  const found = useMemo(() => (loaded || error ? foundIn(confirmed, deckCards, combos) : []), [confirmed, deckCards, combos, loaded, error]);
   const shown = useMemo(() => [...near, ...found.map((item) => item.combo), ...suggestions.list.map((item) => item.combo)], [near, found, suggestions.list]);
   const counts = useMemo(() => linkCounts(near), [near]);
 
@@ -126,7 +127,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const pick = useCallback((card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))), [change]);
 
   return {
-    combos, loaded, error, inDeck, links, shown, suggestions, found, check, saveFound, fits, counts, draft, focus,
+    combos, loaded, error, inDeck, deckCards, links, shown, suggestions, found, check, saveFound, fits, counts, draft, focus,
     look: setFocus,
     start,
     edit: (id: string) => {
