@@ -50,4 +50,25 @@ describe("synergies suggested by card marks", () => {
     expect(find([], settled, ["Krenko", "Tremors", "Bolt"]).etb).toBeUndefined();
     expect(find([], settled).etb).toEqual(["Pashalik", "Tremors"]);
   });
+
+  it("only offers help a card can use", () => {
+    const made = (name: string, type_line: string, list: string) => ({ piece: { cmc: 1, card: { ...piece("Bolt").card, id: name, oracle_id: name, name, type_line } }, list });
+    const deck = [
+      made("cradle", "Legendary Land", "-go-wide"),
+      made("dockside", "Creature — Goblin Pirate", "+treasure +artifact-tokens"),
+      made("krenko", "Creature — Goblin", "+creature-tokens"),
+      made("artist", "Creature — Vampire", "-dies"),
+      made("petal", "Artifact", "+sacrifice"),
+      made("mogg", "Creature — Goblin", "+sacrifice"),
+      made("puresteel", "Creature — Human", "-equipment"),
+      made("rancor", "Enchantment — Aura", "+aura"),
+      made("sword", "Artifact — Equipment", "+equipment"),
+      made("cobra", "Creature — Snake", "-landfall"),
+      made("omen", "Enchantment", "+lands-matter"),
+      made("cultivate", "Sorcery", "+landfall"),
+    ];
+    const marks = deck.flatMap(({ piece, list }) => list.split(" ").map((mark) => ({ key: piece.card.id, mechanic: mark.slice(1), relation: mark[0] === "+" ? "cause" as const : "benefit" as const })));
+    const found = suggestFor(deck.map((item) => item.piece), marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
+    expect(found.sort()).toEqual(["cultivate > cobra", "krenko > cradle", "mogg > artist", "sword > puresteel"]);
+  });
 });
