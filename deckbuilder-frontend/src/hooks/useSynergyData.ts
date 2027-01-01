@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCardsByNames } from "../lib/scryfallApi";
 import type { CommunityMark } from "../lib/synergy/engine";
-import { listMarksForOracles, onMarksChanged } from "../services/mechanicMarkService";
+import { listMarksForOracles, listScopes, onMarksChanged, scopeKey } from "../services/mechanicMarkService";
 
 type CardRef = { name: string; oracle_id: string };
 
@@ -24,7 +24,7 @@ export function useAcceptedMarks(cards: { oracle_id: string }[]) {
   useEffect(() => {
     if (!oracleIds.length) return;
     let cancelled = false;
-    void listMarksForOracles(oracleIds).then(({ marks: found, error }) => {
+    void Promise.all([listMarksForOracles(oracleIds), listScopes(oracleIds)]).then(([{ marks: found, error }, scopes]) => {
       if (cancelled) return;
       if (error) {
         setGot((was) => ({ ...was, error, turn }));
@@ -35,7 +35,7 @@ export function useAcceptedMarks(cards: { oracle_id: string }[]) {
         turn,
         marks: found
           .filter((mark) => mark.status === "accepted" || mark.status === "locked")
-          .map((mark) => ({ key: mark.oracle_id, mechanic: mark.mechanic_id, relation: mark.relation })),
+          .map((mark) => ({ key: mark.oracle_id, mechanic: mark.mechanic_id, relation: mark.relation, ...scopes.get(scopeKey(mark.oracle_id, mark.mechanic_id)) })),
       });
     });
     return () => {

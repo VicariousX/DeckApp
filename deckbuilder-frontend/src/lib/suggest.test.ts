@@ -80,6 +80,21 @@ describe("synergies suggested by card marks", () => {
     const deck = [made("teysa", "Creature", "+own-death -dies -aristocrats"), made("solemn", "Artifact Creature", "-own-death -enters-ability"), made("artist", "Creature", "-dies"), made("panharmonicon", "Artifact", "+enters-ability -etb"), made("tremors", "Enchantment", "-etb")];
     const marks = deck.flatMap(({ piece, list }) => list.split(" ").map((mark) => ({ key: piece.card.id, mechanic: mark.slice(1), relation: mark[0] === "+" ? "cause" as const : "benefit" as const })));
     const found = suggestFor(deck.map((item) => item.piece), marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
-    expect(found.sort()).toEqual(["panharmonicon > solemn", "panharmonicon > tremors", "teysa > artist", "teysa > solemn"]);
+    expect(found.sort()).toEqual(["panharmonicon > solemn tremors", "teysa > artist solemn"]);
+  });
+
+  it("goes by who a mark is about", () => {
+    const made = (name: string, type_line: string) => ({ cmc: 1, card: { ...piece("Bolt").card, id: name, oracle_id: name, name, type_line } });
+    const deck = [made("bird", "Creature — Bird"), made("wings", "Enchantment — Aura"), made("thief", "Creature — Rogue"), made("maker", "Sorcery"), made("warden", "Creature — Cleric"), made("dwarf", "Creature — Dwarf")];
+    const marks: CommunityMark[] = [
+      { key: "bird", mechanic: "flying", relation: "cause", gives: "itself" },
+      { key: "wings", mechanic: "flying", relation: "cause" },
+      { key: "thief", mechanic: "connect", relation: "benefit" },
+      { key: "maker", mechanic: "creature-tokens", relation: "cause" },
+      { key: "warden", mechanic: "etb", relation: "benefit" },
+      { key: "dwarf", mechanic: "etb", relation: "benefit", watches: "Dwarf" },
+    ];
+    const found = suggestFor(deck, marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
+    expect(found.sort()).toEqual(["maker > warden", "wings > thief"]);
   });
 });

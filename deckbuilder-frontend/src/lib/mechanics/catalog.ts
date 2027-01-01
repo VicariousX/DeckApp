@@ -687,6 +687,9 @@ export const familyLabel = (id: MechanicFamily): string => MECHANIC_FAMILIES.fin
 /** The name this code knows a mechanic by, whatever it was renamed to. */
 const BUNDLED_NAMES = new Map(BUNDLED.map((m) => [m.id, m.name]));
 export const firstName = (id: string): string | undefined => BUNDLED_NAMES.get(id);
+/** A mechanic as it is in this code, before the owner changed it. */
+const AT_FIRST = new Map(BUNDLED.map((m) => [m.id, m]));
+export const bundled = (id: string): MechanicDef | undefined => AT_FIRST.get(id);
 
 /** Categories that have something to pick. */
 export function usedFamilies(): MechanicFamilyDef[] {

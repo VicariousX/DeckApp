@@ -1,5 +1,7 @@
 import type { ComboCard, ComboKind, ComboLock } from "./combos";
-import { allMechanics, firstName, onCatalogChanged, type MechanicDef } from "./mechanics/catalog";
+import { allMechanics, bundled, firstName, onCatalogChanged, type MechanicDef } from "./mechanics/catalog";
+import { EVENTS, HANDED, PARTS } from "./mechanics/mesh";
+import { rarityOf } from "./mechanics/usual";
 import { mechanicLabel, type CommunityMark } from "./synergy/engine";
 import { worksIn } from "./ways";
 
@@ -39,6 +41,8 @@ export type Theme = {
   creatures?: string[];
   /** A card that does both stands with what feeds it: Teysa Karlov doubles death triggers, and has none herself. */
   feedsFirst?: boolean;
+  /** Only helps when it is given to another card. */
+  handed?: boolean;
   /** Only cards of this type gain from it: nothing that sacrifices creatures helps an Aura into the graveyard. */
   only?: string;
   /** A card type that feeds it by being what it is. */
@@ -64,35 +68,29 @@ export const suggestionId = (theme: string) => PREFIX + theme;
 export const isMutual = (suggestion: Suggestion) => suggestion.id.startsWith(MUTUAL);
 export const isSuggestion = (linkId: string) => linkId.startsWith(PREFIX);
 
-/** These are all creatures. Treasure and the like stay out: most cards that want creatures have no use for them. */
-const CREATURE_TOKENS = ["creature-tokens", "token-copy", "populate", "saprolings", "thopters", "servos", "fabricate", "afterlife", "myriad"];
+/** Themes that need more than the mesh says. */
+const MORE: Record<string, Partial<Theme>> = {
+  death: { creatures: ["sacrifice"] },
+  "own-death": { only: "Creature" },
+  "death-again": { feedsFirst: true },
+  "etb-again": { feedsFirst: true },
+};
 
-/** Where the cause and the benefit go by different marks. */
-const JOINED: Theme[] = [
-  { id: "etb", name: "Creatures entering", gains: ["etb", "alliance"], feeds: ["etb", "blink", "flicker", "copy-creature", ...CREATURE_TOKENS] },
-  { id: "death", name: "Creatures dying", gains: ["dies", "aristocrats", "morbid"], feeds: ["aristocrats", "dies", "exploit", "devour"], creatures: ["sacrifice"] },
-  { id: "own-death", name: "Own death", gains: ["own-death"], feeds: ["own-death", "aristocrats", "exploit", "devour"], only: "Creature" },
-  // Only cards that double triggers cause own-death and enters-ability.
-  { id: "death-again", name: "Doubling death triggers", gains: ["dies", "aristocrats"], feeds: ["own-death"], feedsFirst: true },
-  { id: "etb-again", name: "Doubling enters triggers", gains: ["etb", "alliance"], feeds: ["enters-ability"], feedsFirst: true },
-  { id: "fodder", name: "Tokens to sacrifice", gains: ["sacrifice"], wants: ["aristocrats"], feeds: CREATURE_TOKENS },
-  { id: "tokens", name: "Making tokens", gains: ["tokens"], feeds: [...CREATURE_TOKENS, "tokens", "artifact-tokens", "enchantment-tokens"] },
-  { id: "go-wide", name: "Having many creatures", gains: ["go-wide", "creature-tokens"], feeds: CREATURE_TOKENS },
-  { id: "plus1", name: "+1/+1 counters", gains: ["plus1", "modified", "any-counters"], feeds: ["plus1", "proliferate", "graft", "outlast", "bolster", "support", "adapt", "evolve", "mentor", "training"] },
-  { id: "lifegain", name: "Gaining life", gains: ["lifegain", "lifelink-matter"], feeds: ["lifegain", "lifelink", "drain"] },
-  { id: "graveyard", name: "Filling the graveyard", gains: ["gy-fill", "gy-recur", "gy-count", "threshold", "delirium", "descend", "undergrowth"], feeds: ["gy-fill", "surveil", "loot", "rummage", "dredge", "discard"] },
-  { id: "discard", name: "Discarding", gains: ["discard", "discard-matters"], wants: ["madness"], feeds: ["discard", "loot", "rummage", "connive", "wheels", "cycling"] },
-  { id: "draw", name: "Drawing cards", gains: ["draw"], feeds: ["draw", "loot", "wheels", "cantrip", "connive", "rummage"] },
-  { id: "landfall", name: "Lands entering", gains: ["landfall"], feeds: ["landfall", "extra-lands", "fetch", "lander"] },
-  { id: "lands-matter", name: "Lands you control", gains: ["lands-matter"], feeds: ["lands-matter", "landfall", "extra-lands", "lander"] },
-  { id: "spells", name: "Casting instants and sorceries", gains: ["spellslinger", "magecraft", "noncreature-spell"], feeds: ["spellslinger", "copy-spell"], type: "Instant|Sorcery" },
-  { id: "artifacts", name: "Artifacts", gains: ["artifacts-matter", "metalcraft"], feeds: ["artifacts-matter", "treasure", "clues", "food", "powerstone", "blood", "artifact-tokens"], type: "Artifact" },
-  { id: "enchantments", name: "Enchantments", gains: ["enchantress", "constellation"], feeds: ["enchantress", "roles", "shrines", "enchantment-tokens"], type: "Enchantment" },
-  { id: "gear", name: "Equipment", gains: ["equipment", "modified"], feeds: ["equipment"] },
-  { id: "aura", name: "Auras", gains: ["aura", "modified"], feeds: ["aura", "roles"] },
-  { id: "toughness", name: "Toughness and defenders", gains: ["toughness", "defender"], feeds: ["toughness", "defender", "walls"], type: "Wall" },
-  { id: "connect", name: "Hitting players", gains: ["connect"], feeds: ["evasion", "extra-combat", "connect"] },
-];
+/** True of nearly every deck, so it says nothing about one. */
+const EVERYWHERE = new Set(["mana", "colors", "commander"]);
+
+const makers = (event: string) => [...PARTS].filter(([, part]) => part.makes.includes(event)).map(([id]) => id);
+
+/** One theme for each thing that can happen: what makes it happen beside what it helps. */
+const JOINED: Theme[] = EVENTS.map(([id, name, type]) => ({
+  id, name, type,
+  gains: [...PARTS].filter(([, part]) => part.benefits.includes(id)).map(([mechanic]) => mechanic),
+  wants: [...PARTS].filter(([, part]) => part.wants.includes(id)).map(([mechanic]) => mechanic),
+  feeds: makers(id),
+  handed: HANDED.has(id),
+  ...MORE[id],
+}));
+const EVENT = new Map(JOINED.map((theme) => [theme.id, theme]));
 
 /** Named by what they are for, not by something a card can cause for another. */
 const NOT_THEMES = new Set(["tribal", "lord", "changeling", "kindred", "colorless-creatures", "sea-creatures", "mounts", "nephilim", "outlaws", "planets", "command-zone", "partner", "creature-color", "color-spell", "modal", "hybrid", "same-name", "tap-untap"]);
@@ -103,26 +101,42 @@ export const isJoinedTheme = (id: string) => JOINED.some((theme) => theme.id ===
 
 const typesOf = (types: (string | undefined)[]) => [...new Set(types.flatMap((type) => type?.split("|") ?? []))].join("|") || undefined;
 
-/** A theme with what the owner says also sets its mechanics off. */
-function extended(theme: Theme, mechanics: (MechanicDef | undefined)[]): Theme {
-  const feeds = [...new Set(mechanics.flatMap((mechanic) => mechanic?.fedBy ?? []))].filter((id) => !theme.feeds.includes(id));
-  const type = typesOf(mechanics.map((mechanic) => mechanic?.cardType));
+/** What the owner says also sets a mechanic off, past what the mesh has from the start. */
+const addedTo = (mechanic: MechanicDef) => {
+  const first = bundled(mechanic.id);
+  return { feeds: (mechanic.fedBy ?? []).filter((id) => !first?.fedBy?.includes(id)), type: mechanic.cardType === first?.cardType ? undefined : mechanic.cardType };
+};
+
+/** A theme with that in it. */
+function extended(theme: Theme, mechanics: MechanicDef[]): Theme {
+  const more = mechanics.map(addedTo);
+  const feeds = [...new Set(more.flatMap((item) => item.feeds))].filter((id) => !theme.feeds.includes(id));
+  const type = typesOf(more.map((item) => item.type));
   if (!feeds.length && !type) return theme;
   return { ...theme, feeds: [...theme.feeds, ...feeds], type: typesOf([theme.type, type]), added: { feeds, type } };
 }
 
-const single = (mechanic: MechanicDef): Theme =>
-  extended(
+/** The event a mechanic's own additions go to. */
+const homeOf = (id: string) => (EVENT.has(id) ? id : PARTS.get(id)?.benefits.find((event) => EVENT.has(event)));
+
+/** A theme for one mechanic, with everything that helps it. */
+function single(mechanic: MechanicDef): Theme {
+  const events = (PARTS.get(mechanic.id)?.benefits ?? []).map((id) => EVENT.get(id)).filter((theme): theme is Theme => Boolean(theme));
+  const tribe = mechanic.family === "tribes" && !mechanic.cardType ? ODD[mechanic.id] ?? (firstName(mechanic.id) ?? mechanic.name).replace(/s$/, "") : undefined;
+  const wants = [...PARTS].filter(([, part]) => part.wants.includes(mechanic.id) || part.benefits.includes(mechanic.id));
+  return extended(
     {
       id: mechanic.id,
       name: mechanic.name,
-      gains: [mechanic.id],
-      feeds: [mechanic.id],
-      type: mechanic.family === "tribes" && !mechanic.cardType ? ODD[mechanic.id] ?? (firstName(mechanic.id) ?? mechanic.name).replace(/s$/, "") : undefined,
+      gains: [...new Set([mechanic.id, ...wants.filter(([, part]) => part.benefits.includes(mechanic.id)).map(([id]) => id)])],
+      wants: wants.filter(([, part]) => part.wants.includes(mechanic.id)).map(([id]) => id),
+      feeds: [...new Set([mechanic.id, ...events.flatMap((theme) => theme.feeds)])],
+      type: typesOf([tribe, ...events.map((theme) => theme.type)]),
       retired: mechanic.retired,
     },
     [mechanic]
   );
+}
 
 /** Every theme that can be suggested. Changed in place when the catalog changes. */
 export const THEMES: Theme[] = [];
@@ -131,12 +145,13 @@ export const PICKABLE: Theme[] = [];
 
 function build() {
   const every = allMechanics();
-  const byId = new Map(every.map((mechanic) => [mechanic.id, mechanic]));
-  const joined = new Set(JOINED.flatMap((theme) => theme.gains));
-  const alone = every.filter((mechanic) => !mechanic.retired && !joined.has(mechanic.id) && (!NOT_THEMES.has(mechanic.id) || mechanic.fedBy?.length || mechanic.cardType));
-  THEMES.splice(0, Infinity, ...JOINED.map((theme) => extended(theme, theme.gains.map((id) => byId.get(id)))), ...alone.map(single));
+  const events = JOINED.map((theme) => extended(theme, every.filter((mechanic) => homeOf(mechanic.id) === theme.id)));
+  // In the mesh by what it waits for, unless only cards with the same mark help it.
+  const inMesh = (id: string) => EVENT.has(id) || PARTS.get(id)?.benefits.some((event) => EVENT.has(event)) && !PARTS.get(id)!.benefits.includes(id);
+  const alone = every.filter((mechanic) => !mechanic.retired && !inMesh(mechanic.id) && (!NOT_THEMES.has(mechanic.id) || mechanic.fedBy?.length || mechanic.cardType));
+  THEMES.splice(0, Infinity, ...events.filter((theme) => !EVERYWHERE.has(theme.id)), ...alone.map(single));
   const known = new Set(THEMES.map((theme) => theme.id));
-  PICKABLE.splice(0, Infinity, ...THEMES, ...every.filter((mechanic) => !known.has(mechanic.id)).map(single));
+  PICKABLE.splice(0, Infinity, ...THEMES, ...events.filter((theme) => EVERYWHERE.has(theme.id)), ...every.filter((mechanic) => !known.has(mechanic.id)).map(single));
 }
 build();
 onCatalogChanged(build);
@@ -156,8 +171,13 @@ export const feedsBy = (theme: Theme, card: ComboCard, mark: string) =>
 export function readMarks(marks: CommunityMark[]) {
   const causes = new Map<string, string[]>();
   const benefits = new Map<string, string[]>();
+  /** Marks for what a card does only to itself, and for what it only waits for from one type or from opponents. */
+  const own = new Set<string>();
+  const narrow = new Set<string>();
   for (const mark of marks) {
     const key = mark.key.toLowerCase();
+    if (mark.gives === "itself") own.add(`${key} ${mark.mechanic}`);
+    if (mark.watches) narrow.add(`${key} ${mark.mechanic}`);
     if (mark.relation !== "benefit") causes.set(key, [...(causes.get(key) ?? []), mark.mechanic]);
     if (mark.relation !== "cause") benefits.set(key, [...(benefits.get(key) ?? []), mark.mechanic]);
   }
@@ -167,8 +187,8 @@ export function readMarks(marks: CommunityMark[]) {
     return (card: ComboCard) => {
       const id = idOf(card);
       return {
-        gain: (!only || only.test(card.type_line) ? benefits.get(id)?.find((mark) => theme.gains.includes(mark)) : undefined) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
-        feed: causes.get(id)?.find((mark) => feedsBy(theme, card, mark)),
+        gain: (!only || only.test(card.type_line) ? benefits.get(id)?.find((mark) => theme.gains.includes(mark) && !(isJoinedTheme(theme.id) && narrow.has(`${id} ${mark}`))) : undefined) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
+        feed: causes.get(id)?.find((mark) => feedsBy(theme, card, mark) && !(theme.handed && own.has(`${id} ${mark}`))),
         typed: Boolean(type?.test(card.type_line)),
       };
     };
@@ -182,7 +202,7 @@ export function readMarks(marks: CommunityMark[]) {
  */
 export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}): Suggestion[] {
   const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
-  const { causes, read } = readMarks(marks);
+  const { read } = readMarks(marks);
   const known = knownPairs(mine);
   const found: (Suggestion & { weight: number })[] = [];
   /** Which themes one card feeds another in, for the marked ones. */
@@ -205,7 +225,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       if (both >= 0) feeds.push({ ...gains.splice(both, 1)[0], marked: true });
     }
     if (isJoinedTheme(theme.id)) {
-      const givers = cards.filter(({ card }) => causes.get(idOf(card))?.some((mark) => feedsBy(theme, card, mark))).map(({ card }) => idOf(card));
+      const givers = cards.filter(({ card }) => part(card).feed).map(({ card }) => idOf(card));
       for (const { piece } of gains) {
         for (const giver of givers) {
           const key = `${giver}>${idOf(piece.card)}`;
@@ -234,11 +254,19 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       into,
       why: Object.fromEntries([...shown.left, ...shown.right].map(({ piece, why }) => [idOf(piece.card), why])),
       more: [...left.slice(side), ...right.slice(side)].filter(fresh).map(({ piece }) => piece.card),
-      weight: Math.min(left.filter((feed) => feed.marked).length, SIDE) + Math.min(right.length, SIDE),
+      weight: (Math.min(left.filter((feed) => feed.marked).length, SIDE) + Math.min(right.length, SIDE)) * rarityOf(theme.id),
     });
   }
   found.sort((a, b) => b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
-  return [...loopsIn(cards, helps, known, settled, wide), ...found];
+  // The same pairs can come up in two ways, such as artifacts entering and having artifacts.
+  const shown = new Set<string>();
+  const apart = found.filter(({ whole: { columns: [left, right] } }) => {
+    const pairs = left.cards.flatMap((a) => right.cards.map((b) => pair(idOf(a), idOf(b))));
+    const fresh = pairs.some((key) => !shown.has(key));
+    pairs.forEach((key) => shown.add(key));
+    return fresh;
+  });
+  return [...loopsIn(cards, helps, known, settled, wide), ...apart];
 }
 
 /**
@@ -259,10 +287,11 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
         const back = ways(there, id);
         return ways(id, there).some((way) => back.some((other) => other !== way));
       });
-      return { card, id, others: others.map((other) => other.card) };
+      const rare = (list: string[]) => Math.max(0, ...list.map(rarityOf));
+      return { card, id, others: others.map((other) => other.card), rare: Math.max(0, ...others.map((other) => rare(ways(id, idOf(other.card))) + rare(ways(idOf(other.card), id)))) };
     })
     .filter((loop) => loop.others.length > 0)
-    .sort((a, b) => b.others.length - a.others.length || a.card.name.localeCompare(b.card.name));
+    .sort((a, b) => b.rare - a.rare || b.others.length - a.others.length || a.card.name.localeCompare(b.card.name));
   const found: Suggestion[] = [];
   for (const { card, id, others } of loops) {
     const left = others.filter((other) => !used.has(pair(id, idOf(other))));

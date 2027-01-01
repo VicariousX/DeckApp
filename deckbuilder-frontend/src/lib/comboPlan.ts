@@ -43,7 +43,7 @@ export function themeNamed(text: string, near = false): string | undefined {
 function mechanicOf(id: string, side: "gains" | "feeds"): string | undefined {
   if (mechanicById(id)) return id;
   const theme = THEMES.find((item) => item.id === id);
-  return side === "gains" && !theme?.wants ? theme?.gains[0] : theme?.creatures?.[0] ?? theme?.feeds[0];
+  return side === "gains" && theme?.gains.length ? theme.gains[0] : theme?.creatures?.[0] ?? theme?.feeds[0];
 }
 
 /** The marks on a combo, read the way a card's are: which mechanics it benefits from and which it causes. */

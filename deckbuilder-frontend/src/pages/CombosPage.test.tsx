@@ -20,6 +20,8 @@ vi.mock("../lib/scryfallApi", async (original) => ({
 }));
 vi.mock("../services/mechanicMarkService", async (original) => ({
   ...(await original<typeof import("../services/mechanicMarkService")>()),
+  listScopes: async () => new Map(),
+  scopeKey: (card: string, mark: string) => `${card} ${mark}`,
   listMarksForOracles: async () => ({ marks: lookup.marks, error: null }),
 }));
 
