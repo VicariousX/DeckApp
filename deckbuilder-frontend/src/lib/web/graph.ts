@@ -3,7 +3,7 @@ import { kindOf, linkInDeck, payoffKey, payoffsOf, roleOf } from "../links";
 import { isFound } from "../confirmed";
 import { isSuggestion } from "../suggest";
 import { worksIn, type Works } from "../ways";
-import { holdsIn, leavesOf, needsOf, type Choices, type Tree } from "./gates";
+import { holdsIn, leavesOf, needsOf, waysIn, type Choices, type Tree } from "./gates";
 
 export type WebSlot = { id: string; role: string; note: string; cards: string[]; /** Any one of these is enough, with every card in it. */ choices: Choices };
 
@@ -89,7 +89,8 @@ export const isResult = (id: string) => id.startsWith("r:");
 /** Combos that say the same thing happens. Suggestions stay apart, as nobody has said they are right. */
 const resultOf = (link: WebLink) => (link.kind === "combo" && !link.suggested && link.combo.name.trim() ? `r:${payoffKey(link.name)}` : link.id);
 
-export const needs = (links: WebLink[], card?: string) => needsOf(links.map((link) => ({ parts: link.slots.map((slot) => slot.choices), works: link.works, picky: Boolean(link.combo.links) && !allWork(link) })), card);
+const termsOf = (link: WebLink) => ({ parts: link.slots.map((slot) => slot.choices), works: link.works, picky: Boolean(link.combo.links) && !allWork(link) });
+export const needs = (links: WebLink[], card?: string) => needsOf(links.map(termsOf), card);
 
 const allWork = (link: WebLink) => link.slots.every((slot, i) => link.slots.slice(i + 1).every((other) => slot.cards.every((a) => other.cards.every((b) => link.works(a, b)))));
 
@@ -161,6 +162,33 @@ export function drawn(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): { ga
   const { tree, sub } = outcome;
   for (const part of tree.op && !sub ? tree.parts : [tree]) walk(hubKey(outcome.id), part);
   return { gates, lines: [...lines.values()] };
+}
+
+export const lineKey = (line: Pick<WebLine, "from" | "to">) => `${line.from}|${line.to}`;
+
+/** The cards, gates and lines of one of the links in a result, out of all that is drawn for it. */
+export function pathOf(outcome: WebOutcome, link: WebLink): Set<string> {
+  const path = new Set([hubKey(outcome.id)]);
+  for (const way of waysIn(termsOf(link)) ?? [link.cards]) {
+    const has = (card: string) => way.includes(card);
+    const used = (tree: Tree) => leavesOf(tree).filter(has).length;
+    const walk = (from: string, tree: Tree) => {
+      const to = tree.op ? gateKey(outcome.id, tree) : cardKey(tree.card);
+      path.add(to).add(lineKey({ from, to }));
+      if (!tree.op) return;
+      let next = tree.parts;
+      if (tree.op === "any") {
+        // A smaller combo can be inside this one. The branch that takes the most of its cards is its own.
+        const open = next.filter((part) => holdsIn(part, has));
+        const most = Math.max(...open.map(used));
+        next = open.filter((part) => used(part) === most);
+      }
+      for (const part of next) walk(to, part);
+    };
+    const { tree, sub } = outcome;
+    for (const part of tree.op && !sub ? tree.parts : [tree]) walk(hubKey(outcome.id), part);
+  }
+  return path;
 }
 
 /** A synergy's sides, and guesses, are drawn flat: every card of one helps with every card of the other. */

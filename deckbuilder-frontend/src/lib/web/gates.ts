@@ -66,7 +66,7 @@ export function factor(terms: Tree[][]): Tree {
 export type Terms = { parts: Choices[]; works: Works; /** Some of its pairs don't go together. */ picky: boolean };
 
 /** Every set of cards that is enough, or null when there are too many to write out. */
-function waysIn({ parts, works }: Terms): string[][] | null {
+export function waysIn({ parts, works }: Terms): string[][] | null {
   let ways: string[][] = [[]];
   for (const choices of parts) {
     ways = ways.flatMap((way) => choices.filter((cards) => cards.every((card) => way.every((other) => works(other, card)))).map((cards) => [...way, ...cards]));

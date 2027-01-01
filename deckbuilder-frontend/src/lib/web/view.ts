@@ -5,8 +5,8 @@ import {
 } from "./graph";
 import { nudge, type LayoutInput, type LayoutNode, type Spots } from "./layout";
 
-/** What is picked on the web: a link, with maybe one of its cards open, a card, or a result that several combos give. */
-export type WebFocus = { link: string; card?: string; result?: undefined } | { card: string; link?: undefined; result?: undefined } | { result: string; card?: undefined; link?: undefined } | null;
+/** What is picked on the web: a link, with maybe one of its cards open, a card, or a result that several combos give, with maybe one of them traced. */
+export type WebFocus = { link: string; card?: string; result?: undefined; trace?: undefined } | { card: string; link?: undefined; result?: undefined; trace?: undefined } | { result: string; trace?: string; card?: undefined; link?: undefined } | null;
 
 export const radiusOf = (card: WebCard) => 24 + Math.min(card.degree, 6) * 4.5;
 /** Words are drawn larger on phones, where the whole web is shown smaller. */

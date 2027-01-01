@@ -185,20 +185,24 @@ function Choices({ slot, children }: { slot: WebSlot; children: (card: string) =
 }
 
 /** Several combos that end in the same thing. Any one of them is enough. */
-function AboutResult({ graph, onFocus, result }: Props & { result: WebOutcome }) {
+function AboutResult({ graph, focus, onFocus, result }: Props & { result: WebOutcome }) {
   const ready = result.links.filter((link) => link.ready).length;
   const inDeck = [...graph.cards.values()].some((card) => card.missing) || ready < result.links.length;
   return (
-    <Panel title={result.name} note={`${result.links.length} combos give this. Any one of them is enough.${inDeck ? ` ${ready ? `This deck has ${ready}.` : "This deck has none of them yet."}` : ""}`} onClose={() => onFocus(null)}>
+    <Panel title={result.name} note={`${result.links.length} combos give this. Any one of them is enough. Tap one to see its cards light up.${inDeck ? ` ${ready ? `This deck has ${ready}.` : "This deck has none of them yet."}` : ""}`} onClose={() => onFocus(null)}>
       <ul className={styles.links}>
-        {result.links.map((link) => (
+        {result.links.map((link) => {
+          const traced = focus.trace === link.id;
+          return (
           <li key={link.id}>
-            <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>
+            <button type="button" className={`btn-menu ${styles.link}`} aria-pressed={traced} onClick={() => onFocus({ result: result.id, trace: traced ? undefined : link.id })}>
               <b data-kind={link.kind}>{link.slots.map((slot) => slotText(graph, slot)).join(" + ")}{link.found && <i> Confirmed</i>}</b>
               {payoffsOf(link.combo).length > 0 && <small>Also gives {payoffsOf(link.combo).join(", ")}</small>}
             </button>
+            {traced && <button type="button" className={`btn-action ${styles.act} ${styles.open}`} onClick={() => onFocus({ link: link.id })}>Open this combo</button>}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </Panel>
   );

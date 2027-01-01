@@ -164,11 +164,11 @@
 }
 
 .key [data-line="any"]::before {
-  border-top: 3px solid var(--link-any-line);
+  border-top: 2px solid var(--link-any-line);
 }
 
 .key [data-line="all"]::before {
-  border-top: 3px solid var(--link-all-line);
+  border-top: 2px solid var(--link-all-line);
 }
 
 /* The same marks as on the web: round for a choice, square for what belongs together. */
@@ -176,8 +176,9 @@
   margin-left: -0.4rem;
   padding: 0.12rem 0.5rem 0.16rem;
   border-radius: 5px;
-  background: var(--link-all);
-  color: #2b0513;
+  border: 1.5px solid var(--link-all-line);
+  background: var(--color-bg);
+  color: var(--link-all-ink);
   font-size: 0.78rem;
   font-weight: 650;
   line-height: 1.1;
@@ -185,8 +186,8 @@
 
 .key [data-line="any"] b {
   border-radius: 99px;
-  background: var(--link-any);
-  color: #04282b;
+  border-color: var(--link-any-line);
+  color: var(--link-any-ink);
 }
 
 .key [data-line="size"]::before {

@@ -232,6 +232,15 @@
   cursor: pointer;
 }
 
+.link[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--link-combo) 16%, transparent);
+  box-shadow: inset 3px 0 var(--link-combo);
+}
+
+.open {
+  margin: 0.3rem 0 0.2rem;
+}
+
 .link b,
 .link span,
 .link small {

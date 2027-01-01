@@ -28,8 +28,10 @@
   stroke-opacity: 0.85;
 }
 
-.line[data-by="any"] {
+.line[data-by] {
   stroke: var(--link-any-line);
+  stroke-width: 2;
+  stroke-opacity: 0.7;
 }
 
 .line[data-by="all"] {
@@ -157,6 +159,14 @@
   text-anchor: middle;
 }
 
+.card text[data-side="left"] {
+  text-anchor: end;
+}
+
+.card text[data-side="right"] {
+  text-anchor: start;
+}
+
 .role {
   fill: var(--color-text-accent);
   font-weight: 500;
@@ -174,22 +184,48 @@
 }
 
 .gate rect {
-  fill: var(--link-all);
+  fill: var(--color-bg);
+  stroke: var(--link-all-line);
+  stroke-width: 1.5;
 }
 
 .gate[data-op="any"] rect {
-  fill: var(--link-any);
+  stroke: var(--link-any-line);
 }
 
 .gate text {
-  fill: #2b0513;
+  fill: var(--link-all-ink);
   font-size: 13px;
   font-weight: 650;
   text-anchor: middle;
 }
 
 .gate[data-op="any"] text {
-  fill: #04282b;
+  fill: var(--link-any-ink);
+}
+
+/* One combo of a result is traced, and the others step back. */
+.line[data-trace="off"]:not([data-off]),
+.card[data-trace="off"] :is(image, .edge, text) {
+  opacity: 0.22;
+}
+
+/* Still solid, or their lines would show through them. */
+.card[data-trace="off"] .back {
+  fill: var(--color-bg);
+}
+
+.gate[data-trace="off"] rect {
+  stroke-opacity: 0.25;
+}
+
+.gate[data-trace="off"] text {
+  opacity: 0.3;
+}
+
+.line[data-trace="on"] {
+  stroke-width: 4;
+  stroke-opacity: 1;
 }
 
 /* The picture fades and the name stays readable. */

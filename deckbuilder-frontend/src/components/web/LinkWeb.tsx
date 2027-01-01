@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { linkArtOf } from "../../lib/linkArt";
 import { hasSwaps } from "../../lib/ways";
-import { cardKey, clashesOf, drawn, gateText, hubKey, isResult, linksOf, slotOf, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
+import { cardKey, clashesOf, drawn, gateText, hubKey, isResult, lineKey, linksOf, pathOf, slotOf, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
 import { BEND, type Spot, type Spots } from "../../lib/web/layout";
+import { nameBox, nameSides, type Side } from "../../lib/web/names";
 import { boxesOf, GATE_HEIGHT, gateWidth, labelWidth, LINE_HEIGHT, namedInOverview, radiusOf, ringOf, wordScale, type WebFocus } from "../../lib/web/view";
 import styles from "./LinkWeb.module.css";
 
@@ -46,7 +47,13 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   const svg = useRef<SVGSVGElement>(null);
   const view = useRef<SVGGElement>(null);
   const pull = useRef<SVGPathElement>(null);
-  const ring = useMemo(() => (picked ? null : ringOf(graph, focus, phone)), [graph, focus, phone, picked]);
+  // Tracing a combo in a result lights it up and moves nothing.
+  const { link: focusLink, card: focusCard, result: focusResult } = focus ?? {};
+  const centre = useMemo<WebFocus>(
+    () => (focusResult ? { result: focusResult } : focusLink ? { link: focusLink, card: focusCard } : focusCard ? { card: focusCard } : null),
+    [focusLink, focusCard, focusResult]
+  );
+  const ring = useMemo(() => (picked ? null : ringOf(graph, centre, phone)), [graph, centre, phone, picked]);
   const scene = useMemo(() => sceneOf(graph, ring?.outcomes), [graph, ring]);
 
   /** Where things are now, on their way to where they belong. */
@@ -77,7 +84,30 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   const own = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
   const paired = own.length === 1 && !own[0].suggested && hasSwaps(own[0].combo) ? own[0] : undefined;
   const pairable = (card: string) => Boolean(paired?.cards.includes(card) && !slotOf(paired, focus!.card!)?.cards.includes(card));
-  const roles = useMemo(() => rolesFor(graph, focus), [graph, focus]);
+  const roles = useMemo(() => rolesFor(graph, centre), [graph, centre]);
+  const traced = focus?.trace && !picked ? graph.links.find((link) => link.id === focus.trace) : undefined;
+  const path = traced && ring ? pathOf(ring.outcomes[0], traced) : null;
+
+  const hiddenBy = (card: string) => Boolean(ring && !ring.spots[cardKey(card)]);
+  const named = useMemo(() => {
+    const all = !phone || Boolean(centre?.link || centre?.result) || linksOf(graph, centre?.card ?? "").length === 1;
+    return new Set(cards.filter((card) => (ring ? Boolean(ring.spots[cardKey(card.id)]) && (all || centre?.card === card.id) : namedInOverview(card, phone))).map((card) => card.id));
+  }, [cards, graph, ring, centre, phone]);
+  const cardWords = words * (phone ? 0.9 : 1);
+  const buttons = picked ? "" : cards.filter((card) => pairable(card.id) || focus?.card === card.id).map((card) => card.id).join();
+  const sides = useMemo(
+    () =>
+      nameSides({
+        cards: cards.filter((card) => named.has(card.id)),
+        nodes: boxesOf(graph, phone, ring?.outcomes),
+        lines: scene.lines.filter((item) => !item.off).map((item) => item.line),
+        spots: ring?.spots ?? spots,
+        words: cardWords,
+        roles,
+        marked: (card) => buttons.split(",").includes(card),
+      }),
+    [cards, named, graph, phone, ring, scene, spots, cardWords, roles, buttons]
+  );
 
   const place = useCallback(() => {
     const root = view.current;
@@ -135,6 +165,11 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
     []
   );
 
+  const sidesNow = useRef(sides);
+  useLayoutEffect(() => {
+    sidesNow.current = sides;
+  });
+
   const fit = useCallback(
     (jump = false) => {
       const el = svg.current;
@@ -153,7 +188,14 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       const h = bottom - box.top;
       const shown = boxesOf(graph, phone, ring?.outcomes).flatMap((node) => {
         const spot = ring ? ring.spots[node.id] : goals.current[node.id];
-        return spot ? [{ ...node, ...spot }] : [];
+        if (!spot) return [];
+        const card = node.hub ? undefined : cards.find((item) => cardKey(item.id) === node.id);
+        const side = card && sidesNow.current.get(card.id);
+        if (!card || !side || side === "below") return [{ ...node, ...spot }];
+        const r = radiusOf(card) + 6;
+        const name = nameBox(card, side, cardWords, roles.get(card.id));
+        const [x0, x1, y0, y1] = [Math.min(-r, name.x0), Math.max(r, name.x1), Math.min(-r, name.y0), Math.max(r, name.y1)];
+        return [{ ...node, x: spot.x + (x0 + x1) / 2, y: spot.y, w: x1 - x0, h: y1 - y0, drop: (y0 + y1) / 2 }];
       });
       if (!shown.length || w < 40 || h < 40) return;
       const x0 = Math.min(...shown.map((node) => node.x - node.w / 2));
@@ -172,7 +214,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
         move();
       }
     },
-    [graph, ring, phone, move, place]
+    [graph, ring, phone, cards, cardWords, roles, move, place]
   );
 
   // New things to draw need places before they are painted.
@@ -361,8 +403,6 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
     press({ card: el.dataset.card, outcome: el.dataset.outcome });
   }
 
-  const hiddenBy = (card: string) => Boolean(ring && !ring.spots[cardKey(card)]);
-
   return (
     <svg
       ref={svg}
@@ -385,7 +425,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       <g ref={view}>
         {scene.lines.map(({ line, outcome, off }) => (
           <path
-            key={`${line.from}|${line.to}`}
+            key={lineKey(line)}
             className={styles.line}
             data-kind={outcome.kind}
             data-by={line.by}
@@ -395,20 +435,23 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
             data-missing={line.missing || undefined}
             data-clash={parted(outcome, line) || undefined}
             data-off={off || undefined}
+            data-trace={path ? (path.has(lineKey(line)) ? "on" : "off") : undefined}
           />
         ))}
         <path ref={pull} className={styles.pull} />
         {scene.hubs.map(({ outcome, off }) => (
           <Hub key={outcome.id} outcome={outcome} words={words} off={off} named={outcome.kind === "combo" || outcome.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
         ))}
-        {scene.gates.map(({ gate, outcome, off }) => <GateMark key={gate.key} gate={gate} outcome={outcome} words={words} off={off} full={!phone || (Boolean(ring) && !off)} />)}
+        {scene.gates.map(({ gate, outcome, off }) => <GateMark key={gate.key} gate={gate} outcome={outcome} words={words} off={off} full={!phone || (Boolean(ring) && !off)} faint={Boolean(path && !path.has(gate.key))} />)}
         {cards.map((card) => (
           <Node
             key={card.id}
             card={card}
             clip={`${id}-${card.degree}`}
-            words={words * (phone ? 0.9 : 1)}
-            named={ring ? !phone || Boolean(focus?.link || focus?.result) || focus?.card === card.id || linksOf(graph, focus?.card ?? "").length === 1 : namedInOverview(card, phone)}
+            words={cardWords}
+            named={named.has(card.id)}
+            side={sides.get(card.id) ?? "below"}
+            faint={Boolean(path && !path.has(cardKey(card.id)))}
             role={roles.get(card.id) ?? ""}
             off={hiddenBy(card.id)}
             marked={lit === card.id || (picked ? picked.has(card.id) : focus?.card === card.id)}
@@ -459,7 +502,7 @@ function sceneOf(graph: WebGraph, picked?: WebOutcome[]): Scene {
     const fresh = (key: string) => !seen.has(key) && Boolean(seen.add(key));
     if (fresh(hubKey(outcome.id))) scene.hubs.push({ outcome, off });
     for (const gate of gates) if (fresh(gate.key)) scene.gates.push({ gate, outcome, off });
-    for (const line of lines) if (fresh(`${line.from}|${line.to}`)) scene.lines.push({ line, outcome, off });
+    for (const line of lines) if (fresh(lineKey(line))) scene.lines.push({ line, outcome, off });
   };
   for (const outcome of picked ?? []) add(outcome, false);
   for (const outcome of graph.outcomes) add(outcome, Boolean(picked));
@@ -472,11 +515,11 @@ function sceneOf(graph: WebGraph, picked?: WebOutcome[]): Scene {
 }
 
 /** Says whether one of the things under it is enough, or all of them are needed. */
-function GateMark({ gate, outcome, words, off, full }: { gate: WebGate; outcome: WebOutcome; words: number; off: boolean; full: boolean }) {
+function GateMark({ gate, outcome, words, off, full, faint }: { gate: WebGate; outcome: WebOutcome; words: number; off: boolean; full: boolean; faint: boolean }) {
   const text = gateText(gate, full);
   const w = gateWidth(text);
   return (
-    <g className={styles.gate} data-at={gate.key} data-gate={gate.key} data-outcome={outcome.id} data-op={gate.op} data-off={off || undefined}>
+    <g className={styles.gate} data-at={gate.key} data-gate={gate.key} data-outcome={outcome.id} data-op={gate.op} data-off={off || undefined} data-trace={faint ? "off" : undefined}>
       <title>{gate.op === "any" ? "One of these is enough" : "These are needed together"}</title>
       <g transform={`scale(${words})`}>
         <rect x={-w / 2} y={-GATE_HEIGHT / 2} width={w} height={GATE_HEIGHT} rx={gate.op === "any" ? GATE_HEIGHT / 2 : 5} />
@@ -519,11 +562,14 @@ function Hub({ outcome, words, off, named }: { outcome: WebOutcome; words: numbe
   );
 }
 
-function Node({ card, clip, words, named, role, off, marked, clash, pair, pullable }: {
+function Node({ card, clip, words, named, side, faint, role, off, marked, clash, pair, pullable }: {
   card: WebCard;
   clip: string;
   words: number;
   named: boolean;
+  side: Side;
+  /** Not in the combo that is traced. */
+  faint: boolean;
   role: string;
   off: boolean;
   marked: boolean;
@@ -535,6 +581,8 @@ function Node({ card, clip, words, named, role, off, marked, clash, pair, pullab
 }) {
   const r = radiusOf(card);
   const line = LINE_HEIGHT * words;
+  const box = nameBox(card, side, words, role);
+  const x = side === "left" ? box.x1 : side === "right" ? box.x0 : 0;
   return (
     <g
       className={styles.card}
@@ -544,6 +592,7 @@ function Node({ card, clip, words, named, role, off, marked, clash, pair, pullab
       data-off={off || undefined}
       data-marked={marked || undefined}
       data-clash={clash || undefined}
+      data-trace={faint ? "off" : undefined}
       role="button"
       tabIndex={off ? -1 : 0}
       aria-label={`${card.card.name}${card.missing ? ", not in this deck" : ""}${pair === "no" ? ", doesn’t work with the open card" : ""}`}
@@ -552,11 +601,11 @@ function Node({ card, clip, words, named, role, off, marked, clash, pair, pullab
       <image href={linkArtOf(card.card)} x={-r * 1.37} y={-r} width={r * 2.74} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />
       <circle r={r} className={styles.edge} />
       {named && (
-        <text fontSize={13.5 * words}>
+        <text fontSize={13.5 * words} data-side={side}>
           {card.lines.map((text, i) => (
-            <tspan key={i} x={0} y={r + 3 + line * (i + 1)}>{text}</tspan>
+            <tspan key={i} x={x} y={box.y0 - 1 + line * (i + 1)}>{text}</tspan>
           ))}
-          {role && <tspan x={0} y={r + 3 + line * (card.lines.length + 1)} className={styles.role} fontSize={12.5 * words}>{role}</tspan>}
+          {role && <tspan x={x} y={box.y0 - 1 + line * (card.lines.length + 1)} className={styles.role} fontSize={12.5 * words}>{role}</tspan>}
         </text>
       )}
       {/* The side panel has the same switch for the keyboard. */}

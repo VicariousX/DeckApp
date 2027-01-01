@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboCard, type ComboLock } from "../combos";
-import { cardKey, drawn, hubKey, webGraph, wrapName } from "./graph";
+import { cardKey, drawn, hubKey, pathOf, webGraph, wrapName } from "./graph";
 import { placeNew, tanglesIn, untangle } from "./layout";
-import { layoutInput, ringOf } from "./view";
+import { nameSides } from "./names";
+import { boxesOf, layoutInput, ringOf, wordScale } from "./view";
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
 const link = (id: string, kind: "combo" | "synergy", ...parts: string[][]): ComboLock => ({
@@ -95,6 +96,16 @@ describe("combos with the same result", () => {
     expect(tanglesIn(input, spots)).toEqual({ crossings: 0, through: 0, overlaps: 0 });
   });
 
+  it("can be traced one at a time", () => {
+    const graph = webGraph([...mana, named("five", "Infinite mana", ["druid"], ["vizier"], ["power"])]);
+    const [result] = graph.outcomes;
+    const on = (id: string) => [...pathOf(result, result.links.find((item) => item.id === id)!)].filter((key) => key.startsWith("c:") && !key.includes("|")).sort();
+    expect(on("one")).toEqual(["c:basalt", "c:rings"]);
+    expect(on("two")).toEqual(["c:basalt", "c:power"]);
+    expect(on("three")).toEqual(["c:druid", "c:vizier"]);
+    expect(on("five")).toEqual(["c:druid", "c:power", "c:vizier"]);
+  });
+
   it("stand in one ring, for the result and for a card in several of them", () => {
     const graph = webGraph(mana);
     const ring = ringOf(graph, { result: "r:infinite mana" }, false)!;
@@ -109,6 +120,15 @@ describe("combos with the same result", () => {
 });
 
 describe("the web's cards", () => {
+  it("have their names where no line leaves", () => {
+    const graph = webGraph([link("Ping", "combo", ["krenko"], ["tremors"])]);
+    const cards = [...graph.cards.values()];
+    const look = (y: number) => nameSides({
+      cards, nodes: boxesOf(graph, false), lines: drawn(graph.outcomes[0], graph).lines, words: wordScale(false),
+      spots: { [hubKey("Ping")]: { x: 0, y: 0 }, [cardKey("krenko")]: { x: 0, y: -y }, [cardKey("tremors")]: { x: 0, y } },
+    });
+    expect([...look(150)]).toEqual([["krenko", "above"], ["tremors", "below"]]);
+  });
   it("shortens names, but not when two cards would read the same", () => {
     const graph = webGraph([link("x", "combo", ["Krenko, Mob Boss"], ["Krenko, Tin Street Kingpin"], ["Kiki-Jiki, Mirror Breaker"])]);
     expect([...graph.cards.values()].map((item) => item.short)).toEqual(["Krenko, Mob Boss", "Krenko, Tin Street Kingpin", "Kiki-Jiki"]);

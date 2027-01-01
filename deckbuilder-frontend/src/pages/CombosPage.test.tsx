@@ -123,8 +123,11 @@ describe("combos with the same result", () => {
     saveCombos(null, [two("m", "Rings"), two("n", "Power")]);
     await openPage();
     fireEvent.keyDown(await screen.findByRole("button", { name: "Infinite mana, 2 combos" }), { key: "Enter" });
-    expect(screen.getByText("2 combos give this. Any one of them is enough.")).toBeTruthy();
+    expect(screen.getByText(/^2 combos give this/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Basalt + Power" }));
+    const faint = (name: string) => screen.getByRole("button", { name }).dataset.trace;
+    expect([faint("Basalt"), faint("Power"), faint("Rings")]).toEqual([undefined, undefined, "off"]);
+    fireEvent.click(screen.getByRole("button", { name: "Open this combo" }));
     fireEvent.click(screen.getByRole("button", { name: "All 2 combos for this" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: "Merge results" }));
