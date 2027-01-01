@@ -6,10 +6,12 @@ import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../.
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
+import { bubblesOf } from "../../lib/web/bubbles";
 import { drawn, linksMerge, slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ExpandIcon, OutlineIcon, ShrinkIcon } from "../ToolIcons";
+import { BubbleMap } from "./BubbleMap";
 import { CardPeek } from "./CardPeek";
 import { LinkDetails } from "./LinkDetails";
 import { LinkOutline } from "./LinkOutline";
@@ -25,6 +27,8 @@ const KINDS: { id: ComboKind | "all"; label: string }[] = [
 const PHONE = 900;
 const OUTLINE = "deckapp.web.outline";
 const APART = "deckapp.web.apart";
+const VIEW = "deckapp.web.view";
+const NOTHING = webGraph([]);
 
 type Props = {
   /** Names this web, so its arrangement is found again. */
@@ -59,6 +63,7 @@ export function LinkWorkspace({
   const [kind, setKind] = useState<ComboKind | "all">("all");
   const [outline, setOutline] = useState(() => !phone && localStorage.getItem(OUTLINE) === "1");
   const [merge, setMerge] = useState(() => localStorage.getItem(APART) !== "1");
+  const [tangled, setTangled] = useState(() => localStorage.getItem(VIEW) === "web");
   const [find, setFind] = useState("");
   const [lit, setLit] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ card: string; at: DOMRect } | null>(null);
@@ -66,16 +71,23 @@ export function LinkWorkspace({
   const stage = useRef<HTMLDivElement>(null);
   const web = useRef<WebHandle>(null);
 
+  // A bubble is one result, so there they always stand together.
+  const joined = merge || !tangled;
   // Everything keeps its place while the web is filtered, so the whole web is what gets arranged.
-  const whole = useMemo(() => webGraph(combos, inDeck, merge), [combos, inDeck, merge]);
+  const whole = useMemo(() => webGraph(combos, inDeck, joined), [combos, inDeck, joined]);
   const merges = useMemo(() => linksMerge(combos), [combos]);
-  const shown = useMemo(() => (kind === "all" ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck, merge)), [whole, combos, inDeck, kind, merge]);
-  const { spots, working, canUndo, move, undo, tidy } = useWebSpots(`${id}${phone ? ".tall" : ""}`, whole, phone, () => ({
+  const shown = useMemo(() => (kind === "all" ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck, joined)), [whole, combos, inDeck, kind, joined]);
+  const { spots, working, canUndo, move, undo, tidy } = useWebSpots(`${id}${phone ? ".tall" : ""}`, tangled ? whole : NOTHING, phone, () => ({
     w: stage.current?.clientWidth || 1000,
     h: stage.current?.clientHeight || 600,
   }));
 
   const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => drawn(outcome, shown).gates.map((gate) => gate.op))), [shown]);
+
+  const marks = useMemo(() => {
+    const bubbles = tangled ? [] : bubblesOf(shown);
+    return { dots: bubbles.some((bubble) => bubble.ties.some((tie) => tie.nodes.length > 2)), clusters: bubbles.some((bubble) => bubble.nodes.some((node) => node.cards.length > 1)) };
+  }, [shown, tangled]);
 
   // On phones the link maker takes the lower half, so the web moves up to where it can be seen.
   const drafting = Boolean(draft);
@@ -105,6 +117,12 @@ export function LinkWorkspace({
     if (!phone) localStorage.setItem(OUTLINE, outline ? "0" : "1");
   }
 
+  function see(web: boolean) {
+    setTangled(web);
+    setPeek(null);
+    localStorage.setItem(VIEW, web ? "web" : "bubbles");
+  }
+
   function toggleMerge() {
     setMerge(!merge);
     localStorage.setItem(APART, merge ? "1" : "0");
@@ -132,7 +150,11 @@ export function LinkWorkspace({
             <button key={item.id} type="button" className="btn-choice" aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>
           ))}
         </div>
-        {merges && (
+        <div className={`btn-group ${styles.kinds}`} role="group" aria-label="Layout">
+          <button type="button" className="btn-choice" aria-pressed={!tangled} title="Each result in a bubble, with the combos that give it" onClick={() => see(false)}>Bubbles</button>
+          <button type="button" className="btn-choice" aria-pressed={tangled} title="Every card once, with all that it is linked to" onClick={() => see(true)}>Tangled</button>
+        </div>
+        {tangled && merges && (
           <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Draw combos with the same result as one, with “and” and “or” between their cards" onClick={toggleMerge}>
             Merge results
           </button>
@@ -165,7 +187,19 @@ export function LinkWorkspace({
         {outline && !(phone && draft) && <LinkOutline graph={shown} focus={picked} onFocus={go} onLit={setLit} />}
         <div className={styles.middle}>
           <div ref={stage} className={styles.stage}>
-            {spots && shown.links.length > 0 && (
+            {!tangled && shown.links.length > 0 && (
+              <BubbleMap
+                graph={shown}
+                focus={picked}
+                onFocus={go}
+                picked={inDraft}
+                onPick={(card) => onChange((now) => toggleInDraft(now, shown.cards.get(card)!.card))}
+                lit={lit}
+                hovered={peek?.card ?? null}
+                onHover={(card, at) => setPeek(card && at ? { card, at } : null)}
+              />
+            )}
+            {tangled && spots && shown.links.length > 0 && (
               <LinkWeb
                 ref={web}
                 graph={shown}
@@ -184,7 +218,7 @@ export function LinkWorkspace({
               />
             )}
             {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
-            {working && <p className={styles.working} role="status">Arranging…</p>}
+            {tangled && working && <p className={styles.working} role="status">Arranging…</p>}
             {picked && !draft && (
               <LinkDetails
                 graph={shown}
@@ -207,14 +241,23 @@ export function LinkWorkspace({
             )}
           </div>
           <div className={styles.foot}>
-            <div className={`btn-group ${styles.controls}`} role="group" aria-label="Web controls">
+            {tangled && <div className={`btn-group ${styles.controls}`} role="group" aria-label="Web controls">
               <button type="button" className="btn-choice" disabled={Boolean(picked || draft) || working} onClick={tidy}>Untangle</button>
               {canUndo && <button type="button" className="btn-choice" disabled={Boolean(picked || draft) || working} onClick={undo}>Undo</button>}
               <button type="button" className={`btn-choice ${styles.zoom}`} aria-label="Zoom out" onClick={() => web.current?.zoom(1 / 1.25)}>−</button>
               <button type="button" className={`btn-choice ${styles.zoom}`} aria-label="Zoom in" onClick={() => web.current?.zoom(1.25)}>+</button>
               <button type="button" className="btn-choice" onClick={() => web.current?.fit()}>Fit</button>
-            </div>
-            <ul className={styles.key} aria-label="Legend">
+            </div>}
+            {!tangled ? (
+              <ul className={styles.key} aria-label="Legend">
+                {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">One line, one combo</li>}
+                {marks.dots && <li data-line="dot">Three or more together</li>}
+                {marks.clusters && <li data-line="cluster">Any one of these</li>}
+                {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
+                {inDeck && <li data-line="missing">Not in this deck</li>}
+                {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
+              </ul>
+            ) : <ul className={styles.key} aria-label="Legend">
               {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">Needed for the result</li>}
               {ops.has("all") && <li data-line="all"><b>{phone ? "and" : "both"}</b>All of these together</li>}
               {ops.has("any") && <li data-line="any"><b>{phone ? "or" : "one of"}</b>Any one is enough</li>}
@@ -223,7 +266,7 @@ export function LinkWorkspace({
               {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
               <li data-line="way">Widens toward the result</li>
               {[...shown.cards.values()].some((card) => card.degree > 1) && <li data-line="size"><i /><i />Bigger card, more links</li>}
-            </ul>
+            </ul>}
           </div>
         </div>
       </div>

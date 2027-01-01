@@ -93,7 +93,7 @@ export const isResult = (id: string) => id.startsWith("r:");
 /** Combos that say the same thing happens. Suggestions stay apart, as nobody has said they are right. */
 const resultOf = (link: WebLink) => (link.kind === "combo" && !link.suggested && link.combo.name.trim() ? `r:${payoffKey(link.name)}` : link.id);
 
-const termsOf = (link: WebLink) => ({ parts: link.slots.map((slot) => slot.choices), works: link.works, picky: Boolean(link.combo.links) && !allWork(link) });
+export const termsOf = (link: WebLink) => ({ parts: link.slots.map((slot) => slot.choices), works: link.works, picky: Boolean(link.combo.links) && !allWork(link) });
 export const needs = (links: WebLink[], card?: string) => needsOf(links.map(termsOf), card);
 
 const allWork = (link: WebLink) => link.slots.every((slot, i) => link.slots.slice(i + 1).every((other) => slot.cards.every((a) => other.cards.every((b) => link.works(a, b)))));

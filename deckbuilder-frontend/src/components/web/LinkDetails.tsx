@@ -189,7 +189,7 @@ function AboutResult({ graph, focus, onFocus, result }: Props & { result: WebOut
   const ready = result.links.filter((link) => link.ready).length;
   const inDeck = [...graph.cards.values()].some((card) => card.missing) || ready < result.links.length;
   return (
-    <Panel title={result.name} note={`${result.links.length} combos give this. Any one of them is enough. Tap one to see its cards light up.${inDeck ? ` ${ready ? `This deck has ${ready}.` : "This deck has none of them yet."}` : ""}`} onClose={() => onFocus(null)}>
+    <Panel title={result.name} note={`${result.links.length} of your saved combos give this. Any one of them is enough. Tap one to see its cards light up.${inDeck ? ` ${ready ? `This deck has ${ready}.` : "This deck has none of them yet."}` : ""}`} onClose={() => onFocus(null)}>
       <ul className={styles.links}>
         {result.links.map((link) => {
           const traced = focus.trace === link.id;

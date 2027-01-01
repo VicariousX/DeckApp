@@ -66,11 +66,11 @@ export function factor(terms: Tree[][]): Tree {
 export type Terms = { parts: Choices[]; works: Works; /** Some of its pairs don't go together. */ picky: boolean };
 
 /** Every set of cards that is enough, or null when there are too many to write out. */
-export function waysIn({ parts, works }: Terms): string[][] | null {
+export function waysIn({ parts, works }: Terms, most = ENOUGH): string[][] | null {
   let ways: string[][] = [[]];
   for (const choices of parts) {
     ways = ways.flatMap((way) => choices.filter((cards) => cards.every((card) => way.every((other) => works(other, card)))).map((cards) => [...way, ...cards]));
-    if (ways.length > ENOUGH) return null;
+    if (ways.length > most) return null;
   }
   return ways;
 }
@@ -85,7 +85,7 @@ export function needsOf(links: Terms[], card?: string): Tree {
   const asDrawn = links.map(({ parts }) => (card === undefined ? parts : parts.flatMap((choices) => (own(choices) ? [beside(choices)].filter((left) => left.length) : [choices]))).map(treeOf));
   if (links.length === 1 && !links[0].picky) return gate("all", asDrawn[0]);
 
-  const ways = links.map(waysIn);
+  const ways = links.map((link) => waysIn(link));
   const all = ways.every((list) => list !== null) ? ways.flat() as string[][] : null;
   const use = all && (card === undefined ? all : all.filter((way) => way.includes(card)).map((way) => way.filter((id) => id !== card)));
   const written = use && use.length > 0 && use.length <= ENOUGH ? factor(use.map((way) => way.map(leaf))) : null;

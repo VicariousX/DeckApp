@@ -34,6 +34,7 @@ async function openPage() {
 
 beforeEach(() => {
   lookup.textCalls = 0;
+  localStorage.setItem("deckapp.web.view", "web");
   saveCombos(null, [
     {
       id: "c1",
@@ -116,6 +117,29 @@ describe("Combos page", () => {
   });
 });
 
+describe("bubbles", () => {
+  it("are what the page opens on, with a card in each of its bubbles and all of them marked when one is picked", async () => {
+    localStorage.removeItem("deckapp.web.view");
+    const two = (id: string, name: string, other: string) => ({ id, name, kind: "combo" as const, updated_at: "", columns: [{ ...newColumn("Rock"), id: `${id}a`, cards: [card("Basalt")] }, { ...newColumn("End"), id: `${id}b`, cards: [card(other)] }] });
+    saveCombos(null, [two("m", "Infinite mana", "Rings"), two("n", "Infinite mana", "Power"), two("o", "Infinite damage", "Torch"), two("p", "Infinite life", "Feeder")]);
+    await openPage();
+    await screen.findByRole("button", { name: "Infinite mana, 2 combos" });
+    const copies = () => screen.getAllByRole("button", { name: "Basalt" });
+    expect(copies()).toHaveLength(3);
+    fireEvent.click(copies()[1]);
+    expect(copies().every((copy) => copy.dataset.marked)).toBe(true);
+    fireEvent.keyDown(copies()[1], { key: "Escape" });
+    expect(copies().some((copy) => copy.dataset.marked)).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Infinite mana, 2 combos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Basalt + Power" }));
+    expect(screen.getByRole("button", { name: "Rings" }).dataset.faint).toBe("");
+    expect(screen.getByRole("button", { name: "Power" }).dataset.faint).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Tangled" }));
+    expect(localStorage.getItem("deckapp.web.view")).toBe("web");
+  });
+});
+
 describe("combos with the same result", () => {
   const two = (id: string, other: string) => ({ id, name: "Infinite mana", updated_at: "", columns: [{ ...newColumn(), id: `${id}a`, cards: [card("Basalt")] }, { ...newColumn(), id: `${id}b`, cards: [card(other)] }] });
 
@@ -123,7 +147,7 @@ describe("combos with the same result", () => {
     saveCombos(null, [two("m", "Rings"), two("n", "Power")]);
     await openPage();
     fireEvent.keyDown(await screen.findByRole("button", { name: "Infinite mana, 2 combos" }), { key: "Enter" });
-    expect(screen.getByText(/^2 combos give this/)).toBeTruthy();
+    expect(screen.getByText(/^2 of your saved combos give this/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Basalt + Power" }));
     const faint = (name: string) => screen.getByRole("button", { name }).dataset.trace;
     expect([faint("Basalt"), faint("Power"), faint("Rings")]).toEqual([undefined, undefined, "off"]);
