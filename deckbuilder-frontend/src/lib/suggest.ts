@@ -37,6 +37,8 @@ export type Theme = {
   wants?: string[];
   /** Marks that only make a creature feed it: a Treasure that is sacrificed is no creature dying. */
   creatures?: string[];
+  /** A card that does both stands with what feeds it: Teysa Karlov doubles death triggers, and has none herself. */
+  feedsFirst?: boolean;
   /** Only cards of this type gain from it: nothing that sacrifices creatures helps an Aura into the graveyard. */
   only?: string;
   /** A card type that feeds it by being what it is. */
@@ -69,7 +71,10 @@ const CREATURE_TOKENS = ["creature-tokens", "token-copy", "populate", "saproling
 const JOINED: Theme[] = [
   { id: "etb", name: "Creatures entering", gains: ["etb", "alliance"], feeds: ["etb", "blink", "flicker", "copy-creature", ...CREATURE_TOKENS] },
   { id: "death", name: "Creatures dying", gains: ["dies", "aristocrats", "morbid"], feeds: ["aristocrats", "dies", "exploit", "devour"], creatures: ["sacrifice"] },
-  { id: "own-death", name: "Sacrificing it for its own death", gains: ["own-death"], feeds: ["aristocrats", "exploit", "devour"], only: "Creature" },
+  { id: "own-death", name: "Own death", gains: ["own-death"], feeds: ["own-death", "aristocrats", "exploit", "devour"], only: "Creature" },
+  // Only cards that double triggers cause own-death and enters-ability.
+  { id: "death-again", name: "Doubling death triggers", gains: ["dies", "aristocrats"], feeds: ["own-death"], feedsFirst: true },
+  { id: "etb-again", name: "Doubling enters triggers", gains: ["etb", "alliance"], feeds: ["enters-ability"], feedsFirst: true },
   { id: "fodder", name: "Tokens to sacrifice", gains: ["sacrifice"], wants: ["aristocrats"], feeds: CREATURE_TOKENS },
   { id: "tokens", name: "Making tokens", gains: ["tokens"], feeds: [...CREATURE_TOKENS, "tokens", "artifact-tokens", "enchantment-tokens"] },
   { id: "go-wide", name: "Having many creatures", gains: ["go-wide", "creature-tokens"], feeds: CREATURE_TOKENS },
@@ -190,7 +195,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     for (const piece of cards) {
       const { gain, feed, typed } = part(piece.card);
       // A card that does both stands with the ones that gain, where there are fewer of them.
-      if (gain) gains.push({ piece, why: mechanicLabel(gain) });
+      if (gain && !(theme.feedsFirst && feed)) gains.push({ piece, why: mechanicLabel(gain) });
       else if (feed) feeds.push({ piece, why: mechanicLabel(feed), marked: true });
       else if (typed) feeds.push({ piece, why: theme.type!.replaceAll("|", " or "), marked: false });
     }
