@@ -95,7 +95,9 @@ has("noncombat-damage", "direct-damage", "benefit", "Cares about noncombat damag
 has("must-block", "must-block", "cause", "Makes creatures block", /must be blocked|able to block [^.\n]* do so|blocks? [^.\n]*this (turn|combat) if able/);
 
 // Death and sacrifice -------------------------------------------------------------------------------
-has("dies", "dies", "benefit", "Triggers when it goes to the graveyard", /when(ever)? ~[^.\n,]* (enters or is put|is put) into a graveyard from the battlefield|when(ever)? ~ [^,.\n]*\bdies\b|when(ever)? ~ dies/, { own: true });
+/** Its own death, without "or another creature". */
+const OWN_DEATH = "when(ever)? ~(?![^,.\\n]* (or|and) (another|an?|one or more|other|equipped|enchanted) )([^,.\\n]* is put into (a|your) graveyard from the battlefield|( [^,.\\n]*)? dies\\b)";
+has("own-death", "own-death", "benefit", "Triggers when it goes to the graveyard", new RegExp(OWN_DEATH), { own: true });
 has("death-payoff", "aristocrats", "benefit", "Watches creatures die", /whenever (~ or )?(another|a|one or more)( other)?( nontoken)? creatures?( you control)? (dies?|die)\b/);
 custom("sacrifice-outlet", "aristocrats", "cause", "Sacrifices creatures as a cost", (words) =>
   isSpell(words) ? null : at(words.own, /(^|\n|, )sacrifice (a|another|two|two other|three|x|any number of)( other| nontoken)? (untapped )?creatures?( or [a-z]+)?:/));
@@ -307,7 +309,7 @@ has("bite", "bite", "cause", "One creature damages another", /deals? damage equa
 has("becomes-creature", "land-animation", "cause", "Turns a land into a creature", /lands?[^.\n]* (becomes?|are|is) (a |an )?(x|\d+)\/(x|\d+)[^.\n]*(creature|elemental)|~ becomes a \d+\/\d+[^\n]*it's still a land/);
 has("copies-creature", "copy-creature", "cause", "Becomes a copy of a creature", /(enters?|become|becomes) [^.\n]*(as )?a copy of [^.\n]*(creature|permanent)/, { not: /noncreature permanent/ });
 has("leaves", "ltb", "benefit", "Triggers when something leaves", /when(ever)? [^.\n,]*leaves the battlefield/, { not: /until ~ leaves/ });
-has("dies-any", "dies", "benefit", "Watches things die", /when(ever)? [^,.\n"]*(creatures?|tokens?|~|it|you control|permanent|aura)[^,.\n"]* (dies|die|is put into (a|your|its owner's) graveyard from the battlefield|are put into [^,\n]*graveyard from the battlefield)/, { not: /\broll/ });
+has("dies-any", "dies", "benefit", "Watches things die", /when(ever)? (?!~(?! or (another|an?) )[^,.\n"]* (dies|is put into))[^,.\n"]*(creatures?|tokens?|~|it|you control|permanent|aura)[^,.\n"]* (dies|die|is put into (a|your|its owner's) graveyard from the battlefield|are put into [^,\n]*graveyard from the battlefield)/, { not: /\broll/ });
 has("type-dies", "aristocrats", "benefit", "Watches creatures die", /whenever [^,.\n]*(creature|elf|goblin|zombie|vampire|you control|token)[^,.\n]* (dies|die)\b/, { not: /whenever (equipped|enchanted) creature dies/ });
 has("spells-instant-sorcery", "spellslinger", "benefit", "Cares about instants and sorceries", /instant (and|or|and\/or) sorcery (spells?|cards?)|instant, sorcery|instants? and sorcer(y|ies) you/);
 has("combat-other", "combat-trigger", "cause", "Triggers in combat", /whenever [^,.\n]*\b(attacks?|blocks?|becomes blocked|deals combat damage)\b|attacking creatures you control|at the beginning of combat|at end of combat/);

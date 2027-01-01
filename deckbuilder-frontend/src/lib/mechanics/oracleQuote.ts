@@ -32,6 +32,7 @@ const ALIASES: Record<string, string[]> = {
   "mana-fixing": ["any color", "add {", "basic land"],
   ritual: ["add {"],
   aristocrats: ["dies", "sacrifice"],
+  "own-death": ["dies", "graveyard from the battlefield"],
   blink: ["exile"],
   flicker: ["exile"],
   bounce: ["owner's hand", "your hand", "their hand"],
