@@ -238,7 +238,7 @@ function effects(raw: string, named: Who = {}): Fact[] {
     if ((found = clause.match(/^(.+?) (?:gets?|gains?|has|have) (.+)/))) out.push(...granted(thing(found[1].replace(/ each$/, "")), found[2]));
     if (/can't be blocked/.test(clause)) add("evasive", thing(clause.split("can't")[0]));
     if ((found = clause.match(/target ([^.]+?)(?: until| to | gets?| gains?| deals?|$)/)) && !/target (player|opponent)/.test(clause)) last = who(found[1]);
-    if ((found = clause.match(/search your library for (.+)/))) last = { ...who(clause.slice(clause.indexOf("for") + 3).split(",")[0]), side: "you" };
+    if (clause.includes("search your library for ")) last = { ...who(clause.slice(clause.indexOf("for") + 3).split(",")[0]), side: "you" };
   }
   return out;
 }
