@@ -74,4 +74,12 @@ describe("synergies suggested by card marks", () => {
     const found = suggestFor(deck.map((item) => item.piece), marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
     expect(found.sort()).toEqual(["altar > solemn", "altar mogg > artist", "cultivate > cobra", "krenko > altar", "krenko > cradle", "sword > puresteel"]);
   });
+
+  it("puts what doubles a trigger beside the cards that have it", () => {
+    const made = (name: string, type_line: string, list: string) => ({ piece: { cmc: 1, card: { ...piece("Bolt").card, id: name, oracle_id: name, name, type_line } }, list });
+    const deck = [made("teysa", "Creature", "+own-death -dies -aristocrats"), made("solemn", "Artifact Creature", "-own-death -enters-ability"), made("artist", "Creature", "-dies"), made("panharmonicon", "Artifact", "+enters-ability -etb"), made("tremors", "Enchantment", "-etb")];
+    const marks = deck.flatMap(({ piece, list }) => list.split(" ").map((mark) => ({ key: piece.card.id, mechanic: mark.slice(1), relation: mark[0] === "+" ? "cause" as const : "benefit" as const })));
+    const found = suggestFor(deck.map((item) => item.piece), marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
+    expect(found.sort()).toEqual(["panharmonicon > solemn", "panharmonicon > tremors", "teysa > artist", "teysa > solemn"]);
+  });
 });

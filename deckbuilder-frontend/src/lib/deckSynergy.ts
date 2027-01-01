@@ -14,7 +14,7 @@ import type { CommunityMark } from "./synergy/engine";
 /** Of 1,000 nonland cards, how many feed each theme and how many gain from it. The rest are rarer. */
 const USUAL = Object.fromEntries(
   `
-  etb:156,37 death:62,34 own-death:34,17 fodder:143,39 tokens:184,10 go-wide:139,11 plus1:103,22 lifegain:82,19 graveyard:61,12 discard:44,5 draw:245,33 landfall:40,16 lands-matter:42,20 spells:134,24
+  etb:156,37 death:62,34 own-death:35,17 death-again:1,33 etb-again:1,37 fodder:143,39 tokens:184,10 go-wide:139,11 plus1:103,22 lifegain:82,19 graveyard:61,12 discard:44,5 draw:245,33 landfall:40,16 lands-matter:42,20 spells:134,24
   artifacts:255,44 artifact-tokens:61,4 artifact-etb:0,8 attackers:0,14 opponent-draws:0,6 extra-combat:6,0 enchantments:187,23 gear:35,11 aura:26,10 connect:22,46 toughness:15,9 stax:18,0 rocks:40,1 dorks:48,3 cost-reduce:44,1 combat-trigger:71,0
   evasion:16,0 goad:7,0 ping:6,0 lifeloss:19,4 historic:0,5 vehicles:7,4 pw:15,13 sagas:19,3 counterspell:16,1 removal:103,0 wipe:25,0 theft:20,0 hate:8,0
   morph:7,2 bounce:24,0 exile:10,2 reanimate:21,0 flashback:9,1 impulse:28,1 tutor:44,0 ramp:110,0 conditional-ramp:57,0 mana-fixing:79,0 ritual:19,0 rogues:13,2 shamans:12,1 druids:37,1 allies:7,3
