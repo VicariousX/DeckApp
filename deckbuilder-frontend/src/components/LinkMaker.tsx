@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ComboCard, ComboOutcome } from "../lib/combos";
+import { choicesOf, type ComboCard, type ComboOutcome } from "../lib/combos";
 import {
   addPayoffs, addToDraft, draftHas, draftKind, draftNeeds, draftOutcome, OUTCOMES, payoffKey, PAYOFFS, removeFromDraft, RESULTS, ROLES, type DraftPart, type LinkDraft,
 } from "../lib/links";
@@ -39,6 +39,7 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
   const results = draft.kind ? RESULTS[draft.kind] : [...RESULTS.combo, ...RESULTS.synergy];
   const title = draft.editing ? "Edit link" : "New link";
   const swap = draft.parts.find((part) => part.id === draft.swapFor);
+  const beside = draft.parts.flatMap((part) => part.cards).find((card) => card.oracle_id.toLowerCase() === draft.joinTo);
   const panel = useRef<HTMLElement>(null);
 
   // The panel starts below the page's header and sticks once that has scrolled away.
@@ -74,16 +75,18 @@ export function LinkMaker({ draft, onChange, onSave, onClose, hint, nearby = [],
               onRole={(role) =>
                 onChange((now) => ({ ...now, parts: now.parts.map((item) => (item.id === part.id ? { ...item, role } : item)) }))
               }
-              onSwap={() => onChange((now) => ({ ...now, swapFor: now.swapFor === part.id ? null : part.id }))}
+              joining={draft.joinTo}
+              onSwap={() => onChange((now) => ({ ...now, joinTo: null, swapFor: now.swapFor === part.id ? null : part.id }))}
+              onJoin={(oracle) => onChange((now) => ({ ...now, swapFor: null, joinTo: now.joinTo === oracle ? null : oracle }))}
               onRemove={(card) => onChange((now) => removeFromDraft(now, part.id, card.oracle_id.toLowerCase()))}
             />
-            <span className={styles.plus} aria-hidden>+</span>
+            <span className={styles.plus}>and</span>
           </div>
         ))}
         <LinkCardField
-          key={draft.swapFor ?? "next"}
-          label={swap ? `Swap for ${swap.cards[0].name}` : draft.parts.length ? "Next card" : "First card"}
-          focusFirst={Boolean(swap)}
+          key={draft.joinTo ?? draft.swapFor ?? "next"}
+          label={beside ? `Needed with ${beside.name}` : swap ? `Or, instead of ${choicesOf(swap).length > 1 ? "these" : swap.cards[0].name}` : draft.parts.length ? "Next card" : "First card"}
+          focusFirst={Boolean(swap || beside)}
           nearby={nearby}
           nearbyNote={nearbyNote}
           refuse={(card) => (draftHas(draft, card.oracle_id.toLowerCase()) ? `${card.name} is already in this link.` : "")}
@@ -189,28 +192,49 @@ function PayoffField({ name, payoffs, onChange }: { name: string; payoffs: strin
   );
 }
 
-function Part({ part, swapping, onRole, onSwap, onRemove }: {
+function Part({ part, swapping, joining, onRole, onSwap, onJoin, onRemove }: {
   part: DraftPart;
   swapping: boolean;
+  /** The card whose companion is being picked. */
+  joining: string | null;
+  onJoin: (oracle: string) => void;
   onRole: (role: string) => void;
   onSwap: () => void;
   onRemove: (card: ComboCard) => void;
 }) {
-  const many = part.cards.length > 1;
+  const choices = choicesOf(part);
+  const many = choices.length > 1;
   return (
     <section className={styles.part} data-many={many || undefined} data-swapping={swapping || undefined}>
-      {many && <p className={styles.oneOf}>One of these {COUNT[part.cards.length] ?? part.cards.length}</p>}
-      {part.cards.map((card) => (
-        <div key={card.oracle_id} className={styles.card}>
-          <LinkArt card={card} className={styles.art} />
-          <strong>{card.name}</strong>
-          <button type="button" className={`btn-icon ${styles.out}`} aria-label={`Remove ${card.name}`} onClick={() => onRemove(card)}>×</button>
-        </div>
-      ))}
+      {many && <p className={styles.oneOf}>One of these {COUNT[choices.length] ?? choices.length}</p>}
+      {choices.map((choice, at) => {
+        const last = choice[choice.length - 1];
+        const on = choice.some((card) => card.oracle_id.toLowerCase() === joining);
+        return (
+          <Fragment key={choice[0].oracle_id}>
+            {at > 0 && <p className={styles.or}>or</p>}
+            <div className={styles.choice} data-together={choice.length > 1 || undefined} data-joining={on || undefined}>
+              {choice.map((card, i) => (
+                <div key={card.oracle_id} className={styles.card}>
+                  {i > 0 && <small>and</small>}
+                  <LinkArt card={card} className={styles.art} />
+                  <strong>{card.name}</strong>
+                  {many && card === last && (
+                    <button type="button" className={`btn-action ${styles.join}`} aria-pressed={on} aria-label={`Add a card needed with ${card.name}`} title="Add a card that is needed with this one" onClick={() => onJoin(card.oracle_id.toLowerCase())}>
+                      {on ? "Cancel" : "And…"}
+                    </button>
+                  )}
+                  <button type="button" className={`btn-icon ${styles.out}`} aria-label={`Remove ${card.name}`} onClick={() => onRemove(card)}>×</button>
+                </div>
+              ))}
+            </div>
+          </Fragment>
+        );
+      })}
       <div className={styles.does}>
         <RoleField value={part.role} label={`Role of ${part.cards[0].name}`} onChange={onRole} />
-        <button type="button" className={`btn-action ${styles.swap}`} aria-pressed={swapping} onClick={onSwap}>
-          {swapping ? "Cancel swap" : "Add a swap"}
+        <button type="button" className={`btn-action ${styles.swap}`} aria-pressed={swapping} aria-label={swapping ? "Cancel" : `Add another choice beside ${part.cards[0].name}`} title="Add a card that does instead" onClick={onSwap}>
+          {swapping ? "Cancel" : "Or…"}
         </button>
       </div>
     </section>

@@ -6,7 +6,7 @@ import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../.
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
-import { slotOf, webGraph, type WebLink } from "../../lib/web/graph";
+import { linksMerge, slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ExpandIcon, OutlineIcon, ShrinkIcon } from "../ToolIcons";
@@ -24,6 +24,7 @@ const KINDS: { id: ComboKind | "all"; label: string }[] = [
 ];
 const PHONE = 900;
 const OUTLINE = "deckapp.web.outline";
+const APART = "deckapp.web.apart";
 
 type Props = {
   /** Names this web, so its arrangement is found again. */
@@ -57,6 +58,7 @@ export function LinkWorkspace({
   const phone = useIsMobile(PHONE);
   const [kind, setKind] = useState<ComboKind | "all">("all");
   const [outline, setOutline] = useState(() => !phone && localStorage.getItem(OUTLINE) === "1");
+  const [merge, setMerge] = useState(() => localStorage.getItem(APART) !== "1");
   const [find, setFind] = useState("");
   const [lit, setLit] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ card: string; at: DOMRect } | null>(null);
@@ -65,8 +67,9 @@ export function LinkWorkspace({
   const web = useRef<WebHandle>(null);
 
   // Everything keeps its place while the web is filtered, so the whole web is what gets arranged.
-  const whole = useMemo(() => webGraph(combos, inDeck), [combos, inDeck]);
-  const shown = useMemo(() => (kind === "all" ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck)), [whole, combos, inDeck, kind]);
+  const whole = useMemo(() => webGraph(combos, inDeck, merge), [combos, inDeck, merge]);
+  const merges = useMemo(() => linksMerge(combos), [combos]);
+  const shown = useMemo(() => (kind === "all" ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck, merge)), [whole, combos, inDeck, kind, merge]);
   const { spots, working, canUndo, move, undo, tidy } = useWebSpots(`${id}${phone ? ".tall" : ""}`, whole, phone, () => ({
     w: stage.current?.clientWidth || 1000,
     h: stage.current?.clientHeight || 600,
@@ -79,7 +82,9 @@ export function LinkWorkspace({
   }, [phone, drafting]);
 
   // What was picked can be gone: deleted, or changed on another device.
-  const picked: WebFocus = focus?.link
+  const picked: WebFocus = focus?.result
+    ? shown.outcomes.some((outcome) => outcome.id === focus.result) ? focus : null
+    : focus?.link
     ? shown.links.some((link) => link.id === focus.link) ? focus : null
     : focus && shown.cards.has(focus.card!) ? focus : null;
   const inDraft = useMemo(() => draft && new Set(draft.parts.flatMap((part) => part.cards).map((card) => card.oracle_id.toLowerCase())), [draft]);
@@ -96,6 +101,11 @@ export function LinkWorkspace({
   function toggleOutline() {
     setOutline(!outline);
     if (!phone) localStorage.setItem(OUTLINE, outline ? "0" : "1");
+  }
+
+  function toggleMerge() {
+    setMerge(!merge);
+    localStorage.setItem(APART, merge ? "1" : "0");
   }
 
   function look(text: string, enter: boolean) {
@@ -120,6 +130,11 @@ export function LinkWorkspace({
             <button key={item.id} type="button" className="btn-choice" aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>
           ))}
         </div>
+        {merges && (
+          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Draw combos with the same result as one, with “and” and “or” between their cards" onClick={toggleMerge}>
+            Merge results
+          </button>
+        )}
         {suggestions && (suggestions.total > 0 || !suggestions.on) && (
           <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={suggestions.on} title="Synergies found from the marks on this deck’s cards" onClick={suggestions.toggle}>
             Suggestions

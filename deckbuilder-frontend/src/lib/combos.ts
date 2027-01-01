@@ -15,6 +15,8 @@ export type ComboColumn = {
   note?: string;
   face: number;
   cards: ComboCard[];
+  /** Cards here that are only enough together, by oracle id: "this one, or these two". The rest each do alone. */
+  together?: string[][];
 };
 
 export type ComboLink = {
@@ -58,6 +60,17 @@ export type ComboLock = {
   gains?: string[];
   updated_at: string;
 };
+
+/** What can fill a part. Any one of these is enough, and every card in it is needed. */
+export function choicesOf(part: Pick<ComboColumn, "cards" | "together">): ComboCard[][] {
+  const groups = (part.together ?? []).map((ids) => new Set(ids.map((id) => id.toLowerCase())));
+  const groupOf = (card: ComboCard) => groups.find((ids) => ids.has(card.oracle_id.toLowerCase()));
+  return part.cards.flatMap((card, i) => {
+    const group = groupOf(card);
+    if (!group) return [[card]];
+    return part.cards.findIndex((other) => groupOf(other) === group) === i ? [part.cards.filter((other) => groupOf(other) === group)] : [];
+  });
+}
 
 export function pairKey(first: string, second: string): string {
   const a = first.toLowerCase();

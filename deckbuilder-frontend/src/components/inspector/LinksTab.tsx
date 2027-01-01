@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { comboCardFrom, type ComboCard, type ComboLock } from "../../lib/combos";
+import { choicesOf, comboCardFrom, type ComboCard, type ComboLock } from "../../lib/combos";
 import { applyDraft, cardsIn, draftOf, hasCard, joinDraft, kindOf, newDraft, payoffsOf, roleOf, type LinkDraft } from "../../lib/links";
 import { comboStore, useCombos } from "../../services/comboStore";
 import type { ScryfallCard } from "../../types/scryfallCard";
@@ -78,7 +78,7 @@ function CardLinks({ card, onLeave }: { card: ComboCard; onLeave?: () => void })
           <h3>{partner.name} is already in {theirs.length === 1 ? "a link" : `${theirs.length} links`}</h3>
           <button type="button" className={`btn-icon ${styles.close}`} aria-label="Back" onClick={() => setPartner(null)}>×</button>
         </header>
-        <p className={styles.quiet}>If {card.name} does the same job as a card in one of these, it can join as a swap.</p>
+        <p className={styles.quiet}>If {card.name} does the same job as a card in one of these, it can join as an “or”.</p>
         {theirs.map((combo) => (
           <LinkBlock key={combo.id} combo={combo} mark={idOf(partner)}>
             {hasCard(combo, oracle) ? (
@@ -144,13 +144,13 @@ function LinkBlock({ combo, mark, onEdit, children }: { combo: ComboLock; mark: 
         {combo.columns.filter((column) => column.cards.length > 0).map((column) => (
           <li key={column.id} data-many={column.cards.length > 1 || undefined}>
             <div>
-              {column.cards.map((item, i) => (
+              {choicesOf(column).flatMap((choice, at) => choice.map((item, i) => (
                 <span key={item.oracle_id} className={styles.card} data-mark={idOf(item) === mark || undefined}>
-                  {i > 0 && <small>or</small>}
+                  {(i > 0 || at > 0) && <small>{i > 0 ? "and" : choice.length > 1 ? "or together" : "or"}</small>}
                   <LinkArt card={item} className={styles.tinyArt} />
                   {item.name}
                 </span>
-              ))}
+              )))}
             </div>
             <em>{roleOf(column)}</em>
             {column.note && <p>{column.note}</p>}

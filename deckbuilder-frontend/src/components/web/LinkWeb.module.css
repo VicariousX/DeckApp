@@ -154,17 +154,42 @@
   font-weight: 500;
 }
 
-.fork rect {
+/* Round for a choice and square for things that belong together, so they differ without reading them. */
+.gate {
+  cursor: pointer;
+  transition: opacity 0.25s;
+}
+
+.gate[data-off] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gate rect {
   fill: var(--color-surface);
-  stroke: var(--color-text-muted);
+  stroke: var(--link-combo);
+  stroke-width: 1.5;
+}
+
+.gate[data-op="any"] rect {
   stroke-dasharray: 4 3;
 }
 
-.fork text {
+.gate text {
   fill: var(--color-text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   text-anchor: middle;
+}
+
+.hub .or rect {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
+.hub .or text {
+  fill: var(--color-text);
+  font-size: 13px;
 }
 
 /* The picture fades and the name stays readable. */
@@ -227,6 +252,7 @@
 @media (prefers-reduced-motion: reduce) {
   .line,
   .hub,
+  .gate,
   .card {
     transition: none;
   }

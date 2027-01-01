@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { linkArtOf } from "../../lib/linkArt";
 import { hasSwaps } from "../../lib/ways";
-import { cardKey, clashesOf, hubKey, linksOf, slotOf, type WebCard, type WebGraph, type WebLink } from "../../lib/web/graph";
+import { cardKey, clashesOf, drawn, hubKey, isResult, linksOf, slotOf, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
 import { BEND, type Spot, type Spots } from "../../lib/web/layout";
-import { boxesOf, labelWidth, LINE_HEIGHT, namedInOverview, radiusOf, ringOf, wordScale, type WebFocus } from "../../lib/web/view";
+import { boxesOf, GATE, labelWidth, LINE_HEIGHT, namedInOverview, OR_WIDTH, radiusOf, ringOf, startsWithOr, wordScale, type WebFocus } from "../../lib/web/view";
 import styles from "./LinkWeb.module.css";
 
 export type WebHandle = { zoom: (times: number) => void; fit: () => void };
@@ -31,7 +31,7 @@ type Props = {
 };
 
 type Camera = { x: number; y: number; s: number };
-type Hit = { card?: string; link?: string; pair?: boolean };
+type Hit = { card?: string; outcome?: string; gate?: string; pair?: boolean };
 type Drag = { keys: string[]; from: Spot; moved: boolean };
 
 const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -48,6 +48,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   const view = useRef<SVGGElement>(null);
   const pull = useRef<SVGPathElement>(null);
   const ring = useMemo(() => (picked ? null : ringOf(graph, focus, phone)), [graph, focus, phone, picked]);
+  const scene = useMemo(() => sceneOf(graph, ring?.outcomes), [graph, ring]);
 
   /** Where things are now, on their way to where they belong. */
   const at = useRef<Spots>({});
@@ -72,10 +73,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   const pointed = picked ? null : hovered ?? lit;
   const asked = picked ? null : pointed ? { link: focus?.link, card: pointed } : focus;
   const dimmed = pointed ? clashesOf(graph, asked) : clashes;
-  const parted = (link: WebLink, card: string) => {
-    const from = asked?.card;
-    return Boolean(from && link.cards.includes(from) && !slotOf(link, from)!.cards.includes(card) && !link.works(from, card));
-  };
+  const parted = (outcome: WebOutcome, line: WebLine) => Boolean(asked?.card && outcome.cards.includes(asked.card) && line.cards.every((card) => dimmed.has(card)));
   // Which cards go with the open one is asked and answered inside one link.
   const own = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
   const paired = own.length === 1 && !own[0].suggested && hasSwaps(own[0].combo) ? own[0] : undefined;
@@ -97,9 +95,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       const a = at.current[el.dataset.from!];
       const b = at.current[el.dataset.to!];
       if (!a || !b) continue;
-      const fork = el.dataset.fork?.split(" ").map(Number);
-      const via = fork && { x: fork[0], y: fork[1] };
-      el.setAttribute("d", `M${a.x} ${a.y}${via ? curve(a, via) + curve(via, b) : curve(a, b)}`);
+      el.setAttribute("d", `M${a.x} ${a.y}${curve(a, b)}`);
     }
   }, []);
 
@@ -156,7 +152,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       }
       const w = right - box.left;
       const h = bottom - box.top;
-      const shown = boxesOf(graph, phone, Boolean(ring)).flatMap((node) => {
+      const shown = boxesOf(graph, phone, ring?.outcomes).flatMap((node) => {
         const spot = ring ? ring.spots[node.id] : goals.current[node.id];
         return spot ? [{ ...node, ...spot }] : [];
       });
@@ -196,7 +192,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
     latestFit.current = fit;
   });
   // New links get their places a moment later, and only then can the camera take them in.
-  const seen = `${graph.links.filter((link) => spots[hubKey(link.id)]).map((link) => link.id).join()}|${focus?.link ?? ""}|${focus?.link ? "" : focus?.card ?? ""}|${Boolean(picked)}`;
+  const seen = `${graph.outcomes.filter((outcome) => spots[hubKey(outcome.id)]).map((outcome) => outcome.id).join()}|${focus?.link ?? focus?.result ?? ""}|${focus?.link ? "" : focus?.card ?? ""}|${Boolean(picked)}`;
   useEffect(() => {
     const timer = requestAnimationFrame(() => latestFit.current());
     return () => cancelAnimationFrame(timer);
@@ -255,8 +251,8 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   function press(hit: Hit) {
     onHover(null);
     if (hit.pair && paired) onPair(paired.id, focus!.card!, hit.card!);
-    else if (hit.link) {
-      if (!picked) onFocus({ link: hit.link });
+    else if (hit.outcome) {
+      if (!picked) onFocus(isResult(hit.outcome) ? { result: hit.outcome } : { link: hit.outcome });
     } else if (hit.card) {
       if (picked) onPick(hit.card);
       else if (focus?.link) onFocus({ link: focus.link, card: focus.card === hit.card ? undefined : hit.card });
@@ -279,15 +275,21 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       hand.pan = hand.drag = hand.hit = null;
       return;
     }
-    const el = target.closest<SVGElement>("[data-card], [data-link]");
-    hand.hit = el ? { card: el.dataset.card, link: el.dataset.link, pair: Boolean(target.closest("[data-pair]")) } : null;
+    const el = target.closest<SVGElement>("[data-card], [data-outcome]");
+    hand.hit = el ? { card: el.dataset.card, outcome: el.dataset.outcome, gate: el.dataset.gate, pair: Boolean(target.closest("[data-pair]")) } : null;
     if (target.closest("[data-pull]") && hand.hit?.card) hand.pull = hand.hit.card;
     else if (hand.hit && !ring) {
-      const link = hand.hit.link ? graph.links.find((item) => item.id === hand.hit!.link) : undefined;
-      // A link takes along the cards that only it uses.
-      const keys = link
-        ? [hubKey(link.id), ...link.cards.filter((card) => linksOf(graph, card).length === 1).map(cardKey)]
-        : [cardKey(hand.hit.card!)];
+      const { card, gate, outcome: id } = hand.hit;
+      const outcome = graph.outcomes.find((item) => item.id === id);
+      const alone = (own: string[]) => own.filter((item) => graph.outcomes.filter((other) => other.cards.includes(item)).length === 1).map(cardKey);
+      // A label takes along its gates and the cards that only it uses, and a gate what is below it.
+      const gates = outcome ? drawn(outcome, graph).gates : [];
+      const from = gates.find((item) => item.key === gate);
+      const keys = card
+        ? [cardKey(card)]
+        : from
+          ? [from.key, ...alone(from.cards)]
+          : [hubKey(outcome!.id), ...gates.map((item) => item.key), ...alone(outcome!.cards)];
       hand.drag = { keys, from: inWorld(point), moved: false };
     } else hand.pan = { ...point, cx: camera.current.x, cy: camera.current.y };
   }
@@ -354,14 +356,13 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   function keyDown(e: KeyboardEvent<SVGSVGElement>) {
     if (e.key === "Escape" && focus && !picked) onFocus(null);
     if (e.key !== "Enter" && e.key !== " ") return;
-    const el = (e.target as Element).closest<SVGElement>("[data-card], [data-link]");
+    const el = (e.target as Element).closest<SVGElement>("[data-card], [data-outcome]");
     if (!el) return;
     e.preventDefault();
-    press({ card: el.dataset.card, link: el.dataset.link });
+    press({ card: el.dataset.card, outcome: el.dataset.outcome });
   }
 
   const hiddenBy = (card: string) => Boolean(ring && !ring.spots[cardKey(card)]);
-  const forkOf = (slot: string) => ring?.forks.find((fork) => fork.slot === slot);
 
   return (
     <svg
@@ -383,45 +384,31 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       onPointerLeave={() => onHover(null)}
     >
       <g ref={view}>
-        {graph.links.flatMap((link) =>
-          link.slots.flatMap((slot) =>
-            slot.cards.map((card) => {
-              const fork = forkOf(slot.id);
-              const off = ring && !(ring.spots[hubKey(link.id)] && ring.spots[cardKey(card)]);
-              return (
-                <path
-                  key={`${slot.id}|${card}`}
-                  className={styles.line}
-                  data-kind={link.kind}
-                  data-suggested={link.suggested || undefined}
-                  data-from={hubKey(link.id)}
-                  data-to={cardKey(card)}
-                  data-fork={fork ? `${fork.x} ${fork.y}` : undefined}
-                  data-missing={graph.cards.get(card)!.missing || undefined}
-                  data-clash={parted(link, card) || undefined}
-                  data-off={off || undefined}
-                />
-              );
-            })
-          )
-        )}
+        {scene.lines.map(({ line, outcome, off }) => (
+          <path
+            key={`${line.from}|${line.to}`}
+            className={styles.line}
+            data-kind={outcome.kind}
+            data-suggested={outcome.suggested || undefined}
+            data-from={line.from}
+            data-to={line.to}
+            data-missing={line.missing || undefined}
+            data-clash={parted(outcome, line) || undefined}
+            data-off={off || undefined}
+          />
+        ))}
         <path ref={pull} className={styles.pull} />
-        {graph.links.map((link) => (
-          <Hub key={link.id} link={link} words={words} off={Boolean(ring && !ring.spots[hubKey(link.id)])} named={link.kind === "combo" || link.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
+        {scene.hubs.map(({ outcome, off }) => (
+          <Hub key={outcome.id} outcome={outcome} words={words} off={off} named={outcome.kind === "combo" || outcome.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
         ))}
-        {ring?.forks.map((fork) => (
-          <g key={fork.slot} className={styles.fork} transform={`translate(${fork.x} ${fork.y}) scale(${words})`}>
-            <rect x={-43} y={-12} width={86} height={24} rx={8} />
-            <text y={4.5}>one of {COUNT[fork.count] ?? fork.count}</text>
-          </g>
-        ))}
+        {scene.gates.map(({ gate, outcome, off }) => <GateMark key={gate.key} gate={gate} outcome={outcome} words={words} off={off} full={Boolean(ring) && !off} />)}
         {cards.map((card) => (
           <Node
             key={card.id}
             card={card}
             clip={`${id}-${card.degree}`}
             words={words * (phone ? 0.9 : 1)}
-            named={ring ? !phone || Boolean(focus?.link) || focus?.card === card.id || linksOf(graph, focus?.card ?? "").length === 1 : namedInOverview(card, phone)}
+            named={ring ? !phone || Boolean(focus?.link || focus?.result) || focus?.card === card.id || linksOf(graph, focus?.card ?? "").length === 1 : namedInOverview(card, phone)}
             role={roles.get(card.id) ?? ""}
             off={hiddenBy(card.id)}
             marked={lit === card.id || (picked ? picked.has(card.id) : focus?.card === card.id)}
@@ -446,35 +433,90 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
 function rolesFor(graph: WebGraph, focus: WebFocus): Map<string, string> {
   const roles = new Map<string, string>();
   if (!focus) return roles;
-  const links = focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card!);
+  const links = focus.link
+    ? graph.links.filter((link) => link.id === focus.link)
+    : focus.result ? graph.outcomes.find((outcome) => outcome.id === focus.result)?.links ?? [] : linksOf(graph, focus.card!);
   for (const link of links) {
     for (const slot of link.slots) {
-      for (const card of slot.cards) if (!roles.has(card) && (focus.link || card !== focus.card)) roles.set(card, slotOf(link, card)!.role);
+      for (const card of slot.cards) if (!roles.has(card) && (!focus.card || focus.link || card !== focus.card)) roles.set(card, slotOf(link, card)!.role);
     }
   }
   return roles;
 }
 
-function Hub({ link, words, off, named }: { link: WebLink; words: number; off: boolean; named: boolean }) {
-  const w = labelWidth(link);
+type Scene = {
+  hubs: { outcome: WebOutcome; off: boolean }[];
+  gates: { gate: WebGate; outcome: WebOutcome; off: boolean }[];
+  lines: { line: WebLine; outcome: WebOutcome; off: boolean }[];
+};
+
+/** All that is drawn. What a pick leaves out stays, unseen, so it can fade and come back. */
+function sceneOf(graph: WebGraph, picked?: WebOutcome[]): Scene {
+  const scene: Scene = { hubs: [], gates: [], lines: [] };
+  const seen = new Set<string>();
+  const add = (outcome: WebOutcome, off: boolean) => {
+    const { gates, lines } = drawn(outcome, graph);
+    const fresh = (key: string) => !seen.has(key) && Boolean(seen.add(key));
+    if (fresh(hubKey(outcome.id))) scene.hubs.push({ outcome, off });
+    for (const gate of gates) if (fresh(gate.key)) scene.gates.push({ gate, outcome, off });
+    for (const line of lines) if (fresh(`${line.from}|${line.to}`)) scene.lines.push({ line, outcome, off });
+  };
+  for (const outcome of picked ?? []) add(outcome, false);
+  for (const outcome of graph.outcomes) add(outcome, Boolean(picked));
+  // The same order each time, or things would be taken out and put back while they move.
+  const id = (item: { outcome: WebOutcome }) => item.outcome.id;
+  scene.hubs.sort((a, b) => id(a).localeCompare(id(b)));
+  scene.gates.sort((a, b) => a.gate.key.localeCompare(b.gate.key));
+  scene.lines.sort((a, b) => id(a).localeCompare(id(b)) || `${a.line.from}${a.line.to}`.localeCompare(`${b.line.from}${b.line.to}`));
+  return scene;
+}
+
+const gateText = ({ op, size }: WebGate) => (op === "any" ? `one of ${COUNT[size] ?? size}` : size === 2 ? "both" : `all ${COUNT[size] ?? size}`);
+
+/** Says whether one of the things under it is enough, or all of them are needed. */
+function GateMark({ gate, outcome, words, off, full }: { gate: WebGate; outcome: WebOutcome; words: number; off: boolean; full: boolean }) {
+  const text = full ? gateText(gate) : gate.op === "any" ? "or" : "and";
+  const w = Math.max(GATE.w, text.length * 7.2 + 18);
+  return (
+    <g className={styles.gate} data-at={gate.key} data-gate={gate.key} data-outcome={outcome.id} data-op={gate.op} data-off={off || undefined}>
+      <title>{gate.op === "any" ? "One of these is enough" : "These are needed together"}</title>
+      <g transform={`scale(${words})`}>
+        <rect x={-w / 2} y={-GATE.h / 2} width={w} height={GATE.h} rx={gate.op === "any" ? GATE.h / 2 : 5} />
+        <text y={4.5}>{text}</text>
+      </g>
+    </g>
+  );
+}
+
+function Hub({ outcome, words, off, named }: { outcome: WebOutcome; words: number; off: boolean; named: boolean }) {
+  const w = labelWidth(outcome);
+  const or = startsWithOr(outcome);
+  const many = outcome.links.length > 1;
   return (
     <g
       className={styles.hub}
-      data-at={hubKey(link.id)}
-      data-link={link.id}
-      data-kind={link.kind}
-      data-suggested={link.suggested || undefined}
-      data-ready={link.ready || undefined}
+      data-at={hubKey(outcome.id)}
+      data-outcome={outcome.id}
+      data-kind={outcome.kind}
+      data-suggested={outcome.suggested || undefined}
+      data-ready={outcome.ready || undefined}
       data-off={off || undefined}
       role="button"
       tabIndex={off ? -1 : 0}
-      aria-label={`${link.name}, ${link.suggested ? "suggested" : link.kind}`}
+      aria-label={`${outcome.name}, ${outcome.suggested ? "suggested" : many ? `${outcome.links.length} combos` : outcome.kind}`}
     >
       <g transform={`scale(${words})`}>
         {named ? (
           <>
             <rect x={-w / 2} y={-14} width={w} height={28} rx={9} />
-            <text y={5}>{link.label}</text>
+            <text x={or ? -OR_WIDTH / 2 : 0} y={5}>{outcome.label}</text>
+            {or && (
+              <g className={styles.or} transform={`translate(${w / 2 - OR_WIDTH / 2 - 3} 0)`}>
+                <title>Any one of these is enough</title>
+                <rect x={-OR_WIDTH / 2} y={-11} width={OR_WIDTH} height={22} rx={7} />
+                <text y={4.5}>or</text>
+              </g>
+            )}
           </>
         ) : (
           <>

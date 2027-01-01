@@ -185,6 +185,20 @@
   transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.2s;
 }
 
+/* Cards that are needed together share the reel, each showing one side. */
+.face[data-half] {
+  right: auto;
+  left: calc(0.5rem + (100% - 1rem) / var(--of) * var(--at));
+  width: calc((100% - 1rem) / var(--of));
+  aspect-ratio: auto;
+  height: calc(100% - 2 * var(--peek));
+  border-radius: 6px;
+}
+
+.face[data-half] img {
+  object-position: 0 0;
+}
+
 .reel[data-held] .face {
   cursor: grabbing;
   transition: none;

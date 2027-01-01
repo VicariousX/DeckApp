@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { toggleLink, type ComboCard, type ComboColumn, type ComboLock } from "../lib/combos";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { choicesOf, toggleLink, type ComboCard, type ComboColumn, type ComboLock } from "../lib/combos";
 import { roleOf } from "../lib/links";
 import { clashesIn, hasSwaps, waysOf, worksIn, worksWithText } from "../lib/ways";
 import { shortName } from "../lib/web/graph";
@@ -11,7 +11,12 @@ import styles from "./CombinationLock.module.css";
 const PICTURES = 48;
 
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
-const faceOf = (part: ComboColumn) => part.cards[wrap(part.face || 0, part.cards.length)];
+/** The choice a reel shows, as its place among the choices. `face` is kept as the place of a card. */
+const spotOf = (part: ComboColumn) => {
+  const card = part.cards[wrap(part.face || 0, part.cards.length)];
+  return choicesOf(part).findIndex((choice) => choice.includes(card));
+};
+const shownOn = (part: ComboColumn) => choicesOf(part)[spotOf(part)];
 
 type Props = {
   combo: ComboLock;
@@ -21,7 +26,7 @@ type Props = {
 };
 
 /**
- * One reel for every part, set to one card each. It opens when the cards showing go together, and
+ * One reel for every part, set to one choice each. It opens when the cards showing go together, and
  * otherwise says which two don't, so that can be corrected or turned past.
  */
 export function CombinationLock({ combo, onUpdate, onOpen, onContext }: Props) {
@@ -31,11 +36,12 @@ export function CombinationLock({ combo, onUpdate, onOpen, onContext }: Props) {
   const parts = combo.columns.filter((part) => part.cards.length > 0);
   const works = useMemo(() => worksIn(combo), [combo]);
   const ways = useMemo(() => waysOf(combo), [combo]);
-  const faces = parts.map(faceOf);
-  const clashes = clashesIn(faces, works);
+  const faces = parts.map(shownOn);
+  const cards = faces.flat();
+  const clashes = clashesIn(cards, works);
   const opens = parts.length > 1 && !clashes.length;
   const swaps = hasSwaps(combo);
-  const at = ways.findIndex((way) => way.every((card, i) => card.oracle_id === faces[i].oracle_id));
+  const at = ways.findIndex((way) => way.length === cards.length && way.every((card, i) => card.oracle_id === cards[i].oracle_id));
   const asked = parts.find((part) => part.id === about);
 
   if (parts.length < 2) return <p className={styles.quiet}>Add a second part with Edit to try combinations.</p>;
@@ -46,13 +52,13 @@ export function CombinationLock({ combo, onUpdate, onOpen, onContext }: Props) {
   }
 
   function show(way: ComboCard[]) {
-    const next = new Map(parts.map((part, i) => [part.id, part.cards.findIndex((card) => card.oracle_id === way[i].oracle_id)]));
+    const next = new Map(parts.map((part) => [part.id, part.cards.findIndex((card) => way.some((other) => other.oracle_id === card.oracle_id))]));
     onUpdate((now) => ({ ...now, columns: now.columns.map((part) => (next.has(part.id) ? { ...part, face: next.get(part.id)! } : part)) }));
   }
 
   /** The way that keeps the card just turned to, and then as many others as it can. */
   function nearest() {
-    const kept = (way: ComboCard[]) => way.reduce((n, card, i) => n + (card.oracle_id !== faces[i].oracle_id ? 0 : parts[i].id === turned ? parts.length : 1), 0);
+    const kept = (way: ComboCard[]) => faces.reduce((n, face, i) => n + (!face.every((card) => way.includes(card)) ? 0 : parts[i].id === turned ? parts.length : 1), 0);
     show(ways.reduce((best, way) => (kept(way) > kept(best) ? way : best)));
   }
 
@@ -66,7 +72,7 @@ export function CombinationLock({ combo, onUpdate, onOpen, onContext }: Props) {
           <rect x="4" y="11" width="16" height="10" rx="2.5" />
         </svg>
         {opens ? (
-          <p><strong>{combo.name.trim() || "They work together"}</strong><span>{faces.map((card) => shortName(card.name)).join(" + ")}</span></p>
+          <p><strong>{combo.name.trim() || "They work together"}</strong><span>{cards.map((card) => shortName(card.name)).join(" + ")}</span></p>
         ) : (
           <>
             <p>
@@ -88,11 +94,11 @@ export function CombinationLock({ combo, onUpdate, onOpen, onContext }: Props) {
           <Reel
             key={part.id}
             part={part}
-            fits={(card) => faces.every((face, j) => j === i || works(face.oracle_id, card.oracle_id))}
+            fits={(card) => faces.every((face, j) => j === i || face.every((other) => works(other.oracle_id, card.oracle_id)))}
             onTurn={(face) => turn(part.id, face)}
             onOpen={onOpen}
             onContext={onContext}
-            pairs={swaps ? worksWithText(combo, faces[i].oracle_id) : ""}
+            pairs={swaps ? worksWithText(combo, faces[i][0].oracle_id) : ""}
             asked={part.id === about}
             onPairs={() => setAbout(part.id === about ? null : part.id)}
           />
@@ -101,8 +107,12 @@ export function CombinationLock({ combo, onUpdate, onOpen, onContext }: Props) {
 
       {swaps && asked && (
         <section className={styles.pairs}>
-          <h3>{faceOf(asked).name}</h3>
-          <WorksWith combo={combo} card={faceOf(asked).oracle_id} onUpdate={onUpdate} />
+          {shownOn(asked).map((card) => (
+            <Fragment key={card.oracle_id}>
+              <h3>{card.name}</h3>
+              <WorksWith combo={combo} card={card.oracle_id} onUpdate={onUpdate} />
+            </Fragment>
+          ))}
         </section>
       )}
 
@@ -139,8 +149,9 @@ function Reel({ part, fits, onTurn, onOpen, onContext, pairs, asked, onPairs }: 
   asked: boolean;
   onPairs: () => void;
 }) {
-  const size = part.cards.length;
-  const face = wrap(part.face || 0, size);
+  const choices = choicesOf(part);
+  const size = choices.length;
+  const face = spotOf(part);
   const turns = size > 1;
   // Counts on past the last card, so the reel keeps rolling the way it was turned.
   const [spot, setSpot] = useState(face);
@@ -156,7 +167,7 @@ function Reel({ part, fits, onTurn, onOpen, onContext, pairs, asked, onPairs }: 
   function roll(by: number) {
     if (!turns) return;
     setSpot(spot + by);
-    onTurn(wrap(spot + by, size));
+    onTurn(part.cards.indexOf(choices[wrap(spot + by, size)][0]));
   }
 
   const latest = useRef(roll);
@@ -206,7 +217,7 @@ function Reel({ part, fits, onTurn, onOpen, onContext, pairs, asked, onPairs }: 
     roll(e.key === "ArrowUp" ? -1 : 1);
   }
 
-  const current = part.cards[face];
+  const current = choices[face].map((card) => card.name).join(" + ");
   const role = roleOf(part);
   return (
     <div className={styles.part}>
@@ -221,7 +232,7 @@ function Reel({ part, fits, onTurn, onOpen, onContext, pairs, asked, onPairs }: 
         data-held={pull ? "" : undefined}
         role="group"
         tabIndex={turns ? 0 : undefined}
-        aria-label={`${role || "Part"}: ${current.name}${turns ? ". Up and down arrows turn it" : ""}`}
+        aria-label={`${role || "Part"}: ${current}${turns ? ". Up and down arrows turn it" : ""}`}
         onKeyDown={keys}
         onPointerDown={(e) => {
           rolled.current = false;
@@ -232,13 +243,14 @@ function Reel({ part, fits, onTurn, onOpen, onContext, pairs, asked, onPairs }: 
         onPointerCancel={drop}
       >
         {(turns ? [-2, -1, 0, 1, 2] : [0]).map((by) => {
-          const card = part.cards[wrap(spot + by, size)];
-          return (
+          const choice = choices[wrap(spot + by, size)];
+          return choice.map((card, i) => (
             <button
-              key={spot + by}
+              key={`${spot + by}|${i}`}
               type="button"
               className={styles.face}
-              style={{ transform: `translateY(calc(${by} * (100% + 0.5rem) + ${pull}px))` }}
+              style={{ transform: `translateY(calc(${by} * (100% + 0.5rem) + ${pull}px))`, ...(choice.length > 1 && { ["--at" as string]: i, ["--of" as string]: choice.length }) }}
+              data-half={choice.length > 1 || undefined}
               data-front={by === 0 || undefined}
               data-off={!fits(card) || undefined}
               tabIndex={by === 0 ? 0 : -1}
@@ -254,10 +266,10 @@ function Reel({ part, fits, onTurn, onOpen, onContext, pairs, asked, onPairs }: 
             >
               {card.image ? <img src={card.image} alt="" draggable={false} /> : <span>{card.name}</span>}
             </button>
-          );
+          ));
         })}
       </div>
-      <p className={styles.name}>{current.name}</p>
+      <p className={styles.name} title={current}>{current}</p>
       {pairs && <button type="button" className={`btn-choice ${styles.about}`} aria-pressed={asked} onClick={onPairs}>{pairs}</button>}
     </div>
   );

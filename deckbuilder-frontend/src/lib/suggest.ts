@@ -302,6 +302,7 @@ export function knownPairs(mine: ComboLock[]): Set<string> {
   const known = new Set<string>();
   for (const combo of mine) {
     const works = worksIn(combo);
+    for (const ids of combo.columns.flatMap((part) => part.together ?? [])) ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => known.add(pair(a.toLowerCase(), b.toLowerCase()))));
     combo.columns.forEach((part, i) =>
       combo.columns.slice(i + 1).forEach((other) =>
         part.cards.forEach((a) => other.cards.forEach((b) => works(a.oracle_id, b.oracle_id) && known.add(pair(idOf(a), idOf(b)))))

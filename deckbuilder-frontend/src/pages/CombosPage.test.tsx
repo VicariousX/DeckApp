@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { loadCombos, newColumn, saveCombos, type ComboCard } from "../lib/combos";
 
@@ -113,6 +113,32 @@ describe("Combos page", () => {
     openView("Synergy map");
     expect(await screen.findByRole("heading", { name: "Draw" })).toBeTruthy();
     expect(lookup.textCalls).toBe(1);
+  });
+});
+
+describe("combos with the same result", () => {
+  const two = (id: string, other: string) => ({ id, name: "Infinite mana", updated_at: "", columns: [{ ...newColumn(), id: `${id}a`, cards: [card("Basalt")] }, { ...newColumn(), id: `${id}b`, cards: [card(other)] }] });
+
+  it("are one label that lists each of them, until they are drawn apart", async () => {
+    saveCombos(null, [two("m", "Rings"), two("n", "Power")]);
+    await openPage();
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Infinite mana, 2 combos" }), { key: "Enter" });
+    expect(screen.getByText("2 combos give this. Any one of them is enough.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Basalt + Power" }));
+    fireEvent.click(screen.getByRole("button", { name: "All 2 combos for this" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Merge results" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Infinite mana, combo" })).toHaveLength(2));
+  });
+
+  it("turns cards that are needed together as one on the lock", async () => {
+    saveCombos(null, [{ id: "m", name: "Infinite mana", updated_at: "", columns: [{ ...newColumn("Rock"), id: "a", cards: ["Basalt", "Grim", "Key"].map(card), together: [["Grim", "Key"]] }, { ...newColumn("End"), id: "b", cards: [card("Rings")] }] }]);
+    await openPage();
+    openView("Combination lock");
+    expect(screen.getByText("Way 1 of 2")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("group", { name: /^Rock: Basalt/ }), { key: "ArrowDown" });
+    expect(screen.getByRole("group", { name: /^Rock: Grim \+ Key/ })).toBeTruthy();
+    expect(screen.getByText("Way 2 of 2")).toBeTruthy();
   });
 });
 

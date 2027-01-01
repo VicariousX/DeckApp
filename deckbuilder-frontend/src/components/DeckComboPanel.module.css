@@ -185,6 +185,17 @@
   font-size: 0.8rem;
 }
 
+.pieces li[data-together] {
+  padding-left: 0.45rem;
+  border-left: 3px solid var(--link-combo);
+}
+
+.pieces b {
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
 .in em {
   font-style: normal;
   font-size: 0.7rem;

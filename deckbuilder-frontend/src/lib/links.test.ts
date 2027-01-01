@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isLinked, newColumn, toggleLink, type ComboCard, type ComboLock } from "./combos";
+import { choicesOf, isLinked, newColumn, toggleLink, type ComboCard, type ComboLock } from "./combos";
 import {
   addToDraft, applyDraft, draftKind, draftNeeds, draftOf, guessKind, guessOutcome, linkCounts, outcomeOf, linkInDeck, linksForDeck,
   newDraft, removeFromDraft, toggleInDraft,
 } from "./links";
+import { waysOf } from "./ways";
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
 const combo = (id: string, ...parts: string[][]): ComboLock => ({
@@ -50,6 +51,27 @@ describe("a draft", () => {
     draft = toggleInDraft(draft, card("b"));
     expect(draft.parts[1].cards.map((c) => c.name)).toEqual(["c"]);
     expect(removeFromDraft(draft, draft.parts[1].id, "c").parts).toHaveLength(1);
+  });
+
+  it("holds one card, or two that are only enough together", () => {
+    let draft = newDraft([card("krenko"), card("staff")]);
+    draft = addToDraft({ ...draft, swapFor: draft.parts[1].id }, card("Mantle"));
+    draft = addToDraft({ ...draft, joinTo: "mantle" }, card("Paruns"));
+    const saved = applyDraft({ ...draft, result: "Infinite mana" });
+    expect(saved.columns.map((column) => choicesOf(column).map((choice) => choice.map((c) => c.name)))).toEqual([[["krenko"]], [["staff"], ["Mantle", "Paruns"]]]);
+    expect(applyDraft(draftOf(saved), saved).columns).toEqual(saved.columns);
+
+    const has = (...names: string[]) => linkInDeck(saved, new Set(names));
+    expect(has("krenko", "mantle")).toMatchObject({ have: 1, need: 2, ready: false });
+    expect(has("krenko", "mantle").parts[1].cards.filter((item) => item.helps).map((item) => item.card.name)).toEqual(["staff", "Paruns"]);
+    expect(has("krenko", "mantle", "paruns").ready).toBe(true);
+    expect(waysOf(saved).map((way) => way.length)).toEqual([2, 3]);
+
+    // With nothing left to choose between, they are parts like any other, and still go together.
+    const picky = toggleLink(saved, "krenko", "staff");
+    const plain = applyDraft(removeFromDraft(draftOf(picky), picky.columns[1].id, "staff"), picky);
+    expect(plain.columns.map((column) => [column.cards.length, column.together])).toEqual([[1, undefined], [1, undefined], [1, undefined]]);
+    expect(waysOf(plain)).toHaveLength(1);
   });
 
   it("says what is missing", () => {
