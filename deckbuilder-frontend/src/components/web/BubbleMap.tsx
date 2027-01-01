@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { linkArtOf } from "../../lib/linkArt";
-import { roomFor, routesOf, type End, type Route, type Start } from "../../lib/web/arrows";
+import { gapFor, LANE, routesOf, TOP, under, type Room, type Route, type Stand, type Start } from "../../lib/web/arrows";
 import { CARD_R, drawBubble } from "../../lib/web/bubbleLayout";
 import { bubblesOf, type Bubble } from "../../lib/web/bubbles";
 import { reachOf, type Chain, type Pass, type Payoff } from "../../lib/web/chain";
@@ -48,10 +48,15 @@ function litIn(bubble: Bubble, focus: WebFocus): { ties: Set<number>; cards: Set
   return lit;
 }
 
+const NO_ROOM: Room = {};
+
 /** Draws the arrows from where the bubbles came to stand. */
 function useArrows(columns: number, key: unknown) {
   const box = useRef<HTMLDivElement>(null);
   const [routes, setRoutes] = useState<Route[]>([]);
+  /** Space kept for lines. It only grows while the same bubbles are shown, so that they settle. */
+  const [kept, setKept] = useState<{ key: unknown; room: Room }>({ key, room: {} });
+  const room = kept.key === key ? kept.room : NO_ROOM;
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -74,8 +79,14 @@ function useArrows(columns: number, key: unknown) {
         const levelOf = (bubble: HTMLElement) => Number(bubble.dataset.level);
         const stands = [...el.querySelectorAll<HTMLElement>("[data-column]")].map(at);
         const starts = bubbles.flatMap((bubble) => chipsOf(bubble).map((chip): Start => ({ from: bubble.dataset.bubble!, to: chip.dataset.to!, x: at(chip).right, y: at(chip).mid, column: levelOf(bubble) })));
-        const ends = bubbles.map((bubble): End => ({ id: bubble.dataset.bubble!, x: at(bubble).left - 4, y: at(bubble).top + 34, column: levelOf(bubble) }));
-        next = routesOf(starts, ends, stands.slice(1).map((stand, i) => ({ left: stands[i].right, right: stand.left })));
+        const places = bubbles.map((bubble): Stand => {
+          const { left, top, bottom } = at(bubble);
+          return { id: bubble.dataset.bubble!, column: levelOf(bubble), x: left - 4, y: top + 34, top, bottom };
+        });
+        const made = routesOf(starts, places, stands.slice(1).map((stand, i) => ({ left: stands[i].right, right: stand.left })));
+        next = made.routes;
+        if (Object.entries(made.room).some(([id, lines]) => lines > (room[id] ?? 0)))
+          setKept({ key, room: Object.fromEntries([...new Set([...Object.keys(room), ...Object.keys(made.room)])].map((id) => [id, Math.max(room[id] ?? 0, made.room[id] ?? 0)])) });
       }
       setRoutes((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     };
@@ -84,8 +95,8 @@ function useArrows(columns: number, key: unknown) {
     const observer = new ResizeObserver(read);
     for (const item of [el, ...el.querySelectorAll("[data-bubble]")]) observer.observe(item);
     return () => observer.disconnect();
-  }, [columns, key]);
-  return { box, routes };
+  }, [columns, key, room]);
+  return { box, routes, room };
 }
 
 /** Every result as a bubble, with the combos that give it as lines inside. A card stands in each bubble it has a part in. */
@@ -106,10 +117,10 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
   const bubbles = useMemo(() => bubblesOf(graph), [graph]);
   const room = Math.max(230, width - (width < 700 ? 44 : 76));
   const depth = chain?.payoffs.length ? Math.max(...chain.payoffs.map((payoff) => payoff.level)) + 1 : 0;
-  const { gap, lanes } = useMemo(() => {
+  const gap = useMemo(() => {
     const levels = new Map(chain?.payoffs.map((item) => [item.id, item.level]));
     const leads = chain ? [...chain.sources.values(), ...chain.payoffs].flatMap(({ level, passes }) => passes.map((pass) => ({ from: level, to: pass.to }))) : [];
-    return roomFor(leads, (id) => levels.get(id)!);
+    return gapFor(leads, (id) => levels.get(id)!);
   }, [chain]);
   const wide = depth > 1 && (room - (depth - 1) * gap) / depth >= COLUMN;
   const column = wide ? (room - (depth - 1) * gap) / depth : room;
@@ -118,7 +129,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     [bubbles, room, column, graph, chain]
   );
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const { box: flow, routes } = useArrows(wide ? depth : 1, drawings);
+  const { box: flow, routes, room: kept } = useArrows(wide ? depth : 1, drawings);
   const pick = picked ? null : focus;
   /** The arrows pointed at, by the label they start at or the bubble they lead to. */
   const [aim, setAim] = useState<{ from?: string; to: string } | null>(null);
@@ -156,6 +167,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     });
     return columns;
   }, [chain, bubbles, depth]);
+  const spaced = (id: string) => (wide ? { marginTop: kept[id] ? kept[id] * LANE : undefined, marginBottom: kept[under(id)] ? kept[under(id)] * LANE + 8 : undefined } : undefined);
   const sourcesOf = (id: string) => order.flat().flatMap((item) => ("outcome" in item ? (chain!.sources.get(item.outcome.id)!.passes.some((pass) => pass.to === id) ? [item.outcome.name] : []) : item.passes.some((pass) => pass.to === id) ? [item.name.replace("Helped by ", "")] : []));
   const start = pick && bubbles.find(({ outcome }) => outcome.id === pick.result || (pick.link && outcome.links.some((link) => link.id === pick.link)))?.outcome.id;
   const reach = chain && start ? reachOf(chain, start) : null;
@@ -233,7 +245,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
         <clipPath id={clip}><circle r={CARD_R} /></clipPath>
       </svg>
       {width > 0 && depth > 0 && (
-        <div ref={flow} className={styles.flow} data-stacked={wide ? undefined : ""} style={wide ? { gridTemplateColumns: `repeat(${depth}, minmax(0, 1fr))`, columnGap: gap, paddingTop: lanes } : undefined}>
+        <div ref={flow} className={styles.flow} data-stacked={wide ? undefined : ""} style={wide ? { gridTemplateColumns: `repeat(${depth}, minmax(0, 1fr))`, columnGap: gap, paddingTop: kept[TOP] ? kept[TOP] * LANE + 8 : undefined } : undefined}>
           <svg className={styles.arrows} aria-hidden>
             <defs>
               <marker id={`${clip}a`} viewBox="0 0 10 10" refX={6} refY={5} markerWidth={4.2} markerHeight={4.2} orient="auto"><path d="M0 0L10 5L0 10z" /></marker>
@@ -278,7 +290,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     const faint = pick && !(reach ? reach.has(item.id) : item.groups.some((group) => group.cards.includes(pick.card ?? "")));
     const from = wide ? [] : sourcesOf(item.id);
     return (
-      <section key={item.id} className={styles.bubble} data-bubble={item.id} data-level={item.level} data-kind="payoff" data-faint={faint || undefined}>
+      <section key={item.id} className={styles.bubble} data-bubble={item.id} data-level={item.level} data-kind="payoff" data-faint={faint || undefined} style={spaced(item.id)}>
         <h3 className={styles.title}>{item.name}</h3>
         {wide && passes(item.passes)}
         {from.length > 0 && <p className={styles.from}>From {from.join(", ")}</p>}
@@ -324,7 +336,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
         data-kind={outcome.kind}
         data-open={outcome.suggested || !outcome.ready || undefined}
         data-faint={(on && !on.cards.size) || undefined}
-        style={{ flexGrow: source ? 0 : Math.round(w) }}
+        style={{ flexGrow: source ? 0 : Math.round(w), ...(source && spaced(outcome.id)) }}
       >
         <button type="button" className={styles.name} data-outcome={outcome.id} aria-label={`${outcome.name}, ${count}`}>
           <strong>{outcome.name}</strong> <span>{count}</span>
