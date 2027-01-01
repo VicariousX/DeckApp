@@ -72,7 +72,7 @@ const JOINED: Theme[] = [
   { id: "go-wide", name: "Having many creatures", gains: ["go-wide", "creature-tokens"], feeds: CREATURE_TOKENS },
   { id: "plus1", name: "+1/+1 counters", gains: ["plus1", "modified", "any-counters"], feeds: ["plus1", "proliferate", "graft", "outlast", "bolster", "support", "adapt", "evolve", "mentor", "training"] },
   { id: "lifegain", name: "Gaining life", gains: ["lifegain", "lifelink-matter"], feeds: ["lifegain", "lifelink", "drain"] },
-  { id: "graveyard", name: "Filling the graveyard", gains: ["gy-fill", "gy-recur", "gy-count", "threshold", "delirium", "descend", "undergrowth"], feeds: ["gy-fill", "mill", "surveil", "loot", "rummage", "dredge", "discard"] },
+  { id: "graveyard", name: "Filling the graveyard", gains: ["gy-fill", "gy-recur", "gy-count", "threshold", "delirium", "descend", "undergrowth"], feeds: ["gy-fill", "surveil", "loot", "rummage", "dredge", "discard"] },
   { id: "discard", name: "Discarding", gains: ["discard", "discard-matters"], wants: ["madness"], feeds: ["discard", "loot", "rummage", "connive", "wheels", "cycling"] },
   { id: "draw", name: "Drawing cards", gains: ["draw"], feeds: ["draw", "loot", "wheels", "cantrip", "connive", "rummage"] },
   { id: "landfall", name: "Lands entering", gains: ["landfall"], feeds: ["landfall", "extra-lands", "fetch", "lander"] },
