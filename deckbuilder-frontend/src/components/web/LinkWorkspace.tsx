@@ -6,7 +6,7 @@ import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../.
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
-import { linksMerge, slotOf, webGraph, type WebLink } from "../../lib/web/graph";
+import { drawn, linksMerge, slotOf, webGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ExpandIcon, OutlineIcon, ShrinkIcon } from "../ToolIcons";
@@ -74,6 +74,8 @@ export function LinkWorkspace({
     w: stage.current?.clientWidth || 1000,
     h: stage.current?.clientHeight || 600,
   }));
+
+  const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => [outcome.tree.op === "any" && "any", ...drawn(outcome, shown).gates.map((gate) => gate.op)])), [shown]);
 
   // On phones the link maker takes the lower half, so the web moves up to where it can be seen.
   const drafting = Boolean(draft);
@@ -212,11 +214,14 @@ export function LinkWorkspace({
               <button type="button" className={`btn-choice ${styles.zoom}`} aria-label="Zoom in" onClick={() => web.current?.zoom(1.25)}>+</button>
               <button type="button" className="btn-choice" onClick={() => web.current?.fit()}>Fit</button>
             </div>
-            <ul className={styles.key}>
-              <li data-line="combo">Combo</li>
-              <li data-line="synergy">Synergy</li>
+            <ul className={styles.key} aria-label="Legend">
+              {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">Combo, needs each line</li>}
+              {ops.has("all") && <li data-line="all"><b>and</b>All of these together</li>}
+              {ops.has("any") && <li data-line="any"><b>or</b>Any one is enough</li>}
+              {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
               {inDeck && <li data-line="missing">Not in this deck</li>}
               {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
+              {[...shown.cards.values()].some((card) => card.degree > 1) && <li data-line="size"><i /><i />Bigger card, more links</li>}
             </ul>
           </div>
         </div>

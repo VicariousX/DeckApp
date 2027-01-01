@@ -389,6 +389,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
             key={`${line.from}|${line.to}`}
             className={styles.line}
             data-kind={outcome.kind}
+            data-by={line.by}
             data-suggested={outcome.suggested || undefined}
             data-from={line.from}
             data-to={line.to}

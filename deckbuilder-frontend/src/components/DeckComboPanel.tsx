@@ -194,7 +194,7 @@ function Part({ part, first, fits, onAdd }: {
         <ul className={styles.pieces}>
           {part.choices.flatMap((choice, at) => choice.map(({ card, inDeck, helps }, i) => (
             <li key={card.oracle_id} className={inDeck ? styles.in : styles.missing} data-together={(many && choice.length > 1) || undefined}>
-              {i > 0 ? <b>and</b> : at > 0 && grouped && <b>or</b>}
+              {i > 0 ? <b data-op="all">and</b> : at > 0 && grouped && <b>or</b>}
               <LinkArt card={card} className={styles.art} />
               <span>{card.name}</span>
               {inDeck ? (

@@ -141,7 +141,7 @@
 .together {
   margin: 0.2rem -0.3rem;
   padding: 0 0.3rem 0 0.5rem;
-  border-left: 3px solid var(--link-combo);
+  border-left: 3px solid var(--link-all-line);
 }
 
 .with {
@@ -366,4 +366,13 @@
   border: 1px solid color-mix(in srgb, var(--link-combo) 55%, transparent);
   border-radius: 999px;
   font-size: 0.8rem;
+}
+
+.with[data-op="any"],
+.slotHead [data-op="any"] {
+  color: var(--link-any-ink);
+}
+
+.with[data-op="all"] {
+  color: var(--link-all-ink);
 }

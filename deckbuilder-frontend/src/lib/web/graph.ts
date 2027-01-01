@@ -132,23 +132,24 @@ export function gateKey(outcome: string, tree: Tree): string {
 }
 
 export type WebGate = { key: string; op: "any" | "all"; size: number; cards: string[] };
-export type WebLine = { from: string; to: string; cards: string[]; missing: boolean };
+/** `by` is the gate it comes from, or none for what a result needs outright. */
+export type WebLine = { from: string; to: string; by?: "any" | "all"; cards: string[]; missing: boolean };
 
 /** The gates and lines that draw one result. On a label that says "or" itself, the lines are its choices. */
 export function drawn(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): { gates: WebGate[]; lines: WebLine[] } {
   const gates: WebGate[] = [];
   const lines = new Map<string, WebLine>();
   const has = (card: string) => !graph.cards.get(card)!.missing;
-  const walk = (from: string, tree: Tree) => {
+  const walk = (from: string, tree: Tree, by?: "any" | "all") => {
     const cards = leavesOf(tree);
     const to = tree.op ? gateKey(outcome.id, tree) : cardKey(tree.card);
-    lines.set(`${from}|${to}`, { from, to, cards, missing: !holdsIn(tree, has) });
+    lines.set(`${from}|${to}`, { from, to, by, cards, missing: !holdsIn(tree, has) });
     if (!tree.op || gates.some((gate) => gate.key === to)) return;
     gates.push({ key: to, op: tree.op, size: tree.parts.length, cards });
-    for (const part of tree.parts) walk(to, part);
+    for (const part of tree.parts) walk(to, part, tree.op);
   };
   const { tree } = outcome;
-  for (const part of tree.op ? tree.parts : [tree]) walk(hubKey(outcome.id), part);
+  for (const part of tree.op ? tree.parts : [tree]) walk(hubKey(outcome.id), part, tree.op === "any" ? "any" : undefined);
   return { gates, lines: [...lines.values()] };
 }
 

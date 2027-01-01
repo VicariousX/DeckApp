@@ -163,6 +163,49 @@
   border-top: 3px solid var(--link-combo);
 }
 
+.key [data-line="any"]::before {
+  border-top: 3px solid var(--link-any-line);
+}
+
+.key [data-line="all"]::before {
+  border-top: 3px solid var(--link-all-line);
+}
+
+/* The same marks as on the web: round for a choice, square for what belongs together. */
+.key b {
+  margin-left: -0.4rem;
+  padding: 0.12rem 0.5rem 0.16rem;
+  border-radius: 5px;
+  background: var(--link-all);
+  color: #2b0513;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.key [data-line="any"] b {
+  border-radius: 99px;
+  background: var(--link-any);
+  color: #04282b;
+}
+
+.key [data-line="size"]::before {
+  content: none;
+}
+
+.key i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.key i + i {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-left: -0.15rem;
+}
+
 .key [data-line="missing"]::before {
   border-top: 2px dashed var(--color-text-muted);
 }
@@ -203,6 +246,20 @@
 
   .foot {
     padding: 0.5rem;
+  }
+
+  /* One row that slides, so the web keeps the height. */
+  .key {
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .key li {
+    flex: none;
   }
 
   /* Two fingers do this. */

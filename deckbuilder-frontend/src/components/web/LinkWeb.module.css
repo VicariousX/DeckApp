@@ -28,6 +28,14 @@
   stroke-opacity: 0.85;
 }
 
+.line[data-by="any"] {
+  stroke: var(--link-any-line);
+}
+
+.line[data-by="all"] {
+  stroke: var(--link-all-line);
+}
+
 .line[data-missing] {
   stroke-dasharray: 5 6;
 }
@@ -166,29 +174,30 @@
 }
 
 .gate rect {
-  fill: var(--color-surface);
-  stroke: var(--link-combo);
-  stroke-width: 1.5;
+  fill: var(--link-all);
 }
 
-.gate[data-op="any"] rect {
-  stroke-dasharray: 4 3;
+.gate[data-op="any"] rect,
+.hub .or rect,
+.hub[data-kind="combo"]:not([data-ready]) .or rect {
+  fill: var(--link-any);
+  stroke: none;
 }
 
 .gate text {
-  fill: var(--color-text);
+  fill: #2b0513;
   font-size: 13px;
   font-weight: 650;
   text-anchor: middle;
 }
 
-.hub .or rect {
-  fill: var(--color-surface);
-  stroke: none;
+.gate[data-op="any"] text,
+.hub .or text,
+.hub[data-kind="combo"]:not([data-ready]) .or text {
+  fill: #04282b;
 }
 
 .hub .or text {
-  fill: var(--color-text);
   font-size: 13px;
 }
 

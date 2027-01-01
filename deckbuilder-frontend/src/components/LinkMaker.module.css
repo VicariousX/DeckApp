@@ -124,7 +124,7 @@
 
 .choice[data-together] {
   margin: 0.35rem 0 0 0.4rem;
-  border-color: var(--link-combo);
+  border-color: var(--link-all-line);
 }
 
 .choice[data-together] .card:first-child {
@@ -407,4 +407,13 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
+}
+
+.or,
+.oneOf {
+  color: var(--link-any-ink);
+}
+
+.card small {
+  color: var(--link-all-ink);
 }

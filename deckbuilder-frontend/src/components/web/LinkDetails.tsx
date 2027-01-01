@@ -109,7 +109,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
             {i > 0 && <p className={styles.and}>and</p>}
             <section className={styles.slot} data-many={slot.choices.length > 1 || undefined}>
               <p className={styles.slotHead}>
-                <span>{slot.choices.length > 1 ? `One of these ${COUNT[slot.choices.length] ?? slot.choices.length}` : slot.cards.length > 1 ? "These together" : "This card"}</span>
+                <span data-op={slot.choices.length > 1 ? "any" : undefined}>{slot.choices.length > 1 ? `One of these ${COUNT[slot.choices.length] ?? slot.choices.length}` : slot.cards.length > 1 ? "These together" : "This card"}</span>
                 <strong>{slot.role}</strong>
               </p>
               <Note key={slot.note} slot={slot} onSave={(note) => onNote(link.id, slot.id, note)} />
@@ -171,13 +171,13 @@ function Choices({ slot, children }: { slot: WebSlot; children: (card: string) =
   return slot.choices.map((cards, at) => {
     const rows = cards.map((id, i) => (
       <Fragment key={id}>
-        {i > 0 && <p className={styles.with}>and</p>}
+        {i > 0 && <p className={styles.with} data-op="all">and</p>}
         {children(id)}
       </Fragment>
     ));
     return (
       <Fragment key={cards[0]}>
-        {grouped && at > 0 && <p className={styles.with}>or</p>}
+        {grouped && at > 0 && <p className={styles.with} data-op="any">or</p>}
         {grouped && cards.length > 1 ? <div className={styles.together} role="group" aria-label="Needed together">{rows}</div> : rows}
       </Fragment>
     );
