@@ -42,6 +42,9 @@
   --link-all: #e85a94;
   --link-all-line: color-mix(in oklab, var(--link-all) 88%, var(--color-text));
   --link-all-ink: color-mix(in oklab, var(--link-all) 62%, var(--color-text));
+  /* What a combo helps. */
+  --link-payoff: #5fc28a;
+  --link-payoff-ink: color-mix(in oklab, var(--link-payoff) 58%, var(--color-text));
 
   /* --- Neutral Overlays --- */
   --overlay-bg: rgba(0, 0, 0, 0.55);

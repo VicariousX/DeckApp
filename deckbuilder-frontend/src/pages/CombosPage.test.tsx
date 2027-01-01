@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { loadCombos, newColumn, saveCombos, type ComboCard } from "../lib/combos";
 
-const lookup = vi.hoisted(() => ({ textCalls: 0 }));
+const lookup = vi.hoisted(() => ({ textCalls: 0, marks: [] as object[] }));
 
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("../lib/scryfallApi", async (original) => ({
@@ -20,7 +20,7 @@ vi.mock("../lib/scryfallApi", async (original) => ({
 }));
 vi.mock("../services/mechanicMarkService", async (original) => ({
   ...(await original<typeof import("../services/mechanicMarkService")>()),
-  listMarksForOracles: async () => ({ marks: [], error: null }),
+  listMarksForOracles: async () => ({ marks: lookup.marks, error: null }),
 }));
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "Instant" });
@@ -34,6 +34,7 @@ async function openPage() {
 
 beforeEach(() => {
   lookup.textCalls = 0;
+  lookup.marks = [];
   localStorage.setItem("deckapp.web.view", "web");
   saveCombos(null, [
     {
@@ -137,6 +138,31 @@ describe("bubbles", () => {
     expect(screen.getByRole("button", { name: "Power" }).dataset.faint).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Tangled" }));
     expect(localStorage.getItem("deckapp.web.view")).toBe("web");
+  });
+});
+
+describe("payoffs", () => {
+  const link = (id: string, name: string, kind: "combo" | "synergy", cards: string[]) => ({ id, name, kind, updated_at: "", columns: cards.map((item, i) => ({ ...newColumn(), id: `${id}${i}`, cards: [card(item)] })) });
+  const inBubble = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-bubble="${id}"] [data-card]`)].map((item) => item.dataset.card);
+
+  it("stand beside the combo that helps them, and go when they are turned off", async () => {
+    localStorage.removeItem("deckapp.web.view");
+    lookup.marks = ["cobra", "swarm"].map((oracle_id) => ({ id: oracle_id, oracle_id, mechanic_id: "landfall", relation: "benefit", status: "accepted" }));
+    saveCombos(null, [link("l", "Infinite landfall", "combo", ["Kodama", "Turf"]), link("m", "Infinite mana", "combo", ["Basalt", "Rings"]), link("s", "Good", "synergy", ["Cobra", "Swarm"])]);
+    await openPage();
+    await screen.findByRole("heading", { name: "Helped by lands entering" });
+    expect(inBubble("p:lands")).toEqual(["cobra", "swarm"]);
+    expect(screen.getByRole("button", { name: "Lands entering" }).dataset.to).toBe("p:lands");
+
+    const payoff = document.querySelector<HTMLElement>('[data-bubble="p:lands"]')!;
+    fireEvent.click(screen.getByRole("button", { name: "Infinite mana, combo" }));
+    expect(payoff.dataset.faint).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Infinite landfall, combo" }));
+    expect(payoff.dataset.faint).toBeUndefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Payoffs" }));
+    expect(screen.queryByRole("heading", { name: "Helped by lands entering" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Infinite landfall, combo" })).toBeTruthy();
   });
 });
 

@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFullScreen } from "../../hooks/useFullScreen";
+import { useCatalog } from "../../hooks/useCatalog";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { useSynergyData } from "../../hooks/useSynergyData";
 import { useWebSpots } from "../../hooks/useWebSpots";
 import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
 import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
 import { bubblesOf } from "../../lib/web/bubbles";
-import { drawn, linksMerge, slotOf, webGraph, type WebLink } from "../../lib/web/graph";
+import { chainOf } from "../../lib/web/chain";
+import { drawn, linksMerge, shortName, slotOf, webGraph, wrapName, type WebGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ExpandIcon, OutlineIcon, ShrinkIcon } from "../ToolIcons";
@@ -28,7 +31,9 @@ const PHONE = 900;
 const OUTLINE = "deckapp.web.outline";
 const APART = "deckapp.web.apart";
 const VIEW = "deckapp.web.view";
+const PAYOFFS = "deckapp.web.payoffs";
 const NOTHING = webGraph([]);
+const NO_CARDS: ComboCard[] = [];
 
 type Props = {
   /** Names this web, so its arrangement is found again. */
@@ -47,6 +52,8 @@ type Props = {
   onOpen?: (card: ComboCard) => void;
   /** Only for the web of one deck. */
   inDeck?: ReadonlySet<string>;
+  /** The deck's cards, to find the ones its combos help. */
+  deckCards?: ComboCard[];
   fits?: (card: ComboCard) => boolean;
   onAdd?: (card: ComboCard) => void;
   /** Confirmed combos the deck holds. They are in `combos` as well. */
@@ -57,7 +64,7 @@ type Props = {
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */
 export function LinkWorkspace({
-  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, fits, onAdd, found, suggestions,
+  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, deckCards, fits, onAdd, found, suggestions,
 }: Props) {
   const phone = useIsMobile(PHONE);
   const [kind, setKind] = useState<ComboKind | "all">("all");
@@ -82,6 +89,32 @@ export function LinkWorkspace({
     h: stage.current?.clientHeight || 600,
   }));
 
+  // Who a combo helps is looked up among the cards at hand, so nobody is handed cards to build with.
+  const [payoffs, setPayoffs] = useState(() => localStorage.getItem(PAYOFFS) !== "0");
+  const pool = useMemo(() => {
+    if (tangled || !payoffs || !shown.links.some((link) => link.kind === "combo")) return NO_CARDS;
+    return deckCards ?? [...whole.cards.values()].map((card) => card.card);
+  }, [tangled, payoffs, shown, deckCards, whole]);
+  const { marks: cardMarks, text } = useSynergyData(pool);
+  const catalog = useCatalog();
+  const chain = useMemo(() => {
+    const made = pool.length ? chainOf(shown.outcomes, pool, cardMarks, (card) => text[card.name.toLowerCase()]) : null;
+    return made?.payoffs.length ? made : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the marks it looks up change with the catalog
+  }, [shown, pool, cardMarks, text, catalog]);
+  /** The same with the cards that only come up as helped. */
+  const graph = useMemo((): WebGraph => {
+    if (!chain) return shown;
+    const cards = new Map(shown.cards);
+    for (const id of chain.payoffs.flatMap((payoff) => payoff.groups.flatMap((group) => group.cards))) {
+      if (cards.has(id)) continue;
+      const card = chain.cards.get(id)!;
+      const short = shortName(card.name);
+      cards.set(id, { id, card, short, lines: wrapName(short), degree: 0, crowd: false, missing: false });
+    }
+    return { ...shown, cards };
+  }, [shown, chain]);
+
   const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => drawn(outcome, shown).gates.map((gate) => gate.op))), [shown]);
 
   const marks = useMemo(() => {
@@ -100,10 +133,10 @@ export function LinkWorkspace({
     ? shown.outcomes.some((outcome) => outcome.id === focus.result) ? focus : null
     : focus?.link
     ? shown.links.some((link) => link.id === focus.link) ? focus : null
-    : focus && shown.cards.has(focus.card!) ? focus : null;
+    : focus && graph.cards.has(focus.card!) ? focus : null;
   const inDraft = useMemo(() => draft && new Set(draft.parts.flatMap((part) => part.cards).map((card) => card.oracle_id.toLowerCase())), [draft]);
   const { full, toggle: toggleFull } = useFullScreen(Boolean(picked || draft || leaving));
-  const peeked = peek && shown.cards.get(peek.card);
+  const peeked = peek && graph.cards.get(peek.card);
   const peekLink = picked?.link ? shown.links.find((link) => link.id === picked.link) : undefined;
 
   function go(next: WebFocus) {
@@ -154,6 +187,20 @@ export function LinkWorkspace({
           <button type="button" className="btn-choice" aria-pressed={!tangled} title="Each result in a bubble, with the combos that give it" onClick={() => see(false)}>Bubbles</button>
           <button type="button" className="btn-choice" aria-pressed={tangled} title="Every card once, with all that it is linked to" onClick={() => see(true)}>Tangled</button>
         </div>
+        {!tangled && shown.links.some((link) => link.kind === "combo") && (
+          <button
+            type="button"
+            className={`btn-choice ${styles.tool}`}
+            aria-pressed={payoffs}
+            title="The cards here that are helped by what your combos give"
+            onClick={() => {
+              setPayoffs(!payoffs);
+              localStorage.setItem(PAYOFFS, payoffs ? "0" : "1");
+            }}
+          >
+            Payoffs
+          </button>
+        )}
         {tangled && merges && (
           <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Draw combos with the same result as one, with “and” and “or” between their cards" onClick={toggleMerge}>
             Merge results
@@ -189,11 +236,12 @@ export function LinkWorkspace({
           <div ref={stage} className={styles.stage}>
             {!tangled && shown.links.length > 0 && (
               <BubbleMap
-                graph={shown}
+                graph={graph}
+                chain={chain}
                 focus={picked}
                 onFocus={go}
                 picked={inDraft}
-                onPick={(card) => onChange((now) => toggleInDraft(now, shown.cards.get(card)!.card))}
+                onPick={(card) => onChange((now) => toggleInDraft(now, graph.cards.get(card)!.card))}
                 lit={lit}
                 hovered={peek?.card ?? null}
                 onHover={(card, at) => setPeek(card && at ? { card, at } : null)}
@@ -221,7 +269,7 @@ export function LinkWorkspace({
             {tangled && working && <p className={styles.working} role="status">Arranging…</p>}
             {picked && !draft && (
               <LinkDetails
-                graph={shown}
+                graph={graph}
                 focus={picked}
                 onFocus={go}
                 onStart={(card) => onStart([card])}
@@ -254,6 +302,7 @@ export function LinkWorkspace({
                 {marks.dots && <li data-line="dot">Three or more together</li>}
                 {marks.clusters && <li data-line="cluster">Any one of these</li>}
                 {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
+                {chain && <li data-line="payoff">What it gives, and who that helps</li>}
                 {inDeck && <li data-line="missing">Not in this deck</li>}
                 {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
               </ul>

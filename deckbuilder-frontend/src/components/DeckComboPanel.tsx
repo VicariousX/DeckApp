@@ -76,6 +76,7 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
           id={`deck.${deckId}`}
           combos={links.shown}
           inDeck={links.inDeck}
+          deckCards={links.deckCards}
           focus={links.focus}
           onFocus={links.look}
           draft={links.draft}
