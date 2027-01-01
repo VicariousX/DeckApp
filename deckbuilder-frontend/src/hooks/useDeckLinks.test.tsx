@@ -6,6 +6,8 @@ const asked = vi.hoisted(() => [] as string[][]);
 const reset = vi.hoisted(() => ({ combos: () => {} }));
 vi.mock("../services/mechanicMarkService", () => ({
   onMarksChanged: () => () => {},
+  listScopes: async () => new Map(),
+  scopeKey: (card: string, mark: string) => `${card} ${mark}`,
   listMarksForOracles: async (ids: string[]) => {
     asked.push(ids);
     const mark = (oracle_id: string, mechanic_id: string, relation: string, status = "locked") => ({ oracle_id, mechanic_id, relation, status });

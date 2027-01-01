@@ -280,6 +280,28 @@
   color: var(--link-payoff-ink);
 }
 
+/* From the label to the edge of its bubble, where the arrow takes over. */
+.flow:not([data-stacked]) .passes button {
+  position: relative;
+}
+
+.flow:not([data-stacked]) .passes button::after {
+  position: absolute;
+  top: calc(50% - 1.75px);
+  left: 100%;
+  width: calc(0.9rem + 1.5px);
+  height: 3.5px;
+  background: var(--link-payoff);
+  content: "";
+}
+
+.passes small {
+  margin-left: 0.4rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 :is(.passes button, .more):is(:hover, :focus-visible) {
   background: color-mix(in oklab, var(--link-payoff) 18%, var(--color-bg));
 }
@@ -299,19 +321,28 @@
   pointer-events: none;
 }
 
-.arrows > path {
+.arrows :is(.arrow, .apart) {
   fill: none;
   stroke: var(--link-payoff);
-  stroke-width: 4;
-  transition: opacity 0.2s;
+  stroke-width: 3.5;
 }
 
-.arrows > path[data-faint] {
-  opacity: 0.2;
+/* Where lines cross, the one underneath is cut, so it is clear which goes where. */
+.arrows .apart {
+  stroke: var(--color-bg);
+  stroke-width: 7.5;
+}
+
+.arrows .arrow[data-faint] {
+  stroke: color-mix(in oklab, var(--link-payoff) 25%, var(--color-bg));
 }
 
 .arrows marker path {
   fill: var(--link-payoff);
+}
+
+.arrows marker[data-faint] path {
+  fill: color-mix(in oklab, var(--link-payoff) 25%, var(--color-bg));
 }
 
 @media (max-width: 900px) {

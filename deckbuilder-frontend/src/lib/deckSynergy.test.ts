@@ -11,7 +11,7 @@ const makers = row("maker", 14);
 const outlets = row("outlet", 8);
 const loose = row("loose", 38);
 const deck = [...makers, ...outlets, ...loose];
-const marks = [...marked(makers, "creature-tokens", "cause"), ...marked(outlets, "sacrifice", "benefit")];
+const marks = [...marked(makers, "creature-tokens", "cause"), ...marked(outlets, "aristocrats", "cause")];
 
 it("counts the cards that have partners in what the deck is built around", () => {
   const found = deckSynergy([...deck, ...row("land", 30, "Basic Land — Swamp")], marks);
@@ -23,7 +23,7 @@ it("counts the cards that have partners in what the deck is built around", () =>
 });
 
 it("gives nothing for a theme no commoner here than in any pile of cards", () => {
-  const usual = [...marked(makers.slice(0, 9), "creature-tokens", "cause"), ...marked(outlets.slice(0, 1), "sacrifice", "benefit")];
+  const usual = [...marked(makers.slice(0, 9), "creature-tokens", "cause"), ...marked(outlets.slice(0, 1), "aristocrats", "cause")];
   expect(deckSynergy(deck, usual)).toMatchObject({ score: 0, themes: [] });
 });
 

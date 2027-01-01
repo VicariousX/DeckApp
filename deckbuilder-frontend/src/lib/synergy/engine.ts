@@ -109,6 +109,10 @@ export type CommunityMark = {
   key: string;
   mechanic: string;
   relation: "cause" | "benefit" | "both";
+  /** It only does this to itself. */
+  gives?: "itself";
+  /** It only waits for this from one creature type, by name, or from opponents. */
+  watches?: string;
 };
 
 /** Each card with its mechanics: the accepted marks, or a guess from its text if it has none. */

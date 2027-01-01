@@ -82,6 +82,22 @@ async function marksForChunk(oracleIds: string[]): Promise<{ marks: MechanicMark
   return { marks: (data ?? []) as MechanicMark[], error: null };
 }
 
+/** Who a mark is about, by card and mark. Marks work without it, so nothing here is an error. */
+export type MarkScopes = Map<string, { gives?: "itself"; watches?: string }>;
+export const scopeKey = (oracleId: string, mechanicId: string) => `${oracleId.toLowerCase()} ${mechanicId}`;
+
+export async function listScopes(oracleIds: string[]): Promise<MarkScopes> {
+  const scopes: MarkScopes = new Map();
+  const add = (oracle: string, mechanic: string, side: string, about: string) => {
+    const key = scopeKey(oracle, mechanic);
+    scopes.set(key, { ...scopes.get(key), ...(side === "cause" ? { gives: "itself" } : { watches: about }) });
+  };
+  const chunks = Array.from({ length: Math.ceil(oracleIds.length / MARK_CHUNK) }, (_, i) => oracleIds.slice(i * MARK_CHUNK, (i + 1) * MARK_CHUNK));
+  const pages = await Promise.all(chunks.map((ids) => supabase.from("mark_scopes").select("oracle_id, mechanic_id, side, about").in("oracle_id", ids)));
+  for (const { data } of pages) for (const row of data ?? []) add(row.oracle_id, row.mechanic_id, row.side, row.about);
+  return scopes;
+}
+
 export async function oracleIdsForMechanic(
   mechanicId: string,
   relation?: Agency
