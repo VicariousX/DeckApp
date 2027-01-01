@@ -56,7 +56,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
 
   const bubbles = useMemo(() => bubblesOf(graph), [graph]);
   const room = Math.max(230, width - (width < 700 ? 44 : 76));
-  const drawings = useMemo(() => bubbles.map((bubble) => drawBubble(bubble, room)), [bubbles, room]);
+  const drawings = useMemo(() => bubbles.map((bubble) => drawBubble(bubble, room, (card) => graph.cards.get(card)!.lines.length)), [bubbles, room, graph]);
   const pick = picked ? null : focus;
 
   // Opening the details makes the bubbles move over, so the one that was picked is kept in sight.
@@ -146,9 +146,10 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
               {nodes.map((node) => (
                 <g key={node.key} transform={`translate(${node.x} ${node.y})`}>
                   {node.frame && (
-                    <rect x={node.frame.x} y={node.frame.y} width={node.frame.w} height={node.frame.h} rx={24} className={styles.cluster} data-faint={on && !node.cards.some((card) => on.cards.has(card.id)) ? "" : undefined}>
-                      <title>Any one of these</title>
-                    </rect>
+                    <g className={styles.cluster} data-faint={on && !node.cards.some((card) => on.cards.has(card.id)) ? "" : undefined}>
+                      <rect x={node.frame.x} y={node.frame.y} width={node.frame.w} height={node.frame.h} rx={24} />
+                      <text y={node.frame.y + 20}>Any one of these</text>
+                    </g>
                   )}
                   {node.cards.map(({ id, x, y }) => (
                     <Card

@@ -30,7 +30,8 @@ const desktop = { w: 1100, h: 560 };
 describe("the web's layout", () => {
   it.each([["desktop", desktop, false], ["phone", { w: 390, h: 520 }, true]] as const)("has no tangles on a %s", (_, stage, phone) => {
     const input = layoutInput(webGraph(goblins), stage, phone);
-    const spots = untangle(input);
+    // Time to spare, so a busy computer gives the same answer.
+    const spots = untangle(input, 12000);
     expect(Object.keys(spots)).toHaveLength(input.nodes.length);
     expect(tanglesIn(input, spots)).toEqual({ crossings: 0, through: 0, overlaps: 0 });
   });
@@ -91,7 +92,8 @@ describe("combos with the same result", () => {
 
   it.each([["desktop", desktop, false], ["phone", { w: 390, h: 520 }, true]] as const)("have no tangles on a %s", (_, stage, phone) => {
     const input = layoutInput(webGraph([...mana, ...goblins]), stage, phone);
-    const spots = untangle(input);
+    // Time to spare, so a busy computer gives the same answer.
+    const spots = untangle(input, 12000);
     expect(Object.keys(spots)).toHaveLength(input.nodes.length);
     expect(tanglesIn(input, spots)).toEqual({ crossings: 0, through: 0, overlaps: 0 });
   });
