@@ -8,8 +8,9 @@
 export type Spot = { x: number; y: number };
 export type Spots = Record<string, Spot>;
 
-/** A card or a link's label. `drop` is how far the middle of its box sits under its point. */
+/** A card (not a `hub`), a link's label, or a gate between the two. `drop` is how far the middle of its box sits under its point. */
 export type LayoutNode = { id: string; hub: boolean; w: number; h: number; drop: number };
+/** From a label or a gate to a card or a gate below it. */
 export type LayoutLine = { hub: string; card: string; length: number };
 export type LayoutInput = {
   nodes: LayoutNode[];
@@ -110,9 +111,13 @@ function modelOf(input: LayoutInput, spots: Spots): Model {
     card.edges.push(edge);
   }
   // A link moves together with the cards that only it uses.
-  for (const node of nodes) node.pack = node.hub ? [node, ...node.edges.map((edge) => edge.card).filter((card) => card.edges.length === 1)] : [node];
+  const below = (node: Node): Node[] => [node, ...node.edges.filter((edge) => edge.hub === node).flatMap(({ card }) => (card.hub ? below(card) : card.edges.length === 1 ? [card] : []))];
+  for (const node of nodes) node.pack = node.hub ? below(node) : [node];
   return { nodes, edges, paths: edges.map(pathOf), tall: input.tall, room: Math.max(1, Math.sqrt(nodes.length / 40)) };
 }
+
+/** Where two lines meet by rights. */
+const shared = (a: Edge, b: Edge) => (a.hub === b.hub || a.hub === b.card ? a.hub : a.card === b.card || a.card === b.hub ? a.card : undefined);
 
 function costOf(model: Model, node: Node): number {
   let cost = 0;
@@ -123,11 +128,11 @@ function costOf(model: Model, node: Node): number {
     cost += (Math.max(0, length - want) / 46) ** 2 * 2 + (Math.max(0, want - length) / 22) ** 2 * 4;
     for (const other of model.edges) {
       if (other === edge) continue;
-      if (other.hub === hub || other.card === card) {
+      const o = shared(edge, other);
+      if (o) {
         // Two lines leaving the same place at nearly the same angle read as one.
-        const o = other.hub === hub ? hub : card;
-        const s = other.hub === hub ? card : hub;
-        const t = other.hub === hub ? other.card : other.hub;
+        const s = o === hub ? card : hub;
+        const t = o === other.hub ? other.card : other.hub;
         const gap = Math.abs(Math.atan2(side(o.x, o.y, s.x, s.y, t.x, t.y), (s.x - o.x) * (t.x - o.x) + (s.y - o.y) * (t.y - o.y)));
         if (gap < 0.42) cost += (0.42 - gap) * 40;
       } else if (meet(path, model.paths[other.i])) cost += CROSSING;
@@ -259,7 +264,7 @@ function countTangles(model: Model): Tangles {
   const found = { crossings: 0, through: 0, overlaps: 0 };
   model.edges.forEach((edge, i) => {
     for (const other of model.edges.slice(i + 1)) {
-      if (other.hub !== edge.hub && other.card !== edge.card && meet(paths[i], paths[other.i])) found.crossings++;
+      if (!shared(edge, other) && meet(paths[i], paths[other.i])) found.crossings++;
     }
     for (const node of model.nodes) if (node !== edge.hub && node !== edge.card && runsThrough(paths[i], node, 0)) found.through++;
   });
@@ -306,7 +311,8 @@ function solve(input: LayoutInput, seed: number, until: number): Spots {
   const random = randomFrom(seed);
   const core = new Set(full.nodes.filter((node) => !node.hub && node.edges.length > 1));
   const joins = (hub: Node) => hub.edges.filter((edge) => core.has(edge.card)).length;
-  for (const node of full.nodes) if (node.hub && joins(node) !== 1) core.add(node);
+  // Gates, and the labels over them, are part of the skeleton whatever they join.
+  for (const node of full.nodes) if (node.hub && (joins(node) !== 1 || node.edges.some((edge) => edge.card.hub))) core.add(node);
 
   // Each piece of the skeleton keeps room for what will fan out around it.
   const pieces = [...core].map((source) => {
@@ -446,15 +452,28 @@ function packGroups(groups: { spots: Spots; x0: number; y0: number; w: number; h
 export function untangle(input: LayoutInput, budgetMs = 3500): Spots {
   if (!input.nodes.length) return {};
   const groups = groupsOf(input);
-  // Work grows faster than size, so the large ones get most of the time.
-  const weights = groups.map((group) => group.nodes.length ** 2);
-  const all = weights.reduce((a, b) => a + b, 0);
-  const solved = groups.map((group, i) => {
-    const spots = solve(group, 4242 + i, performance.now() + (budgetMs * weights[i]) / all);
-    const box = boundsOf(group.nodes.map((node) => ({ ...node, ...spots[node.id] })));
-    return { spots, ...box };
-  });
+  // Work grows faster than size, so the large ones get most of the time. The small ones go first and
+  // stop as soon as they are clear, which leaves what they didn't use to the large ones.
+  const order = groups.map((group, i) => ({ group, i, weight: group.nodes.length ** 2 })).sort((a, b) => a.weight - b.weight);
+  let left = order.reduce((sum, { weight }) => sum + weight, 0);
+  const end = performance.now() + budgetMs;
+  const solved: { spots: Spots; x0: number; y0: number; w: number; h: number }[] = [];
+  for (const { group, i, weight } of order) {
+    const now = performance.now();
+    // On a busy computer even a small one may need a while.
+    const spots = solve(group, 4242 + i, now + Math.max(((end - now) * weight) / left, budgetMs / 4));
+    left -= weight;
+    solved[i] = { spots, ...boundsOf(group.nodes.map((node) => ({ ...node, ...spots[node.id] }))) };
+  }
   return packGroups(solved, input.stage);
+}
+
+/** Moves only these, to where their lines are clear and nothing lies over them. */
+export function nudge(input: LayoutInput, spots: Spots, ids: ReadonlySet<string>): Spots {
+  const model = modelOf(input, spots);
+  const free = model.nodes.filter((node) => ids.has(node.id));
+  anneal(model, free, free.length * 350, 0.5, randomFrom(11), false);
+  return { ...spots, ...spotsOf(free) };
 }
 
 /** Finds places for what is new and leaves everything else where people put it. */
@@ -490,6 +509,16 @@ export function placeNew(input: LayoutInput, spots: Spots): Spots {
       node.y = alone[node.id].y - box.y0 + rest.y0 + rest.h + GAP_Y;
     }
   }
-  anneal(model, waiting.filter((node) => !apart.includes(node)), 1200, 1, randomFrom(5), false);
+  // There can be little room left beside what it is joined to, so it gets a few tries.
+  const free = waiting.filter((node) => !apart.includes(node));
+  const start = spotsOf(free);
+  let best = { cost: Infinity, spots: start };
+  for (let seed = 5; free.length && seed < 9; seed++) {
+    for (const node of free) Object.assign(node, start[node.id]);
+    anneal(model, free, 1600, 1 + (seed - 5) * 0.4, randomFrom(seed), false);
+    const cost = free.reduce((sum, node) => sum + costOf(model, node), 0);
+    if (cost < best.cost) best = { cost, spots: spotsOf(free) };
+  }
+  for (const node of free) Object.assign(node, best.spots[node.id]);
   return { ...spots, ...spotsOf(waiting) };
 }

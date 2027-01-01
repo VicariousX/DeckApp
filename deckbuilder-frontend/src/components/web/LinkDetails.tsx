@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
-import { linksOf, shortName, slotOf, type WebCard, type WebGraph, type WebLink, type WebSlot } from "../../lib/web/graph";
+import { linksOf, shortName, shortOf, slotOf, slotText, type WebCard, type WebGraph, type WebLink, type WebOutcome, type WebSlot } from "../../lib/web/graph";
 import { OUTCOMES, outcomeOf, payoffsOf } from "../../lib/links";
 import { SIDE, isMutual, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
@@ -50,6 +50,8 @@ export function LinkDetails(props: Props) {
   const card = focus.card ? graph.cards.get(focus.card) : undefined;
   const guess = link?.suggested ? props.suggestions?.list.find((item) => item.combo.id === link.id) : undefined;
   const held = link?.found ? props.found?.list.find((item) => item.combo.id === link.id) : undefined;
+  const result = focus.result ? graph.outcomes.find((item) => item.id === focus.result) : undefined;
+  if (result) return <AboutResult {...props} result={result} />;
   if (link && held) return <AboutFound {...props} link={link} held={held} open={focus.card} />;
   if (link && guess) return <AboutSuggestion {...props} link={link} guess={guess} open={focus.card} />;
   if (link) return <AboutLink {...props} link={link} open={focus.card} />;
@@ -80,15 +82,17 @@ function Panel({ title, note, art, onClose, children }: { title: string; note?: 
 function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, link, open }: Props & { link: WebLink; open?: string }) {
   const finish = (onAdd ? link.helps : []).map((id) => graph.cards.get(id)!).filter((card) => fits?.(card.card) ?? true);
   // A card for every part is in the deck, and still it isn't ready.
-  const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.cards.some((id) => !graph.cards.get(id)!.missing));
+  const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.choices.some((cards) => cards.every((id) => !graph.cards.get(id)!.missing)));
   const swaps = hasSwaps(link.combo);
   const outcome = outcomeOf(link.combo);
+  const alike = graph.outcomes.find((item) => item.links.length > 1 && item.links.includes(link));
   return (
     <Panel
       title={link.name}
       note={link.kind === "combo" ? `Combo, needs every part.${outcome === "repeat" ? " Gives as much as you want." : outcome ? ` ${OUTCOMES[outcome]}.` : ""}` : "Synergy, one benefits from another"}
       onClose={() => onFocus(null)}
     >
+      {alike && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onFocus({ result: alike.id })}>All {alike.links.length} combos for this</button>}
       <Payoffs combo={link.combo} />
       {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />}
       {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
@@ -103,13 +107,13 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
         {link.slots.map((slot, i) => (
           <div key={slot.id}>
             {i > 0 && <p className={styles.and}>and</p>}
-            <section className={styles.slot} data-many={slot.cards.length > 1 || undefined}>
+            <section className={styles.slot} data-many={slot.choices.length > 1 || undefined}>
               <p className={styles.slotHead}>
-                <span>{slot.cards.length > 1 ? `One of these ${COUNT[slot.cards.length] ?? slot.cards.length}` : "This card"}</span>
+                <span data-op={slot.choices.length > 1 ? "any" : undefined}>{slot.choices.length > 1 ? `One of these ${COUNT[slot.choices.length] ?? slot.choices.length}` : slot.cards.length > 1 ? "These together" : "This card"}</span>
                 <strong>{slot.role}</strong>
               </p>
               <Note key={slot.note} slot={slot} onSave={(note) => onNote(link.id, slot.id, note)} />
-              {slot.cards.map((id) => {
+              <Choices slot={slot}>{(id) => {
                 const card = graph.cards.get(id)!;
                 const shown = open === id;
                 const never = shown || !swaps ? [] : notWith(link.combo, id);
@@ -141,7 +145,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
                     )}
                   </div>
                 );
-              })}
+              }}</Choices>
             </section>
           </div>
         ))}
@@ -157,6 +161,49 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => onEdit(link.id)}>Edit</button>
         <button type="button" className={`btn-action is-danger ${styles.act}`} onClick={() => onDelete(link)}>Delete</button>
       </div>
+    </Panel>
+  );
+}
+
+/** The cards of a part. Ones that are only enough together are kept together. */
+function Choices({ slot, children }: { slot: WebSlot; children: (card: string) => ReactNode }) {
+  const grouped = slot.choices.length > 1 && slot.choices.some((cards) => cards.length > 1);
+  return slot.choices.map((cards, at) => {
+    const rows = cards.map((id, i) => (
+      <Fragment key={id}>
+        {i > 0 && <p className={styles.with} data-op="all">and</p>}
+        {children(id)}
+      </Fragment>
+    ));
+    return (
+      <Fragment key={cards[0]}>
+        {grouped && at > 0 && <p className={styles.with} data-op="any">or</p>}
+        {grouped && cards.length > 1 ? <div className={styles.together} role="group" aria-label="Needed together">{rows}</div> : rows}
+      </Fragment>
+    );
+  });
+}
+
+/** Several combos that end in the same thing. Any one of them is enough. */
+function AboutResult({ graph, focus, onFocus, result }: Props & { result: WebOutcome }) {
+  const ready = result.links.filter((link) => link.ready).length;
+  const inDeck = [...graph.cards.values()].some((card) => card.missing) || ready < result.links.length;
+  return (
+    <Panel title={result.name} note={`${result.links.length} of your saved combos give this. Any one of them is enough. Tap one to see its cards light up.${inDeck ? ` ${ready ? `This deck has ${ready}.` : "This deck has none of them yet."}` : ""}`} onClose={() => onFocus(null)}>
+      <ul className={styles.links}>
+        {result.links.map((link) => {
+          const traced = focus.trace === link.id;
+          return (
+          <li key={link.id}>
+            <button type="button" className={`btn-menu ${styles.link}`} aria-pressed={traced} onClick={() => onFocus({ result: result.id, trace: traced ? undefined : link.id })}>
+              <b data-kind={link.kind}>{link.slots.map((slot) => slotText(graph, slot)).join(" + ")}{link.found && <i> Confirmed</i>}</b>
+              {payoffsOf(link.combo).length > 0 && <small>Also gives {payoffsOf(link.combo).join(", ")}</small>}
+            </button>
+            {traced && <button type="button" className={`btn-action ${styles.act} ${styles.open}`} onClick={() => onFocus({ link: link.id })}>Open this combo</button>}
+          </li>
+          );
+        })}
+      </ul>
     </Panel>
   );
 }
@@ -284,7 +331,8 @@ function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { c
       <ul className={styles.links}>
         {linksOf(graph, card.id).map((link) => {
           const slot = slotOf(link, card.id)!;
-          const others = link.slots.filter((item) => item !== slot).map((item) => item.cards.map((id) => graph.cards.get(id)!.short).join(" or "));
+          const beside = slot.choices.find((cards) => cards.includes(card.id))!.filter((id) => id !== card.id).map((id) => shortOf(graph, id));
+          const others = [...beside, ...link.slots.filter((item) => item !== slot).map((item) => slotText(graph, item))];
           return (
             <li key={link.id}>
               <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>

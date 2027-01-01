@@ -34,11 +34,14 @@ describe("the link maker", () => {
     fireEvent.change(screen.getByLabelText("Next card"), { target: { value: "clamp" } });
     fireEvent.click(await screen.findByRole("button", { name: /Skullclamp/ }));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Add a swap" })[1]);
-    const swap = screen.getByLabelText("Swap for Skullclamp");
+    fireEvent.click(screen.getByRole("button", { name: "Add another choice beside Skullclamp" }));
+    const swap = screen.getByLabelText("Or, instead of Skullclamp");
     fireEvent.change(swap, { target: { value: "sol" } });
     fireEvent.click(await screen.findByRole("button", { name: "Sol Ring" }));
     expect(await screen.findByText("One of these two")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add a card needed with Sol Ring" }));
+    fireEvent.change(screen.getByLabelText("Needed with Sol Ring"), { target: { value: "sta" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Staff/ }));
 
     fireEvent.focus(screen.getByLabelText("Role of Krenko"));
     fireEvent.click(within(screen.getByRole("group", { name: "Roles" })).getByRole("button", { name: "Token maker" }));
@@ -51,8 +54,9 @@ describe("the link maker", () => {
     expect(link).toMatchObject({ name: "Infinite mana", kind: "synergy" });
     expect(link.columns.map((column) => [column.label, column.cards.map((c) => c.name)])).toEqual([
       ["Token maker", ["Krenko"]],
-      ["", ["Skullclamp", "Sol Ring"]],
+      ["", ["Skullclamp", "Sol Ring", "Staff"]],
     ]);
+    expect(link.columns[1].together).toEqual([["sol", "staff"]]);
   });
 
   it("says when a name finds nothing", async () => {

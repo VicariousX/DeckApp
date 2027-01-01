@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboCard, type ComboLock } from "../combos";
-import { cardKey, hubKey, webGraph, wrapName } from "./graph";
+import { areasOf, cardKey, drawn, hubKey, pathOf, webGraph, wrapName } from "./graph";
 import { placeNew, tanglesIn, untangle } from "./layout";
-import { layoutInput, ringOf } from "./view";
+import { nameSides } from "./names";
+import { boxesOf, layoutInput, ringOf, wordScale } from "./view";
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
 const link = (id: string, kind: "combo" | "synergy", ...parts: string[][]): ComboLock => ({
@@ -59,8 +60,8 @@ describe("the ring around a pick", () => {
   it("puts a link in the middle with its interchangeable cards behind one fork", () => {
     const ring = ringOf(graph, { link: "Infinite goblins" }, false)!;
     expect(ring.spots[hubKey("Infinite goblins")]).toEqual({ x: 0, y: 0 });
-    expect(Object.keys(ring.spots)).toHaveLength(7);
-    expect(ring.forks).toMatchObject([{ slot: "Infinite goblins-2", count: 4 }]);
+    expect(Object.keys(ring.spots)).toHaveLength(8);
+    expect(drawn(ring.outcomes[0], graph).gates).toMatchObject([{ op: "any", size: 4 }]);
   });
   it("puts a card in the middle with every partner once", () => {
     const ring = ringOf(graph, { card: "krenko" }, false)!;
@@ -70,7 +71,74 @@ describe("the ring around a pick", () => {
   });
 });
 
+describe("combos with the same result", () => {
+  const named = (id: string, name: string, ...parts: string[][]) => ({ ...link(id, "combo", ...parts), name });
+  const mana = [
+    named("one", "Infinite mana", ["basalt"], ["rings"]),
+    named("two", "Infinite mana", ["basalt"], ["power"]),
+    named("three", "infinite mana", ["druid"], ["vizier"]),
+    { ...link("four", "synergy", ["druid"], ["rings"]), name: "Infinite mana" },
+  ];
+
+  it("share one label that still holds every one of them", () => {
+    const graph = webGraph(mana);
+    expect(graph.outcomes.map((outcome) => outcome.links.map((item) => item.id))).toEqual([["one", "two", "three"], ["four"]]);
+    const { gates, lines } = drawn(graph.outcomes[0], graph);
+    expect(gates.map((gate) => [gate.op, gate.cards.join()])).toEqual([["any", "basalt,rings,power,druid,vizier"], ["all", "basalt,rings,power"], ["any", "rings,power"], ["all", "druid,vizier"]]);
+    expect(lines).toHaveLength(9);
+    expect(webGraph(mana, undefined, false).outcomes).toHaveLength(4);
+  });
+
+  it.each([["desktop", desktop, false], ["phone", { w: 390, h: 520 }, true]] as const)("have no tangles on a %s", (_, stage, phone) => {
+    const input = layoutInput(webGraph([...mana, ...goblins]), stage, phone);
+    const spots = untangle(input);
+    expect(Object.keys(spots)).toHaveLength(input.nodes.length);
+    expect(tanglesIn(input, spots)).toEqual({ crossings: 0, through: 0, overlaps: 0 });
+  });
+
+  it("are shaded as one, with what belongs together inside", () => {
+    const graph = webGraph(mana);
+    const areas = areasOf(graph.outcomes[0], graph).map((area) => [area.op, area.cards.join()]);
+    expect(areas).toEqual([[undefined, "basalt,rings,power,druid,vizier"], ["all", "basalt,rings,power"], ["any", "rings,power"], ["all", "druid,vizier"]]);
+  });
+
+  it("can be traced one at a time", () => {
+    const graph = webGraph([...mana, named("five", "Infinite mana", ["druid"], ["vizier"], ["power"])]);
+    const [result] = graph.outcomes;
+    const on = (id: string) => [...pathOf(result, result.links.find((item) => item.id === id)!)].filter((key) => key.startsWith("c:") && !key.includes("|")).sort();
+    expect(on("one")).toEqual(["c:basalt", "c:rings"]);
+    expect(on("two")).toEqual(["c:basalt", "c:power"]);
+    expect(on("three")).toEqual(["c:druid", "c:vizier"]);
+    expect(on("five")).toEqual(["c:druid", "c:power", "c:vizier"]);
+  });
+
+  it("stand in one ring, for the result and for a card in several of them", () => {
+    const graph = webGraph(mana);
+    const ring = ringOf(graph, { result: "r:infinite mana" }, false)!;
+    expect(Object.keys(ring.spots)).toHaveLength(10);
+    const input = layoutInput(graph, desktop, false);
+    const ids = new Set(Object.keys(ring.spots));
+    expect(tanglesIn({ ...input, nodes: input.nodes.filter((node) => ids.has(node.id)) }, ring.spots).overlaps).toBe(0);
+    const web = untangle(input);
+    const kept = ringOf(graph, { result: "r:infinite mana" }, false, web)!;
+    for (const [key, spot] of Object.entries(kept.spots)) expect(spot).toEqual(web[key]);
+    expect(Object.keys(kept.spots)).toHaveLength(10);
+    const beside = ringOf(graph, { card: "basalt" }, false)!;
+    expect(beside.outcomes).toHaveLength(1);
+    for (const line of drawn(beside.outcomes[0], graph).lines) expect([beside.spots[line.from], beside.spots[line.to]]).not.toContain(undefined);
+  });
+});
+
 describe("the web's cards", () => {
+  it("have their names where no line leaves", () => {
+    const graph = webGraph([link("Ping", "combo", ["krenko"], ["tremors"])]);
+    const cards = [...graph.cards.values()];
+    const look = (y: number) => nameSides({
+      cards, nodes: boxesOf(graph, false), lines: drawn(graph.outcomes[0], graph).lines, words: wordScale(false),
+      spots: { [hubKey("Ping")]: { x: 0, y: 0 }, [cardKey("krenko")]: { x: 0, y: -y }, [cardKey("tremors")]: { x: 0, y } },
+    });
+    expect([...look(150)]).toEqual([["krenko", "above"], ["tremors", "below"]]);
+  });
   it("shortens names, but not when two cards would read the same", () => {
     const graph = webGraph([link("x", "combo", ["Krenko, Mob Boss"], ["Krenko, Tin Street Kingpin"], ["Kiki-Jiki, Mirror Breaker"])]);
     expect([...graph.cards.values()].map((item) => item.short)).toEqual(["Krenko, Mob Boss", "Krenko, Tin Street Kingpin", "Kiki-Jiki"]);

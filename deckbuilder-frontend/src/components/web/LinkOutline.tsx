@@ -71,16 +71,18 @@ export function LinkOutline({ graph, focus, onFocus, onLit }: Props) {
   const inside = (link: WebLink, slot: WebSlot) =>
     slot.cards.length === 1
       ? [file(link, cardOf(slot.cards[0]), slot.role)]
+      : slot.choices.length === 1
+      ? slot.cards.map((id) => file(link, cardOf(id), slot.role))
       : [
           <li key={slot.id} className={styles.any}>
-            <span>One of these {COUNT[slot.cards.length] ?? slot.cards.length}</span>
+            <span>One of these {COUNT[slot.choices.length] ?? slot.choices.length}</span>
             <em>{slot.role}</em>
           </li>,
-          ...slot.cards.map((id) => file(link, cardOf(id), "", true)),
+          ...slot.choices.flatMap((cards) => cards.map((id, i) => file(link, cardOf(id), cards.length > 1 ? (i ? `with ${cardOf(cards[0]).short}` : "together") : "", true))),
         ];
 
   const lead = (link: WebLink) =>
-    link.slots.map((slot) => cardOf(slot.cards[0]).short + (slot.cards.length > 1 ? ` or ${slot.cards.length - 1} more` : "")).join(" + ");
+    link.slots.map((slot) => slot.choices[0].map((id) => cardOf(id).short).join(" and ") + (slot.choices.length > 1 ? ` or ${slot.choices.length - 1} more` : "")).join(" + ");
 
   const kinds = (["combo", "synergy"] as const).map((kind) => ({
     kind,

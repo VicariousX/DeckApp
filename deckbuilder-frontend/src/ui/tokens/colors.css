@@ -35,6 +35,13 @@
   /* --- Combos, next to the accent for synergies. The ink stays readable on any page color. --- */
   --link-combo: #f0a83c;
   --link-combo-ink: color-mix(in oklab, var(--link-combo) 62%, var(--color-text));
+  /* "Any one of these" and "all of these". Checked against the two above for color blindness. */
+  --link-any: #4fd8e0;
+  --link-any-line: color-mix(in oklab, var(--link-any) 82%, var(--color-text));
+  --link-any-ink: color-mix(in oklab, var(--link-any) 55%, var(--color-text));
+  --link-all: #e85a94;
+  --link-all-line: color-mix(in oklab, var(--link-all) 88%, var(--color-text));
+  --link-all-ink: color-mix(in oklab, var(--link-all) 62%, var(--color-text));
 
   /* --- Neutral Overlays --- */
   --overlay-bg: rgba(0, 0, 0, 0.55);

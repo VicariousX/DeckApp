@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { DeckLinks } from "../hooks/useDeckLinks";
 import type { ComboCard, ComboLock } from "../lib/combos";
-import { kindOf, payoffsOf, type DeckLink, type LinkPart } from "../lib/links";
+import { kindOf, partsAreIn, payoffsOf, type DeckLink, type LinkPart } from "../lib/links";
 import { Button } from "./Button";
 import { SourceLink } from "./SourceLink";
 import { LinkArt } from "./LinkArt";
@@ -160,7 +160,7 @@ function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title:
               </button>
             </header>
             <Also combo={link.combo} />
-            {!link.ready && clash(link) && <p className={styles.clash}>The cards in this deck don’t all work together.</p>}
+            {!link.ready && partsAreIn(link) && <p className={styles.clash}>The cards in this deck don’t all work together.</p>}
             {link.parts.map((part, i) => (
               <Part key={part.id} part={part} first={i === 0} fits={links.fits} onAdd={onAdd} />
             ))}
@@ -173,16 +173,14 @@ function Section({ title, rows, links, onAdd }: Omit<Props, "deckId"> & { title:
 
 const Also = ({ combo }: { combo: ComboLock }) => (payoffsOf(combo).length ? <p className={styles.note}>Also gives {payoffsOf(combo).join(", ")}</p> : null);
 
-/** A card for every part is in the deck, and still it isn't ready. */
-const clash = (link: DeckLink) => link.parts.every((part) => part.cards.some((item) => item.inDeck));
-
 function Part({ part, first, fits, onAdd }: {
   part: LinkPart;
   first: boolean;
   fits: (card: ComboCard) => boolean;
   onAdd: (card: ComboCard) => void;
 }) {
-  const many = part.cards.length > 1;
+  const many = part.choices.length > 1;
+  const grouped = many && part.choices.some((choice) => choice.length > 1);
   return (
     <>
       {!first && <span className={styles.and}>and</span>}
@@ -194,8 +192,9 @@ function Part({ part, first, fits, onAdd }: {
           </p>
         )}
         <ul className={styles.pieces}>
-          {part.cards.map(({ card, inDeck, helps }) => (
-            <li key={card.oracle_id} className={inDeck ? styles.in : styles.missing}>
+          {part.choices.flatMap((choice, at) => choice.map(({ card, inDeck, helps }, i) => (
+            <li key={card.oracle_id} className={inDeck ? styles.in : styles.missing} data-together={(many && choice.length > 1) || undefined}>
+              {i > 0 ? <b data-op="all">and</b> : at > 0 && grouped && <b>or</b>}
               <LinkArt card={card} className={styles.art} />
               <span>{card.name}</span>
               {inDeck ? (
@@ -208,7 +207,7 @@ function Part({ part, first, fits, onAdd }: {
                 <small>Other colors</small>
               )}
             </li>
-          ))}
+          )))}
         </ul>
       </div>
     </>

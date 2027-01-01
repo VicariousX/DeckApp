@@ -163,6 +163,74 @@
   border-top: 3px solid var(--link-combo);
 }
 
+.key [data-line="any"]::before {
+  border-top: 2px solid var(--link-any-line);
+}
+
+.key [data-line="all"]::before {
+  border-top: 2px solid var(--link-all-line);
+}
+
+/* The same marks as on the web: round for a choice, square for what belongs together. */
+.key b {
+  margin-left: -0.4rem;
+  padding: 0.12rem 0.5rem 0.16rem;
+  border-radius: 5px;
+  border: 1.5px solid var(--link-all-line);
+  background: color-mix(in oklab, var(--link-all-line) 24%, var(--color-bg));
+  color: var(--link-all-ink);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.key [data-line="any"] b {
+  border-radius: 99px;
+  border-color: var(--link-any-line);
+  background: color-mix(in oklab, var(--link-any-line) 24%, var(--color-bg));
+  color: var(--link-any-ink);
+}
+
+.key [data-line="dot"]::before {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--link-combo);
+}
+
+.key [data-line="cluster"]::before {
+  box-sizing: border-box;
+  width: 1.4rem;
+  height: 0.9rem;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 0.35rem;
+}
+
+.key [data-line="size"]::before {
+  content: none;
+}
+
+.key [data-line="way"]::before {
+  height: 0.5rem;
+  border: 0;
+  background: var(--color-text-muted);
+  clip-path: polygon(0 42%, 100% 0, 100% 100%, 0 58%);
+}
+
+.key i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.key i + i {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-left: -0.15rem;
+}
+
 .key [data-line="missing"]::before {
   border-top: 2px dashed var(--color-text-muted);
 }
@@ -203,6 +271,20 @@
 
   .foot {
     padding: 0.5rem;
+  }
+
+  /* One row that slides, so the web keeps the height. */
+  .key {
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .key li {
+    flex: none;
   }
 
   /* Two fingers do this. */

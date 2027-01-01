@@ -53,6 +53,7 @@
 
 .plus {
   color: var(--color-text-muted);
+  font-size: 0.82rem;
   font-weight: 700;
   line-height: 1;
   text-align: center;
@@ -106,6 +107,48 @@
 .part[data-many] .art {
   width: 48px;
   height: 35px;
+}
+
+.or {
+  margin: 0.35rem 0 -0.15rem;
+  padding-left: 0.65rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.choice {
+  border-left: 3px solid transparent;
+}
+
+.choice[data-together] {
+  margin: 0.35rem 0 0 0.4rem;
+  border-color: var(--link-all-line);
+}
+
+.choice[data-together] .card:first-child {
+  padding-top: 0;
+}
+
+.choice[data-joining] {
+  border-color: var(--color-accent);
+}
+
+.card small {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.join {
+  flex: none;
+  height: 2rem;
+  padding: 0 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .out {
@@ -364,4 +407,13 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
+}
+
+.or,
+.oneOf {
+  color: var(--link-any-ink);
+}
+
+.card small {
+  color: var(--link-all-ink);
 }

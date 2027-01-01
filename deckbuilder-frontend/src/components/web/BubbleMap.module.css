@@ -1,0 +1,186 @@
+.map {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.85rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem;
+  scroll-padding: 0.85rem;
+}
+
+/* The details lie over the right side. */
+.map[data-open] {
+  padding-right: 22.75rem;
+}
+
+.defs {
+  position: absolute;
+}
+
+.bubble {
+  --tint: var(--color-accent);
+  --ink: var(--color-text-accent);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.7rem 0.9rem 0.8rem;
+  border: 1.5px solid color-mix(in oklab, var(--tint) 55%, transparent);
+  border-radius: 2.25rem;
+  background: color-mix(in oklab, var(--tint) 10%, var(--color-bg));
+  transition: opacity 0.2s;
+}
+
+.bubble[data-kind="combo"] {
+  --tint: var(--link-combo);
+  --ink: var(--link-combo-ink);
+}
+
+/* A guess, or something this deck can't do yet. */
+.bubble[data-open] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.bubble[data-faint] {
+  opacity: 0.35;
+}
+
+.bubble svg {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  margin: auto;
+}
+
+.name {
+  align-self: flex-start;
+  min-height: 2.25rem;
+  margin-bottom: 0.15rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name strong {
+  margin-right: 0.35rem;
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.name:hover,
+.name:focus-visible {
+  background: color-mix(in oklab, var(--tint) 18%, transparent);
+}
+
+.line {
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 4.5;
+}
+
+.line[data-missing] {
+  stroke-dasharray: 6 6;
+  stroke-width: 3;
+}
+
+/* Wide enough for a finger. */
+.reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 26;
+}
+
+.dot {
+  fill: var(--tint);
+}
+
+[data-tie] {
+  cursor: pointer;
+}
+
+[data-tie]:hover .line {
+  stroke-width: 7;
+}
+
+.cluster {
+  fill: color-mix(in oklab, var(--tint) 16%, var(--color-bg));
+  stroke: var(--tint);
+  stroke-width: 2;
+}
+
+.card {
+  cursor: pointer;
+  outline: none;
+}
+
+.back {
+  fill: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface));
+}
+
+.edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-bg) 70%, black);
+  stroke-width: 2.5;
+}
+
+.card text {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.card[data-missing] image {
+  opacity: 0.5;
+}
+
+.card[data-missing] .edge {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 5 5;
+}
+
+.card[data-marked] .edge,
+.card:focus-visible .edge {
+  stroke: var(--color-text);
+  stroke-width: 5;
+}
+
+.bubble:not([data-faint]) :is(g, circle, rect)[data-faint] {
+  opacity: 0.25;
+}
+
+@media (max-width: 900px) {
+  .map {
+    gap: 0.6rem;
+    padding: 0.6rem;
+  }
+
+  .map[data-open] {
+    padding-right: 0.6rem;
+    padding-bottom: 55%;
+    scroll-padding-bottom: 50%;
+  }
+
+  .bubble {
+    flex-basis: 100%;
+    padding: 0.5rem 0.55rem 0.6rem;
+    border-radius: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    transition: none;
+  }
+}
