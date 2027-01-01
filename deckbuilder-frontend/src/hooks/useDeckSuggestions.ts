@@ -4,7 +4,7 @@ import { SIDE, suggestFor, type Settled, type Suggestion } from "../lib/suggest"
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
 import { useCatalog } from "./useCatalog";
-import { useAcceptedMarks } from "./useSynergyData";
+import { useAcceptedMarks, useWording } from "./useSynergyData";
 
 /** More at once than this hides the person's own links. The next one comes up as one is dealt with. */
 const AT_ONCE = 8;
@@ -34,7 +34,7 @@ const join = (into: Settled, { id }: Suggestion, seen: ComboLock): Settled => ({
 
 /**
  * Synergies the deck's own cards suggest by their marks. Nothing is read until `open`, and then only
- * the marks of this deck's cards. What was hidden is remembered in this browser.
+ * the marks and the text of this deck's cards. What was hidden is remembered in this browser.
  */
 export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], mine: ComboLock[], open: boolean) {
   const [on, setOn] = useState(() => localStorage.getItem(SHOW) !== "0");
@@ -47,14 +47,16 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
 
   const played = useMemo(() => cards.filter((card) => card.board === "main" || card.board === "commander"), [cards]);
   const { marks, error, busy, refresh } = useAcceptedMarks(open ? played : NONE);
+  // The text settles the order, so the list waits for it instead of moving about.
+  const { agrees, done: worded } = useWording(open ? played : NONE);
 
   const catalog = useCatalog();
   const found = useMemo(() => {
-    if (!open || !marks) return [];
+    if (!open || !marks || !worded) return [];
     const settled = { ...dealt.kept };
     for (const [id, was] of Object.entries(dealt.hidden)) settled[id] = [...(settled[id] ?? []), ...was];
-    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide);
-  }, [open, marks, played, mine, dealt, wide, catalog]);
+    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide, agrees ?? undefined);
+  }, [open, marks, worded, agrees, played, mine, dealt, wide, catalog]);
   const list = useMemo(() => (on ? found.slice(0, every ? undefined : AT_ONCE) : []), [on, found, every]);
 
   function deal(next: Dealt) {
@@ -71,7 +73,7 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
     on,
     list,
     total: found.length,
-    loading: open && !marks && !error && played.length > 0,
+    loading: open && !error && (!marks || !worded) && played.length > 0,
     failed: Boolean(error) && !marks,
     hidden: Object.keys(dealt.hidden).length,
     toggle: () => {

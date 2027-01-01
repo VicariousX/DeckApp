@@ -37,6 +37,20 @@ describe("synergies suggested by card marks", () => {
     expect(first.why.altar).toBe("Creatures dying");
   });
 
+  it("puts links the cards' text bears out first, and still shows the rest", () => {
+    const names = Object.keys(DECK);
+    const order = (agrees?: (from: string, to: string) => boolean) => suggestFor(names.map(piece), marks, [], {}, {}, agrees);
+    const plain = order().filter((item) => !item.id.startsWith("loop-")).map((item) => item.id);
+    const last = plain.at(-1)!;
+    const pairs = order().find((item) => item.id === last)!.combo.columns.map((part) => part.cards.at(-1)!.oracle_id);
+    const sorted = order((from, to) => from === pairs[0] && to === pairs[1]);
+    const ids = sorted.filter((item) => !item.id.startsWith("loop-")).map((item) => item.id);
+    expect(plain.length).toBeGreaterThan(1);
+    expect(ids.indexOf(last)).toBeLessThan(plain.indexOf(last));
+    expect([...ids].sort()).toEqual([...plain].sort());
+    expect(sorted.find((item) => item.id === last)!.combo.columns.map((part) => part.cards[0].oracle_id)).toEqual(pairs);
+  });
+
   it("leaves out pairs that are already linked", () => {
     const link: ComboLock = {
       id: "x", name: "Pings", updated_at: "",

@@ -57,6 +57,12 @@ describe("bubbles", () => {
     }
   });
 
+  it("keep suggestions last and in the order they were given", () => {
+    const small = link("suggest:small", "Small", "synergy", ["a"], ["b"]);
+    const large = link("suggest:large", "Large", "synergy", ["a"], many("c", 9));
+    expect(bubblesOf(webGraph([small, large, combos[0]])).map((item) => item.outcome.name)).toEqual(["Infinite mana", "Small", "Large"]);
+  });
+
   it("keep pairs apart that don't work together", () => {
     const picky = { ...link("p", "Mana", "combo", ["basalt", "grim"], ["rings", "power"]), links: [{ a: "basalt", b: "rings" }, { a: "grim", b: "power" }] };
     expect(bubblesOf(webGraph([picky]))[0].ties.map((tie) => tie.nodes.join("+"))).toEqual(["basalt+rings", "grim+power"]);

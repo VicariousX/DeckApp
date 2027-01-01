@@ -80,8 +80,8 @@ export function bubbleOf(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): B
   };
 }
 
-/** Every result in a bubble of its own: combos first, and the ones with the most ways in front. */
+/** Every result in a bubble of its own: combos first, and the ones with the most ways in front. Suggestions come last, in the order they were given. */
 export function bubblesOf(graph: WebGraph): Bubble[] {
   const rank = ({ outcome }: Bubble) => (outcome.suggested ? 2 : outcome.kind === "combo" ? 0 : 1);
-  return graph.outcomes.map((outcome) => bubbleOf(outcome, graph)).sort((a, b) => rank(a) - rank(b) || b.ways - a.ways || b.nodes.length - a.nodes.length);
+  return graph.outcomes.map((outcome) => bubbleOf(outcome, graph)).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? 0 : b.ways - a.ways || b.nodes.length - a.nodes.length));
 }
