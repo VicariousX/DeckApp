@@ -1,5 +1,6 @@
 import type { DeckCard, DeckTag } from "../../types/deck";
 import { primaryTypeGroup, sortTypeGroups } from "../cards/cardTypes";
+import { UNTAGGED, inOrder } from "./cardDrop";
 import type { CardSortKey, DeckGroupMode, SortDir } from "../deckPreferences";
 
 export type CardGroup = { key: string; label: string; cards: DeckCard[] };
@@ -123,7 +124,9 @@ export function buildGroups(
   groupMode: DeckGroupMode,
   tags: DeckTag[],
   sort: CardSortKey = "default",
-  dir: SortDir = "asc"
+  dir: SortDir = "asc",
+  /** Group keys in the order the player gave them. */
+  order: string[] = []
 ): CardGroup[] {
   const sorted = sortCards(cards, sort, dir);
   if (groupMode === "none" || groupMode === "grid") {
@@ -137,7 +140,7 @@ export function buildGroups(
       list.push(c);
       map.set(g, list);
     }
-    return sortTypeGroups([...map.keys()]).map((k) => ({
+    return inOrder(sortTypeGroups([...map.keys()]), order, (k) => k).map((k) => ({
       key: k,
       label: k,
       cards: sortCards(map.get(k) ?? [], sort, dir),
@@ -166,10 +169,10 @@ export function buildGroups(
     }));
   if (untagged.length) {
     sections.push({
-      key: "untagged",
+      key: UNTAGGED,
       label: "Untagged",
       cards: sortCards(untagged, sort, dir),
     });
   }
-  return sections;
+  return inOrder(sections, order, (section) => section.key);
 }

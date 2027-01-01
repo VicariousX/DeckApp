@@ -27,13 +27,12 @@ import {
   type CardSortKey,
   type DeckGroupMode,
   type DeckViewMode,
-  type ListColumnLayout,
 } from "../lib/deckPreferences";
 import { ensureUserCardFromScryfall } from "../services/userCardService";
 import { hydrateProfileLibrary } from "../services/profileLibrary";
 import { useDeckCardHover } from "../hooks/useDeckCardHover";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { useListColumns } from "../hooks/useListColumns";
+import { intoColumn, intoNewColumn, useListColumns } from "../hooks/useListColumns";
 import { useDeckCardActions } from "../hooks/useDeckCardActions";
 import { useDeckSession } from "../hooks/useDeckSession";
 import { CardHoverPreview } from "../components/CardHoverPreview";
@@ -46,18 +45,21 @@ import {
   type ModalJump,
 } from "../components/CardContextMenu";
 import {
-  ImageDndProvider,
-  DraggableStackCard,
-  DroppableRegion,
-  cardDragId,
+  UNTAGGED,
+  boardDropId,
+  dropCards,
+  groupDropId,
+  inOrder,
   listColDropId,
   listColNewDropId,
-  boardDropId,
-  groupDropId,
-  stopDndPropagation,
-  type DropTarget,
-  type MobileDropZone,
-} from "../components/ImageDeckDnd"
+  planDrop,
+  type DropPlan,
+} from "../lib/deck/cardDrop";
+import type { CardSpot } from "../lib/deck/dropSpot";
+import { TYPE_GROUP_ORDER } from "../lib/cards/cardTypes";
+import { CardDragLayer, type DropPlace, type PickHow } from "../components/CardDragLayer";
+import { SelectionBar } from "../components/SelectionBar";
+import { BOARD_SHORT } from "../components/boardNames";
 import { RateLimitedImg } from "../components/RateLimitedImg";
 import { StackCards } from "../components/StackCards";
 import { DrawerPanel } from "../components/DrawerPanel";
@@ -82,7 +84,7 @@ import {
   type CardFilterFacts,
   type CardGroup,
 } from "../lib/deck/boardHelpers";
-import { addCards, cardKey, findCard, moveToBoard, placeBeside, restoreCards, toggleTag as toggleCardTag } from "../lib/deck/deckState";
+import { addCards, cardKey, findCard, restoreCards, setQuantity, toggleTag as toggleCardTag } from "../lib/deck/deckState";
 import type { ExportSection } from "../lib/cards/exportCardList";
 import type { DrawerCardView } from "../types/drawer";
 import {
@@ -142,6 +144,7 @@ import transitions from "../styles/pageTransitions.module.css";
 import styles from "./DeckBuilderPage.module.css";
 
 const NO_CARDS: DeckCard[] = [];
+const NO_IDS: ReadonlySet<string> = new Set();
 
 type GroupMode = "type" | "tag" | "none" | "grid";
 
@@ -281,19 +284,19 @@ export function DeckBuilderPage() {
   const [faceView, setFaceView] = useState<Record<string, "front" | "back">>({});
   /** cached back-face image URLs for multi-face cards */
   const [backUrls, setBackUrls] = useState<Record<string, string>>({});
-  /** Images + List mode: freeform columns per board */
-  const [listLayouts, setListLayouts] = useState<
-    Partial<Record<DeckBoard, ListColumnLayout>>
-  >({});
-
   const {
-    persistListLayout,
+    listLayouts,
+    reloadLayouts,
+    editWithLayouts,
     renameListColumn,
     addListColumn,
-    placeCardInListColumn,
     removeListColumn,
-    createColumnAndPlace,
-  } = useListColumns(detail?.deck?.id, listLayouts, setListLayouts);
+    moveListColumn,
+    moveGroupColumn,
+  } = useListColumns(detail?.deck?.id, session);
+  /** Cards picked to act on together. `asked` stays on with none picked, until the person is done. */
+  const [picks, setPicks] = useState<{ ids: ReadonlySet<string>; asked: boolean; last: number } | null>(null);
+  useEffect(() => setPicks(null), [id, panel]);
 
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<CardSuggestion[]>([]);
@@ -396,17 +399,12 @@ export function DeckBuilderPage() {
     let cancel = false;
     void (async () => {
       if (user) await hydrateProfileLibrary(user.id);
-      if (cancel) return;
-      const next: Partial<Record<DeckBoard, ListColumnLayout>> = {};
-      for (const b of BOARDS) {
-        next[b.id] = getListColumnLayout(deckId, b.id);
-      }
-      setListLayouts(next);
+      if (!cancel) reloadLayouts(deckId);
     })();
     return () => {
       cancel = true;
     };
-  }, [detail?.deck?.id, user]);
+  }, [detail?.deck?.id, user, reloadLayouts]);
 
   // Resolve preferred/custom art URLs for image view
   useEffect(() => {
@@ -468,27 +466,6 @@ export function DeckBuilderPage() {
 
   const { commandZone: commandLook } = useCardPrefs();
   const [artEditing, setArtEditing] = useState(false);
-  const [commandZoneEl, setCommandZoneEl] = useState<HTMLElement | null>(null);
-
-  function wrapTextList(node: ReactNode) {
-    if (groupMode !== "none" || !isOwner) return node;
-    return (
-      <ImageDndProvider
-        enabled
-        isMobile={isMobile}
-        mobileZones={mobileDropZones}
-        desktopZones={desktopDropZones}
-        onDropCard={handleImageDrop}
-        overlayClassName={styles.textDragOverlay}
-        renderOverlay={(cardId) => {
-          const card = detail?.cards.find((c) => c.id === cardId);
-          return <span>{card?.name ?? "Card"}</span>;
-        }}
-      >
-        {node}
-      </ImageDndProvider>
-    );
-  }
 
   useEffect(() => {
     if (viewMode === "text" && groupMode === "grid") patchTab({ group: "none" });
@@ -591,6 +568,14 @@ export function DeckBuilderPage() {
     [deckCards]
   );
 
+  const groupOrder = useMemo(
+    () =>
+      groupMode === "tag" || groupMode === "type"
+        ? (listLayouts[`order:${groupMode}`]?.columns ?? []).map((column) => column.id)
+        : [],
+    [groupMode, listLayouts]
+  );
+
   /** All boards with their cards + type/tag groups — shown together on Deck panel */
   const boardSections = useMemo(() => {
     if (!detail) return [] as {
@@ -610,63 +595,30 @@ export function DeckBuilderPage() {
         id: b.id,
         label: b.label,
         cards,
-        groups: buildGroups(cards, groupMode, detail.tags, cardSort, sortDir),
+        groups: buildGroups(cards, groupMode, detail.tags, cardSort, sortDir, groupOrder),
         count: cards.reduce((n, c) => n + c.quantity, 0),
       };
     });
-  }, [detail, groupMode, cardSort, sortDir, cardFilter, filterFacts]);
+  }, [detail, groupMode, cardSort, sortDir, cardFilter, filterFacts, groupOrder]);
 
-  const mobileDropZones = useMemo((): MobileDropZone[] => {
-    const zones: MobileDropZone[] = BOARDS.map((b) => ({
-      id: boardDropId(b.id),
-      label: b.label,
-      group: "Boards",
-    }));
-    if ((groupMode === "type" || groupMode === "tag") && detail) {
-      for (const section of boardSections) {
-        for (const g of section.groups) {
-          zones.push({
-            id: groupDropId(section.id, g.key),
-            label: g.label,
-            group: section.label,
-          });
-        }
-      }
+  /** The bar shown while cards are dragged: every board, then every tag or list, also ones that are far away or empty. */
+  const dropPlaces = useMemo((): DropPlace[][] => {
+    if (!detail) return [];
+    const rows: DropPlace[][] = [BOARDS.map((b) => ({ id: boardDropId(b.id), label: isMobile ? BOARD_SHORT[b.id] : b.label }))];
+    if (groupMode === "tag" && detail.tags.length) {
+      const tags = [...detail.tags.map((tag) => ({ key: tag.id, label: tag.name })), { key: UNTAGGED, label: "Untagged" }];
+      rows.push(inOrder(tags, groupOrder, (tag) => tag.key).map((tag) => ({ id: groupDropId("main", tag.key), label: tag.label })));
     }
-    if (groupMode === "none" && detail) {
-      for (const b of BOARDS) {
-        const layout =
-          listLayouts[b.id] ?? getListColumnLayout(detail.deck.id, b.id);
-        for (const col of layout.columns) {
-          zones.push({
-            id: listColDropId(b.id, col.id),
-            label: col.name,
-            group: `${b.label} columns`,
-          });
-        }
-      }
-    }
-    return zones;
-  }, [groupMode, detail, listLayouts, boardSections]);
-
-  const desktopDropZones = useMemo((): MobileDropZone[] => {
-    const zones: MobileDropZone[] = BOARDS.map((b) => ({
-      id: boardDropId(b.id),
-      label: b.id === "commander" ? "Command" : b.label.replace("board", ""),
-      group: "Boards",
-    }));
     if (groupMode === "none") {
-      for (const b of BOARDS) {
-        if (b.id === "commander") continue;
-        zones.push({
-          id: listColNewDropId(b.id),
-          label: `New ${b.id === "main" ? "main" : b.id} list`,
-          group: "New list",
-        });
-      }
+      const lists = BOARDS.flatMap((b) => {
+        const columns = b.id === "commander" ? [] : listLayouts[b.id]?.columns ?? [];
+        const where = b.id === "main" ? "" : `${BOARD_SHORT[b.id]}: `;
+        return columns.length < 2 ? [] : columns.map((col) => ({ id: listColDropId(b.id, col.id), label: where + col.name }));
+      });
+      rows.push([...lists, { id: listColNewDropId("main"), label: "+ New list" }]);
     }
-    return zones;
-  }, [groupMode]);
+    return rows;
+  }, [groupMode, detail, listLayouts, groupOrder, isMobile]);
 
   const tokenCards: DeckCard[] = useMemo(() => {
     if (!detail) return [];
@@ -1184,57 +1136,92 @@ export function DeckBuilderPage() {
     return layout.columns[0]?.id ?? null;
   }
 
-  function handleImageDrop(sourceCardId: string, target: DropTarget) {
-    if (!detail || !session || !isOwner) return;
-    const source = session.cards.find((c) => c.id === sourceCardId);
-    if (!source) return;
-
-    if (target.kind === "card") {
-      if (isMobile) return;
-      const dest = session.cards.find((c) => c.id === target.cardId);
-      if (!dest || dest.id === source.id) return;
-      if (source.board !== dest.board) snapshot("Moved card");
-      // The same card on another board joins the copy it was dropped on.
-      session.edit((cards) => placeBeside(moveToBoard(cards, source.id, dest.board), source.id, dest.id, "after"));
-      if (groupMode === "none" && session.cards.some((c) => c.id === source.id)) {
-        const col = listColumnOf(dest.board, dest.id);
-        if (col) placeCardInListColumn(dest.board, source.id, col);
-      }
-      return;
-    }
-
-    if (target.kind === "board") {
-      if (source.board !== target.board) moveCardToBoard(source, target.board);
-      else if (groupMode === "none" && target.board !== "commander") createColumnAndPlace(target.board, source.id);
-      return;
-    }
-
-    if (target.kind === "listcol") {
-      // Dropped on the column itself, so it goes to the front of that column.
-      const layout = listLayouts[target.board] ?? getListColumnLayout(detail.deck.id, target.board);
-      const first = cardsForListColumn(
-        sortCards(session.cards.filter((c) => c.board === target.board)),
-        target.board,
-        target.colId,
-        layout.columns[0]?.id === target.colId
-      ).find((c) => c.id !== source.id);
-      if (source.board !== target.board) snapshot("Moved card");
-      session.edit((cards) => {
-        const moved = moveToBoard(cards, source.id, target.board);
-        return first ? placeBeside(moved, source.id, first.id, "before") : moved;
-      });
-      placeCardInListColumn(target.board, source.id, target.colId);
-      return;
-    }
-
-    if (target.kind === "listcol-new") {
-      moveCardToBoard(source, target.board);
-      createColumnAndPlace(target.board, source.id);
-      return;
-    }
-
-    if (target.kind === "group") moveCardToBoard(source, target.board);
+  function planCardDrop(ids: string[], { target, anchor, zone }: CardSpot) {
+    if (!session || !detail) return null;
+    const cards = ids.flatMap((cardId) => session.cards.find((card) => card.id === cardId) ?? []);
+    return planDrop(cards, target, anchor, {
+      groupMode,
+      tags: detail.tags,
+      ownOrder: cardSort === "default",
+      tagOnly: target.kind === "group" && zone.closest("[data-drop-bar]") !== null,
+      columnOf: (card) => listColumnOf(card.board, card.id),
+      columnName: (board, colId) => listLayouts[board]?.columns.find((col) => col.id === colId)?.name || "Cards",
+    });
   }
+
+  /** One edit, and one undo step, however many cards and whatever changes about them. */
+  function applyDrop(ids: string[], plan: Omit<DropPlan, "says">): string | null {
+    if (!session || !isOwner) return null;
+    const { cards, landed } = dropCards(session.cards, ids, plan, sortDir === "desc");
+    const moving = plan.board && ids.some((cardId) => session.cards.find((card) => card.id === cardId)?.board !== plan.board);
+    if (moving) snapshot(ids.length > 1 ? `Moved ${ids.length} cards` : "Moved card");
+    const lists = !plan.column || !plan.board
+      ? []
+      : [plan.column === "new" ? intoNewColumn(plan.board, landed) : intoColumn(plan.board, landed, plan.column.id)];
+    editWithLayouts(lists, () => cards);
+    return landed[0] ?? null;
+  }
+
+  function onCardsDropped(ids: string[], plan: DropPlan) {
+    const landed = applyDrop(ids, plan);
+    if (ids.some((cardId) => pickedIds?.has(cardId))) endPicking();
+    return landed;
+  }
+
+  function onMoveColumn(board: DeckBoard, from: string, to: string) {
+    if (groupMode === "none") moveListColumn(board, from, to);
+    if (groupMode !== "tag" && groupMode !== "type") return;
+    const all = groupMode === "type" ? [...TYPE_GROUP_ORDER] : [...(detail?.tags.map((tag) => tag.id) ?? []), UNTAGGED];
+    moveGroupColumn(groupMode, inOrder<string>(all, groupOrder, (key) => key), from, to);
+  }
+
+  // --- picking several cards ---
+
+  const pickedCards = picks && session ? session.cards.filter((card) => picks.ids.has(card.id)) : [];
+  const pickedIds = picks && new Set(pickedCards.map((card) => card.id));
+
+  /** After something is done with the picked cards, picking stays on only if it was asked for. */
+  function endPicking() {
+    setPicks((now) => (now?.asked ? { ids: new Set(), asked: true, last: -1 } : null));
+  }
+
+  function onPickCard(cardId: string, { shown, at, range, held }: PickHow) {
+    setPicks((now) => {
+      const ids = new Set(now?.ids);
+      if (range && now && now.last >= 0) {
+        for (const other of shown.slice(Math.min(now.last, at), Math.max(now.last, at) + 1)) ids.add(other);
+      } else if (ids.has(cardId) && !held) ids.delete(cardId);
+      else ids.add(cardId);
+      const asked = held || Boolean(now?.asked);
+      return ids.size || asked ? { ids, asked, last: at } : null;
+    });
+  }
+
+  function tagPicked(tagId: string, add: boolean) {
+    session?.edit((cards) =>
+      cards.map((card) => {
+        const tags = card.tag_ids ?? [];
+        if (!pickedIds?.has(card.id) || tags.includes(tagId) === add) return card;
+        return { ...card, tag_ids: add ? [...tags, tagId] : tags.filter((item) => item !== tagId) };
+      })
+    );
+  }
+
+  function removePicked() {
+    if (!session || !pickedCards.length) return;
+    snapshot(`Removed ${pickedCards.length} card${pickedCards.length === 1 ? "" : "s"}`);
+    session.edit((cards) => pickedCards.reduce((list, card) => setQuantity(list, card.id, 0), cards));
+    endPicking();
+  }
+
+  useEffect(() => {
+    if (!picks) return;
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented) setPicks(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picks]);
 
   function openCardModal(card: DeckCard, jump: ModalJump = "places") {
     setScrollJump(jump);
@@ -1462,6 +1449,7 @@ export function DeckBuilderPage() {
 
   const links = useDeckLinks(isOwner && user ? user.id : null, detail?.cards ?? NO_CARDS, commanderColorIdentity, { deckId: detail?.deck.id ?? null, open: panel === "combos" });
   const linking = isOwner && panel === "deck";
+  const dragging = linking;
   const picking = useMemo<LinkPicking | null>(
     () =>
       linking && links.draft
@@ -1517,7 +1505,8 @@ export function DeckBuilderPage() {
       editing={artEditing}
       onAdjust={isOwner ? () => setArtEditing(true) : undefined}
       onDone={() => setArtEditing(false)}
-      zoneRef={setCommandZoneEl}
+      drag={dragging}
+      picked={pickedIds}
     />
   );
   const headerZone = commandLook === "header" && !missing ? commandZone : null;
@@ -1696,6 +1685,11 @@ export function DeckBuilderPage() {
                 if (snap) restoreSnapshot(snap);
               },
             }}
+            picking={
+              dragging && !links.draft
+                ? { on: Boolean(picks), onToggle: () => setPicks((now) => (now ? null : { ids: new Set(), asked: true, last: -1 })) }
+                : undefined
+            }
             canUndo={canUndo}
             canRedo={canRedo}
             onUndo={() => session?.undo()}
@@ -1739,7 +1733,7 @@ export function DeckBuilderPage() {
 
           <LinkPickingContext.Provider value={picking}>
           <div className={links.draft && isOwner ? styles.withMaker : undefined}>
-          <div className={styles.besideMaker}>
+          <div className={`${styles.besideMaker}${picks ? ` ${styles.withPicks}` : ""}`}>
           <FlowPanel id={panel} order={["deck", "stats", "combos", "tokens", "tags"]} kind="tab">
           {panel === "tags" && (
             <DeckTagsPanel
@@ -1793,7 +1787,6 @@ export function DeckBuilderPage() {
               panel={panel}
               isOwner={isOwner}
               commandGroup={commandGroup}
-              commandZone={commandZoneEl}
               commanderHelp={commanderHelp}
               isMobile={isMobile}
               groupMode={groupMode}
@@ -1804,9 +1797,6 @@ export function DeckBuilderPage() {
               listLayouts={listLayouts}
               deckId={detail.deck.id}
               issuesByOracle={issuesByOracle}
-              mobileDropZones={mobileDropZones}
-              desktopDropZones={desktopDropZones}
-              tokenCards={tokenCards}
               stackImageSrc={stackImageSrc}
               looksMultiFace={looksMultiFace}
               onImageCardTap={onImageCardTap}
@@ -1816,14 +1806,16 @@ export function DeckBuilderPage() {
               onCardContext={onCardContext}
               onQty={(c, d) => onQty(c, d)}
               toggleStackFace={toggleStackFace}
-              handleImageDrop={handleImageDrop}
+              drag={dragging}
+              picked={pickedIds}
+              onMoveColumn={onMoveColumn}
               faceView={faceView}
               onRenameColumn={renameListColumn}
               onAddColumn={addListColumn}
               onRemoveColumn={removeListColumn}
             />
             )}
-            {viewMode === "text" && wrapTextList(
+            {viewMode === "text" && (
             <DeckTextView
               displaySections={
                 groupMode === "none" && detail
@@ -1850,7 +1842,6 @@ export function DeckBuilderPage() {
               newKeys={newCards.keys}
               isOwner={isOwner}
               commandGroup={commandGroup}
-              commandZone={commandZoneEl}
               commanderHelp={commanderHelp}
               issuesByOracle={issuesByOracle}
               expandedId={expandedOracleId}
@@ -1860,7 +1851,9 @@ export function DeckBuilderPage() {
               onCardContext={onCardContext}
               onQty={(c, d) => onQty(c, d)}
               onMore={(c, x, y) => setCtxMenu({ x, y, card: c })}
-              dragList={groupMode === "none" && isOwner}
+              drag={dragging}
+              picked={pickedIds}
+              onMoveColumn={onMoveColumn}
               onRenameColumn={renameListColumn}
               onAddColumn={addListColumn}
               onRemoveColumn={removeListColumn}
@@ -1883,6 +1876,47 @@ export function DeckBuilderPage() {
           </div>
           </LinkPickingContext.Provider>
         </>
+      )}
+
+      {dragging && detail && (
+        <CardDragLayer
+          cards={detail.cards}
+          picked={pickedIds ?? NO_IDS}
+          picking={Boolean(picks)}
+          canPick={!links.draft}
+          asPictures={viewMode === "image"}
+          places={dropPlaces}
+          imageFor={stackImageSrc}
+          plan={planCardDrop}
+          onDrop={onCardsDropped}
+          onMoveColumn={onMoveColumn}
+          onPick={onPickCard}
+        />
+      )}
+      {dragging && detail && picks && !links.draft && (
+        <SelectionBar
+          cards={pickedCards}
+          tags={detail.tags}
+          lists={
+            groupMode === "none"
+              ? BOARDS.flatMap((b) =>
+                  b.id === "commander" ? [] : (listLayouts[b.id]?.columns ?? []).map((col) => ({ board: b.id, id: col.id, name: col.name || "Cards" }))
+                )
+              : []
+          }
+          onAll={() => setPicks({ ids: new Set(scrollCards.map((card) => card.id)), asked: true, last: -1 })}
+          onBoard={(board) => {
+            applyDrop(pickedCards.map((card) => card.id), { board });
+            endPicking();
+          }}
+          onList={(board, colId) => {
+            applyDrop(pickedCards.map((card) => card.id), { board, column: { id: colId } });
+            endPicking();
+          }}
+          onTag={tagPicked}
+          onRemove={removePicked}
+          onDone={() => setPicks(null)}
+        />
       )}
 
       {newCards.review.length > 0 && (
@@ -1930,7 +1964,10 @@ export function DeckBuilderPage() {
         onRemove={(c) => onRemove(c)}
         onApplyQuantity={(c, q) => applyQuantity(c, q)}
         moveCardToBoard={(c, b) => moveCardToBoard(c, b)}
-        placeCardInListColumn={placeCardInListColumn}
+        moveToList={(c, board, colId) => {
+          const row = session && findCard(session.cards, c);
+          if (row) applyDrop([row.id], { board, column: { id: colId } });
+        }}
       />
       {scrollId && (
         <DeckScrollStage

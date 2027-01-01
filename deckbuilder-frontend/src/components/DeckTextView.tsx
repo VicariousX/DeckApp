@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
-import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { CommandDrop } from "./CommandZone";
+import { ColumnGrip } from "./ColumnGrip";
 import { GroupColumns } from "./GroupColumns";
 import { ManaCost } from "./ManaCost";
 import { useLinkPicking } from "../hooks/useDeckLinks";
 import { renderTextWithSymbols } from "../utils/symbols";
 import type { DeckCard, DeckBoard } from "../types/deck";
-import { DroppableRegion, boardDropId, cardDragId, listColDropId, listColNewDropId } from "./ImageDeckDnd";
+import { boardDropId, groupDropId, listColDropId, listColNewDropId } from "../lib/deck/cardDrop";
 import styles from "../pages/DeckBuilderPage.module.css";
 
 type DisplaySection = {
@@ -27,8 +26,6 @@ type Props = {
   isOwner: boolean;
   /** The commander is the first group. Otherwise it has its own place on the page. */
   commandGroup: boolean;
-  /** That other place, so a dragged card can land there. */
-  commandZone: HTMLElement | null;
   /** Shown to the owner while there is no commander. */
   commanderHelp: ReactNode;
   issuesByOracle: Map<string, unknown[]>;
@@ -39,7 +36,11 @@ type Props = {
   onCardContext: (e: { preventDefault: () => void; clientX: number; clientY: number }, c: DeckCard) => void;
   onQty: (c: DeckCard, d: number) => void;
   onMore: (c: DeckCard, x: number, y: number) => void;
-  dragList?: boolean;
+  /** Cards and columns can be dragged. */
+  drag: boolean;
+  /** Cards picked to act on together, or null when nobody is picking. */
+  picked: ReadonlySet<string> | null;
+  onMoveColumn: (board: DeckBoard, from: string, to: string) => void;
   onRenameColumn?: (board: DeckBoard, colId: string, name: string) => void;
   onAddColumn?: (board: DeckBoard) => void;
   onRemoveColumn?: (board: DeckBoard, colId: string) => void;
@@ -50,10 +51,10 @@ function cardKey(card: DeckCard) {
 }
 
 export function DeckTextView({
-  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, commandGroup, commandZone, commanderHelp, issuesByOracle,
+  displaySections, groupMode, addTargetBoard, freshKey, newKeys, isOwner, commandGroup, commanderHelp, issuesByOracle,
   expandedId, oracleById, imageFor,
   onToggleOracle, onCardContext, onQty, onMore,
-  dragList, onRenameColumn, onAddColumn, onRemoveColumn,
+  drag, picked, onMoveColumn, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const command = commandGroup ? displaySections.find((board) => board.id === "commander") : undefined;
   const boards = displaySections.filter((board) => board.id !== "commander");
@@ -63,7 +64,7 @@ export function DeckTextView({
   });
   const visible = boards.filter((board) => !parked.some((item) => item.id === board.id));
 
-  const rows = (cards: DeckCard[], drag: boolean) => (
+  const rows = (cards: DeckCard[]) => (
     <ul className={styles.cardList}>
       {cards.map((c) => (
         <TextRow
@@ -72,6 +73,7 @@ export function DeckTextView({
           fresh={freshKey === cardKey(c)}
           isNew={newKeys?.has(cardKey(c))}
           drag={drag}
+          picked={picked?.has(c.id)}
           illegal={issuesByOracle.has(c.oracle_id.toLowerCase())}
           open={expandedId === c.id}
           oracle={oracleById[c.id]}
@@ -94,38 +96,34 @@ export function DeckTextView({
           <span className={styles.groupCount}>{board.count}</span>
         </h3>
         {board.cards.length > 0
-          ? rows(board.cards, Boolean(dragList))
+          ? rows(board.cards)
           : isOwner ? commanderHelp : <p className={styles.boardZoneEmpty}>No commander.</p>}
       </>
     );
     const className = `${styles.group} ${styles.commandGroup}${groupMode === "none" ? ` ${styles.listCol}` : ""}`;
-    if (!dragList) return <div key="commander" className={className} data-board="commander">{body}</div>;
     return (
-      <DroppableRegion
-        key="commander"
-        id={boardDropId("commander")}
-        dataBoard="commander"
-        className={className}
-        activeClassName={styles.listColDrop}
-        disabled={!isOwner}
-      >
+      <div key="commander" className={className} data-board="commander" data-drop={drag ? boardDropId("commander") : undefined}>
         {body}
-      </DroppableRegion>
+      </div>
     );
   }
 
   return (
     <div className={styles.textBoardLayout}>
-      {dragList && <CommandDrop zone={commandZone} />}
       {visible.map((board) => {
         const columnar = groupMode === "none";
         const commandFirst = command && board.id === "main" ? command : null;
+        const keys = board.groups.map((g) => g.key);
         const groupNode = (g: (typeof board.groups)[number]) => {
+          const at = keys.indexOf(g.key);
+          const grip = drag && <ColumnGrip name={g.label || "Cards"} keys={keys} at={at} onMove={(from, to) => onMoveColumn(board.id, from, to)} />;
+          const handle = drag && keys.length > 1 ? "" : undefined;
           const count = g.cards.reduce((n, c) => n + c.quantity, 0);
           const column = (
             <>
               {columnar ? (
-                <header className={styles.listColHead}>
+                <header className={styles.listColHead} data-col-handle={handle}>
+                  {grip}
                   {isOwner ? (
                     <input
                       className={styles.listColName}
@@ -149,7 +147,8 @@ export function DeckTextView({
                   ) : null}
                 </header>
               ) : g.label ? (
-                <h3 className={styles.groupTitle}>
+                <h3 className={styles.groupTitle} data-col-handle={handle}>
+                  {grip}
                   {g.label}
                   <span className={styles.groupCount}>{count}</span>
                 </h3>
@@ -157,27 +156,22 @@ export function DeckTextView({
               {g.cards.length === 0 ? (
                 <p className={styles.boardZoneEmpty}>{columnar && isOwner ? "Drop cards here" : "Empty"}</p>
               ) : (
-                rows(g.cards, Boolean(dragList) && columnar)
+                rows(g.cards)
               )}
             </>
           );
-          if (!columnar || !isOwner) {
-            return (
-              <div key={`${board.id}-${g.key}`} className={`${styles.group}${columnar ? ` ${styles.listCol}` : ""}`}>
-                {column}
-              </div>
-            );
-          }
           return (
-            <DroppableRegion
+            <div
               key={`${board.id}-${g.key}`}
-              id={listColDropId(board.id, g.key)}
-              className={`${styles.group} ${styles.listCol}`}
-              activeClassName={styles.listColDrop}
-              disabled={!isOwner}
+              className={`${styles.group}${columnar ? ` ${styles.listCol}` : ""}`}
+              data-drop={drag ? (columnar ? listColDropId : groupDropId)(board.id, g.key) : undefined}
+              data-col={drag ? g.key : undefined}
+              data-cols={drag ? board.id : undefined}
+              data-col-at={drag ? at : undefined}
+              data-col-name={g.label || "Cards"}
             >
               {column}
-            </DroppableRegion>
+            </div>
           );
         };
         const body = (
@@ -191,11 +185,7 @@ export function DeckTextView({
               {commandFirst && commandNode(commandFirst)}
               {board.groups.map(groupNode)}
               {isOwner ? (
-                <DroppableRegion
-                  id={listColNewDropId(board.id)}
-                  className={styles.listColAddWrap}
-                  activeClassName={styles.listColDrop}
-                >
+                <div className={styles.listColAddWrap} data-drop={drag ? listColNewDropId(board.id) : undefined}>
                   <button
                     type="button"
                     className={styles.listColAdd}
@@ -204,7 +194,7 @@ export function DeckTextView({
                   >
                     + New list
                   </button>
-                </DroppableRegion>
+                </div>
               ) : null}
             </div>
           ) : (
@@ -229,7 +219,7 @@ export function DeckTextView({
           </>
         );
         return (
-          <section key={board.id} className={styles.imageBoard} data-board={board.id}>
+          <section key={board.id} className={styles.imageBoard} data-board={board.id} data-drop={drag ? boardDropId(board.id) : undefined}>
             {body}
           </section>
         );
@@ -237,15 +227,9 @@ export function DeckTextView({
       {isOwner && parked.length > 0 && (
         <div className={styles.emptyBoardRow}>
           {parked.map((board) => (
-            <DroppableRegion
-              key={board.id}
-              id={boardDropId(board.id)}
-              className={styles.emptyBoardChip}
-              activeClassName={styles.listColDrop}
-              disabled={!isOwner}
-            >
+            <div key={board.id} className={styles.emptyBoardChip} data-drop={drag ? boardDropId(board.id) : undefined}>
               {board.label}
-            </DroppableRegion>
+            </div>
           ))}
         </div>
       )}
@@ -253,66 +237,15 @@ export function DeckTextView({
   );
 }
 
-function TextRow(props: {
-  card: DeckCard;
-  fresh?: boolean;
-  isNew?: boolean;
-  drag?: boolean;
-  illegal: boolean;
-  open: boolean;
-  oracle: string | undefined;
-  image: string | undefined;
-  isOwner: boolean;
-  onToggle: () => void;
-  onContext: (e: { preventDefault: () => void; clientX: number; clientY: number }) => void;
-  onQty: (d: number) => void;
-  onMore: (x: number, y: number) => void;
-}) {
-  if (props.drag) return <DraggableTextRow {...props} />;
-  return <TextRowBody {...props} />;
-}
-
-function DraggableTextRow(props: {
-  card: DeckCard;
-  fresh?: boolean;
-  isNew?: boolean;
-  illegal: boolean;
-  open: boolean;
-  oracle: string | undefined;
-  image: string | undefined;
-  isOwner: boolean;
-  onToggle: () => void;
-  onContext: (e: { preventDefault: () => void; clientX: number; clientY: number }) => void;
-  onQty: (d: number) => void;
-  onMore: (x: number, y: number) => void;
-}) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: cardDragId(props.card.id),
-  });
-  const { setNodeRef: setDropRef, isOver } = useDroppable({
-    id: cardDragId(props.card.id),
-  });
-  return (
-    <TextRowBody
-      {...props}
-      rowRef={(node) => {
-        setNodeRef(node);
-        setDropRef(node);
-      }}
-      dragging={isDragging}
-      over={isOver}
-      dragProps={{ ...listeners, ...attributes }}
-    />
-  );
-}
-
-function TextRowBody({
-  card, fresh, isNew, illegal, open, oracle, image, onToggle, onContext, onMore,
-  rowRef, dragging, over, dragProps,
+function TextRow({
+  card, fresh, isNew, drag, picked, illegal, open, oracle, image, onToggle, onContext, onMore,
 }: {
   card: DeckCard;
   fresh?: boolean;
   isNew?: boolean;
+  drag: boolean;
+  /** Undefined when nobody is picking cards. */
+  picked?: boolean;
   illegal: boolean;
   open: boolean;
   oracle: string | undefined;
@@ -322,10 +255,6 @@ function TextRowBody({
   onContext: (e: { preventDefault: () => void; clientX: number; clientY: number }) => void;
   onQty: (d: number) => void;
   onMore: (x: number, y: number) => void;
-  rowRef?: (node: HTMLElement | null) => void;
-  dragging?: boolean;
-  over?: boolean;
-  dragProps?: Record<string, unknown>;
 }) {
   const [face, setFace] = useState<"card" | "oracle">("card");
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -356,12 +285,11 @@ function TextRowBody({
 
   return (
     <li
-      ref={rowRef}
       data-deck-card={cardKey(card)}
       data-link={mark(card)}
-      className={`${styles.cardRow}${dragProps ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${over && !dragging ? ` ${styles.cardRowDrop}` : ""}${fresh ? ` ${styles.cardFresh}` : ""}${isNew ? ` ${styles.rowNew}` : ""}`}
-      style={dragging ? { opacity: 0.35 } : undefined}
-      {...dragProps}
+      data-drag-card={drag ? card.id : undefined}
+      data-picked={picked}
+      className={`${styles.cardRow}${drag ? ` ${styles.cardRowDrag}` : ""}${illegal ? ` ${styles.cardRowIllegal}` : ""}${open ? ` ${styles.cardRowOpen}` : ""}${fresh ? ` ${styles.cardFresh}` : ""}${isNew ? ` ${styles.rowNew}` : ""}`}
     >
       <div className={styles.cardMain}>
         <div className={styles.cardPrimary}>
@@ -378,7 +306,8 @@ function TextRowBody({
           <button
             type="button"
             className={styles.cardName}
-            aria-expanded={open}
+            aria-expanded={picked === undefined ? open : undefined}
+            aria-pressed={picked}
             onClick={press}
             onContextMenu={onContext}
           >
@@ -391,7 +320,7 @@ function TextRowBody({
             type="button"
             className={styles.moreBtn}
             aria-label={`Options for ${card.name}`}
-            onPointerDown={(e) => e.stopPropagation()}
+            data-no-drag=""
             onClick={(e) => {
               e.stopPropagation();
               const r = e.currentTarget.getBoundingClientRect();
@@ -404,7 +333,7 @@ function TextRowBody({
         {open && (
           <div
             className={styles.cardExpand}
-            onPointerDown={(e) => e.stopPropagation()}
+            data-no-drag=""
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >

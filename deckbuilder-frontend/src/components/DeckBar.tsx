@@ -43,6 +43,8 @@ type Props = {
   onFilter: (filter: string) => void;
   view: DeckViewControls;
   deck: DeckMenuControls;
+  /** Picking several cards at once. Left out where cards can't be changed. */
+  picking?: { on: boolean; onToggle: () => void };
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -73,7 +75,7 @@ function useNarrow() {
  * The deck page's tools, in one bar that stays at the top while the deck scrolls.
  * With room, the add and find fields are in the bar. Without, they open under it, one at a time.
  */
-export function DeckBar({ panel, add, filter, onFilter, view, deck, canUndo, canRedo, onUndo, onRedo }: Props) {
+export function DeckBar({ panel, add, filter, onFilter, view, deck, picking, canUndo, canRedo, onUndo, onRedo }: Props) {
   const [bar, compact] = useNarrow();
   /** Undefined until the person opens or closes one, so an empty deck can show its add field. */
   const [picked, setDrawer] = useState<"add" | "find" | null | undefined>(undefined);
@@ -111,6 +113,18 @@ export function DeckBar({ panel, add, filter, onFilter, view, deck, canUndo, can
           </button>
         )}
         <div className={styles.end}>
+          {picking && (
+            <button
+              type="button"
+              className={styles.icon}
+              aria-label="Select cards"
+              title="Select cards"
+              aria-pressed={picking.on}
+              onClick={picking.onToggle}
+            >
+              <Ticked />
+            </button>
+          )}
           {listing && <DeckViewMenu {...view} />}
           <DeckMenu {...deck} />
           {deck.isOwner && (
@@ -241,6 +255,15 @@ function FindField({ filter, onFilter, autoFocus }: { filter: string; onFilter: 
         </p>
       )}
     </div>
+  );
+}
+
+function Ticked() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="7" width="14" height="14" rx="2.5" />
+      <path d="m7 14 2.5 2.5L14 12M8 3h10.5A2.5 2.5 0 0 1 21 5.5V16" />
+    </svg>
   );
 }
 

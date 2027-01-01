@@ -37,14 +37,14 @@ type Props = {
   onRemove: (c: DeckCard) => void;
   onApplyQuantity: (c: DeckCard, q: number) => void;
   moveCardToBoard: (c: DeckCard, board: DeckBoard) => void;
-  placeCardInListColumn: (board: DeckBoard, cardId: string, colId: string) => void;
+  moveToList: (c: DeckCard, board: DeckBoard, colId: string) => void;
 };
 
 export function DeckCardActions({
   imageActionId, imageActionPos, isMobile, viewMode, detail, tokenCards,
   ctxMenu, enhanceCard, isOwner, panel, groupMode, listLayouts, boards,
   deckTokens, stackImageSrc, onCloseMenu, onOpenMenu, onEnhance, onCloseEnhance,
-  onOpenModal, onLink, links, onQty, onRemove, onApplyQuantity, moveCardToBoard, placeCardInListColumn,
+  onOpenModal, onLink, links, onQty, onRemove, onApplyQuantity, moveCardToBoard, moveToList,
 }: Props) {
   const liveCard = (id: string) =>
     detail?.cards.find((c) => c.id === id) ?? tokenCards.find((c) => c.id === id);
@@ -95,10 +95,7 @@ export function DeckCardActions({
                   const layout = listLayouts[b.id] ?? getListColumnLayout(detail.deck.id, b.id);
                   return layout.columns.map((col) => ({
                     label: `${b.label}: ${col.name}`,
-                    onSelect: () => {
-                      if (ctxMenu.card.board !== b.id) moveCardToBoard(ctxMenu.card, b.id);
-                      placeCardInListColumn(b.id, ctxMenu.card.id, col.id);
-                    },
+                    onSelect: () => moveToList(ctxMenu.card, b.id, col.id),
                   }));
                 })
               : undefined
