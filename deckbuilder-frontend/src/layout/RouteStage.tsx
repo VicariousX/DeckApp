@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate, type Location } from "react-router-dom";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { AppRoutes } from "./AppRoutes";
 import { GRID, placeKey, zoneFor, zoneHref, ZONES, type Zone } from "./siteMap";
 import { getLastViewedDeck } from "../lib/deckPreferences";
@@ -394,7 +395,9 @@ export function RouteStage() {
               }
               style={placed ? { ...cellStyle(zone, side), animationDuration: `${travel?.ms ?? 0}ms` } : undefined}
             >
-              <AppRoutes location={frame.loc} />
+              <ErrorBoundary place={frame.loc.pathname + frame.loc.search}>
+                <AppRoutes location={frame.loc} />
+              </ErrorBoundary>
             </div>
           );
         })}

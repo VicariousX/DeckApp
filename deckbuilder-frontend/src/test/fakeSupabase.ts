@@ -42,11 +42,15 @@ const RULES: Record<string, TableRules> = {
     defaults: () => ({ id: nextId(), color: "#888888", profile_tag_id: null, created_at: STAMP }),
   },
   deck_card_tags: { key: ["deck_card_id", "tag_id"], unique: [], defaults: () => ({}) },
+  deck_extras: { key: ["deck_id"], unique: [], defaults: () => ({ parent_id: null, tokens: null }) },
+  deck_history: { key: ["deck_id", "at"], unique: [], defaults: () => ({ label: "" }) },
 };
 
 const CASCADES: { from: string; to: string; column: string }[] = [
   { from: "deck_cards", to: "deck_card_tags", column: "deck_card_id" },
   { from: "deck_tags", to: "deck_card_tags", column: "tag_id" },
+  { from: "decks", to: "deck_extras", column: "deck_id" },
+  { from: "decks", to: "deck_history", column: "deck_id" },
 ];
 
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);

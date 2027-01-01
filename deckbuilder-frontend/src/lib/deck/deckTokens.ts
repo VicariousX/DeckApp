@@ -15,8 +15,6 @@ export type DeckToken = {
   source: "auto" | "manual";
 };
 
-const STORE = "deckapp.deckTokens.";
-
 export function classifyPart(
   component: string,
   typeLine: string
@@ -95,26 +93,6 @@ export function mergePieces(
     if (t.source === "manual" && !byId.has(t.id)) byId.set(t.id, t);
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export function loadDeckTokens(deckId: string): DeckToken[] {
-  try {
-    const raw = localStorage.getItem(STORE + deckId);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as DeckToken[];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((t) => t && typeof t.id === "string" && Array.isArray(t.sources));
-  } catch {
-    return [];
-  }
-}
-
-export function saveDeckTokens(deckId: string, tokens: DeckToken[]): void {
-  try {
-    localStorage.setItem(STORE + deckId, JSON.stringify(tokens));
-  } catch {
-    /* ignore */
-  }
 }
 
 export async function generateDeckTokens(

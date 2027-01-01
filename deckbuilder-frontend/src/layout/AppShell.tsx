@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { Button } from "../components/Button";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { FanNotice } from "../components/FanNotice";
 import { Logo } from "../components/Logo";
 import { SettingsButton, SettingsDrawer } from "../components/SettingsDrawer";
@@ -321,7 +322,9 @@ export function AppShell() {
       </div>
       <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <main className={styles.main}>
-        <Outlet />
+        <ErrorBoundary place={location.pathname + location.search}>
+          <Outlet />
+        </ErrorBoundary>
         {!isPlay && <FanNotice />}
       </main>
       {!isPlay && (

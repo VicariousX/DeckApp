@@ -70,8 +70,6 @@ import { suggestionId } from "../lib/suggest";
 import { DeckStatsPanel } from "../components/DeckStatsPanel";
 import {
   generateDeckTokens,
-  loadDeckTokens,
-  saveDeckTokens,
   tokenImage,
   type DeckToken,
   type TokenKind,
@@ -100,7 +98,9 @@ import {
   syncDeckColor,
   updateDeck,
 } from "../services/deckService";
-import { branchTree, loadBranchParent, loadHistory, rememberBranchNode, rememberDeck, renameBranchLabel, saveBranchParent, type DeckSnapshot } from "../services/deckHistory";
+import { loadHistory, openHistory, rememberDeck, type DeckSnapshot } from "../services/deckHistory";
+import { branchesFor, branchTree, openBranches, renameBranchLabel, saveBranch, type BranchNode } from "../services/deckBranches";
+import { loadDeckTokens, openDeckTokens, saveDeckTokens } from "../services/deckTokenStore";
 import { CopyReadyDialog } from "../components/CopyReadyDialog";
 import { ColorPips } from "../components/ColorPips";
 import type { DeckBoard, DeckCard, DeckDetail, DeckTag } from "../types/deck";
@@ -200,7 +200,8 @@ export function DeckBuilderPage() {
   const [houseFormats, setHouseFormats] = useState<HouseFormat[]>([]);
   const [history, setHistory] = useState<DeckSnapshot[]>([]);
   const [branchManagerOpen, setBranchManagerOpen] = useState(false);
-  const [parentId, setParentId] = useState<string | null>(null);
+  const [branches, setBranches] = useState<BranchNode[]>([]);
+  const parentId = branches.find((node) => node.id === id)?.parentId ?? null;
   const [copyAsk, setCopyAsk] = useState<null | "clone" | "branch">(null);
   const [copyReady, setCopyReady] = useState<{ id: string; name: string; kind: "clone" | "branch" } | null>(null);
   const [copyBusy, setCopyBusy] = useState(false);
@@ -220,10 +221,8 @@ export function DeckBuilderPage() {
   const cardFilter = tabPrefs[viewKey].filter;
   const [deckTokens, setDeckTokens] = useState<DeckToken[]>([]);
 
-  useEffect(() => {
-    if (!id) return;
-    setDeckTokens(loadDeckTokens(id));
-  }, [id]);
+  /** The deck whose saved tokens have arrived. Until then, making new ones could replace them. */
+  const [tokensFor, setTokensFor] = useState<string | null>(null);
 
   const [tokenBusy, setTokenBusy] = useState(false);
   const isMobile = useIsMobile();
@@ -242,16 +241,16 @@ export function DeckBuilderPage() {
     const { tokens, error: err } = await generateDeckTokens(detail.cards, deckTokens);
     if (err) setError(err);
     setDeckTokens(tokens);
-    saveDeckTokens(detail.deck.id, tokens);
+    saveDeckTokens(detail.deck.id, tokens, isOwner);
     setTokenBusy(false);
   }
 
   useEffect(() => {
-    if (panel !== "tokens" || !detail?.cards.length) return;
+    if (panel !== "tokens" || !detail?.cards.length || tokensFor !== detail.deck.id) return;
     if (deckTokens.length) return;
     void refreshTokens();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panel, detail?.deck.id]);
+  }, [panel, detail?.deck.id, tokensFor]);
   const [addTargetBoard, setAddTargetBoard] = useState<DeckBoard>("main");
   const [searchOpen, setSearchOpen] = useState(false);
   const [tool, setTool] = useState<DeckTool | null>(null);
@@ -474,6 +473,44 @@ export function DeckBuilderPage() {
 
   const isOwner = Boolean(user && detail && detail.deck.user_id === user.id);
 
+  const openDeckId = detail?.deck.id;
+  useEffect(() => {
+    if (!openDeckId) return;
+    setDeckTokens(loadDeckTokens(openDeckId));
+    setHistory(loadHistory(openDeckId));
+    if (!isOwner) {
+      setTokensFor(openDeckId);
+      return;
+    }
+    let left = false;
+    void openDeckTokens(openDeckId).then((tokens) => {
+      if (left) return;
+      setDeckTokens(tokens);
+      setTokensFor(openDeckId);
+    });
+    void openHistory(openDeckId).then((versions) => {
+      if (!left) setHistory(versions);
+    });
+    return () => {
+      left = true;
+    };
+  }, [openDeckId, isOwner]);
+
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!openDeckId) return;
+    branchesFor(userId);
+    setBranches(branchTree(openDeckId));
+    if (!userId) return;
+    let left = false;
+    void openBranches(userId).catch(() => {}).then(() => {
+      if (!left) setBranches(branchTree(openDeckId));
+    });
+    return () => {
+      left = true;
+    };
+  }, [openDeckId, userId]);
+
   const newCards = useNewCards(detail?.deck.id ?? null, isOwner && user ? user.id : null, detail?.cards ?? NO_CARDS);
 
   const boardCounts = useMemo(() => {
@@ -526,13 +563,8 @@ export function DeckBuilderPage() {
       return;
     }
     if (branch) {
-      rememberBranchNode({
-        id,
-        name: detail.deck.name,
-        parentId,
-        createdAt: detail.deck.created_at,
-      });
-      saveBranchParent(deck.id, id, deck.name);
+      await saveBranch(user.id, deck, { id, name: detail.deck.name, parentId, createdAt: detail.deck.created_at });
+      setBranches(branchTree(id));
     }
     setCopyAsk(null);
     setCopyReady({ id: deck.id, name: deck.name, kind: branch ? "branch" : "clone" });
@@ -719,10 +751,6 @@ export function DeckBuilderPage() {
         saveHouseFormats(remote);
       });
     }
-    if (id) {
-      setHistory(loadHistory(id));
-      setParentId(loadBranchParent(id));
-    }
   }, [detail?.deck.id, user]);
 
   const scrollRestored = useRef<string | null>(null);
@@ -891,6 +919,7 @@ export function DeckBuilderPage() {
     if (err || !deck) return err ?? "Could not update the deck.";
     session?.patchDeck({ name: deck.name, description: deck.description, updated_at: deck.updated_at });
     renameBranchLabel(id, deck.name);
+    setBranches(branchTree(id));
     return null;
   }
 
@@ -973,6 +1002,7 @@ export function DeckBuilderPage() {
         setError(fetchErr ?? "Card not found.");
         return;
       }
+      if (isOwner && tokensFor !== id) setDeckTokens(await openDeckTokens(id));
       setDeckTokens((prev) => {
         if (prev.some((t) => t.id === card.id)) {
           return prev.map((t) => (t.id === card.id ? { ...t, included: true } : t));
@@ -997,7 +1027,7 @@ export function DeckBuilderPage() {
             source: "manual" as const,
           },
         ];
-        saveDeckTokens(id, next);
+        saveDeckTokens(id, next, isOwner);
         return next;
       });
       return;
@@ -1995,7 +2025,7 @@ export function DeckBuilderPage() {
         <BranchManagerDialog
           open={branchManagerOpen}
           deckId={id}
-          tree={branchTree(id)}
+          tree={branches}
           onClose={() => setBranchManagerOpen(false)}
           onNewBranch={() => { setBranchManagerOpen(false); setCopyAsk("branch"); }}
         />
