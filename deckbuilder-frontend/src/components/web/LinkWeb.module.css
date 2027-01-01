@@ -14,8 +14,79 @@
   cursor: grabbing;
 }
 
-.line {
+/* Solid shades mixed with the page, so areas inside each other keep clean colors. The edge is the same shape, a little larger. */
+.area {
+  --tint: var(--color-accent);
+  --shade: color-mix(in oklab, var(--tint) 13%, var(--color-bg));
+  --rim: color-mix(in oklab, var(--tint) 34%, var(--color-bg));
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.area[data-kind="combo"] {
+  --tint: var(--link-combo);
+  --shade: color-mix(in oklab, var(--tint) 9%, var(--color-bg));
+}
+
+.area[data-op] {
+  --tint: var(--link-all-line);
+  --shade: color-mix(in oklab, var(--tint) 24%, var(--color-bg));
+  --rim: color-mix(in oklab, var(--tint) 55%, var(--color-bg));
+}
+
+.area[data-op="any"] {
+  --tint: var(--link-any-line);
+}
+
+.area[data-trace="off"] {
+  opacity: 0.25;
+}
+
+.shade {
+  --fill: var(--shade);
+}
+
+.rim {
+  --fill: var(--rim);
+}
+
+.area path {
   fill: none;
+  stroke: var(--fill);
+  stroke-linecap: round;
+}
+
+.area circle,
+.area rect {
+  fill: var(--fill);
+}
+
+.line[data-wide] {
+  fill: var(--color-accent);
+  fill-opacity: 0.8;
+}
+
+.line[data-wide][data-kind] {
+  stroke: none;
+}
+
+.line[data-wide][data-kind="combo"] {
+  fill: var(--link-combo);
+}
+
+.line[data-wide][data-by="any"] {
+  fill: var(--link-any-line);
+}
+
+.line[data-wide][data-by="all"] {
+  fill: var(--link-all-line);
+}
+
+.line:not([data-wide]) {
+  fill: none;
+}
+
+.line {
   stroke: var(--color-accent);
   stroke-width: 2;
   stroke-opacity: 0.6;
@@ -224,7 +295,7 @@
 }
 
 .line[data-trace="on"] {
-  stroke-width: 4;
+  fill-opacity: 1;
   stroke-opacity: 1;
 }
 

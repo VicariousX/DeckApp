@@ -4,13 +4,18 @@ import type { Spots } from "../lib/web/layout";
 import { runLayout } from "../lib/web/runLayout";
 import { layoutInput } from "../lib/web/view";
 
-const PREFIX = "deckapp.web.";
+const PREFIX = "deckapp.web.at.";
+/** Before cards were drawn larger. An arrangement from then is spread out to make room for them. */
+const OLD_PREFIX = "deckapp.web.";
+const SPREAD = 1.3;
 const STEPS_BACK = 20;
 
 function load(key: string): Spots | null {
   try {
-    const spots = JSON.parse(localStorage.getItem(PREFIX + key) || "null") as Spots | null;
-    return spots && Object.values(spots).every((spot) => Number.isFinite(spot?.x) && Number.isFinite(spot?.y)) ? spots : null;
+    const now = localStorage.getItem(PREFIX + key);
+    const spots = JSON.parse(now || localStorage.getItem(OLD_PREFIX + key) || "null") as Spots | null;
+    if (!spots || !Object.values(spots).every((spot) => Number.isFinite(spot?.x) && Number.isFinite(spot?.y))) return null;
+    return now ? spots : Object.fromEntries(Object.entries(spots).map(([id, { x, y }]) => [id, { x: x * SPREAD, y: y * SPREAD }]));
   } catch {
     return null;
   }

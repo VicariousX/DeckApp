@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboCard, type ComboLock } from "../combos";
-import { cardKey, drawn, hubKey, pathOf, webGraph, wrapName } from "./graph";
+import { areasOf, cardKey, drawn, hubKey, pathOf, webGraph, wrapName } from "./graph";
 import { placeNew, tanglesIn, untangle } from "./layout";
 import { nameSides } from "./names";
 import { boxesOf, layoutInput, ringOf, wordScale } from "./view";
@@ -96,6 +96,12 @@ describe("combos with the same result", () => {
     expect(tanglesIn(input, spots)).toEqual({ crossings: 0, through: 0, overlaps: 0 });
   });
 
+  it("are shaded as one, with what belongs together inside", () => {
+    const graph = webGraph(mana);
+    const areas = areasOf(graph.outcomes[0], graph).map((area) => [area.op, area.cards.join()]);
+    expect(areas).toEqual([[undefined, "basalt,rings,power,druid,vizier"], ["all", "basalt,rings,power"], ["any", "rings,power"], ["all", "druid,vizier"]]);
+  });
+
   it("can be traced one at a time", () => {
     const graph = webGraph([...mana, named("five", "Infinite mana", ["druid"], ["vizier"], ["power"])]);
     const [result] = graph.outcomes;
@@ -113,6 +119,10 @@ describe("combos with the same result", () => {
     const input = layoutInput(graph, desktop, false);
     const ids = new Set(Object.keys(ring.spots));
     expect(tanglesIn({ ...input, nodes: input.nodes.filter((node) => ids.has(node.id)) }, ring.spots).overlaps).toBe(0);
+    const web = untangle(input);
+    const kept = ringOf(graph, { result: "r:infinite mana" }, false, web)!;
+    for (const [key, spot] of Object.entries(kept.spots)) expect(spot).toEqual(web[key]);
+    expect(Object.keys(kept.spots)).toHaveLength(10);
     const beside = ringOf(graph, { card: "basalt" }, false)!;
     expect(beside.outcomes).toHaveLength(1);
     for (const line of drawn(beside.outcomes[0], graph).lines) expect([beside.spots[line.from], beside.spots[line.to]]).not.toContain(undefined);

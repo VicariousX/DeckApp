@@ -36,6 +36,8 @@ export type WebCard = {
   lines: string[];
   /** How many of the shown links it is in. */
   degree: number;
+  /** One of so many that they are drawn smaller. */
+  crowd: boolean;
   missing: boolean;
 };
 
@@ -63,6 +65,8 @@ export const cardKey = (oracle: string) => `c:${oracle}`;
 
 /** A link with more cards than this leaves out the ones a deck neither has nor needs. */
 const CROWD = 12;
+/** A web of more cards than this draws them smaller. */
+const MANY = 40;
 const LINE = 15;
 const LABEL = 30;
 
@@ -166,6 +170,29 @@ export function drawn(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): { ga
 
 export const lineKey = (line: Pick<WebLine, "from" | "to">) => `${line.from}|${line.to}`;
 
+/** A gate holds its own cards in its shaded area, so no line is drawn to them. */
+export const isHeld = (line: WebLine) => Boolean(line.by) && line.to.startsWith("c:");
+
+/** Something shaded as one: a result with all it takes, or a gate with what is under it. */
+export type WebArea = { key: string; op?: "any" | "all"; lines: WebLine[]; cards: string[]; /** How many areas are around it. */ depth: number };
+
+/** The shaded areas of a result, the outer ones first. */
+export function areasOf(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): WebArea[] {
+  const { gates, lines } = drawn(outcome, graph);
+  const under = (key: string): WebLine[] => lines.filter((line) => line.from === key).flatMap((line) => [line, ...under(line.to)]);
+  const areas: WebArea[] = [];
+  const walk = (key: string, depth: number) => {
+    const gate = gates.find((item) => item.key === key);
+    if (areas.some((area) => area.key === key)) return;
+    const own = [...new Set(under(key))];
+    // A gate with nothing of its own only joins other areas, and its lines show that.
+    if (!gate || lines.some((line) => line.from === key && isHeld(line))) areas.push({ key, op: gate?.op, lines: own, cards: gate?.cards ?? outcome.cards, depth });
+    for (const line of lines) if (line.from === key && !line.to.startsWith("c:")) walk(line.to, depth + 1);
+  };
+  walk(hubKey(outcome.id), 0);
+  return areas;
+}
+
 /** The cards, gates and lines of one of the links in a result, out of all that is drawn for it. */
 export function pathOf(outcome: WebOutcome, link: WebLink): Set<string> {
   const path = new Set([hubKey(outcome.id)]);
@@ -220,7 +247,7 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>, merg
     const own = [...new Set(slots.flatMap((slot) => slot.cards))];
     for (const card of columns.flatMap((column) => column.cards)) {
       const id = card.oracle_id.toLowerCase();
-      if (!cards.has(id)) cards.set(id, { id, card, short: shortName(card.name), lines: [], degree: 0, missing: Boolean(inDeck && !inDeck.has(id)) });
+      if (!cards.has(id)) cards.set(id, { id, card, short: shortName(card.name), lines: [], degree: 0, crowd: false, missing: Boolean(inDeck && !inDeck.has(id)) });
     }
     for (const id of own) cards.get(id)!.degree += 1;
     const name = combo.name.trim() || "Untitled";
@@ -240,6 +267,7 @@ export function webGraph(combos: ComboLock[], inDeck?: ReadonlySet<string>, merg
   }
   // Two cards of one character need their whole names.
   const same = new Map<string, number>();
+  for (const card of cards.values()) card.crowd = cards.size > MANY;
   for (const card of cards.values()) same.set(card.short, (same.get(card.short) ?? 0) + 1);
   for (const card of cards.values()) {
     if (same.get(card.short)! > 1) card.short = card.card.name.split(" // ")[0];

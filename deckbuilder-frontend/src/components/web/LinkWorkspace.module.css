@@ -177,7 +177,7 @@
   padding: 0.12rem 0.5rem 0.16rem;
   border-radius: 5px;
   border: 1.5px solid var(--link-all-line);
-  background: var(--color-bg);
+  background: color-mix(in oklab, var(--link-all-line) 24%, var(--color-bg));
   color: var(--link-all-ink);
   font-size: 0.78rem;
   font-weight: 650;
@@ -187,11 +187,19 @@
 .key [data-line="any"] b {
   border-radius: 99px;
   border-color: var(--link-any-line);
+  background: color-mix(in oklab, var(--link-any-line) 24%, var(--color-bg));
   color: var(--link-any-ink);
 }
 
 .key [data-line="size"]::before {
   content: none;
+}
+
+.key [data-line="way"]::before {
+  height: 0.5rem;
+  border: 0;
+  background: var(--color-text-muted);
+  clip-path: polygon(0 42%, 100% 0, 100% 100%, 0 58%);
 }
 
 .key i {

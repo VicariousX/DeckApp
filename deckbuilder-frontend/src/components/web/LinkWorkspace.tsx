@@ -221,6 +221,7 @@ export function LinkWorkspace({
               {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
               {inDeck && <li data-line="missing">Not in this deck</li>}
               {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
+              <li data-line="way">Widens toward the result</li>
               {[...shown.cards.values()].some((card) => card.degree > 1) && <li data-line="size"><i /><i />Bigger card, more links</li>}
             </ul>
           </div>

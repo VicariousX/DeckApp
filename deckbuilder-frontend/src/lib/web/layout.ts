@@ -452,15 +452,19 @@ function packGroups(groups: { spots: Spots; x0: number; y0: number; w: number; h
 export function untangle(input: LayoutInput, budgetMs = 3500): Spots {
   if (!input.nodes.length) return {};
   const groups = groupsOf(input);
-  // Work grows faster than size, so the large ones get most of the time. A small one stops as soon as
-  // it is clear, and on a busy computer it may need a while for that.
-  const weights = groups.map((group) => group.nodes.length ** 2);
-  const all = weights.reduce((a, b) => a + b, 0);
-  const solved = groups.map((group, i) => {
-    const spots = solve(group, 4242 + i, performance.now() + Math.max((budgetMs * weights[i]) / all, budgetMs / 4));
-    const box = boundsOf(group.nodes.map((node) => ({ ...node, ...spots[node.id] })));
-    return { spots, ...box };
-  });
+  // Work grows faster than size, so the large ones get most of the time. The small ones go first and
+  // stop as soon as they are clear, which leaves what they didn't use to the large ones.
+  const order = groups.map((group, i) => ({ group, i, weight: group.nodes.length ** 2 })).sort((a, b) => a.weight - b.weight);
+  let left = order.reduce((sum, { weight }) => sum + weight, 0);
+  const end = performance.now() + budgetMs;
+  const solved: { spots: Spots; x0: number; y0: number; w: number; h: number }[] = [];
+  for (const { group, i, weight } of order) {
+    const now = performance.now();
+    // On a busy computer even a small one may need a while.
+    const spots = solve(group, 4242 + i, now + Math.max(((end - now) * weight) / left, budgetMs / 4));
+    left -= weight;
+    solved[i] = { spots, ...boundsOf(group.nodes.map((node) => ({ ...node, ...spots[node.id] }))) };
+  }
   return packGroups(solved, input.stage);
 }
 
@@ -505,6 +509,16 @@ export function placeNew(input: LayoutInput, spots: Spots): Spots {
       node.y = alone[node.id].y - box.y0 + rest.y0 + rest.h + GAP_Y;
     }
   }
-  anneal(model, waiting.filter((node) => !apart.includes(node)), 1200, 1, randomFrom(5), false);
+  // There can be little room left beside what it is joined to, so it gets a few tries.
+  const free = waiting.filter((node) => !apart.includes(node));
+  const start = spotsOf(free);
+  let best = { cost: Infinity, spots: start };
+  for (let seed = 5; free.length && seed < 9; seed++) {
+    for (const node of free) Object.assign(node, start[node.id]);
+    anneal(model, free, 1600, 1 + (seed - 5) * 0.4, randomFrom(seed), false);
+    const cost = free.reduce((sum, node) => sum + costOf(model, node), 0);
+    if (cost < best.cost) best = { cost, spots: spotsOf(free) };
+  }
+  for (const node of free) Object.assign(node, best.spots[node.id]);
   return { ...spots, ...spotsOf(waiting) };
 }

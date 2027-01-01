@@ -65,7 +65,7 @@ export function nameSides({ cards, nodes, lines, spots, words, roles, marked }: 
   const names = new Map(named.map((card) => [card.id, shifted(nameBox(card, "below", words, roles?.get(card.id)), spots[cardKey(card.id)])]));
   const solid = nodes.filter((node) => spots[node.id]).map((node) => {
     // A card's box holds its name too, which is looked at by itself.
-    const w = node.hub ? node.w : node.h - 2 * node.drop;
+    const w = node.hub ? node.w : node.h - 2 * node.drop - 8;
     const h = node.hub ? node.h : w;
     return { id: node.id, box: shifted({ x0: -w / 2, x1: w / 2, y0: -h / 2, y1: h / 2 }, spots[node.id]) };
   });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { linkArtOf } from "../../lib/linkArt";
 import { hasSwaps } from "../../lib/ways";
-import { cardKey, clashesOf, drawn, gateText, hubKey, isResult, lineKey, linksOf, pathOf, slotOf, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
+import { areasOf, cardKey, clashesOf, drawn, gateText, hubKey, isHeld, isResult, lineKey, linksOf, pathOf, slotOf, type WebArea, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
 import { BEND, type Spot, type Spots } from "../../lib/web/layout";
 import { nameBox, nameSides, type Side } from "../../lib/web/names";
 import { boxesOf, GATE_HEIGHT, gateWidth, labelWidth, LINE_HEIGHT, namedInOverview, radiusOf, ringOf, wordScale, type WebFocus } from "../../lib/web/view";
@@ -36,6 +36,15 @@ type Hit = { card?: string; outcome?: string; gate?: string; pair?: boolean };
 type Drag = { keys: string[]; from: Spot; moved: boolean };
 
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+/** Lines get thicker toward the result, so they read as leading to it. */
+function taper(a: Spot, b: Spot, wide: number): string {
+  const long = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const n = { x: -(b.y - a.y) / long, y: (b.x - a.x) / long };
+  const c = { x: (a.x + b.x) / 2 + (b.y - a.y) * BEND, y: (a.y + b.y) / 2 - (b.x - a.x) * BEND };
+  const off = (p: Spot, by: number) => `${p.x + n.x * by} ${p.y + n.y * by}`;
+  const [from, mid, to] = [wide / 2, wide * 0.3, wide * 0.12];
+  return `M${off(a, from)}Q${off(c, mid)} ${off(b, to)}L${off(b, -to)}Q${off(c, -mid)} ${off(a, -from)}Z`;
+}
 const curve = (a: Spot, b: Spot) => `Q${(a.x + b.x) / 2 + (b.y - a.y) * BEND} ${(a.y + b.y) / 2 - (b.x - a.x) * BEND} ${b.x} ${b.y}`;
 
 /**
@@ -53,7 +62,8 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
     () => (focusResult ? { result: focusResult } : focusLink ? { link: focusLink, card: focusCard } : focusCard ? { card: focusCard } : null),
     [focusLink, focusCard, focusResult]
   );
-  const ring = useMemo(() => (picked ? null : ringOf(graph, centre, phone)), [graph, centre, phone, picked]);
+  const own = focusResult ? spots : undefined;
+  const ring = useMemo(() => (picked ? null : ringOf(graph, centre, phone, own)), [graph, centre, phone, picked, own]);
   const scene = useMemo(() => sceneOf(graph, ring?.outcomes), [graph, ring]);
 
   /** Where things are now, on their way to where they belong. */
@@ -81,8 +91,8 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
   const dimmed = pointed ? clashesOf(graph, asked) : clashes;
   const parted = (outcome: WebOutcome, line: WebLine) => Boolean(asked?.card && outcome.cards.includes(asked.card) && line.cards.every((card) => dimmed.has(card)));
   // Which cards go with the open one is asked and answered inside one link.
-  const own = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
-  const paired = own.length === 1 && !own[0].suggested && hasSwaps(own[0].combo) ? own[0] : undefined;
+  const asks = ring && focus?.card ? (focus.link ? graph.links.filter((link) => link.id === focus.link) : linksOf(graph, focus.card)) : [];
+  const paired = asks.length === 1 && !asks[0].suggested && hasSwaps(asks[0].combo) ? asks[0] : undefined;
   const pairable = (card: string) => Boolean(paired?.cards.includes(card) && !slotOf(paired, focus!.card!)?.cards.includes(card));
   const roles = useMemo(() => rolesFor(graph, centre), [graph, centre]);
   const traced = focus?.trace && !picked ? graph.links.find((link) => link.id === focus.trace) : undefined;
@@ -100,7 +110,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       nameSides({
         cards: cards.filter((card) => named.has(card.id)),
         nodes: boxesOf(graph, phone, ring?.outcomes),
-        lines: scene.lines.filter((item) => !item.off).map((item) => item.line),
+        lines: scene.lines.filter((item) => !item.off && !isHeld(item.line)).map((item) => item.line),
         spots: ring?.spots ?? spots,
         words: cardWords,
         roles,
@@ -124,7 +134,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       const a = at.current[el.dataset.from!];
       const b = at.current[el.dataset.to!];
       if (!a || !b) continue;
-      el.setAttribute("d", `M${a.x} ${a.y}${curve(a, b)}`);
+      el.setAttribute("d", el.dataset.wide ? taper(a, b, Number(el.dataset.wide)) : `M${a.x} ${a.y}${curve(a, b)}`);
     }
   }, []);
 
@@ -423,7 +433,10 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
       onPointerLeave={() => onHover(null)}
     >
       <g ref={view}>
-        {scene.lines.map(({ line, outcome, off }) => (
+        {scene.areas.map(({ area, outcome }) => (
+          <Area key={`${outcome.id}|${area.key}`} area={area} outcome={outcome} graph={graph} words={cardWords} hubWords={words} sides={sides} roles={roles} faint={Boolean(path && !path.has(area.key))} />
+        ))}
+        {scene.lines.filter(({ line }) => !isHeld(line)).map(({ line, outcome, off }) => (
           <path
             key={lineKey(line)}
             className={styles.line}
@@ -432,6 +445,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
             data-suggested={outcome.suggested || undefined}
             data-from={line.from}
             data-to={line.to}
+            data-wide={line.missing || outcome.suggested ? undefined : outcome.kind !== "combo" ? 6 : line.by ? 9 : 11}
             data-missing={line.missing || undefined}
             data-clash={parted(outcome, line) || undefined}
             data-off={off || undefined}
@@ -488,6 +502,7 @@ function rolesFor(graph: WebGraph, focus: WebFocus): Map<string, string> {
 }
 
 type Scene = {
+  areas: { area: WebArea; outcome: WebOutcome }[];
   hubs: { outcome: WebOutcome; off: boolean }[];
   gates: { gate: WebGate; outcome: WebOutcome; off: boolean }[];
   lines: { line: WebLine; outcome: WebOutcome; off: boolean }[];
@@ -495,7 +510,7 @@ type Scene = {
 
 /** All that is drawn. What a pick leaves out stays, unseen, so it can fade and come back. */
 function sceneOf(graph: WebGraph, picked?: WebOutcome[]): Scene {
-  const scene: Scene = { hubs: [], gates: [], lines: [] };
+  const scene: Scene = { areas: [], hubs: [], gates: [], lines: [] };
   const seen = new Set<string>();
   const add = (outcome: WebOutcome, off: boolean) => {
     const { gates, lines } = drawn(outcome, graph);
@@ -506,12 +521,49 @@ function sceneOf(graph: WebGraph, picked?: WebOutcome[]): Scene {
   };
   for (const outcome of picked ?? []) add(outcome, false);
   for (const outcome of graph.outcomes) add(outcome, Boolean(picked));
+  for (const outcome of picked ?? graph.outcomes) if (!outcome.suggested) for (const area of areasOf(outcome, graph)) scene.areas.push({ area, outcome });
+  scene.areas.sort((a, b) => a.area.depth - b.area.depth);
   // The same order each time, or things would be taken out and put back while they move.
   const id = (item: { outcome: WebOutcome }) => item.outcome.id;
   scene.hubs.sort((a, b) => id(a).localeCompare(id(b)));
   scene.gates.sort((a, b) => a.gate.key.localeCompare(b.gate.key));
   scene.lines.sort((a, b) => id(a).localeCompare(id(b)) || `${a.line.from}${a.line.to}`.localeCompare(`${b.line.from}${b.line.to}`));
   return scene;
+}
+
+/** How far an area reaches past what it holds. Outer ones reach further, so each shows around the next. */
+const REACH = [20, 13, 8, 5];
+
+/** A shade behind things that belong together. It is drawn as fat lines and dots that run into one shape. */
+function Area({ area, outcome, graph, words, hubWords, sides, roles, faint }: { area: WebArea; outcome: WebOutcome; graph: WebGraph; words: number; hubWords: number; sides: ReadonlyMap<string, Side>; roles: ReadonlyMap<string, string>; faint: boolean }) {
+  const hub = labelWidth(outcome) * hubWords;
+  const shape = (reach: number) => (
+    <>
+      {!area.op && outcome.kind === "combo" && <rect data-at={area.key} x={-hub / 2 - reach} y={-14 * hubWords - reach} width={hub + reach * 2} height={28 * hubWords + reach * 2} rx={14 + reach / 2} />}
+      {area.lines.map((line) => {
+        const card = line.to.startsWith("c:") ? graph.cards.get(line.cards[0]) : undefined;
+        return <path key={lineKey(line)} data-from={line.from} data-to={line.to} strokeWidth={(card ? radiusOf(card) * 1.3 : GATE_HEIGHT * words) + reach * 2} />;
+      })}
+      {area.cards.map((id) => {
+        const card = graph.cards.get(id)!;
+        const side = sides.get(id);
+        const name = side && nameBox(card, side, words, roles.get(id));
+        return (
+          <g key={id} data-at={cardKey(id)}>
+            <circle r={radiusOf(card) + reach} />
+            {name && <rect x={name.x0 - reach} y={name.y0 - reach / 2} width={name.x1 - name.x0 + reach * 2} height={name.y1 - name.y0 + reach * 1.2} rx={12 + reach / 2} />}
+          </g>
+        );
+      })}
+    </>
+  );
+  const reach = REACH[Math.min(area.depth, REACH.length - 1)];
+  return (
+    <g className={styles.area} data-kind={outcome.kind} data-op={area.op} data-trace={faint ? "off" : undefined} aria-hidden>
+      <g className={styles.rim}>{shape(reach + 1.5)}</g>
+      <g className={styles.shade}>{shape(reach)}</g>
+    </g>
+  );
 }
 
 /** Says whether one of the things under it is enough, or all of them are needed. */
