@@ -113,7 +113,14 @@
   stroke-width: 7;
 }
 
-.cluster {
+.cluster text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-anchor: middle;
+}
+
+.cluster rect {
   fill: color-mix(in oklab, var(--tint) 16%, var(--color-bg));
   stroke: var(--tint);
   stroke-width: 2;

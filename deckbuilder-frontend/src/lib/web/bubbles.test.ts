@@ -23,6 +23,19 @@ const graph = webGraph(combos);
 const bubble = (name: string) => bubblesOf(graph).find((item) => item.outcome.name === name)!;
 const ties = (name: string) => bubble(name).ties.map((tie) => [...tie.nodes].sort().join("+")).sort();
 
+/** Points along a path of straight pieces and curves. */
+function pointsOn(d: string): number[][] {
+  const out: number[][] = [];
+  let at = [0, 0];
+  for (const [, kind, rest] of d.matchAll(/([MLC])([^MLC]*)/g)) {
+    const v = rest.trim().split(/\s+/).map(Number);
+    const ends = kind === "C" ? [at, v.slice(0, 2), v.slice(2, 4), v.slice(4)] : [at, at, v, v];
+    if (kind !== "M") for (let t = 0; t <= 1; t += 0.02) out.push([0, 1].map((i) => (1 - t) ** 3 * ends[0][i] + 3 * (1 - t) ** 2 * t * ends[1][i] + 3 * (1 - t) * t * t * ends[2][i] + t ** 3 * ends[3][i]));
+    at = v.slice(-2);
+  }
+  return out;
+}
+
 describe("bubbles", () => {
   it("have one line for each pair that gives the result", () => {
     expect(ties("Infinite mana")).toEqual(["basalt+power", "basalt+rings", "druid+vizier", "grim+power"]);
@@ -47,6 +60,25 @@ describe("bubbles", () => {
   it("keep pairs apart that don't work together", () => {
     const picky = { ...link("p", "Mana", "combo", ["basalt", "grim"], ["rings", "power"]), links: [{ a: "basalt", b: "rings" }, { a: "grim", b: "power" }] };
     expect(bubblesOf(webGraph([picky]))[0].ties.map((tie) => tie.nodes.join("+"))).toEqual(["basalt+rings", "grim+power"]);
+  });
+
+  it.each([1300, 320])("keep their lines off everything they don't join, %d wide", (width) => {
+    const tower = link("t", "Landfall", "combo", ["kodama"], ["turf", "commons", "cauldron"], ["swarm", "field", "dragon"]);
+    const five = link("u", "Five", "combo", ["a"], ["b"], ["c1", "c2"], ["d1", "d2", "d3"], ["e"]);
+    for (const item of bubblesOf(webGraph([tower, five, ...combos]))) {
+      const { nodes, lines } = drawBubble(item, width);
+      for (const line of lines) {
+        const own = item.ties[line.tie].nodes;
+        const points = pointsOn(line.d);
+        for (const node of nodes) {
+          const box = node.frame ? { x: node.x + node.frame.x, y: node.y + node.frame.y, w: node.frame.w, h: node.frame.h } : { x: node.x - CARD_R, y: node.y - CARD_R, w: 2 * CARD_R, h: 2 * CARD_R };
+          const behind = points.filter(([x, y]) => x > box.x + 1 && x < box.x + box.w - 1 && y > box.y + 1 && y < box.y + box.h - 1);
+          expect([item.outcome.name, node.key, own.includes(node.key) ? 0 : behind.length]).toEqual([item.outcome.name, node.key, 0]);
+          // One that it does join is reached at its edge, never through it.
+          if (node.frame) expect(behind).toHaveLength(0);
+        }
+      }
+    }
   });
 
   it.each([1300, 330])("are drawn without cards over each other, %d wide", (width) => {
