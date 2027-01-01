@@ -463,6 +463,14 @@ export function untangle(input: LayoutInput, budgetMs = 3500): Spots {
   return packGroups(solved, input.stage);
 }
 
+/** Moves only these, to where their lines are clear and nothing lies over them. */
+export function nudge(input: LayoutInput, spots: Spots, ids: ReadonlySet<string>): Spots {
+  const model = modelOf(input, spots);
+  const free = model.nodes.filter((node) => ids.has(node.id));
+  anneal(model, free, free.length * 350, 0.5, randomFrom(11), false);
+  return { ...spots, ...spotsOf(free) };
+}
+
 /** Finds places for what is new and leaves everything else where people put it. */
 export function placeNew(input: LayoutInput, spots: Spots): Spots {
   const fresh = new Set(input.nodes.filter((node) => !spots[node.id]).map((node) => node.id));

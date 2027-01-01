@@ -83,8 +83,8 @@ describe("combos with the same result", () => {
     const graph = webGraph(mana);
     expect(graph.outcomes.map((outcome) => outcome.links.map((item) => item.id))).toEqual([["one", "two", "three"], ["four"]]);
     const { gates, lines } = drawn(graph.outcomes[0], graph);
-    expect(gates.map((gate) => [gate.op, gate.cards.join()])).toEqual([["all", "basalt,rings,power"], ["any", "rings,power"], ["all", "druid,vizier"]]);
-    expect(lines).toHaveLength(8);
+    expect(gates.map((gate) => [gate.op, gate.cards.join()])).toEqual([["any", "basalt,rings,power,druid,vizier"], ["all", "basalt,rings,power"], ["any", "rings,power"], ["all", "druid,vizier"]]);
+    expect(lines).toHaveLength(9);
     expect(webGraph(mana, undefined, false).outcomes).toHaveLength(4);
   });
 
@@ -98,7 +98,10 @@ describe("combos with the same result", () => {
   it("stand in one ring, for the result and for a card in several of them", () => {
     const graph = webGraph(mana);
     const ring = ringOf(graph, { result: "r:infinite mana" }, false)!;
-    expect(Object.keys(ring.spots)).toHaveLength(9);
+    expect(Object.keys(ring.spots)).toHaveLength(10);
+    const input = layoutInput(graph, desktop, false);
+    const ids = new Set(Object.keys(ring.spots));
+    expect(tanglesIn({ ...input, nodes: input.nodes.filter((node) => ids.has(node.id)) }, ring.spots).overlaps).toBe(0);
     const beside = ringOf(graph, { card: "basalt" }, false)!;
     expect(beside.outcomes).toHaveLength(1);
     for (const line of drawn(beside.outcomes[0], graph).lines) expect([beside.spots[line.from], beside.spots[line.to]]).not.toContain(undefined);

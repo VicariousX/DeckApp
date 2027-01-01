@@ -177,11 +177,8 @@
   fill: var(--link-all);
 }
 
-.gate[data-op="any"] rect,
-.hub .or rect,
-.hub[data-kind="combo"]:not([data-ready]) .or rect {
+.gate[data-op="any"] rect {
   fill: var(--link-any);
-  stroke: none;
 }
 
 .gate text {
@@ -191,14 +188,8 @@
   text-anchor: middle;
 }
 
-.gate[data-op="any"] text,
-.hub .or text,
-.hub[data-kind="combo"]:not([data-ready]) .or text {
+.gate[data-op="any"] text {
   fill: #04282b;
-}
-
-.hub .or text {
-  font-size: 13px;
 }
 
 /* The picture fades and the name stays readable. */

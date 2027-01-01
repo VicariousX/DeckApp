@@ -51,6 +51,8 @@ export type WebOutcome = {
   suggested: boolean;
   ready: boolean;
   tree: Tree;
+  /** Its branches leave from a gate of their own under the label, and not from the label. */
+  sub: boolean;
   cards: string[];
 };
 
@@ -94,6 +96,7 @@ const allWork = (link: WebLink) => link.slots.every((slot, i) => link.slots.slic
 /** These links under one label. `tree` is for where only some of what it takes is shown. */
 export function outcomeFor(links: WebLink[], tree?: Tree): WebOutcome {
   const [first] = links;
+  const takes = tree ?? needs(links);
   const many = links.length > 1;
   const more = many ? ` · ${links.length} combos` : payoffsOf(first.combo).length ? ` +${payoffsOf(first.combo).length}` : "";
   return {
@@ -104,7 +107,8 @@ export function outcomeFor(links: WebLink[], tree?: Tree): WebOutcome {
     kind: first.kind,
     suggested: first.suggested,
     ready: links.some((link) => link.ready),
-    tree: tree ?? needs(links),
+    tree: takes,
+    sub: Boolean(takes.op) && (takes.op === "any" || (many && !tree)),
     cards: [...new Set(links.flatMap((link) => link.cards))],
   };
 }
@@ -131,11 +135,17 @@ export function gateKey(outcome: string, tree: Tree): string {
   return `g:${outcome}:${hash.toString(36)}`;
 }
 
+const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+/** What a gate says. Phones have room for the words only on a pick. */
+export const gateText = ({ op, size }: Pick<WebGate, "op" | "size">, full: boolean) =>
+  !full ? (op === "any" ? "or" : "and") : op === "any" ? `one of ${COUNT[size] ?? size}` : size === 2 ? "both" : `all ${COUNT[size] ?? size}`;
+
 export type WebGate = { key: string; op: "any" | "all"; size: number; cards: string[] };
 /** `by` is the gate it comes from, or none for what a result needs outright. */
 export type WebLine = { from: string; to: string; by?: "any" | "all"; cards: string[]; missing: boolean };
 
-/** The gates and lines that draw one result. On a label that says "or" itself, the lines are its choices. */
+/** The gates and lines that draw one result. */
 export function drawn(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): { gates: WebGate[]; lines: WebLine[] } {
   const gates: WebGate[] = [];
   const lines = new Map<string, WebLine>();
@@ -148,8 +158,8 @@ export function drawn(outcome: WebOutcome, graph: Pick<WebGraph, "cards">): { ga
     gates.push({ key: to, op: tree.op, size: tree.parts.length, cards });
     for (const part of tree.parts) walk(to, part, tree.op);
   };
-  const { tree } = outcome;
-  for (const part of tree.op ? tree.parts : [tree]) walk(hubKey(outcome.id), part, tree.op === "any" ? "any" : undefined);
+  const { tree, sub } = outcome;
+  for (const part of tree.op && !sub ? tree.parts : [tree]) walk(hubKey(outcome.id), part);
   return { gates, lines: [...lines.values()] };
 }
 

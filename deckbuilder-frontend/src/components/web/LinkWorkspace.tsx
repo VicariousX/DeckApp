@@ -75,7 +75,7 @@ export function LinkWorkspace({
     h: stage.current?.clientHeight || 600,
   }));
 
-  const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => [outcome.tree.op === "any" && "any", ...drawn(outcome, shown).gates.map((gate) => gate.op)])), [shown]);
+  const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => drawn(outcome, shown).gates.map((gate) => gate.op))), [shown]);
 
   // On phones the link maker takes the lower half, so the web moves up to where it can be seen.
   const drafting = Boolean(draft);
@@ -215,9 +215,9 @@ export function LinkWorkspace({
               <button type="button" className="btn-choice" onClick={() => web.current?.fit()}>Fit</button>
             </div>
             <ul className={styles.key} aria-label="Legend">
-              {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">Combo, needs each line</li>}
-              {ops.has("all") && <li data-line="all"><b>and</b>All of these together</li>}
-              {ops.has("any") && <li data-line="any"><b>or</b>Any one is enough</li>}
+              {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">Needed for the result</li>}
+              {ops.has("all") && <li data-line="all"><b>{phone ? "and" : "both"}</b>All of these together</li>}
+              {ops.has("any") && <li data-line="any"><b>{phone ? "or" : "one of"}</b>Any one is enough</li>}
               {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
               {inDeck && <li data-line="missing">Not in this deck</li>}
               {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}

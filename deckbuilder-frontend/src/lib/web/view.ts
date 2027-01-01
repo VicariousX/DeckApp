@@ -1,9 +1,9 @@
 import { leavesOf, withCard, type Tree } from "./gates";
 import {
-  cardKey, drawn, flatTree, gateKey, groupLinks, hubKey, isFlat, linksOf, needs, outcomeFor,
+  cardKey, drawn, flatTree, gateKey, gateText, groupLinks, hubKey, isFlat, linksOf, needs, outcomeFor,
   type WebCard, type WebGraph, type WebOutcome,
 } from "./graph";
-import type { LayoutInput, LayoutNode, Spots } from "./layout";
+import { nudge, type LayoutInput, type LayoutNode, type Spots } from "./layout";
 
 /** What is picked on the web: a link, with maybe one of its cards open, a card, or a result that several combos give. */
 export type WebFocus = { link: string; card?: string; result?: undefined } | { card: string; link?: undefined; result?: undefined } | { result: string; card?: undefined; link?: undefined } | null;
@@ -13,13 +13,10 @@ export const radiusOf = (card: WebCard) => 24 + Math.min(card.degree, 6) * 4.5;
 export const wordScale = (phone: boolean) => (phone ? 1.55 : 1.08);
 export const LINE_HEIGHT = 15;
 
-/** A label that says "or" itself has its lines go to one way each. */
-export const startsWithOr = (outcome: WebOutcome) => outcome.tree.op === "any";
-export const OR_WIDTH = 30;
-export const labelWidth = (outcome: WebOutcome) => outcome.label.length * 7.7 + 24 + (startsWithOr(outcome) ? OR_WIDTH : 0);
+export const labelWidth = (outcome: WebOutcome) => outcome.label.length * 7.7 + 24;
 
-/** The words on a gate: short on the whole web, and in full on a picked link. */
-export const GATE = { w: 38, h: 22 };
+export const GATE_HEIGHT = 22;
+export const gateWidth = (text: string) => Math.max(38, text.length * 7.2 + 18);
 
 /** Phones name only the cards that join links, until one is picked. */
 export const namedInOverview = (card: WebCard, phone: boolean) => !phone || card.degree > 1;
@@ -50,7 +47,7 @@ export function boxesOf(graph: WebGraph, phone: boolean, outcomes?: WebOutcome[]
     ...[...graph.cards.values()].map((card) => cardBox(card, phone, Boolean(outcomes))),
     ...(outcomes ?? graph.outcomes).flatMap((outcome) => [
       hubBox(outcome, phone),
-      ...drawn(outcome, graph).gates.map((gate) => ({ id: gate.key, hub: true, w: GATE.w * scale + 6, h: GATE.h * scale + 6, drop: 0 })),
+      ...drawn(outcome, graph).gates.map((gate) => ({ id: gate.key, hub: true, w: gateWidth(gateText(gate, !phone || Boolean(outcomes))) * scale + 6, h: GATE_HEIGHT * scale + 6, drop: 0 })),
     ]),
   ];
 }
@@ -78,7 +75,7 @@ export function layoutInput(graph: WebGraph, stage: { w: number; h: number }, ph
         length:
           to === cardKey(cards[0])
             ? radiusOf(graph.cards.get(cards[0])!) + (from !== hubKey(outcome.id) ? 50 : outcome.kind === "combo" || outcome.suggested ? 74 : 52) + ringOut(i)
-            : 66,
+            : phone ? 66 : 80,
       }))
     ),
     stage,
@@ -108,7 +105,7 @@ export function ringOf(graph: WebGraph, focus: WebFocus, phone: boolean): Ring |
   }
   let outcomes: WebOutcome[];
   if (middle) {
-    spots[hubKey(middle.id)] = { x: 0, y: 0 };
+    spots[middle.sub ? gateKey(middle.id, middle.tree) : hubKey(middle.id)] = { x: 0, y: 0 };
     outcomes = [middle];
     sides = (middle.tree.op ? middle.tree.parts : [middle.tree]).map((tree) => ({ tree }));
   } else {
@@ -133,8 +130,11 @@ export function ringOf(graph: WebGraph, focus: WebFocus, phone: boolean): Ring |
   const deep = all > 20;
   const R = Math.max(least, (all * (phone ? 74 : 122)) / (Math.PI * (deep ? 3.4 : 2)));
   // One result beside a card fans out over it, and doesn't come round to its other side.
-  const round = Math.PI * (middle || rings.length > 1 ? 2 : 0.9);
-  let from = -Math.PI / 2 - ((weights[0] / all) * round) / 2;
+  // Over a gate in the middle there is a gap for the label it belongs to.
+  const gap = !middle?.sub ? 0 : phone ? 0.55 : 0.34;
+  const round = Math.PI * (middle || rings.length > 1 ? 2 - gap : 0.9);
+  let from = gap ? (-Math.PI * (1 - gap)) / 2 : -Math.PI / 2 - ((weights[0] / all) * round) / 2;
+  if (middle?.sub) spots[hubKey(middle.id)] = { x: 0, y: -R * 0.62 * sy };
   let before = 0;
   rings.forEach(({ tree, hub, cards }, i) => {
     const span = (weights[i] / all) * round;
@@ -162,7 +162,14 @@ export function ringOf(graph: WebGraph, focus: WebFocus, phone: boolean): Ring |
     from += span;
     before += cards.length;
   });
-  return { spots, outcomes };
+  // The ring is tidy by itself. Gates are in between, where names and other gates can be.
+  const gates = new Set(outcomes.flatMap((outcome) => drawn(outcome, graph).gates.map((gate) => gate.key)).filter((key) => !middle?.sub || key !== gateKey(middle.id, middle.tree)));
+  const nodes = boxesOf(graph, phone, outcomes).filter((node) => spots[node.id]);
+  if (gates.size < 2 || nodes.length > 40) return { spots, outcomes };
+  const lines = outcomes.flatMap((outcome) =>
+    drawn(outcome, graph).lines.map(({ from, to }) => ({ hub: from, card: to, length: gates.has(to) ? (phone ? 125 : 100) : Math.hypot(spots[from].x - spots[to].x, spots[from].y - spots[to].y) }))
+  );
+  return { spots: nudge({ nodes, lines, stage: { w: 0, h: 0 }, tall: phone }, spots, gates), outcomes };
 }
 
 const gatesDeep = (tree: Tree): number => (tree.op ? 1 + Math.max(0, ...tree.parts.map(gatesDeep)) : 0);

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { linkArtOf } from "../../lib/linkArt";
 import { hasSwaps } from "../../lib/ways";
-import { cardKey, clashesOf, drawn, hubKey, isResult, linksOf, slotOf, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
+import { cardKey, clashesOf, drawn, gateText, hubKey, isResult, linksOf, slotOf, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
 import { BEND, type Spot, type Spots } from "../../lib/web/layout";
-import { boxesOf, GATE, labelWidth, LINE_HEIGHT, namedInOverview, OR_WIDTH, radiusOf, ringOf, startsWithOr, wordScale, type WebFocus } from "../../lib/web/view";
+import { boxesOf, GATE_HEIGHT, gateWidth, labelWidth, LINE_HEIGHT, namedInOverview, radiusOf, ringOf, wordScale, type WebFocus } from "../../lib/web/view";
 import styles from "./LinkWeb.module.css";
 
 export type WebHandle = { zoom: (times: number) => void; fit: () => void };
@@ -34,7 +34,6 @@ type Camera = { x: number; y: number; s: number };
 type Hit = { card?: string; outcome?: string; gate?: string; pair?: boolean };
 type Drag = { keys: string[]; from: Spot; moved: boolean };
 
-const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const curve = (a: Spot, b: Spot) => `Q${(a.x + b.x) / 2 + (b.y - a.y) * BEND} ${(a.y + b.y) / 2 - (b.x - a.x) * BEND} ${b.x} ${b.y}`;
 
@@ -402,7 +401,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
         {scene.hubs.map(({ outcome, off }) => (
           <Hub key={outcome.id} outcome={outcome} words={words} off={off} named={outcome.kind === "combo" || outcome.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
         ))}
-        {scene.gates.map(({ gate, outcome, off }) => <GateMark key={gate.key} gate={gate} outcome={outcome} words={words} off={off} full={Boolean(ring) && !off} />)}
+        {scene.gates.map(({ gate, outcome, off }) => <GateMark key={gate.key} gate={gate} outcome={outcome} words={words} off={off} full={!phone || (Boolean(ring) && !off)} />)}
         {cards.map((card) => (
           <Node
             key={card.id}
@@ -472,17 +471,15 @@ function sceneOf(graph: WebGraph, picked?: WebOutcome[]): Scene {
   return scene;
 }
 
-const gateText = ({ op, size }: WebGate) => (op === "any" ? `one of ${COUNT[size] ?? size}` : size === 2 ? "both" : `all ${COUNT[size] ?? size}`);
-
 /** Says whether one of the things under it is enough, or all of them are needed. */
 function GateMark({ gate, outcome, words, off, full }: { gate: WebGate; outcome: WebOutcome; words: number; off: boolean; full: boolean }) {
-  const text = full ? gateText(gate) : gate.op === "any" ? "or" : "and";
-  const w = Math.max(GATE.w, text.length * 7.2 + 18);
+  const text = gateText(gate, full);
+  const w = gateWidth(text);
   return (
     <g className={styles.gate} data-at={gate.key} data-gate={gate.key} data-outcome={outcome.id} data-op={gate.op} data-off={off || undefined}>
       <title>{gate.op === "any" ? "One of these is enough" : "These are needed together"}</title>
       <g transform={`scale(${words})`}>
-        <rect x={-w / 2} y={-GATE.h / 2} width={w} height={GATE.h} rx={gate.op === "any" ? GATE.h / 2 : 5} />
+        <rect x={-w / 2} y={-GATE_HEIGHT / 2} width={w} height={GATE_HEIGHT} rx={gate.op === "any" ? GATE_HEIGHT / 2 : 5} />
         <text y={4.5}>{text}</text>
       </g>
     </g>
@@ -491,7 +488,6 @@ function GateMark({ gate, outcome, words, off, full }: { gate: WebGate; outcome:
 
 function Hub({ outcome, words, off, named }: { outcome: WebOutcome; words: number; off: boolean; named: boolean }) {
   const w = labelWidth(outcome);
-  const or = startsWithOr(outcome);
   const many = outcome.links.length > 1;
   return (
     <g
@@ -510,14 +506,7 @@ function Hub({ outcome, words, off, named }: { outcome: WebOutcome; words: numbe
         {named ? (
           <>
             <rect x={-w / 2} y={-14} width={w} height={28} rx={9} />
-            <text x={or ? -OR_WIDTH / 2 : 0} y={5}>{outcome.label}</text>
-            {or && (
-              <g className={styles.or} transform={`translate(${w / 2 - OR_WIDTH / 2 - 3} 0)`}>
-                <title>Any one of these is enough</title>
-                <rect x={-OR_WIDTH / 2} y={-11} width={OR_WIDTH} height={22} rx={7} />
-                <text y={4.5}>or</text>
-              </g>
-            )}
+            <text y={5}>{outcome.label}</text>
           </>
         ) : (
           <>
