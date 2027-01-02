@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type DragEvent as ReactDragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
 import { Button } from "../components/Button";
@@ -206,11 +206,12 @@ export function DrawersPage() {
       setError(err);
       return;
     }
-    let { cards: list, error: readErr } = await fetchDrawerCards(drawerId, user.id);
-    if (readErr) {
-      setError(readErr);
+    const read = await fetchDrawerCards(drawerId, user.id);
+    if (read.error) {
+      setError(read.error);
       return;
     }
+    let list = read.cards;
     const row = list.find((c) => c.oracle_id === card.oracle_id);
     const tier = card.tier ?? 1;
     if (row && (row.tier ?? 1) !== tier) {

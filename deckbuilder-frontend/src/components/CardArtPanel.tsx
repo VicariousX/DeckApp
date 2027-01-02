@@ -49,7 +49,6 @@ export function CardArtPanel({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(true);
   const [uploadOpen, setUploadOpen] = useState(true);
   const [printsOpen, setPrintsOpen] = useState(false);
   useEffect(() => {
@@ -108,7 +107,6 @@ export function CardArtPanel({
   }, [card, art, printings, onResolvedChange]);
 
   useEffect(() => {
-    if (!expanded && !embedded) return; // page layout keeps expanded true
     let cancelled = false;
     async function load() {
       setLoadingPrints(true);
@@ -135,7 +133,7 @@ export function CardArtPanel({
     return () => {
       cancelled = true;
     };
-  }, [expanded, embedded, oracleId, user, card.id]);
+  }, [oracleId, user, card.id]);
 
   useEffect(() => {
     if (forceSub !== "proxy") return;

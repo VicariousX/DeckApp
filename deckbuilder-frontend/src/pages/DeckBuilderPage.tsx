@@ -4,27 +4,23 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
   type MouseEvent,
   type DragEvent as ReactDragEvent,
-  type ReactNode,
 } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
-import { ManaCost } from "../components/ManaCost";
 import { scryfallCdnImage } from "../utils/scryfall";
 import { fetchCardById, fetchCardSuggestions, fetchDeckFacts, fetchNamedCard, fetchTokenAutocomplete, type CardSuggestion } from "../lib/scryfallApi";
 import { parseExternalCardDrop } from "../lib/cardDrag";
-import { getFaceImage, getOracleText, isMultiCard } from "../utils/scryfall";
+import { getFaceImage, isMultiCard } from "../utils/scryfall";
 import {
   getTabViewPrefs,
   setTabViewPrefs,
   getListColumnLayout,
   setLastViewedDeck,
   type BuilderTabKey,
-  type CardSortKey,
   type DeckGroupMode,
   type DeckViewMode,
 } from "../lib/deckPreferences";
@@ -36,14 +32,7 @@ import { intoColumn, intoNewColumn, useListColumns } from "../hooks/useListColum
 import { useDeckCardActions } from "../hooks/useDeckCardActions";
 import { useDeckSession } from "../hooks/useDeckSession";
 import { CardHoverPreview } from "../components/CardHoverPreview";
-import { CardInspectorModal } from "../components/CardInspectorModal";
-import { CardEnlargeOverlay } from "../components/CardImage";
-import {
-  CardContextMenu,
-  modalJumpFromState,
-  initialTabFromJump,
-  type ModalJump,
-} from "../components/CardContextMenu";
+import { type ModalJump } from "../components/CardContextMenu";
 import {
   UNTAGGED,
   boardDropId,
@@ -60,11 +49,7 @@ import { TYPE_GROUP_ORDER } from "../lib/cards/cardTypes";
 import { CardDragLayer, type DropPlace, type PickHow } from "../components/CardDragLayer";
 import { SelectionBar } from "../components/SelectionBar";
 import { BOARD_SHORT } from "../components/boardNames";
-import { RateLimitedImg } from "../components/RateLimitedImg";
-import { StackCards } from "../components/StackCards";
-import { DrawerPanel } from "../components/DrawerPanel";
 import type { BulkResolvedEntry } from "../lib/cards/importList";
-import { TextExportMenu } from "../components/TextExportMenu";
 import type { ScryfallCard } from "../types/scryfallCard";
 import { suggestionId } from "../lib/suggest";
 import { DeckStatsPanel } from "../components/DeckStatsPanel";
@@ -77,7 +62,6 @@ import {
 import {
   buildGroups,
   filterCards,
-  isBasicLand,
   sortCards,
   type CardFilterFacts,
   type CardGroup,
@@ -135,8 +119,6 @@ import { DeckTitleEditor } from "../components/DeckTitleEditor";
 import { DeckScrollStage } from "../components/DeckScrollStage";
 import { getDeckScrollText, onDeckScrollText } from "../lib/deckScrollPreference";
 import { BranchManagerDialog } from "../components/BranchManagerDialog";
-import { QtyControl } from "../components/QtyControl";
-import { CardTagPicker } from "../components/CardTagPicker";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { BUILTIN_FORMATS, resolveFormat, type HouseFormat } from "../lib/formats/rules";
 import { loadHouseFormats, loadRemoteHouseFormats, saveHouseFormats } from "../services/houseFormatService";
@@ -231,9 +213,6 @@ export function DeckBuilderPage() {
   const groupMode: GroupMode = compact ? (mobileGroup ?? "type") : storedGroupMode;
   const [expandedOracleId, setExpandedOracleId] = useState<string | null>(null);
   const [oracleCache, setOracleCache] = useState<Record<string, string>>({});
-  const [oracleFace, setOracleFace] = useState<Record<string, "text" | "image">>({});
-  const oracleSwipeRef = useRef<{ id: string; x: number } | null>(null);
-  const [cardMenuId, setCardMenuId] = useState<string | null>(null);
 
   const shownDeck = useRef(id);
   useEffect(() => {
@@ -270,7 +249,6 @@ export function DeckBuilderPage() {
     if (!id) return;
     setImageUrls(peekDeckImages(id));
   }, [id]);
-  const [tagMenuCardId, setTagMenuCardId] = useState<string | null>(null);
   const [scrollId, setScrollId] = useState<string | null>(null);
   const [scrollJump, setScrollJump] = useState<ModalJump>("info");
   const [scrollToken, setScrollToken] = useState(0);
@@ -282,10 +260,6 @@ export function DeckBuilderPage() {
     y: number;
     card: DeckCard;
   } | null>(null);
-  const [imageActionId, setImageActionId] = useState<string | null>(null);
-  const [imageActionPos, setImageActionPos] = useState({ x: 0, y: 0 });
-  const peekPending = useRef(false);
-  const peekScroll = useRef(0);
   const [enhanceCard, setEnhanceCard] = useState<DeckCard | null>(null);
   /** stack face flip: card id → front|back */
   const [faceView, setFaceView] = useState<Record<string, "front" | "back">>({});
@@ -1274,99 +1248,6 @@ export function DeckBuilderPage() {
     setCtxMenu({ x: e.clientX, y: e.clientY, card });
   }
 
-  function onImageCardTap(card: DeckCard, el: HTMLElement) {
-    document
-      .querySelectorAll("[data-action-anchor]")
-      .forEach((n) => n.removeAttribute("data-action-anchor"));
-    el.setAttribute("data-action-anchor", card.id);
-    const r = el.getBoundingClientRect();
-    setImageActionPos({
-      x: Math.max(8, Math.min(r.right - 46, window.innerWidth - 50)),
-      y: Math.max(8, r.top + 6),
-    });
-    setImageActionId(card.id);
-  }
-
-  useEffect(() => {
-    if (!imageActionId) return;
-    function onAway(e: PointerEvent) {
-      const t = e.target as HTMLElement | null;
-      if (!t) return;
-      if (t.closest("[data-action-anchor]") || t.closest("[data-image-more]")) return;
-      peekPending.current = true;
-      peekScroll.current = window.scrollY;
-      setImageActionId(null);
-      document
-        .querySelectorAll("[data-action-anchor]")
-        .forEach((n) => n.removeAttribute("data-action-anchor"));
-    }
-    document.addEventListener("pointerdown", onAway);
-    return () => document.removeEventListener("pointerdown", onAway);
-  }, [imageActionId]);
-
-  useEffect(() => {
-    if (imageActionId) {
-      peekPending.current = false;
-      return;
-    }
-    if (!peekPending.current) return;
-    function unreveal() {
-      peekPending.current = false;
-      window.dispatchEvent(new Event("deckapp:unreveal"));
-    }
-    function onSecondTap(e: PointerEvent) {
-      const t = e.target as HTMLElement | null;
-      if (t?.closest("[data-stack-idx]") || t?.closest("[data-image-more]")) return;
-      unreveal();
-    }
-    function onScroll() {
-      if (Math.abs(window.scrollY - peekScroll.current) > window.innerHeight * 0.3) {
-        unreveal();
-      }
-    }
-    document.addEventListener("pointerdown", onSecondTap);
-    window.addEventListener("scroll", onScroll, true);
-    return () => {
-      document.removeEventListener("pointerdown", onSecondTap);
-      window.removeEventListener("scroll", onScroll, true);
-    };
-  }, [imageActionId]);
-
-  useEffect(() => {
-    if (!imageActionId) return;
-    function sync() {
-      const el = document.querySelector(
-        `[data-action-anchor="${imageActionId}"]`
-      ) as HTMLElement | null;
-      if (!el || !el.isConnected) {
-        setImageActionId(null);
-        return;
-      }
-      const r = el.getBoundingClientRect();
-      const off =
-        r.bottom < 8 ||
-        r.top > window.innerHeight - 8 ||
-        r.right < 8 ||
-        r.left > window.innerWidth - 8;
-      if (off) {
-        setImageActionId(null);
-        el.removeAttribute("data-action-anchor");
-        return;
-      }
-      setImageActionPos({
-        x: Math.max(8, Math.min(r.right - 46, window.innerWidth - 50)),
-        y: Math.max(8, r.top + 6),
-      });
-    }
-    sync();
-    window.addEventListener("scroll", sync, true);
-    window.addEventListener("resize", sync);
-    return () => {
-      window.removeEventListener("scroll", sync, true);
-      window.removeEventListener("resize", sync);
-    };
-  }, [imageActionId]);
-
   function onAddFromDrawer(dc: DrawerCardView) {
     if (!id || !isOwner) return;
     if (!dc.scryfall_id) {
@@ -1839,7 +1720,6 @@ export function DeckBuilderPage() {
               issuesByOracle={issuesByOracle}
               stackImageSrc={stackImageSrc}
               looksMultiFace={looksMultiFace}
-              onImageCardTap={onImageCardTap}
               onBoard={(c, b) => moveCardToBoard(c, b)}
               onRemove={(c) => onRemove(c)}
               onOpenScroll={(c) => openCardModal(c)}
@@ -1971,10 +1851,6 @@ export function DeckBuilderPage() {
       )}
 
       <DeckCardActions
-        imageActionId={imageActionId}
-        imageActionPos={imageActionPos}
-        isMobile={isMobile}
-        viewMode={viewMode}
         detail={detail}
         tokenCards={tokenCards}
         ctxMenu={ctxMenu}
@@ -1987,7 +1863,6 @@ export function DeckBuilderPage() {
         deckTokens={deckTokens}
         stackImageSrc={stackImageSrc}
         onCloseMenu={() => setCtxMenu(null)}
-        onOpenMenu={(x, y, card) => setCtxMenu({ x, y, card })}
         onEnhance={(c) => setEnhanceCard(c)}
         onCloseEnhance={() => setEnhanceCard(null)}
         onOpenModal={(c, jump) => openCardModal(c, jump as never)}

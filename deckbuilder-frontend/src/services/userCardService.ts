@@ -150,7 +150,7 @@ export async function syncUserCardFromArt(
 
   let image_url: string | null = null;
   let has_custom_art = false;
-  let preferred_scryfall_id: string | null =
+  const preferred_scryfall_id: string | null =
     art?.preferred_scryfall_id ?? null;
   let scryfall_id: string | null = preferred_scryfall_id;
 

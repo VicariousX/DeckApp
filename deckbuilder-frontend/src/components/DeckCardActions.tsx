@@ -9,10 +9,6 @@ import styles from "../pages/DeckBuilderPage.module.css";
 type Board = { id: DeckBoard; label: string };
 
 type Props = {
-  imageActionId: string | null;
-  imageActionPos: { x: number; y: number };
-  isMobile: boolean;
-  viewMode: string;
   detail: { cards: DeckCard[]; deck: { id: string } } | null;
   tokenCards: DeckCard[];
   ctxMenu: { x: number; y: number; card: DeckCard } | null;
@@ -25,7 +21,6 @@ type Props = {
   deckTokens: DeckToken[];
   stackImageSrc: (c: DeckCard) => string | undefined;
   onCloseMenu: () => void;
-  onOpenMenu: (x: number, y: number, card: DeckCard) => void;
   onEnhance: (c: DeckCard) => void;
   onCloseEnhance: () => void;
   onOpenModal: (c: DeckCard, jump?: string) => void;
@@ -41,9 +36,9 @@ type Props = {
 };
 
 export function DeckCardActions({
-  imageActionId, imageActionPos, isMobile, viewMode, detail, tokenCards,
+  detail, tokenCards,
   ctxMenu, enhanceCard, isOwner, panel, groupMode, listLayouts, boards,
-  deckTokens, stackImageSrc, onCloseMenu, onOpenMenu, onEnhance, onCloseEnhance,
+  deckTokens, stackImageSrc, onCloseMenu, onEnhance, onCloseEnhance,
   onOpenModal, onLink, links, onQty, onRemove, onApplyQuantity, moveCardToBoard, moveToList,
 }: Props) {
   const liveCard = (id: string) =>
@@ -51,22 +46,6 @@ export function DeckCardActions({
 
   return (
     <>
-      {imageActionId && isMobile && viewMode === "image" && (() => {
-        const card = liveCard(imageActionId);
-        if (!card) return null;
-        return (
-          <button
-            type="button"
-            className={`btn-icon ${styles.imageMoreBtn}`}
-            data-image-more=""
-            style={{ left: imageActionPos.x, top: imageActionPos.y }}
-            aria-label={`Options for ${card.name}`}
-            onClick={() => onOpenMenu(imageActionPos.x, imageActionPos.y + 40, card)}
-          >
-            ⋮
-          </button>
-        );
-      })()}
       {ctxMenu && (
         <CardContextMenu
           x={ctxMenu.x}

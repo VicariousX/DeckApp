@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { ensureUserCardFromScryfall, setUsefulInTags } from "../services/userCardService";
-import { usefulInSummary, type UsefulInTag } from "../lib/cards/usefulIn";
+import { usefulInSummary } from "../lib/cards/usefulIn";
 import type { ScryfallCard } from "../types/scryfallCard";
 import styles from "./UsefulInPicker.module.css";
 
@@ -41,12 +41,6 @@ export function UsefulInPicker({
     setTags(next);
   }, [oracleId, value]);
 
-  const hasMode =
-    tags.has("colorless") ||
-    tags.has("colored") ||
-    tags.has("mono") ||
-    tags.has("multi") ||
-    tags.has("wubrg");
   const colorCount = COLORS.filter((c) => tags.has(c)).length;
   // Mono only makes sense with 0–1 colors selected
   const monoAllowed = colorCount <= 1;
