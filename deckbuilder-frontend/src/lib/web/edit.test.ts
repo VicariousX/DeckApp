@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, toggleLink, type ComboCard, type ComboLock } from "../combos";
 import { worksIn } from "../ways";
-import { applyStep, cutPairs, firstOf, isWhole, planIn, settled, type Plan } from "./edit";
+import { applyStep, cutPairs, firstOf, isWhole, planAmong, planIn, settled, type Plan } from "./edit";
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
 const link = (parts: string[], kind: "combo" | "synergy" = "combo"): ComboLock => ({
@@ -53,4 +53,30 @@ it("can keep a new link once it has two cards and a name, and the name says what
   expect([isWhole(first), isWhole(two), isWhole({ ...two, name: "Draws" })]).toEqual([false, false, true]);
   expect(settled({ ...two, name: "Draws cards" })).toMatchObject({ kind: "synergy" });
   expect(settled({ ...two, name: "Infinite mana" })).toMatchObject({ kind: "combo", outcome: "repeat" });
+});
+
+describe("a bubble with several combos", () => {
+  const as = (id: string, parts: string[]) => ({ ...link(parts), id });
+  const both = [as("m", ["a", "b"]), as("n", ["a", "c"])];
+  const plan = (name: string, at: Parameters<typeof planAmong>[2], combos = both) => {
+    const made = planAmong(combos, card(name), at);
+    return made && "step" in made ? [made.step.do, made.links, made.says] : made;
+  };
+
+  it("takes a card into every combo with the card it lands on, and into one on that one's line", () => {
+    expect(plan("d", { card: "a" })).toEqual(["beside", ["m", "n"], "Or, instead of a, in 2 combos"]);
+    expect(plan("d", { card: "b" })).toEqual(["beside", ["m"], "Or, instead of b"]);
+    expect(plan("d", { tie: ["n"] })).toEqual(["part", ["n"], "Needed with a and c"]);
+  });
+
+  it("starts another way beside them, and fills the one that was started", () => {
+    expect(plan("d", {})).toEqual(["way", undefined, "Another way to Infinite mana"]);
+    expect(plan("a", { own: true })).toBeNull();
+    expect(plan("d", {}, [as("o", ["e"]), ...both])).toEqual(["part", ["o"], "Needed with e"]);
+    expect(plan("d", { card: "e" }, [as("o", ["e"]), ...both])).toEqual(["part", ["o"], "Needed with e"]);
+  });
+
+  it("saves the new one as what the others are", () => {
+    expect(settled({ ...link(["a", "b"]), name: "Big turn" }, { ...link(["a", "c"]), outcome: "win" })).toMatchObject({ kind: "combo", outcome: "win" });
+  });
 });

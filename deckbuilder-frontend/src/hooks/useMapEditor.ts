@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import { isFound } from "../lib/confirmed";
 import { isSuggestion, type Suggestion } from "../lib/suggest";
-import { applyStep, cutPairs, firstOf, isWhole, planIn, settled, takeOutPlan, type Plan, type Step } from "../lib/web/edit";
+import { applyStep, cutPairs, firstOf, isWhole, planAmong, planIn, settled, takeOutPlan, type Plan, type Step } from "../lib/web/edit";
+import { isResult, resultId } from "../lib/web/graph";
 import type { Grip, MapPlace } from "./useCardPull";
 
 const SKETCHES = "deckapp.web.sketch.";
@@ -72,7 +73,10 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
     return [...list].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
   }, [editing, list, order]);
 
-  const find = (link: string) => ordered.find((combo) => combo.id === link);
+  /** The links in a bubble. One for a result that several combos share holds them all. */
+  const among = (bubble: string) => ordered.filter((combo) => (isResult(bubble) ? resultId(combo) === bubble : combo.id === bubble));
+  const find = (bubble: string): ComboLock | undefined => among(bubble)[0];
+  const ownIn = (bubble: string) => among(bubble).filter((combo) => !isFound(combo.id));
   const guessOf = (link: string) => guesses?.list.find((item) => item.combo.id === link);
   const savedOf = (link: string) => mine.find((combo) => combo.id === link);
 
@@ -105,21 +109,30 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
     setTold(null);
   }
 
-  /** Keeps what a link has become, as the saved one or as a sketch. */
-  function keep(next: ComboLock, says: string) {
+  /** Keeps what links have become, as one step back. */
+  function keep(all: ComboLock[], says: string) {
+    const kept = all.map(keepOne);
+    did(kept.length === 1 && kept[0].first ? `Saved ${all[0].name.trim()}` : says, () => kept.forEach((one) => one.undo()));
+  }
+
+  /** As the saved one or as a sketch. */
+  function keepOne(next: ComboLock) {
     const saved = savedOf(next.id);
     const was = sketches[next.id];
     const whole = isWhole(next);
     if (whole) {
-      onPut(saved ? { ...next, name: next.name.trim(), updated_at: new Date().toISOString() } : settled(next));
+      onPut(saved ? { ...next, name: next.name.trim(), updated_at: new Date().toISOString() } : settled(next, mine.find((combo) => resultId(combo) === resultId({ ...next, kind: "combo" }))));
       if (was) sketch(next.id, undefined);
     } else sketch(next.id, next);
     setTouched((now) => new Set(now).add(next.id));
-    did(whole && !saved ? `Saved ${next.name.trim()}` : says, () => {
-      sketch(next.id, was);
-      if (whole && saved) onPut(saved);
-      else if (whole) onErase(next.id);
-    });
+    return {
+      first: whole && !saved,
+      undo: () => {
+        sketch(next.id, was);
+        if (whole && saved) onPut(saved);
+        else if (whole) onErase(next.id);
+      },
+    };
   }
 
   /** Changes a link. A suggestion becomes the person's own by that. */
@@ -135,9 +148,16 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
       });
       return;
     }
-    const combo = find(link);
-    const made = combo && next(combo);
-    if (made && made !== combo) keep(made, says);
+    changeAll([link], next, says);
+  }
+
+  function changeAll(links: string[], next: (combo: ComboLock) => ComboLock, says: string) {
+    const made = links.flatMap((link) => {
+      const combo = find(link);
+      const now = combo && next(combo);
+      return now && now !== combo ? [now] : [];
+    });
+    if (made.length) keep(made, says);
   }
 
   /** What putting a card somewhere would do. Without editing, a card can only leave a suggestion. */
@@ -145,6 +165,20 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
     if (!card) return null;
     const source = from ? find(from) : undefined;
     if (!editing) return source && guessOf(source.id) && place.bubble !== from ? takeOutPlan(source) : null;
+    const id = card.oracle_id.toLowerCase();
+    if (from && isResult(from) && !place.bubble) {
+      const holding = ownIn(from).filter((combo) => combo.columns.some((part) => part.cards.some((item) => item.oracle_id.toLowerCase() === id)));
+      // What is left with nothing is dropped if it was only started, and stays if it was saved.
+      const links = holding.filter((combo) => !savedOf(combo.id) || combo.columns.some((part) => part.cards.some((item) => item.oracle_id.toLowerCase() !== id)));
+      if (!holding.length) return { blocked: "Save this combo first to change it" };
+      if (!links.length) return { blocked: "The last card of a saved combo" };
+      const name = source?.name.trim() ?? "";
+      return { step: { do: "out" }, says: links.length > 1 ? `Take out of ${links.length} combos for ${name}` : `Take out of ${name}`, cards: [], links: links.map((combo) => combo.id) };
+    }
+    if (place.bubble && isResult(place.bubble)) {
+      const own = ownIn(place.bubble);
+      return own.length ? planAmong(own, card, { ...place, own: from === place.bubble }) : { blocked: "Save this combo first to change it" };
+    }
     if (!place.bubble) {
       if (!source) return { step: { do: "new" }, says: "Start a new link", cards: [] };
       if (isFound(source.id)) return { blocked: "Save this combo first to change it" };
@@ -165,29 +199,31 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
       return;
     }
     const { step } = made;
-    if (step.do === "new") {
-      const link = firstOf(card);
+    if (step.do === "new" || step.do === "way") {
+      const link = firstOf(card, step.do === "way" ? step.name : "");
       sketch(link.id, link);
-      did("Started a new link", () => sketch(link.id, undefined));
+      did(step.do === "way" ? `Started another way to ${step.name}` : "Started a new link", () => sketch(link.id, undefined));
     } else if (step.do === "out") {
       const guess = guessOf(from!);
       const name = find(from!)?.name.trim() || "the link";
       const says = `Took ${card.name} out of ${name}`;
       if (guess) did(says, guesses!.takeOut(guess, card.oracle_id.toLowerCase()));
       else {
-        const next = applyStep(find(from!)!, step, card);
+        const all = (made.links ?? [from!]).map((link) => applyStep(find(link)!, step, card));
         // A sketch with nothing in it is no sketch.
-        if (next.columns.some((part) => part.cards.length)) keep(next, says);
-        else drop(from!);
+        const [left, empty] = [true, false].map((some) => all.filter((next) => next.columns.some((part) => part.cards.length) === some));
+        if (left.length) keep(left, says);
+        if (empty.length) dropAll(empty.map((next) => next.id));
       }
-    } else change(place.bubble!, (combo) => applyStep(combo, step, card), sayDone(step, card, made.says));
+    } else if (made.links) changeAll(made.links, (combo) => applyStep(combo, step, card), sayDone(step, card, made.says));
+    else change(place.bubble!, (combo) => applyStep(combo, step, card), sayDone(step, card, made.says));
   }
 
   /** Throws away a sketch. Where it was a change to a saved link, that one shows again. */
-  function drop(link: string) {
-    const was = sketches[link];
-    sketch(link, undefined);
-    did(savedOf(link) ? "Back to how it was saved" : "Dropped the unfinished link", () => sketch(link, was));
+  function dropAll(links: string[]) {
+    const were = links.map((link) => [link, sketches[link]] as const);
+    for (const link of links) sketch(link, undefined);
+    did(links.some(savedOf) ? "Back to how it was saved" : "Dropped the unfinished link", () => were.forEach(([link, was]) => sketch(link, was)));
   }
 
   return {
@@ -205,13 +241,18 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
     },
     plan,
     perform,
-    drop,
+    /** Throws away what is unfinished in a bubble. */
+    drop: (bubble: string) => dropAll(among(bubble).filter((combo) => sketches[combo.id]).map((combo) => combo.id)),
+    among,
     isSketch: (link: string) => Boolean(sketches[link]),
     isSaved: (link: string) => Boolean(savedOf(link)),
     find,
     rename: (link: string, name: string) => {
       const text = name.trim();
-      if (text && text !== find(link)?.name) change(link, (combo) => ({ ...combo, name: text }), `Renamed to ${text}`);
+      if (!text || text === find(link)?.name) return;
+      const next = (combo: ComboLock) => ({ ...combo, name: text });
+      if (isResult(link)) changeAll(ownIn(link).map((combo) => combo.id), next, `Renamed to ${text}`);
+      else change(link, next, `Renamed to ${text}`);
     },
     accept: (link: string) => change(link, (combo) => combo, `Kept ${find(link)?.name}`),
     hide: (link: string) => {
@@ -230,11 +271,11 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
       });
     },
     /** Says that these cards don't go with those. */
-    cut: (link: string, these: string[], those: string[]) => {
-      const combo = find(link);
-      if (!combo || guessOf(link) || isFound(link)) return;
-      const next = cutPairs(combo, these, those);
-      if (next) keep(next, "Cut. Those no longer go together");
+    cut: (links: string[], these: string[], those: string[]) => {
+      const own = links.flatMap((link) => find(link) ?? []).filter((combo) => !guessOf(combo.id) && !isFound(combo.id));
+      if (!own.length) return;
+      const next = own.flatMap((combo) => cutPairs(combo, these, those) ?? []);
+      if (next.length) keep(next, "Cut. Those no longer go together");
       else setTold({ says: "That is the only way it works. Pull a card out instead" });
     },
   };

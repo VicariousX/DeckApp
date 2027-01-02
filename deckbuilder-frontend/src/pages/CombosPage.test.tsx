@@ -181,6 +181,44 @@ describe("changing links on the map", () => {
     expect(document.querySelectorAll('[data-bubble="c1"] [data-card]')).toHaveLength(3);
   });
 
+  it("changes combos with the same result in one bubble, and shows them apart", async () => {
+    const two = (id: string, a: string, b: string) => ({ id, name: "Infinite mana", kind: "combo" as const, updated_at: "", columns: [a, b].map((name, i) => ({ ...newColumn(), id: `${id}${i}`, cards: [card(name)] })) });
+    saveCombos(null, [two("m", "Basalt", "Rings"), two("n", "Basalt", "Power")]);
+    await openPage();
+    press("Edit map");
+    const bubble = () => document.querySelector<HTMLElement>('[data-bubble="r:infinite mana"]')!;
+    const tray = (name: string) => fireEvent.click([...screen.getByRole("complementary", { name: "Cards to link" }).querySelectorAll("button")].find((item) => item.textContent === name)!);
+    const on = (name: string) => fireEvent.click(bubble().querySelector(`[data-card="${name}"]`)!);
+    const parts = () => saved().map(([, cards]) => JSON.stringify(cards));
+
+    // Another way to the same thing, one card at a time.
+    tray("Rings");
+    press("Another way to Infinite mana");
+    expect(saved()).toHaveLength(2);
+    tray("Power");
+    press("Needed with Rings");
+    expect(parts()).toEqual(['[["Rings"],["Power"]]', '[["Basalt"],["Rings"]]', '[["Basalt"],["Power"]]']);
+    press("Undo");
+    press("Undo");
+
+    // On a card of both combos it goes into both, in one step.
+    tray("Rings");
+    on("power");
+    expect(parts()).toEqual(['[["Basalt"],["Rings"]]', '[["Basalt"],["Power","Rings"]]']);
+    press("Undo");
+    on("basalt");
+    press("Take out of 2 combos for Infinite mana");
+    expect(parts()).toEqual(['[["Basalt"],["Rings"]]', '[["Basalt"],["Power"]]']);
+    press("Back to saved");
+
+    press("Show apart");
+    expect(bubble()).toBeNull();
+    expect(document.querySelectorAll("[data-bubble]")).toHaveLength(2);
+    press("Merge results");
+    expect(bubble()).toBeTruthy();
+    localStorage.removeItem("deckapp.web.apart");
+  });
+
   it("starts from an empty map", async () => {
     saveCombos(null, []);
     await openPage();

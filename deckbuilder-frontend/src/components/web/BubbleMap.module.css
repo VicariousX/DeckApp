@@ -406,7 +406,7 @@
 }
 
 /* A line that a tap cuts. */
-.map[data-edit] [data-ends]:hover .line {
+.map[data-edit]:not([data-pulling]) [data-ends]:hover .line {
   stroke: var(--color-error);
   stroke-dasharray: 10 7;
 }

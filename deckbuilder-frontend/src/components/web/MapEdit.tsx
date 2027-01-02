@@ -6,7 +6,7 @@ import type { ComboCard } from "../../lib/combos";
 import { isFound } from "../../lib/confirmed";
 import { kindOf, RESULTS } from "../../lib/links";
 import { isSuggestion } from "../../lib/suggest";
-import { stillNeeds } from "../../lib/web/edit";
+import { stillNeeds, type Plan } from "../../lib/web/edit";
 import { shortName } from "../../lib/web/graph";
 import { LinkArt } from "../LinkArt";
 import { LinkCardField } from "../LinkCardField";
@@ -58,7 +58,8 @@ export function BubbleHead({ editor, link }: { editor: MapEditor; link: string }
     setText(name);
   }
   if (!combo) return null;
-  const kind = isSuggestion(link) ? "suggested" : isFound(link) ? "confirmed" : name ? kindOf(combo) : "new";
+  const all = editor.among(link).length;
+  const kind = all > 1 ? `${all} combos` : isSuggestion(link) ? "suggested" : isFound(link) ? "confirmed" : name ? kindOf(combo) : "new";
   return (
     <div className={styles.head}>
       {isFound(link) ? <strong>{name}</strong> : (
@@ -85,7 +86,7 @@ export function BubbleHead({ editor, link }: { editor: MapEditor; link: string }
 }
 
 /** What can be done with a whole bubble, and what it still needs. */
-export function BubbleFoot({ editor, link, chosen, onPlace, onMore, onDelete, onSaveFound }: {
+export function BubbleFoot({ editor, link, chosen, onPlace, onMore, onDelete, onSaveFound, onApart }: {
   editor: MapEditor;
   link: string;
   /** A card waits to be put somewhere. */
@@ -94,19 +95,29 @@ export function BubbleFoot({ editor, link, chosen, onPlace, onMore, onDelete, on
   onMore: (link: string) => void;
   onDelete: (link: string) => void;
   onSaveFound?: (link: string) => void;
+  /** Gives each combo with this result a bubble of its own. */
+  onApart: () => void;
 }) {
   const combo = editor.find(link);
   if (!combo) return null;
   const first = combo.columns.find((part) => part.cards.length)?.cards[0];
   const plan = chosen && editor.plan(chosen.card, chosen.grip, { bubble: link, near: first && idOf(first) });
-  const sketch = editor.isSketch(link);
-  const saved = editor.isSaved(link);
-  const needs = sketch ? stillNeeds(combo) : "";
+  const all = editor.among(link);
+  const open = all.filter((item) => editor.isSketch(item.id));
+  const sketch = open.length > 0;
+  const saved = open.length ? open.every((item) => editor.isSaved(item.id)) : editor.isSaved(link);
+  const alone = all.length > 1 && open[0]?.columns.find((part) => part.cards.length)?.cards[0];
+  const needs = alone ? `${shortName(alone.name)} needs one more card to save${open.length > 1 ? `, and ${open.length - 1} more like it` : ""}` : sketch ? stillNeeds(combo) : "";
   return (
     <div className={styles.foot}>
       {needs && <p role="status">{needs}{saved && ". Until then the saved one stays as it was"}</p>}
       {plan && !("blocked" in plan) && <button type="button" className={`btn-main ${styles.act}`} onClick={() => onPlace(link)}>{plan.says}</button>}
-      {isSuggestion(link) ? (
+      {all.length > 1 ? (
+        <>
+          {sketch && <button type="button" className={`btn-action ${styles.act}`} onClick={() => editor.drop(link)}>{saved ? "Back to saved" : "Discard unfinished"}</button>}
+          <button type="button" className={`btn-action ${styles.act}`} title="Each combo in a bubble of its own, where it can also be deleted" onClick={onApart}>Show apart</button>
+        </>
+      ) : isSuggestion(link) ? (
         <>
           <button type="button" className={`btn-action ${styles.act}`} onClick={() => editor.accept(link)}>Keep</button>
           <button type="button" className={`btn-action ${styles.act}`} onClick={() => editor.hide(link)}>Hide</button>
@@ -126,7 +137,7 @@ export function BubbleFoot({ editor, link, chosen, onPlace, onMore, onDelete, on
 }
 
 /** Over the map while a card waits to be put somewhere. Everything a drag does can be done from here. */
-export function ChosenBar({ card, from, onOut, onCancel }: { card: ComboCard; /** The link it is in, by name. */ from?: string; /** Starts a new link, or takes the card out of this one. */ onOut: () => void; onCancel: () => void }) {
+export function ChosenBar({ card, out, onOut, onCancel }: { card: ComboCard; /** What putting it outside all bubbles does. */ out: Plan | null; /** Starts a new link, or takes the card out of this one. */ onOut: () => void; onCancel: () => void }) {
   const [reading, setReading] = useState(false);
   return (
     <div className={styles.chosen} role="group" aria-label={`${card.name}, chosen`}>
@@ -136,7 +147,7 @@ export function ChosenBar({ card, from, onOut, onCancel }: { card: ComboCard; /*
       </div>
       {reading && <div className={styles.words}><CardWords name={card.name} /></div>}
       <div>
-        <button type="button" className={`btn-main ${styles.act}`} onClick={onOut}>{from === undefined ? "Start a new link" : `Take out of ${from || "this link"}`}</button>
+        <button type="button" className={`btn-main ${styles.act}`} disabled={!out || "blocked" in out} onClick={onOut}>{out && ("blocked" in out ? out.blocked : out.says)}</button>
         <button type="button" className={`btn-action ${styles.act}`} aria-expanded={reading} onClick={() => setReading(!reading)}>{reading ? "Hide text" : "Read"}</button>
         <button type="button" className={`btn-action ${styles.act}`} onClick={onCancel}>Cancel</button>
       </div>

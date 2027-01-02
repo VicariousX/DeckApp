@@ -96,9 +96,7 @@ export function LinkWorkspace({
   /** Cards that were looked up, which are in no link and not in the deck. */
   const [extra, setExtra] = useState<ComboCard[]>(NO_CARDS);
 
-  // A bubble is one result, so there they always stand together.
-  // While links are changed each has its own, so it is clear which one a card goes into.
-  const joined = (merge || !tangled) && !edit;
+  const joined = merge;
   // Everything keeps its place while the web is filtered, so the whole web is what gets arranged.
   const whole = useMemo(() => webGraph(combos, inDeck, joined), [combos, inDeck, joined]);
   const merges = useMemo(() => linksMerge(combos), [combos]);
@@ -187,12 +185,12 @@ export function LinkWorkspace({
   });
   const held = pull && cardOf(pull.grip.card);
 
-  function press({ bubble, card, near, cut }: { bubble: string; card?: string; near?: string; cut?: [string[], string[]] }) {
+  function press({ bubble, card, near, cut, tie }: { bubble: string; card?: string; near?: string; cut?: [string[], string[]]; tie?: string[] }) {
     if (chosen && waits) {
       if (chosen.card === card && chosen.from === bubble) setChosen(null);
-      else if (!put(chosen, { bubble, card, near: near ?? card ?? cut?.[0][0] }) && card) setChosen({ card, from: bubble });
+      else if (!put(chosen, { bubble, card, near: near ?? card ?? cut?.[0][0], tie }) && card) setChosen({ card, from: bubble });
     } else if (card) setChosen({ card, from: bubble });
-    else if (cut) editor.cut(bubble, ...cut);
+    else if (cut) editor.cut(tie ?? [bubble], ...cut);
   }
 
   function toggleEdit() {
@@ -227,6 +225,8 @@ export function LinkWorkspace({
   }
 
   function toggleMerge() {
+    // A bubble it was picked from may not be there any more.
+    setChosen(null);
     setMerge(!merge);
     localStorage.setItem(APART, merge ? "1" : "0");
   }
@@ -275,8 +275,8 @@ export function LinkWorkspace({
             Payoffs
           </button>
         )}
-        {tangled && merges && (
-          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Draw combos with the same result as one, with “and” and “or” between their cards" onClick={toggleMerge}>
+        {merges && (
+          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Combos with the same result stand together as one" onClick={toggleMerge}>
             Merge results
           </button>
         )}
@@ -342,6 +342,7 @@ export function LinkWorkspace({
                         onEdit(link);
                       }}
                       onDelete={editor.remove}
+                      onApart={toggleMerge}
                       onSaveFound={found && ((link) => {
                         const item = found.list.find((one) => one.combo.id === link);
                         if (item) found.onSave(item);
@@ -385,7 +386,7 @@ export function LinkWorkspace({
                 })()}
               </OutZone>
             )}
-            {waits && <ChosenBar key={`${chosen!.card} ${chosen!.from}`} card={waits} from={chosen!.from && (editor.find(chosen!.from)?.name ?? "")} onOut={() => put(chosen!, {})} onCancel={() => setChosen(null)} />}
+            {waits && <ChosenBar key={`${chosen!.card} ${chosen!.from}`} card={waits} out={editor.plan(waits, chosen!, {})} onOut={() => put(chosen!, {})} onCancel={() => setChosen(null)} />}
             {!waits && !pull && <MapTold editor={editor} />}
             {!edit && !shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
             {tangled && working && <p className={styles.working} role="status">Arranging…</p>}
@@ -423,6 +424,7 @@ export function LinkWorkspace({
                 {phone
                   ? "Hold a card to drag it, or tap it and then tap where it goes. Tap a line to cut it."
                   : "Drag a card, or click it and then click where it goes. On a card it is another choice, on a bubble it is needed as well, outside it is taken out. Click a line to cut it."}
+                {!phone && merge && merges && " Where a bubble holds several combos, a line is the combo that gets the card, and the rest of the bubble starts another one."}
               </p>
             ) : !tangled ? (
               <ul className={styles.key} aria-label="Legend">

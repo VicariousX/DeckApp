@@ -28,7 +28,7 @@ type Props = {
   edit?: {
     /** The card that was tapped to be put somewhere, and its bubble if it came from one. */
     chosen: { card: string; from?: string } | null;
-    onPress: (at: { bubble: string; card?: string; near?: string; cut?: [string[], string[]] }) => void;
+    onPress: (at: { bubble: string; card?: string; near?: string; cut?: [string[], string[]]; /** The links of the line. */ tie?: string[] }) => void;
     head: (outcome: WebOutcome) => ReactNode;
     foot: (outcome: WebOutcome) => ReactNode;
   };
@@ -206,7 +206,8 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     from.current = el.closest<HTMLElement>("[data-bubble]")!.dataset.bubble!;
     if (edit && !picked) {
       const tied = el.dataset.ends?.split(" ").map((key) => bubbles.find((bubble) => bubble.outcome.id === from.current)!.nodes[Number(key)].cards);
-      if (el.dataset.card || tied) edit.onPress({ bubble: from.current, card: el.dataset.card, cut: tied && [tied[0], tied[1]] });
+      const links = el.dataset.links?.split(" ");
+      if (el.dataset.card || links) edit.onPress({ bubble: from.current, card: el.dataset.card, cut: tied && [tied[0], tied[1]], tie: links });
       return true;
     }
     const { card, tie, outcome } = el.dataset;
@@ -373,12 +374,12 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
         {source && wide && passes(source.passes)}
         <svg viewBox={`-4 -4 ${w + 8} ${h + 8}`} width={w + 8} role="group" aria-label={`Cards for ${outcome.name}`}>
           {lines.map((line, j) => (
-            <g key={j} data-tie={bubble.ties[line.tie].links[0]} data-ends={edit && !outcome.suggested ? endsOf(line.tie) : undefined} data-faint={faintTie(line.tie)}>
+            <g key={j} data-tie={bubble.ties[line.tie].links[0]} data-ends={edit && !outcome.suggested ? endsOf(line.tie) : undefined} data-links={edit ? bubble.ties[line.tie].links.join(" ") : undefined} data-faint={faintTie(line.tie)}>
               <path d={line.d} className={styles.reach} />
               <path d={line.d} className={styles.line} data-missing={bubble.ties[line.tie].missing || undefined} />
             </g>
           ))}
-          {dots.map((dot) => <circle key={dot.tie} cx={dot.x} cy={dot.y} r={7} className={styles.dot} data-tie={bubble.ties[dot.tie].links[0]} data-faint={faintTie(dot.tie)} />)}
+          {dots.map((dot) => <circle key={dot.tie} cx={dot.x} cy={dot.y} r={7} className={styles.dot} data-tie={bubble.ties[dot.tie].links[0]} data-links={edit ? bubble.ties[dot.tie].links.join(" ") : undefined} data-faint={faintTie(dot.tie)} />)}
           {nodes.map((node) => (
             <g key={node.key} transform={`translate(${node.x} ${node.y})`}>
               {node.frame && (

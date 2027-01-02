@@ -5,7 +5,7 @@ import type { Plan } from "../lib/web/edit";
 /** A card that was picked up, and the bubble it was in, if it came from one. */
 export type Grip = { card: string; from?: string };
 /** Where it is now. Without a bubble, it is outside all of them. */
-export type MapPlace = { bubble?: string; card?: string; near?: string };
+export type MapPlace = { bubble?: string; card?: string; near?: string; /** The links of a line it is on. */ tie?: string[] };
 export type Pull = { grip: Grip; touch: boolean; /** Where the pointer was when it started. */ x: number; y: number; place: MapPlace | null; plan: Plan | null };
 
 const HOLD_MS = 260;
@@ -30,7 +30,7 @@ function placeAt(root: HTMLElement, x: number, y: number): MapPlace | null {
   const bubble = el.closest<HTMLElement>("[data-bubble]");
   if (!bubble) return {};
   const card = el.closest<HTMLElement>("[data-card]")?.dataset.card;
-  return { bubble: bubble.dataset.bubble, card, near: nearIn(bubble, x, y) };
+  return { bubble: bubble.dataset.bubble, card, near: nearIn(bubble, x, y), tie: el.closest<SVGElement>("[data-links]")?.dataset.links?.split(" ") };
 }
 
 /**
