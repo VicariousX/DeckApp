@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboLock } from "./combos";
-import { dealtIds, isMutual, suggestFor, takeApart, takeOutOf, takenOutOf, type Settled } from "./suggest";
+import { dealtIds, isMutual, joinTheme, suggestFor, takeApart, takeOutOf, takenOutOf, type Settled } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 import { withTaken, type TakenOut } from "./takenOut";
 import { NO_TASTE, leftOut, type Taste } from "./taste";
@@ -78,6 +78,18 @@ describe("two cards taken apart", () => {
     expect(after.combo.links).not.toContainEqual({ a: "krenko", b: "tremors" });
   });
 
+  it("leave out what the text contradicts, and keep it out of a link they join", () => {
+    const denies = (from: string, to: string, theme: string) => theme === "etb" && from === "krenko" && to === "tremors";
+    const found = suggestFor(["Krenko", "Tremors"].map(piece), marks, [], {}, {}, { agrees: () => false, denies });
+    expect(found.find((item) => item.id === "etb")).toBeUndefined();
+    const all = suggestFor(["Krenko", "Pashalik", "Tremors"].map(piece), marks).find((item) => item.id === "etb")!.combo;
+    const own = { ...all, id: "own", columns: all.columns.map((part, i) => (i ? part : { ...part, cards: part.cards.filter((card) => card.name !== "Krenko") })) };
+    expect(joinTheme(own, { ...all, links: [{ a: "pashalik", b: "tremors" }] }).links).toEqual([{ a: "pashalik", b: "tremors" }]);
+    expect(joinTheme(own, all).links).toBeUndefined();
+    const cut = { ...own, links: [] };
+    expect(joinTheme(cut, all).links).toEqual([{ a: "krenko", b: "tremors" }]);
+  });
+
   it("add up, and end a loop of two", () => {
     const one: TakenOut = { card: "a", theme: "apart:etb", side: "cause", beside: ["b"] };
     expect(withTaken([one], { ...one, beside: ["c"] })).toEqual([{ ...one, beside: ["c", "b"] }]);
@@ -138,7 +150,7 @@ describe("synergies suggested by card marks", () => {
 
   it("puts links the cards' text bears out first, and still shows the rest", () => {
     const names = Object.keys(DECK);
-    const order = (agrees?: (from: string, to: string) => boolean) => suggestFor(names.map(piece), marks, [], {}, {}, agrees);
+    const order = (agrees?: (from: string, to: string) => boolean) => suggestFor(names.map(piece), marks, [], {}, {}, agrees && { agrees });
     const plain = order().filter((item) => !item.id.startsWith("loop-")).map((item) => item.id);
     const last = plain.at(-1)!;
     const pairs = order().find((item) => item.id === last)!.combo.columns.map((part) => part.cards.at(-1)!.oracle_id);

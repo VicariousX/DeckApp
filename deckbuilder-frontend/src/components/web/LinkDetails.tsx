@@ -2,10 +2,12 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, shortOf, slotOf, slotText, type WebCard, type WebGraph, type WebLink, type WebOutcome, type WebSlot } from "../../lib/web/graph";
 import { OUTCOMES, outcomeOf, payoffsOf } from "../../lib/links";
-import { SIDE, THEMES, isMutual, marksOn, takenOutOf, type Suggestion } from "../../lib/suggest";
+import { SIDE, isMutual, takenOutOf, type Suggestion } from "../../lib/suggest";
 import { takenKey } from "../../lib/takenOut";
+import type { Limit } from "../../lib/wording/limits";
 import type { Reasons } from "../../lib/wording/reasons";
 import { renderTextWithSymbols } from "../../utils/symbols";
+import { saidBy } from "../../lib/web/said";
 import type { WebFocus } from "../../lib/web/view";
 import type { TakenCard } from "../../hooks/useDeckSuggestions";
 import type { FoundCombo } from "../../lib/confirmed";
@@ -91,21 +93,13 @@ function Panel({ title, note, art, onClose, children }: { title: string; note?: 
 }
 
 /** The words on a card that put it in a link. */
-const Quote = ({ text }: { text: string }) => <q className={styles.quote}>{renderTextWithSymbols(text, 14)}</q>;
-
-/** What a card in a link says that helps the ones beside it, or is helped by them. */
-function saidBy(reasons: Reasons | null | undefined, combo: ComboLock, id: string, guess?: Suggestion): string | null {
-  if (!reasons || combo.columns.length !== 2) return null;
-  const at = combo.columns.findIndex((part) => part.cards.some((card) => card.oracle_id.toLowerCase() === id));
-  if (at < 0) return null;
-  const theme = guess ? THEMES.find((item) => item.id === guess.id) : THEMES.find((item) => item.name === combo.name);
-  const side = at === 0 ? "cause" : "benefit";
-  if (theme) return reasons.line(id, theme.id, side, guess ? (guess.marks[id] ? [guess.marks[id]] : []) : marksOn(theme, side));
-  const works = worksIn(combo);
-  const others = combo.columns[1 - at].cards.map((card) => card.oracle_id.toLowerCase()).filter((other) => works(id, other));
-  const gives = () => others.map((other) => reasons.because(id, other)?.from).find(Boolean);
-  const wants = () => others.map((other) => reasons.because(other, id)?.to).find(Boolean);
-  return (at === 0 ? gives() ?? wants() : wants() ?? gives()) ?? null;
+function Quote({ text, limits = [] }: { text: string; limits?: Limit[] }) {
+  return (
+    <div className={styles.said}>
+      <q className={styles.quote}>{renderTextWithSymbols(text, 14)}</q>
+      {limits.length > 0 && <ul aria-label="What limits it">{limits.map((limit) => <li key={limit.says}>{renderTextWithSymbols(limit.says, 12)}</li>)}</ul>}
+    </div>
+  );
 }
 
 function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, suggestions, link, open }: Props & { link: WebLink; open?: string }) {
@@ -145,7 +139,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
               <Choices slot={slot}>{(id) => {
                 const card = graph.cards.get(id)!;
                 const shown = open === id;
-                const said = link.kind === "synergy" ? saidBy(suggestions?.reasons, link.combo, id) : null;
+                const said = suggestions?.reasons ? saidBy(suggestions.reasons, link.combo, id) : null;
                 const never = shown || !swaps ? [] : notWith(link.combo, id);
                 return (
                   <div key={id}>
@@ -162,7 +156,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
                       </span>
                       <em>{shown ? "Hide text" : "Read"}</em>
                     </button>
-                    {said && !shown && <Quote text={said} />}
+                    {said && !shown && <Quote text={said} limits={suggestions!.reasons!.limits(id, said)} />}
                     {shown && (
                       <div className={styles.read}>
                         <CardWords name={card.card.name} />
@@ -286,7 +280,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
   const taken = suggestions!.taken.filter((item) => takenOutOf(guess, item));
   const { reasons } = suggestions!;
   const works = worksIn(guess.combo);
-  const said = new Map(link.cards.map((id) => [id, saidBy(reasons, guess.combo, id, guess)]));
+  const said = new Map(link.cards.map((id) => [id, reasons && saidBy(reasons, guess.combo, id, guess)]));
   return (
     <Panel
       title={link.name}
@@ -332,7 +326,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
                       </button>
                       <button type="button" className={`btn-action ${styles.takeOut}`} aria-label={`Take ${card.card.name} out`} title="Doesn’t belong here" onClick={() => suggestions!.takeOut(guess, id)}>×</button>
                     </div>
-                    {!shown && (said.get(id) ? <Quote text={said.get(id)!} /> : reasons && guess.marks[id] && <p className={styles.unsaid}>Only its mark says so. No words for it were found.</p>)}
+                    {!shown && (said.get(id) ? <Quote text={said.get(id)!} limits={reasons!.limits(id, said.get(id)!)} /> : reasons && guess.marks[id] && <p className={styles.unsaid}>Only its mark says so. No words for it were found.</p>)}
                     {shown && (
                       <div className={styles.read}>
                         <CardWords name={card.card.name} />
@@ -343,6 +337,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
                             const pair = i === 0 ? reasons?.because(id, other, mutual ? undefined : guess.id) : reasons?.because(other, id, mutual ? undefined : guess.id);
                             return pair?.fits ? (i === 0 ? pair.to : pair.from) : said.get(other) ?? null;
                           }}
+                          limits={(other, line) => reasons?.limits(other, line) ?? []}
                           onApart={(other) => (i === 0 ? suggestions!.takeApart(guess, id, other) : suggestions!.takeApart(guess, other, id))}
                         />
                       </div>
@@ -359,7 +354,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
 }
 
 /** The cards one card was put beside, and the way to say that one of them doesn't go with it. */
-function Pairs({ title, cards, said, onApart }: { title: string; cards: WebCard[]; said: (card: string) => string | null; onApart: (card: string) => void }) {
+function Pairs({ title, cards, said, limits, onApart }: { title: string; cards: WebCard[]; said: (card: string) => string | null; limits: (card: string, line: string) => Limit[]; onApart: (card: string) => void }) {
   return (
     <section className={styles.pairs} aria-label={title}>
       <p className={styles.slotHead}><strong>{title}</strong></p>
@@ -372,7 +367,7 @@ function Pairs({ title, cards, said, onApart }: { title: string; cards: WebCard[
               <span>{card.short}</span>
               <button type="button" className={`btn-action ${styles.act}`} aria-label={`${card.card.name} is wrong here`} title="These two don’t go together" onClick={() => onApart(card.id)}>Wrong</button>
             </p>
-            {words && <Quote text={words} />}
+            {words && <Quote text={words} limits={limits(card.id, words)} />}
           </div>
         );
       })}

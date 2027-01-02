@@ -82,6 +82,9 @@ function casting({ types, not }: Who): string[] {
   return themes;
 }
 
+/** Whether a theme is for one kind of creature, such as Goblins. */
+export const isKindTheme = (theme: string) => subtype(theme) !== undefined;
+
 /** Whether a fact is about this theme. A theme for one kind of creature goes by that kind. */
 export function inTheme(theme: string, [event, who]: readonly [event: string, who: Who, ...rest: unknown[]]): boolean {
   const kind = subtype(theme);

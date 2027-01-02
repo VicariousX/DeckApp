@@ -1,5 +1,5 @@
 import { abilitiesOf, type Fact, type Face } from "./abilities";
-import { inTheme } from "./themes";
+import { inTheme, isKindTheme } from "./themes";
 import { TYPES, learnSubtypes, subtype, type Who } from "./noun";
 
 /**
@@ -131,6 +131,26 @@ function meets([want, wanted]: Told, [give, given]: Told, giver: Read, taker: Re
   return fits(wanted, { ...given, side: aimed }, giver);
 }
 
+const given = (want: string) => (want === "fodder" || want === "having" ? ["enters"] : GIVEN_BY[want] ?? [want]);
+/** Names no kind of thing, so it may be about anything: "sacrifice another permanent". */
+const isVague = ({ types, subs, self, token }: Who) => !types?.length && !subs?.length && !self && !token;
+/** Themes whose words say too little about what helps what. */
+const UNSURE = new Set(["power", "pump", "lands-matter"]);
+/** What a card says of itself is often read too narrowly, except that its counters stay on it.
+ * A copy can be of anything, and "sacrifice a Goblin" doesn't say that it is a creature. */
+const isSure = ([event, it]: Told) => TO_CARDS.has(event) && !it.copy && (it.self ? event === "plus" : Boolean(it.types?.length));
+/**
+ * Whether the text of both is about the theme, and what one does is not what the other waits for: a
+ * creature token is no Equipment that enters. Anything that was not read, or not surely, denies nothing.
+ */
+function contradicts(theme: string, giver: Read, taker: Read): boolean {
+  if (isKindTheme(theme) || UNSURE.has(theme)) return false;
+  const gives = giver.gives.filter((told) => inTheme(theme, told));
+  const wants = taker.wants.filter((told) => inTheme(theme, told));
+  if (!gives.length || !wants.length || !gives.every(isSure)) return false;
+  return wants.every((want) => !isVague(want[1]) && gives.some(([event]) => given(want[0]).includes(event)) && !isKind(want, giver) && !gives.some((give) => meets(want, give, giver, taker)));
+}
+
 /** Being an Elf is a help to a card that counts Elves. */
 const isKind = ([want, wanted]: Told, giver: Read) => want === "having" && !wanted.token && Boolean(wanted.subs?.length) && (giver.changeling || some(wanted.subs, giver.subs));
 
@@ -140,6 +160,8 @@ export type Because = { from: string; to: string; /** Whether that is about the 
 export type Wording = {
   /** Whether the first card helps the second. Ids are in small letters. */
   agrees: (from: string, to: string) => boolean;
+  /** Whether their texts are about this theme, and still the first does nothing the second waits for. */
+  denies: (from: string, to: string, theme: string) => boolean;
   /** The words that say so, the ones about this theme first. */
   because: (from: string, to: string, theme?: string) => Because | null;
   /** The words by which a card causes a theme's event, or benefits from it, whatever stands beside it. */
@@ -162,6 +184,16 @@ export function readerOf(cards: WordedCard[]): Wording {
         said.set(key, helps);
       }
       return helps;
+    },
+    denies: (from, to, theme) => {
+      const key = `${from}>${to} ${theme}`;
+      let no = said.get(key);
+      if (no === undefined) {
+        const [giver, taker] = [known.get(from), known.get(to)];
+        no = Boolean(giver && taker && contradicts(theme, giver, taker));
+        said.set(key, no);
+      }
+      return no;
     },
     because: (from, to, theme) => {
       const [giver, taker] = [known.get(from), known.get(to)];
