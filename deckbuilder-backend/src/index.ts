@@ -1,8 +1,6 @@
 import express from "express";
 import type { Request, Response } from "express";
 import cors from "cors";
-import http from "node:http";
-import { WebSocketServer, type WebSocket } from "ws";
 import { scryfallGet, scryfallPost } from "./scryfallClient.js";
 import {
   autocompleteNames,
@@ -18,12 +16,10 @@ import {
   simpleNameSearch,
 } from "./bulkData.js";
 import { BULK_ENABLED, CORS_ORIGINS, HOST, PORT } from "./config.js";
-import { appendAction, getRoom, putRoom } from "./tableRooms.js";
 import { confirmCombos } from "./comboCheck.js";
 import { membersOnly } from "./signedIn.js";
 import { importDeckFromUrl } from "./importDeck.js";
 import { mountMechanicBot } from "./mechanicBot.js";
-import type { TableState, TableWire } from "./wire.js";
 
 const app = express();
 app.use(
@@ -308,6 +304,9 @@ app.get("/api/tts/decks", async (req: Request, res: Response) => {
   }
 });
 
+/** The server's key can read every deck, so it has to check this itself. Private decks have the export in the app. */
+const PRIVATE_DECK = "That deck is private or was not found. Mark it public in DeckApp, or open it there and use Export, TTS object.";
+
 app.get("/api/tts/deck/:id", async (req: Request, res: Response) => {
   const raw = req.params.id;
   const id = Array.isArray(raw) ? raw[0] : raw;
@@ -321,8 +320,7 @@ app.get("/api/tts/deck/:id", async (req: Request, res: Response) => {
     );
     const decks = (await deckRes.json()) as { id: string; name: string; format: string; is_public: boolean; user_id: string }[];
     const deck = decks[0];
-    if (!deck) return res.status(404).json({ error: "Deck not found" });
-    if (!deck.is_public && String(req.query.link || "") !== "1") return res.status(404).json({ error: "Deck is not public" });
+    if (!deck?.is_public) return res.status(404).json({ error: PRIVATE_DECK });
     const cardsRes = await fetch(
       `${ctx.base}/rest/v1/deck_cards?deck_id=eq.${id}&select=name,scryfall_id,oracle_id,quantity,board`,
       { headers: ctx.headers }
@@ -471,7 +469,7 @@ app.get("/api/tts/import", async (req: Request, res: Response) => {
   const deckId = deckIdFromUrl(raw);
   if (deckId) {
     try {
-      const local = await fetch(`http://127.0.0.1:${PORT}/api/tts/deck/${deckId}?link=1`);
+      const local = await fetch(`http://127.0.0.1:${PORT}/api/tts/deck/${deckId}`);
       const body = await local.json();
       return res.status(local.status).json(body);
     } catch (e) {
@@ -549,25 +547,12 @@ app.get("/api/tts/import", async (req: Request, res: Response) => {
   }
 });
 
-app.get("/api/tables/:id", (req: Request, res: Response) => {
-  const room = getRoom(String(req.params.id));
-  if (!room) return res.status(404).json({ error: "No table" });
-  res.json({ id: room.id, hostSeat: room.hostSeat, state: room.state, actions: room.actions.slice(-50) });
-});
-
-app.put("/api/tables/:id", (req: Request, res: Response) => {
-  const state = req.body?.state as TableState | undefined;
-  if (!state?.id) return res.status(400).json({ error: "state required" });
-  const room = putRoom(String(req.params.id), state, String(req.body?.hostSeat ?? state.seats?.[0]?.id ?? "host"));
-  res.json({ id: room.id, hostSeat: room.hostSeat });
-});
-
 /** Live API only when bulk cannot answer — still rate-limited. */
 async function liveGet(path: string) {
   return scryfallGet(path);
 }
 
-// --- Bulk status / admin ---
+// --- Bulk status ---
 app.get("/api/scryfall/bulk/status", (_req: Request, res: Response) => {
   res.json(bulkStatus());
 });
@@ -592,16 +577,6 @@ app.get("/api/scryfall/bulk-data/:type", async (req: Request, res: Response) => 
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Bulk metadata failed" });
-  }
-});
-
-app.post("/api/scryfall/bulk/refresh", async (_req: Request, res: Response) => {
-  try {
-    await ensureBulkData({ force: true });
-    res.json({ ok: true, ...bulkStatus() });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Bulk refresh failed" });
   }
 });
 
@@ -873,68 +848,7 @@ app.get("/api/scryfall/prints", async (req: Request, res: Response) => {
 
 mountMechanicBot(app);
 
-const server = http.createServer(app);
-const sockets = new WebSocketServer({ server, path: "/api/tables/socket" });
-const peers = new Map<string, Set<WebSocket>>();
-
-function roomOf(ws: WebSocket): string {
-  return (ws as WebSocket & { roomId?: string }).roomId ?? "";
-}
-
-function relay(roomId: string, msg: TableWire, except?: WebSocket) {
-  for (const peer of peers.get(roomId) ?? []) {
-    if (peer !== except && peer.readyState === 1) peer.send(JSON.stringify(msg));
-  }
-}
-
-sockets.on("connection", (ws, req) => {
-  const url = new URL(req.url ?? "", "http://localhost");
-  const roomId = url.searchParams.get("room") ?? "";
-  const role = url.searchParams.get("role") ?? "guest";
-  const name = url.searchParams.get("name") ?? "Guest";
-  if (!roomId) {
-    ws.close();
-    return;
-  }
-  (ws as WebSocket & { roomId?: string; role?: string }).roomId = roomId;
-  (ws as WebSocket & { role?: string }).role = role;
-  const set = peers.get(roomId) ?? new Set<WebSocket>();
-  set.add(ws);
-  peers.set(roomId, set);
-  const room = getRoom(roomId);
-  if (room) {
-    const welcome: TableWire = {
-      kind: "welcome",
-      seatId: role === "host" ? room.hostSeat : `guest-${name}`,
-      state: room.state,
-      from: room.hostSeat,
-    };
-    ws.send(JSON.stringify(welcome));
-  }
-  if (role === "guest") {
-    relay(roomId, { kind: "join", from: name, name }, ws);
-  }
-  ws.on("message", (raw) => {
-    let msg: TableWire;
-    try {
-      msg = JSON.parse(String(raw)) as TableWire;
-    } catch {
-      return;
-    }
-    if (msg.kind === "snapshot") {
-      putRoom(roomId, msg.state, msg.from);
-    }
-    if (msg.kind === "action" && msg.state) {
-      appendAction(roomId, msg.action, msg.state);
-    }
-    relay(roomId, msg, ws);
-  });
-  ws.on("close", () => {
-    peers.get(roomOf(ws))?.delete(ws);
-  });
-});
-
-server.listen(PORT, HOST, () => {
+app.listen(PORT, HOST, () => {
   console.log(`DeckApp API listening on http://${HOST}:${PORT}`);
   console.log(
     BULK_ENABLED

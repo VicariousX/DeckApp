@@ -222,4 +222,17 @@ describe("play groups", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Join group" })).toBeNull());
     expect(db.rows("play_group_members")).toHaveLength(2);
   });
+
+  it("offers proposing and voting to the group's people only", async () => {
+    db.rows("group_proposals")[0].group_id = "two";
+    render(page("/social?tab=groups"));
+    fireEvent.click(await screen.findByRole("button", { name: "Second group" }));
+    expect(await screen.findByText("Join this group to propose and vote.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Propose format" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Submissions" }));
+    await screen.findByText("Format proposal", { exact: false });
+    expect(screen.queryByRole("button", { name: "Vote yes" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    expect(await screen.findByRole("button", { name: "Vote yes" })).toBeTruthy();
+  });
 });
