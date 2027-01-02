@@ -46,7 +46,7 @@ function isNone(phrase: string, card: { types: string[]; subs: string[]; legenda
   const wrongType = Boolean(it.types) && (!shares(it.types, card.types) || Boolean(both && !card.types.includes(both)));
   const wrongKind = Boolean(it.subs) && !card.changeling && !shares(it.subs, card.subs);
   // "Artifact or Dragon" is met by either, "Dragon creature" only by both.
-  const either = / or |, |and\/or/.test(phrase) && it.types && it.subs;
+  const either = / or (?!less|greater|more|fewer)|, |and\/or/.test(phrase) && it.types && it.subs;
   if (either ? wrongType && wrongKind : wrongType || wrongKind && !(it.not && / or /.test(phrase))) return true;
   // "Noncreature or Dragon" too.
   if (it.not && !(it.subs && / or /.test(phrase) && !wrongKind) && card.types.every((type) => it.not!.includes(type))) return true;
@@ -157,8 +157,14 @@ function cannotReturn(giver: Seen, taker: Seen): boolean {
   const own = giver.lines.map((line) => line.replace(/^when(ever)? ~ enters[^,]*, /, "")).filter((line) => !/^~ enters tapped/.test(line));
   return allFail(own, AGAIN, (line) => {
     // Turning into a copy is not entering.
+    // A spell that copies itself as you cast it.
+    if (/^when you cast ~, copy (it|~)/.test(line)) return true;
     if (/becomes? a copy of/.test(line) && !/enters?\b|\breturns?\b|onto the battlefield|copies of/.test(line)) return true;
-    const named = AGAIN_WHAT.flatMap((what) => phrases(line, what));
+    const named = AGAIN_WHAT.flatMap((what) => phrases(line, what)).flatMap((noun) => {
+      // "The exiled card" is what another line exiled.
+      const put = /^exiled cards?$/.test(noun) ? phrases(giver.lines.join("\n"), /\bexile (?:an?|target) ([^.]*?) cards? from/g) : [];
+      return put.length ? put : [noun];
+    });
     // It copies creature tokens, or only itself.
     if (named.length ? named.every((noun) => /^~/.test(noun)) : /\bpopulate\b/.test(line) && !/\bcop(y|ies)\b|return/.test(line)) return true;
     const trigger = phrases(named.some((noun) => /^cards? exiled with ~/.test(noun)) ? giver.lines.join("\n") : line, /(?:(?:^|— )when(?:ever)? (?:another |an? |one or more |enchanted |equipped )(.+?) (?:enters?|dies|die|attacks?|deals?)|\bfor each (token .+?) that entered)\b/gm);
@@ -326,6 +332,8 @@ function cannotRemove(giver: Seen, taker: Seen): boolean {
 }
 
 /** Nothing on it taps, so there is nothing to untap it for. */
+/** It untaps only what your opponents control. */
+const untapsTheirs = (giver: Seen) => allFail(giver.lines, /\buntaps?\b/, (line) => /untap (up to \w+ )?(target|each|all) [^.]*(don't control|opponents? controls?)/.test(line));
 const neverTaps = (_: Seen, { full }: Seen) => !/\{t\}|\{q\}|\btap|untap|\bcrew\b|convoke|improvise|vigilance|station|attack|exert|saddle/.test(full);
 
 const TAPPED_FOR = /\btap(s|ped)? [^.]*for (mana|\{c\})/;
@@ -538,6 +546,7 @@ function noSuchCrowd(giver: Seen, taker: Seen): boolean {
   const comes = giver.gives.filter(([event, it]) => event === "enters" && !it.self).map(([, it]) => it);
   if (taker.changeling || giver.changeling || /changeling|chosen type|creature type|\bcop(y|ies)\b/.test(`${giver.full} ${taker.full}`) || comes.some((it) => it.copy || it.more)) return false;
   let found = false;
+  if (allFail(taker.lines, /\battacks?\b/, (line) => /^whenever (an?|one or more) vehicles? you control attacks?\b/.test(line)) && !/vehicle/.test(giver.full)) return true;
   for (const line of taker.lines) {
     // What it makes, and what it does as it attacks alone, waits for nobody.
     const words = line.replace(/\bcreates? [^.]*/g, "").replace(/target [^.]*?creatures?( you control)?/g, "").replace(/creatures? (an opponent|your opponents|defending player|that player|target player|you don't) controls?/g, "");
@@ -599,7 +608,7 @@ const noAttackTrigger = (_: Seen, taker: Seen) => allFail(taker.lines, /\b(attac
 
 /** It only takes other players' things away. */
 const returnsTheirs = (giver: Seen) =>
-  !/you (own|control)\b(?! or)|exiles? [^.]*return|flicker|sacrific|evoke|ninjutsu|sneak/.test(giver.full) && allFail(giver.lines, /\breturns?\b|owner's (hand|library)|owners' hands/, (line) => /(you don't control|opponents? controls?|(target|that|each|defending) (player|opponent)( controls|'s)?|target (nonland )?permanent or spell|target spell|attacking)/.test(line) && !/each (creature|nonland|permanent)|all /.test(line));
+  !/you (own|control)\b(?! or)|exiles? [^.]*return|flicker|sacrific|evoke|ninjutsu|sneak/.test(giver.full) && allFail(giver.lines, /\breturns?\b|owner's (hand|library)|owners' hands/, (line) => /(you don't control|opponents? controls?|(target|that|each|defending) (player|opponent)( controls|'s)?|target (nonland )?permanent or spell|target spell|attacking|~ blocks a creature, return that)/.test(line) && !/each (creature|nonland|permanent)|all /.test(line));
 
 /** What it redirects goes to itself or to a player. */
 const takesItItself = (giver: Seen) =>
@@ -625,7 +634,7 @@ const doublesCombatOnly = (giver: Seen, taker: Seen) =>
 
 /** It waits for creatures to leave, and the other card only makes Treasure and such. */
 const noCreatureLeaves = (giver: Seen, taker: Seen) =>
-  /treasure|\bclues?\b|investigate|\bfoods?\b|\bblood token|\bmap token/.test(giver.full) && !/sacrifices? (?!~|it\b|this|(a|two|three|x|any number of|one or more) (treasure|clue|food|blood|map|artifact|land))|exiles? [^.]*(you control|then return)|owner's hand|destroy (all|each)|damage to each|evoke|ninjutsu|warp|blitz|dash/.test(giver.full.replace(/\([^)]*\)/g, "")) &&
+  /treasure|\bclues?\b|investigate|\bfoods?\b|\bblood token|\bmap token/.test(giver.full) && !/sacrifices? (?!~|it\b|this|(a|an|two|three|four|five|six|ten|x|any number of|one or more) (treasure|clue|food|blood|map|artifact|land))|exiles? [^.]*(you control|then return)|owner's hand|destroy (all|each)|damage to each|evoke|ninjutsu|warp|blitz|dash/.test(giver.full.replace(/\([^)]*\)/g, "")) &&
   allFail(taker.lines, /\bleaves?\b|\bleft\b/, (line) => /when(ever)? [^,]*(creature|~)[^,]* leaves?\b/.test(line) && !/permanent|artifact/.test(line.split(",")[0]));
 
 /** Only your own hand is thrown away or filled. */
@@ -681,7 +690,7 @@ const NO_CREATURE = /^(?:[a-z-]+ )*?(foods?|clues?|treasures?|bloods?|maps?|gold
 
 /** It sacrifices only Food, lands and such, so no creature dies. */
 const killsNoCreature = (giver: Seen) =>
-  !/destroy|damage|fights?\b|\bdies\b|exploit|devour|casualty|emerge|gets? -|-1\/-1/.test(giver.full) && allFail(giver.lines, /sacrific/, (line) => {
+  !/destroy|damage(?! to (an?|that) (player|opponent))|fights?\b|\bdies\b|exploit|devour|casualty|emerge|gets? -|-1\/-1/.test(giver.full) && allFail(giver.lines, /sacrific/, (line) => {
     const nouns = phrases(line, WORTH);
     return nouns.length > 0 && nouns.every((noun) => (/^(~|it)$/.test(noun) ? !giver.types.includes("creature") : NO_CREATURE.test(noun)));
   });
@@ -760,6 +769,21 @@ const countsOnItself = (giver: Seen, taker: Seen) =>
 const addsNoPower = (giver: Seen, taker: Seen) =>
   giver.subs.includes("equipment") && !/\+[1-9x]\d*\/|\+1\/\+1|base power|power|can't be blocked|flying|trample|menace|shadow/.test(giver.full) && !/equip|attached|modified|artifact/.test(taker.full);
 
+/** It waits for Humans, or for creatures with counters, and the other card only sacrifices itself and is none. */
+const diesInVain = (giver: Seen, taker: Seen) =>
+  !/destroy|damage|\bdies\b|counter/.test(giver.full) && allFail(giver.lines, /sacrific/, (line) => { const nouns = phrases(line, WORTH); return nouns.length > 0 && nouns.every((noun) => /^(~|it)$/.test(noun)); }) &&
+  allFail(taker.lines, /\b(dies|die)\b/, (line) => {
+    const nouns = phrases(line, /whenever (?:another |an? |one or more )(.+?) (?:dies|die)\b/g);
+    return nouns.length > 0 && !/whenever ~ or/.test(line) && nouns.every((noun) => isNone(noun, giver) || /with [^,]*counter/.test(noun));
+  });
+
+/** It asks for a Jace, and the other planeswalker is another. */
+const otherWalker = (giver: Seen, taker: Seen) =>
+  allFail(taker.lines, /planeswalker/, (line) => {
+    const names = phrases(line, /\b(?:an?|target|each) ([a-z]+) planeswalkers?\b/g).filter((name) => !/^(target|legendary|other|another|noncreature|nonland|artifact|or)$/.test(name));
+    return names.length > 0 && names.every((name) => !giver.subs.includes(name) && !giver.full.includes(name));
+  });
+
 /** It raises attackers that fly, and the tokens don't. */
 const cannotFly = (giver: Seen, taker: Seen) =>
   !/flying/.test(giver.full) && allFail(taker.lines, /\bcreatures\b|creatures? you control|tokens?/, (line) => /(attacking|blocking)? ?creatures( you control)? with flying (get|gain|have)/.test(line));
@@ -820,7 +844,7 @@ const RULES: Record<string, Rule[]> = {
   leaves: [cannotRemove, returnsTheirs, noCreatureLeaves],
   "becomes-tapped": [tapsYours],
   "damage-more": [doublesCombatOnly],
-  "tap-untap": [neverTaps, cannotUntap, untapsNoLand],
+  "tap-untap": [untapsTheirs, neverTaps, cannotUntap, untapsNoLand],
   power: [raisedTooLate, onlyTougher, eachItsOwn],
   mill: [millsSomeoneElse],
   "creature-damaged": [takesItItself],
@@ -835,7 +859,8 @@ const RULES: Record<string, Rule[]> = {
   "opp-draw": [onlyYourHand],
   sturdy: [protectsOther],
   abilities: [noSuchAbility],
-  death: [killsNoCreature, dieElsewhere],
+  death: [killsNoCreature, dieElsewhere, diesInVain],
+  loyalty: [otherWalker],
   "no-loss": [savesOthers],
   proof: [shieldsItself],
   size: [usesOwnPower, fightsItself],
