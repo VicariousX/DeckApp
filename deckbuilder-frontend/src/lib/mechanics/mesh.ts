@@ -22,6 +22,7 @@ export const EVENTS: [id: string, name: string, type?: string][] = [
   ["enchantments", "Enchantments", "Enchantment"],
   ["modified", "Modified creatures"],
   ["targeted", "Targeting your creatures"],
+  ["aimed", "Abilities that target your creatures"],
   ["go-wide", "Having many creatures"],
   ["fodder", "Tokens to sacrifice"],
   ["attackers", "Attacking with many creatures"],
@@ -47,6 +48,7 @@ export const EVENTS: [id: string, name: string, type?: string][] = [
   ["haste", "Haste"],
   ["becomes-tapped", "Tapping"],
   ["tap-untap", "Untapping"],
+  ["untaps-itself", "Creatures that untap themselves"],
   ["power", "Raising power"],
   ["size", "Very big creatures"],
   ["board-kept", "Surviving your own board wipes"],
@@ -115,7 +117,7 @@ burn > noncombat-damage opp-lifeloss + noncombat-damage $ damage-more
 mana-fixing > colors
 trample > connect
 lifegain > lifegain + lifegain
-tap-untap > tap-untap + tap-untap
+tap-untap > tap-untap aimed + tap-untap
 haste > haste
 aura > aura enchantments targeted + aura
 gy-recur > gy-leave + graveyard $ graveyard
@@ -126,7 +128,7 @@ pump > pump power targeted
 aristocrats > sacrificed death leaves own-death graveyard + death death-again $ fodder
 bounce > leaves cast-again
 x-spell >  + mana $ mana
-equipment > gear artifacts + gear
+equipment > gear artifacts aimed + gear
 cost-reduce > cheaper
 gy-fill > graveyard + graveyard
 discard > discard graveyard + discard
@@ -171,12 +173,12 @@ vehicles > becomes-tapped artifacts $ go-wide
 minus1 > minus1 counter-any + minus1
 clues > artifact-etb artifacts tokens draw leaves sacrificed artifact-dies
 ping > noncombat-damage opp-lifeloss creature-damaged $ tap-untap deathtouch damage-more
-blink > enters-ability etb leaves
+blink > enters-ability etb leaves aimed
 landwalk > connect
 rummage > draw discard graveyard
 cant-block > connect
 fight > creature-damaged targeted $ power deathtouch size
-copy-creature > etb enters-ability
+copy-creature > etb enters-ability aimed
 dice > dice + dice
 land-animation >  + lands-matter
 adventure > spells cast-elsewhere adventure + adventure
@@ -466,7 +468,7 @@ flurry >  + cast-any cast-again
 attackers >  + attackers attack go-wide extra-combat attack-again
 raid >  + attack
 corrupted >  + poison
-valiant >  + targeted
+valiant >  + targeted aimed
 modified >  + plus1 counter-any gear aura modified
 survival >  + attack becomes-tapped
 enrage >  + creature-damaged sturdy
@@ -482,7 +484,7 @@ lieutenant >  + commander
 mill-out >  + mill
 top-set > top-known
 big-power >  + power size
-tap-ability >  + tap-untap abilities
+tap-ability >  + tap-untap abilities untaps-itself
 mana-doubler > mana abilities $ tap-untap
 attack-again > attack-again
 empty-library > library-empty
@@ -492,7 +494,7 @@ opp-graveyard >  + mill opp-discard
 artifact-dies >  + artifact-dies
 copy-ability > abilities
 wipe >  $ board-kept
-redirect > creature-damaged $ sturdy proof
+redirect > creature-damaged aimed $ sturdy proof
 big-hit > creature-damaged noncombat-damage
 cant-lose > no-loss
 deadly-cost >  + no-loss
@@ -503,7 +505,7 @@ combat-start >  + extra-combat
 indestructible > sturdy
 any-type > any-type
 huge > size
-self-untap >  + abilities
+self-untap > untaps-itself + abilities
 ability-cheaper > abilities
 recall > leaves cast-again enters-ability
 keeps-board > board-kept

@@ -162,7 +162,7 @@ const BUNDLED: MechanicDef[] = [
   { id: "theft", name: "Theft", family: "control", hint: "Gain control" },
   { id: "hate", name: "Hate pieces", family: "control", hint: "Shuts a strategy down" },
   { id: "tap-untap", name: "Tap / untap", family: "keywords", hint: "Untap engines" },
-  { id: "self-untap", name: "Untaps itself", family: "keywords", hint: "Has an ability that untaps it, for a cost" },
+  { id: "self-untap", name: "Untaps itself", family: "keywords", hint: "Can untap itself more than once a turn, or by paying for it" },
   { id: "ability-cheaper", name: "Cheaper abilities", family: "keywords", hint: "Makes activated abilities cost less" },
   { id: "tap-ability", name: "Tap ability", family: "keywords", hint: "Has a {T} ability that does more than make mana, so untapping it helps", fedBy: ["tap-untap"] },
   { id: "populate", name: "Populate", family: "keywords", hint: "Copy a token" },
