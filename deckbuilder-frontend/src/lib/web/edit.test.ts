@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, toggleLink, type ComboCard, type ComboLock } from "../combos";
-import { worksIn } from "../ways";
+import { waysOf, worksIn } from "../ways";
 import { applyStep, cutPairs, firstOf, isWhole, planAmong, planIn, settled, type Plan } from "./edit";
 
 const card = (name: string): ComboCard => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "" });
@@ -78,5 +78,39 @@ describe("a bubble with several combos", () => {
 
   it("saves the new one as what the others are", () => {
     expect(settled({ ...link(["a", "b"]), name: "Big turn" }, { ...link(["a", "c"]), outcome: "win" })).toMatchObject({ kind: "combo", outcome: "win" });
+  });
+});
+
+describe("a pair that stands in for one card", () => {
+  const pairOn = (combo: ComboLock, name: string, onto: string) => {
+    const plan = planIn(combo, card(name), { card: onto, with: true });
+    return plan && "step" in plan ? { says: plan.says, step: plan.step.do, next: applyStep(combo, plan.step, card(name)) } : null;
+  };
+  const ways = (combo: ComboLock) => waysOf(combo).map((way) => way.map((item) => item.name).sort().join(""));
+
+  it("is made on the right half of a card that is one of several choices", () => {
+    const made = pairOn(link(["a", "bc"]), "d", "c")!;
+    expect(made.says).toBe("Together with c, instead of b");
+    expect(ways(made.next)).toEqual(["ab", "acd"]);
+    expect(ways(pairOn(made.next, "e", "c")!.next)).toEqual(["ab", "acde"]);
+    // Taken apart again, the other is a choice by itself.
+    expect(ways(applyStep(made.next, { do: "out" }, card("d")))).toEqual(["ab", "ac"]);
+  });
+
+  it("can take its second card from another part, as long as two parts are left", () => {
+    expect(ways(pairOn(link(["a", "bc", "d"]), "d", "c")!.next)).toEqual(["ab", "acd"]);
+    expect(pairOn(link(["bc", "d"]), "d", "c")).toBeNull();
+    expect(ways(pairOn(link(["a", "bcd"]), "d", "c")!.next)).toEqual(["ab", "acd"]);
+  });
+
+  it("is one more part where there is nothing to choose between", () => {
+    expect(pairOn(link(["a", "b"]), "c", "b")).toMatchObject({ step: "part", says: "Needed with b" });
+  });
+
+  it("works with cards whose pairs were picked by hand, and in a bubble with several combos", () => {
+    const picky = toggleLink(link(["ae", "bc"]), "e", "b");
+    expect(ways(pairOn(picky, "d", "c")!.next)).toEqual(["ab", "acd", "cde"]);
+    const among = planAmong([{ ...link(["a", "bc"]), id: "m" }, { ...link(["a", "f"]), id: "n" }], card("d"), { card: "c", with: true });
+    expect(among).toMatchObject({ step: { do: "join", card: "c" }, links: ["m"] });
   });
 });

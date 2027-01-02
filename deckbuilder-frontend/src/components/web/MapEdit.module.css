@@ -211,15 +211,29 @@
   object-fit: cover;
 }
 
-.ghost p {
+.ghost > :is(p, .halves) {
   position: absolute;
   top: 2.5rem;
-  left: 0;
+  left: var(--nudge, 0);
   width: max-content;
+  transform: translateX(-50%);
+}
+
+/* The left half of the card under it, and the right one. */
+.halves {
+  display: flex;
+  align-items: stretch;
+  gap: 0.3rem;
+}
+
+.ghost .halves p {
+  max-width: 9.5rem;
+}
+
+.ghost p {
   max-width: 14rem;
   margin: 0;
   padding: 0.3rem 0.6rem;
-  transform: translateX(-50%);
   border-radius: var(--radius-control);
   background: var(--color-accent);
   box-shadow: var(--shadow-md);
@@ -229,7 +243,7 @@
   text-align: center;
 }
 
-.ghost p[data-blocked] {
+.ghost p:is([data-blocked], [data-off]) {
   background: var(--color-surface);
   color: var(--color-text-muted);
 }
@@ -239,7 +253,7 @@
   top: -92px;
 }
 
-.ghost[data-touch] p {
+.ghost[data-touch] > :is(p, .halves) {
   top: auto;
   bottom: 6.2rem;
 }

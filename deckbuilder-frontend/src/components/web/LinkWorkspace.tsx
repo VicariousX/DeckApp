@@ -92,7 +92,13 @@ export function LinkWorkspace({
   const changing = edit && !draft;
   const tangled = asWeb && !edit;
   /** A card that was tapped, and waits to be put somewhere. */
-  const [chosen, setChosen] = useState<Grip | null>(null);
+  const [chosen, choose] = useState<Grip | null>(null);
+  const setChosen = (next: Grip | null) => {
+    choose(next);
+    setAsking(null);
+  };
+  /** Where it was tapped to go, when it can go there in two ways. */
+  const [asking, setAsking] = useState<MapPlace | null>(null);
   /** Cards that were looked up, which are in no link and not in the deck. */
   const [extra, setExtra] = useState<ComboCard[]>(NO_CARDS);
 
@@ -170,6 +176,7 @@ export function LinkWorkspace({
     if (!card || !plan) return false;
     editor.perform(card, grip, place, plan);
     setChosen(null);
+    setAsking(null);
     if (plan && "step" in plan && plan.step.do === "new") stage.current?.querySelector("[data-map]")?.scrollTo?.({ top: 0 });
     return true;
   }
@@ -187,7 +194,10 @@ export function LinkWorkspace({
 
   function press({ bubble, card, near, cut, tie }: { bubble: string; card?: string; near?: string; cut?: [string[], string[]]; tie?: string[] }) {
     if (chosen && waits) {
-      if (chosen.card === card && chosen.from === bubble) setChosen(null);
+      const halves = card && editor.plan(waits, chosen, { bubble, card });
+      setAsking(null);
+      if (halves && "step" in halves && halves.other) setAsking({ bubble, card });
+      else if (chosen.card === card && chosen.from === bubble) setChosen(null);
       else if (!put(chosen, { bubble, card, near: near ?? card ?? cut?.[0][0], tie }) && card) setChosen({ card, from: bubble });
     } else if (card) setChosen({ card, from: bubble });
     else if (cut) editor.cut(tie ?? [bubble], ...cut);
@@ -386,7 +396,11 @@ export function LinkWorkspace({
                 })()}
               </OutZone>
             )}
-            {waits && <ChosenBar key={`${chosen!.card} ${chosen!.from}`} card={waits} out={editor.plan(waits, chosen!, {})} onOut={() => put(chosen!, {})} onCancel={() => setChosen(null)} />}
+            {waits && <ChosenBar key={`${chosen!.card} ${chosen!.from}`} card={waits} ask={asking && [false, true].flatMap((half) => {
+              const place = { ...asking, with: half };
+              const plan = editor.plan(waits, chosen!, place);
+              return plan && "step" in plan ? [{ says: plan.says, onPick: () => put(chosen!, place) }] : [];
+            })} out={editor.plan(waits, chosen!, {})} onOut={() => put(chosen!, {})} onCancel={() => (asking ? setAsking(null) : setChosen(null))} />}
             {!waits && !pull && <MapTold editor={editor} />}
             {!edit && !shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
             {tangled && working && <p className={styles.working} role="status">Arranging…</p>}
@@ -423,7 +437,7 @@ export function LinkWorkspace({
               <p className={styles.how}>
                 {phone
                   ? "Hold a card to drag it, or tap it and then tap where it goes. Tap a line to cut it."
-                  : "Drag a card, or click it and then click where it goes. On a card it is another choice, on a bubble it is needed as well, outside it is taken out. Click a line to cut it."}
+                  : "Drag a card, or click it and then click where it goes. On the left of a card it goes instead of that card, on the right together with it. On a bubble it is needed as well, outside it is taken out. Click a line to cut it."}
                 {!phone && merge && merges && " Where a bubble holds several combos, a line is the combo that gets the card, and the rest of the bubble starts another one."}
               </p>
             ) : !tangled ? (

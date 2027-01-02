@@ -204,6 +204,7 @@ describe("changing links on the map", () => {
     // On a card of both combos it goes into both, in one step.
     tray("Rings");
     on("power");
+    press("Or, instead of Power");
     expect(parts()).toEqual(['[["Basalt"],["Rings"]]', '[["Basalt"],["Power","Rings"]]']);
     press("Undo");
     on("basalt");
@@ -217,6 +218,23 @@ describe("changing links on the map", () => {
     press("Merge results");
     expect(bubble()).toBeTruthy();
     localStorage.removeItem("deckapp.web.apart");
+  });
+
+  it("lets a pair stand in for one card", async () => {
+    const two = (id: string, name: string, a: string, b: string) => ({ id, name, kind: "combo" as const, updated_at: "", columns: [a, b].map((one, i) => ({ ...newColumn(), id: `${id}${i}`, cards: [card(one)] })) });
+    saveCombos(null, [two("k", "Infinite tokens", "Krenko", "Staff"), two("o", "Other", "Mantle", "Paruns")]);
+    await openPage();
+    press("Edit map");
+    const tray = (name: string) => fireEvent.click([...screen.getByRole("complementary", { name: "Cards to link" }).querySelectorAll("button")].find((item) => item.textContent === name)!);
+    const on = (name: string) => fireEvent.click(document.querySelector(`[data-bubble="k"] [data-card="${name}"]`)!);
+    tray("Mantle");
+    on("staff");
+    press("Or, instead of Staff");
+    tray("Paruns");
+    on("mantle");
+    press("Together with Mantle, instead of Staff");
+    expect(saved()[0]).toEqual(["Infinite tokens", [["Krenko"], ["Staff", "Mantle", "Paruns"]]]);
+    expect(loadCombos(null)[0].columns[1].together).toEqual([["Mantle", "Paruns"]]);
   });
 
   it("starts from an empty map", async () => {

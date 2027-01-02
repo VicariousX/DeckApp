@@ -137,17 +137,17 @@ export function BubbleFoot({ editor, link, chosen, onPlace, onMore, onDelete, on
 }
 
 /** Over the map while a card waits to be put somewhere. Everything a drag does can be done from here. */
-export function ChosenBar({ card, out, onOut, onCancel }: { card: ComboCard; /** What putting it outside all bubbles does. */ out: Plan | null; /** Starts a new link, or takes the card out of this one. */ onOut: () => void; onCancel: () => void }) {
+export function ChosenBar({ card, out, ask, onOut, onCancel }: { card: ComboCard; /** A card was tapped where it can go in two ways. */ ask: { says: string; onPick: () => void }[] | null; /** What putting it outside all bubbles does. */ out: Plan | null; /** Starts a new link, or takes the card out of this one. */ onOut: () => void; onCancel: () => void }) {
   const [reading, setReading] = useState(false);
   return (
     <div className={styles.chosen} role="group" aria-label={`${card.name}, chosen`}>
       <div>
         <LinkArt card={card} className={styles.art} />
-        <p><strong>{shortName(card.name)}</strong> Tap a card or a bubble to put it there.</p>
+        <p><strong>{shortName(card.name)}</strong> {ask ? "How does it go there?" : "Tap a card or a bubble to put it there."}</p>
       </div>
       {reading && <div className={styles.words}><CardWords name={card.name} /></div>}
       <div>
-        <button type="button" className={`btn-main ${styles.act}`} disabled={!out || "blocked" in out} onClick={onOut}>{out && ("blocked" in out ? out.blocked : out.says)}</button>
+        {ask ? ask.map((item) => <button key={item.says} type="button" className={`btn-main ${styles.act}`} onClick={item.onPick}>{item.says}</button>) : <button type="button" className={`btn-main ${styles.act}`} disabled={!out || "blocked" in out} onClick={onOut}>{out && ("blocked" in out ? out.blocked : out.says)}</button>}
         <button type="button" className={`btn-action ${styles.act}`} aria-expanded={reading} onClick={() => setReading(!reading)}>{reading ? "Hide text" : "Read"}</button>
         <button type="button" className={`btn-action ${styles.act}`} onClick={onCancel}>Cancel</button>
       </div>
@@ -177,7 +177,12 @@ export function PullGhost({ pull, card, ghost }: { pull: Pull; card: ComboCard; 
   return createPortal(
     <div ref={ghost} className={styles.ghost} data-touch={pull.touch || undefined} style={{ transform: `translate(${pull.x}px, ${pull.y}px)` }} aria-hidden>
       <LinkArt card={card} className={styles.face} />
-      {plan && <p data-blocked={"blocked" in plan || undefined}>{"blocked" in plan ? plan.blocked : plan.says}</p>}
+      {plan && ("step" in plan && plan.other ? (
+        <div data-says="" className={styles.halves}>
+          <p data-off={pull.place?.with || undefined}>{pull.place?.with ? plan.other : plan.says}</p>
+          <p data-off={!pull.place?.with || undefined}>{pull.place?.with ? plan.says : plan.other}</p>
+        </div>
+      ) : <p data-says="" data-blocked={"blocked" in plan || undefined}>{"blocked" in plan ? plan.blocked : plan.says}</p>)}
     </div>,
     document.body
   );

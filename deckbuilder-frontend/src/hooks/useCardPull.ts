@@ -5,7 +5,7 @@ import type { Plan } from "../lib/web/edit";
 /** A card that was picked up, and the bubble it was in, if it came from one. */
 export type Grip = { card: string; from?: string };
 /** Where it is now. Without a bubble, it is outside all of them. */
-export type MapPlace = { bubble?: string; card?: string; near?: string; /** The links of a line it is on. */ tie?: string[] };
+export type MapPlace = { bubble?: string; card?: string; near?: string; /** The links of a line it is on. */ tie?: string[]; /** On the right half of the card. */ with?: boolean };
 export type Pull = { grip: Grip; touch: boolean; /** Where the pointer was when it started. */ x: number; y: number; place: MapPlace | null; plan: Plan | null };
 
 const HOLD_MS = 260;
@@ -29,8 +29,10 @@ function placeAt(root: HTMLElement, x: number, y: number): MapPlace | null {
   if (!el || !root.contains(el)) return null;
   const bubble = el.closest<HTMLElement>("[data-bubble]");
   if (!bubble) return {};
-  const card = el.closest<HTMLElement>("[data-card]")?.dataset.card;
-  return { bubble: bubble.dataset.bubble, card, near: nearIn(bubble, x, y), tie: el.closest<SVGElement>("[data-links]")?.dataset.links?.split(" ") };
+  const on = el.closest<HTMLElement>("[data-card]");
+  const card = on?.dataset.card;
+  const box = on?.querySelector("circle")?.getBoundingClientRect();
+  return { bubble: bubble.dataset.bubble, card, with: box && x > (box.left + box.right) / 2, near: nearIn(bubble, x, y), tie: el.closest<SVGElement>("[data-links]")?.dataset.links?.split(" ") };
 }
 
 /**
@@ -63,7 +65,7 @@ export function useCardPull({ root, plan, onStart, onDrop }: {
       if (!drag) return;
       const place = placeAt(el!, drag.x, drag.y);
       const next = place && latest.current.plan(drag.grip, place);
-      const same = JSON.stringify([place?.bubble, next]) === JSON.stringify([drag.place?.bubble, drag.plan]);
+      const same = JSON.stringify([place?.bubble, place?.with, next]) === JSON.stringify([drag.place?.bubble, drag.place?.with, drag.plan]);
       drag.place = place;
       drag.plan = next;
       if (!same) setPull((now) => now && { ...now, place, plan: next });
@@ -79,7 +81,12 @@ export function useCardPull({ root, plan, onStart, onDrop }: {
         if (up > 0 && up < EDGE * 2) map.scrollTop -= Math.min(1, up / EDGE) * FASTEST;
         else if (down > 0 && down < EDGE * 1.5) map.scrollTop += Math.min(1, down / EDGE) * FASTEST;
       }
-      if (ghost.current) ghost.current.style.transform = `translate(${drag.x}px, ${drag.y}px)`;
+      if (ghost.current) {
+        ghost.current.style.transform = `translate(${drag.x}px, ${drag.y}px)`;
+        // Keeps the words on screen near its sides.
+        const half = (ghost.current.querySelector<HTMLElement>("[data-says]")?.offsetWidth ?? 0) / 2 + 8;
+        ghost.current.style.setProperty("--nudge", `${Math.max(0, half - drag.x) + Math.min(0, window.innerWidth - half - drag.x)}px`);
+      }
       look();
       frame = requestAnimationFrame(tick);
     }

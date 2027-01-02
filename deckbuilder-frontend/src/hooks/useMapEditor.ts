@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ComboCard, ComboLock } from "../lib/combos";
 import { isFound } from "../lib/confirmed";
 import { isSuggestion, type Suggestion } from "../lib/suggest";
-import { applyStep, cutPairs, firstOf, isWhole, planAmong, planIn, settled, takeOutPlan, type Plan, type Step } from "../lib/web/edit";
+import { applyStep, bothHalves, cutPairs, firstOf, isWhole, planAmong, planIn, settled, takeOutPlan, type Plan, type Step } from "../lib/web/edit";
 import { isResult, resultId } from "../lib/web/graph";
 import type { Grip, MapPlace } from "./useCardPull";
 
@@ -177,7 +177,7 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
     }
     if (place.bubble && isResult(place.bubble)) {
       const own = ownIn(place.bubble);
-      return own.length ? planAmong(own, card, { ...place, own: from === place.bubble }) : { blocked: "Save this combo first to change it" };
+      return own.length ? bothHalves((at) => planAmong(own, card, { ...place, ...at, own: from === place.bubble }), place) : { blocked: "Save this combo first to change it" };
     }
     if (!place.bubble) {
       if (!source) return { step: { do: "new" }, says: "Start a new link", cards: [] };
@@ -187,7 +187,7 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
     }
     const combo = find(place.bubble);
     if (!combo) return null;
-    const made = planIn(combo, card, place);
+    const made = bothHalves((at) => planIn(combo, card, at), place);
     if (made && isFound(combo.id)) return { blocked: "Save this combo first to change it" };
     if (!made && from !== combo.id) return { blocked: `Already in ${combo.name || "this link"}` };
     return made;
@@ -284,5 +284,5 @@ export function useMapEditor(id: string, combos: ComboLock[], editing: boolean, 
 export type MapEditor = ReturnType<typeof useMapEditor>;
 
 function sayDone(step: Step, card: ComboCard, says: string): string {
-  return step.do === "pair" || step.do === "both" ? says : `Added ${card.name}`;
+  return step.do === "pair" || step.do === "both" || step.do === "join" ? says : `Added ${card.name}`;
 }

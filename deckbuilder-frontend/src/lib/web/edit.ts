@@ -13,16 +13,18 @@ export type Step =
   | { do: "part" }
   /** Another choice beside this card. */
   | { do: "beside"; card: string }
+  /** Only enough with this card, as a pair (or more) that stands in for the other choices there. */
+  | { do: "join"; card: string }
   /** Goes with this card, which it was said not to. */
   | { do: "pair"; card: string }
   /** Was a choice beside this card, and is needed with it now. */
   | { do: "both"; card: string };
 
 /** `cards` are the ones on the map that it is about, and `links` what it changes where a bubble holds several. */
-export type Plan = { step: Step; says: string; cards: string[]; links?: string[] } | { blocked: string };
+export type Plan = { step: Step; says: string; cards: string[]; links?: string[]; /** What the other half of the card would do. */ other?: string } | { blocked: string };
 
 /** A place in a bubble: on a card, or else beside the nearest one. */
-export type Inside = { card?: string; near?: string };
+export type Inside = { card?: string; near?: string; /** On the half of the card that means together with it, and not instead of it. */ with?: boolean };
 
 const idOf = (card: ComboCard) => card.oracle_id.toLowerCase();
 const partWith = (combo: ComboLock, id: string) => combo.columns.find((part) => part.cards.some((card) => idOf(card) === id));
@@ -38,7 +40,7 @@ export const stillNeeds = (combo: ComboLock) => (partsOf(combo).length < 2 ? "Ad
 export const takeOutPlan = (combo: ComboLock): Plan => ({ step: { do: "out" }, says: `Take out of ${named(combo)}`, cards: [] });
 
 /** What putting this card at this place in a link would do, or null for nothing. */
-export function planIn(combo: ComboLock, card: ComboCard, { card: onto, near }: Inside): Plan | null {
+export function planIn(combo: ComboLock, card: ComboCard, { card: onto, near, with: together }: Inside): Plan | null {
   const id = idOf(card);
   const parts = partsOf(combo);
   const nameOf = (other: string) => shortName(parts.flatMap((part) => part.cards).find((item) => idOf(item) === other)!.name);
@@ -51,6 +53,8 @@ export function planIn(combo: ComboLock, card: ComboCard, { card: onto, near }: 
   };
 
   const own = partWith(combo, id);
+  const pairing = together && onto && onto !== id ? pairPlan() : null;
+  if (pairing) return pairing;
   if (!own) {
     const other = onto ?? (sides ? near : undefined);
     return other && partWith(combo, other) ? beside(other) : { step: { do: "part" }, says: combo.name.trim() ? `Also needed for ${combo.name.trim()}` : "Needed as well", cards: [] };
@@ -65,6 +69,29 @@ export function planIn(combo: ComboLock, card: ComboCard, { card: onto, near }: 
   if (!worksIn(combo)(id, onto)) return { step: { do: "pair", card: onto }, says: `${nameOf(id)} works with ${nameOf(onto)}`, cards: [onto] };
   // It must leave two parts behind.
   return own.cards.length > 1 || parts.length > 2 ? beside(onto) : null;
+
+  /** Together with the card: as one choice where there are others, and else as a part of its own. */
+  function pairPlan(): Plan | null {
+    const there = partWith(combo, onto!);
+    if (!there) return null;
+    const choices = choicesOf(there).map((choice) => choice.map(idOf).filter((one) => one !== id)).filter((choice) => choice.length);
+    const mates = choices.find((choice) => choice.includes(onto!))!;
+    if (choicesOf(there).some((choice) => [id, onto!].every((one) => choice.some((item) => idOf(item) === one)))) return null;
+    if (choices.length < 2) return own || sides ? null : { step: { do: "part" }, says: `Needed with ${nameOf(onto!)}`, cards: [onto!] };
+    // Coming from another part, it must leave two parts behind.
+    if (own && own !== there && own.cards.length < 2 && parts.length < 3) return null;
+    const rest = choices.filter((choice) => choice !== mates).map((choice) => choice.map(nameOf).join(" and "));
+    return { step: { do: "join", card: onto! }, says: `Together with ${mates.map(nameOf).join(" and ")}, instead of ${rest.length > 2 ? "the others" : rest.join(" or ")}`, cards: mates };
+  }
+}
+
+/** With what the other half of the card would do, where the two halves differ. */
+export function bothHalves(plan: (at: Inside) => Plan | null, at: Inside): Plan | null {
+  const made = plan(at);
+  if (!at.card) return made;
+  const other = plan({ ...at, with: !at.with });
+  const differ = made && other && "step" in made && "step" in other && made.step.do !== other.step.do;
+  return differ ? { ...made, other: other.says } : made;
 }
 
 /**
@@ -72,7 +99,7 @@ export function planIn(combo: ComboLock, card: ComboCard, { card: onto, near }: 
  * with that card, and on a line about the combo that the line is. Anywhere else it starts another way to
  * the result, or goes into the one that was started and has a single card.
  */
-export function planAmong(combos: ComboLock[], card: ComboCard, { card: onto, tie, own }: Inside & { tie?: string[]; /** It was picked up in this same bubble. */ own?: boolean }): Plan | null {
+export function planAmong(combos: ComboLock[], card: ComboCard, { card: onto, with: together, tie, own }: Inside & { tie?: string[]; /** It was picked up in this same bubble. */ own?: boolean }): Plan | null {
   const id = idOf(card);
   const has = (combo: ComboLock, other: string) => Boolean(partWith(combo, other));
   const alone = (combo: ComboLock) => partsOf(combo).length === 1;
@@ -85,13 +112,13 @@ export function planAmong(combos: ComboLock[], card: ComboCard, { card: onto, ti
     const single = with_.filter((combo) => alone(combo) && !has(combo, id));
     if (single.length) return join(single);
     const plans = with_.flatMap((combo) => {
-      const plan = planIn(combo, card, { card: onto });
+      const plan = planIn(combo, card, { card: onto, with: together });
       return plan && "step" in plan ? [{ combo, plan }] : [];
     });
     const same = plans.filter(({ plan }) => plan.step.do === plans[0].plan.step.do);
     if (!same.length) return null;
     const { plan } = same[0];
-    return { ...plan, says: plan.says + (same.length > 1 ? `, in ${same.length} combos` : ""), cards: [onto], links: same.map(({ combo }) => combo.id) };
+    return { ...plan, says: plan.says + (same.length > 1 ? `, in ${same.length} combos` : ""), links: same.map(({ combo }) => combo.id) };
   }
   if (tie) {
     const into = combos.filter((combo) => tie.includes(combo.id) && !has(combo, id));
@@ -116,6 +143,7 @@ export function applyStep(combo: ComboLock, step: Step, card: ComboCard): ComboL
   if (step.do === "out") return without(combo, id);
   if (step.do === "pair") return worksIn(combo)(id, step.card) ? combo : toggleLink(combo, card.oracle_id, realId(combo, step.card));
   const rest = without(combo, id);
+  if (step.do === "join") return redo(rest, (draft) => addToDraft({ ...draft, joinTo: step.card }, card));
   const swapFor = step.do === "beside" ? partWith(rest, step.card)?.id ?? null : null;
   return redo(rest, (draft) => addToDraft({ ...draft, swapFor }, card));
 }
