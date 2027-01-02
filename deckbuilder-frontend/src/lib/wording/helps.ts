@@ -9,7 +9,7 @@ import { TYPES, learnSubtypes, subtype, type Who } from "./noun";
  * find is far likelier to be real. A link only the marks find still counts, because this misses many.
  */
 
-export type WordedCard = { id: string; name: string; cmc: number; faces: Face[] };
+export type WordedCard = { id: string; name: string; cmc: number; faces: Face[]; /** As printed, such as "3" or "1+*". */ power?: string };
 
 /** "Artifacts, creatures, and/or lands" in one piece. */
 const LISTED = TYPES.flatMap((name) => [name, `${name}s`]).join("|");
@@ -74,6 +74,7 @@ function read(card: WordedCard): Read {
     types, gives, wants,
     lines: linesOf(card.name, card.faces).map(asOnePhrase),
     full: card.faces.map((face) => face.text).join("\n").toLowerCase(),
+    power: /^\d+$/.test(card.power ?? "") ? Number(card.power) : undefined,
     front: TYPES.filter((item) => front.includes(item)),
     subs: (line.match(/[a-z]+/g) ?? []).filter((word) => subtype(word) === word),
     legendary: line.includes("legendary"),
