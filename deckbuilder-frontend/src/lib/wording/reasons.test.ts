@@ -43,10 +43,12 @@ it("denies only what both texts are clear about", () => {
   expect(reasons.denies("blessing", "ballista", "plus1")).toBe(false);
   expect(reasons.denies("krenko", "tremors", "etb")).toBe(false);
   expect(reasons.denies("prospector", "artist", "death")).toBe(false);
-  // It waits for anything, or nobody knows what the copy is, or nothing was read.
+  // It waits for anything.
   expect(reasons.denies("krenko", "generator", "etb")).toBe(false);
-  expect(reasons.denies("foundry", "paladin", "etb")).toBe(false);
-  expect(reasons.denies("plain", "paladin", "etb")).toBe(false);
+  // Neither a Bear nor the copy of a creature is an Equipment.
+  expect(reasons.denies("foundry", "paladin", "etb")).toBe(true);
+  expect(reasons.denies("plain", "paladin", "etb")).toBe(true);
+  expect(reasons.denies("plain", "tremors", "etb")).toBe(false);
 });
 
 it("knows a theme for one kind of creature by that kind", () => {
