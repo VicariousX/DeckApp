@@ -4,7 +4,8 @@ import { countNewCard, newCardsIn } from "./newCards";
 import { NO_PLAN, planIn, useDeckPlan, withPlan } from "./deckPlan";
 
 const account = vi.hoisted(() => ({ value: null as unknown, down: false }));
-vi.mock("./userPrefs", () => ({
+vi.mock("./userPrefs", async (original) => ({
+  ...(await original<typeof import("./userPrefs")>()),
   readPref: async () => (account.down ? { ok: false, error: "down" } : { ok: true, value: account.value }),
   writePref: async (_user: string, _column: string, value: unknown) => {
     account.value = value;

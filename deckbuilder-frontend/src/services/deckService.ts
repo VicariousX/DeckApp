@@ -1,7 +1,10 @@
 import { noteNewCard } from "./newCards";
+import { rowsForIds } from "../lib/allRows";
 import { supabase } from "../lib/supabaseClient";
 import { normalizeColorIdentity, type ColorLetter } from "../lib/cards/cardSort";
 import { fetchCollectionByIds } from "../lib/scryfallApi";
+import { newTag, type DeckWrite } from "../lib/deck/deckState";
+import { sendDeckWrite } from "./deckWrites";
 import { ensureProfileTags } from "./profileTags";
 import type {
   AddDeckCardInput,
@@ -41,20 +44,48 @@ export async function cloneDeck(
     is_public: false,
   });
   if (!created.deck) return created;
-  for (const card of detail.cards) {
-    await addCardToDeck(created.deck.id, {
-      oracle_id: card.oracle_id,
-      scryfall_id: card.scryfall_id,
-      name: card.name,
-      type_line: card.type_line,
-      mana_cost: card.mana_cost,
-      cmc: card.cmc,
-      quantity: card.quantity,
-      board: card.board,
-      color_identity: card.color_identity ?? null,
-    });
+  const failed = await fillCopy(created.deck.id, detail);
+  if (failed) {
+    // Half a deck would look finished, so none is left behind.
+    await supabase.from("decks").delete().eq("id", created.deck.id);
+    return { deck: null, error: `Could not copy the deck: ${failed}` };
   }
+  await noteDeckEdit(created.deck.id);
   return created;
+}
+
+/** Puts a deck's cards and tags in a new deck. Returns what went wrong, or null. */
+async function fillCopy(deckId: string, source: DeckDetail): Promise<string | null> {
+  // The new deck already has the player's profile tags.
+  const { data: have, error } = await supabase.from("deck_tags").select("*").eq("deck_id", deckId);
+  if (error) return error.message;
+  const byName = new Map(((have ?? []) as DeckTag[]).map((tag) => [tag.name.toLowerCase(), tag.id]));
+  const tags: DeckTag[] = [];
+  const tagIds = new Map<string, string>();
+  for (const tag of source.tags) {
+    const name = tag.name.toLowerCase();
+    if (!byName.has(name)) {
+      const copy: DeckTag = { ...newTag(deckId, tag.name), color: tag.color };
+      tags.push(copy);
+      byName.set(name, copy.id);
+    }
+    tagIds.set(tag.id, byName.get(name)!);
+  }
+  const ids = new Map(source.cards.map((card) => [card.id, crypto.randomUUID()]));
+  const cards = source.cards.map((card) => ({ ...card, id: ids.get(card.id)!, deck_id: deckId }));
+  const links = source.cards.flatMap((card) =>
+    [...new Set((card.tag_ids ?? []).flatMap((id) => tagIds.get(id) ?? []))].map((tag_id) => ({ deck_card_id: ids.get(card.id)!, tag_id }))
+  );
+  const writes: DeckWrite[] = [
+    { kind: "insertTags", tags },
+    { kind: "insertCards", cards },
+    { kind: "linkTags", links },
+  ];
+  for (const write of writes) {
+    const result = await sendDeckWrite(deckId, write);
+    if (result.status !== "saved") return result.message;
+  }
+  return null;
 }
 
 export async function listMyDecks(
@@ -337,15 +368,17 @@ export async function readDeckDetail(
   if (tagsErr) return { detail: null, error: tagsErr.message };
 
   const cardIds = (cards ?? []).map((c) => c.id as string);
-  let tagLinks: { deck_card_id: string; tag_id: string }[] = [];
-  if (cardIds.length > 0) {
-    const { data: links, error: linkErr } = await supabase
+  const { rows: tagLinks, error: linkErr } = await rowsForIds<{ deck_card_id: string; tag_id: string }>(cardIds, (ids, from, to) =>
+    supabase
       .from("deck_card_tags")
       .select("deck_card_id, tag_id")
-      .in("deck_card_id", cardIds);
-    if (linkErr) return { detail: null, error: linkErr.message };
-    tagLinks = (links ?? []) as { deck_card_id: string; tag_id: string }[];
-  }
+      .in("deck_card_id", ids)
+      .order("deck_card_id")
+      .order("tag_id")
+      .range(from, to)
+      .retry(retry)
+  );
+  if (linkErr) return { detail: null, error: linkErr };
 
   const tagsByCard = new Map<string, string[]>();
   for (const link of tagLinks) {

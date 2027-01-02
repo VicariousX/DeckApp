@@ -168,8 +168,9 @@ export class FakeSupabase {
           return x === y ? 0 : (x < y ? -1 : 1) * sign;
         });
       }
-      const limit = params.get("limit");
-      return { status: 200, body: limit ? list.slice(0, Number(limit)) : list };
+      const offset = Number(params.get("offset") ?? 0);
+      // Supabase never gives more than 1,000 rows at once, and doesn't say so.
+      return { status: 200, body: list.slice(offset, offset + Math.min(1000, Number(params.get("limit") ?? 1000))) };
     }
     if (method === "POST") {
       const rows = (Array.isArray(body) ? body : [body]) as Row[];
