@@ -33,7 +33,8 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
   const [showTaken, setShowTaken] = useState(false);
   const guesses = suggestions.on ? suggestions.total : 0;
   const { found, check } = links;
-  const web = links.links.length > 0 || found.length > 0 || suggestions.total > 0;
+  // With nothing in it yet, the map is still where links are made.
+  const web = links.links.length > 0 || found.length > 0 || suggestions.total > 0 || loaded;
 
   let note: string;
   if (!combos.length && error) note = "Your combos could not be loaded. Check your connection. This will try again.";
@@ -103,6 +104,7 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
           onEdit={links.edit}
           onUpdate={links.update}
           onDelete={links.remove}
+          edits={{ mine: combos, onPut: links.put, onErase: links.remove, adopt: links.adopt }}
           onAdd={onAdd}
           fits={links.fits}
           found={{ list: found, onSave: links.saveFound }}

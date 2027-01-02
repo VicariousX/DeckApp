@@ -1,0 +1,318 @@
+.tray {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 15.5rem;
+  min-height: 0;
+  padding: 0.6rem;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.cards {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.cards button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cards button[aria-pressed="true"] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.art {
+  flex: none;
+  width: 44px;
+  height: 33px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.head strong {
+  padding: 0 0.6rem;
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.head input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border: 1px solid color-mix(in oklab, var(--tint) 45%, transparent);
+  border-radius: 1.2rem;
+  background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.head input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.head input:focus {
+  outline: 2px solid var(--tint);
+  outline-offset: -1px;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.foot p {
+  flex-basis: 100%;
+  margin: 0 0.3rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.act {
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.chosen,
+.told {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  z-index: 4;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.6rem 0.75rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-size: 0.88rem;
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.chosen > div:not(.words) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chosen > div:first-child {
+  flex-wrap: nowrap;
+}
+
+.chosen p {
+  margin: 0;
+}
+
+.words {
+  max-width: 26rem;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.told {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 5;
+}
+
+.zone {
+  position: absolute;
+  inset: 0.6rem 0.6rem auto;
+  z-index: 3;
+  box-sizing: border-box;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.7rem 1.4rem;
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.zone[data-over] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--color-accent) 28%, var(--color-surface));
+}
+
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10002;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.face {
+  position: absolute;
+  top: -33px;
+  left: -33px;
+  width: 66px;
+  max-width: none;
+  height: 66px;
+  border: 2.5px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 50%);
+  object-fit: cover;
+}
+
+.ghost p {
+  position: absolute;
+  top: 2.5rem;
+  left: 0;
+  width: max-content;
+  max-width: 14rem;
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  transform: translateX(-50%);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-md);
+  color: var(--color-on-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ghost p[data-blocked] {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+/* A finger hides what is under it, so the picture and the words sit above. */
+.ghost[data-touch] .face {
+  top: -92px;
+}
+
+.ghost[data-touch] p {
+  top: auto;
+  bottom: 6.2rem;
+}
+
+@media (max-width: 900px) {
+  .tray {
+    order: 2;
+    width: 100%;
+    max-height: 50%;
+    overflow-y: auto;
+    padding: 0.45rem;
+    border-top: 1px solid var(--color-border);
+    border-right: 0;
+  }
+
+  /* One row that slides. */
+  .cards {
+    display: flex;
+    flex: none;
+    gap: 0.35rem;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .cards li {
+    flex: none;
+  }
+
+  .cards button {
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 5.2rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .cards span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cards .art {
+    width: 52px;
+    height: 39px;
+  }
+
+  .head input {
+    font-size: 16px;
+  }
+
+  .chosen {
+    width: calc(100% - 1rem);
+    max-width: none;
+  }
+
+  /* Room for the map. The field says what it is for by itself. */
+  .tray section {
+    padding: 0;
+    border: 0;
+  }
+
+  .tray label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  /* Close to where the card comes from, and off the first bubble. */
+  .zone[data-low] {
+    inset: auto 0.6rem 0.6rem;
+  }
+}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ComboLock } from "../lib/combos";
 import { SIDE, dealtIds, suggestFor, takeOutOf, takenName, type Settled, type Suggestion } from "../lib/suggest";
-import { LOOP, type TakenOut } from "../lib/takenOut";
+import { LOOP, takenKey, type TakenOut } from "../lib/takenOut";
 import { takenOutStore, useTakenOut } from "../services/takenOutStore";
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
@@ -71,7 +71,12 @@ export function useDeckSuggestions(userId: string | null, deckId: string | null,
     return out.flatMap((item) => (names.has(item.card) && (item.theme !== LOOP || item.beside.some((id) => names.has(id))) ? [{ ...item, name: names.get(item.card)!, from: takenName(item) }] : []));
   }, [out, played, catalog]);
 
+  /** Returns the way back. */
   function deal(next: Dealt) {
+    hold(next);
+    return () => hold(dealt);
+  }
+  function hold(next: Dealt) {
     setHeld({ deck: deckId, dealt: next });
     try {
       localStorage.setItem(KEPT, JSON.stringify(next.kept));
@@ -93,18 +98,26 @@ export function useDeckSuggestions(userId: string | null, deckId: string | null,
       setOn(!on);
     },
     kept: (suggestion: Suggestion) => {
-      deal({ ...dealt, kept: join(dealt.kept, suggestion, suggestion.combo) });
       setWide((now) => ({ ...now, [suggestion.id]: SIDE }));
+      return deal({ ...dealt, kept: join(dealt.kept, suggestion, suggestion.combo) });
     },
     /** Shows the next few cards of one suggestion, or all of them. */
     widen: (suggestion: Suggestion, all: boolean) => setWide((now) => ({ ...now, [suggestion.id]: all ? Infinity : (now[suggestion.id] ?? SIDE) + SIDE })),
     every,
     showEvery: () => setEvery(!every),
     hide: (suggestion: Suggestion) => deal({ ...dealt, hidden: join(dealt.hidden, suggestion, suggestion.whole) }),
-    /** Cards that don't belong in a suggestion. That holds in every deck. */
+    /** Cards that don't belong in a suggestion. That holds in every deck. Taking one out returns the way back. */
     taken,
     takeOut: (suggestion: Suggestion, card: string) => {
-      if (userId) takenOutStore(userId).takeOut(takeOutOf(suggestion, card));
+      if (!userId) return () => {};
+      const store = takenOutStore(userId);
+      const item = takeOutOf(suggestion, card);
+      const was = out.find((one) => takenKey(one) === takenKey(item));
+      store.takeOut(item);
+      return () => {
+        store.putBack(item);
+        if (was) store.takeOut(was);
+      };
     },
     putBack: (item: TakenOut) => {
       if (userId) takenOutStore(userId).putBack(item);

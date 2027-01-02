@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { nearIn } from "../../hooks/useCardPull";
 import { linkArtOf } from "../../lib/linkArt";
 import { gapFor, LANE, routesOf, TOP, under, type Room, type Route, type Stand, type Start } from "../../lib/web/arrows";
 import { CARD_R, drawBubble } from "../../lib/web/bubbleLayout";
 import { bubblesOf, type Bubble } from "../../lib/web/bubbles";
 import { reachOf, type Chain, type Pass, type Payoff } from "../../lib/web/chain";
-import { isResult, type WebCard, type WebGraph } from "../../lib/web/graph";
+import { isResult, type WebCard, type WebGraph, type WebOutcome } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
 import styles from "./BubbleMap.module.css";
 
@@ -21,6 +22,16 @@ type Props = {
   onHover: (card: string | null, at?: DOMRect) => void;
   /** What the combos lead to. Null where nothing here is helped by them, or it is turned off. */
   chain: Chain | null;
+  /** The card that is being pulled, and what a drop would change. */
+  pulled?: { card: string; from?: string; over?: string; cards: string[] } | null;
+  /** While links are changed here. A press then says where it was, and the bubbles keep their order. */
+  edit?: {
+    /** The card that was tapped to be put somewhere, and its bubble if it came from one. */
+    chosen: { card: string; from?: string } | null;
+    onPress: (at: { bubble: string; card?: string; near?: string; cut?: [string[], string[]] }) => void;
+    head: (outcome: WebOutcome) => ReactNode;
+    foot: (outcome: WebOutcome) => ReactNode;
+  };
 };
 
 /** More cards than this in one group wait behind a button. */
@@ -100,7 +111,7 @@ function useArrows(columns: number, key: unknown) {
 }
 
 /** Every result as a bubble, with the combos that give it as lines inside. A card stands in each bubble it has a part in. */
-export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered, onHover, chain }: Props) {
+export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered, onHover, chain, pulled, edit }: Props) {
   const clip = useId();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -114,7 +125,8 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     return () => observer.disconnect();
   }, []);
 
-  const bubbles = useMemo(() => bubblesOf(graph), [graph]);
+  const changing = Boolean(edit);
+  const bubbles = useMemo(() => bubblesOf(graph, changing), [graph, changing]);
   const room = Math.max(230, width - (width < 700 ? 44 : 76));
   const depth = chain?.payoffs.length ? Math.max(...chain.payoffs.map((payoff) => payoff.level)) + 1 : 0;
   const gap = useMemo(() => {
@@ -130,7 +142,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
   );
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const { box: flow, routes, room: kept } = useArrows(wide ? depth : 1, drawings);
-  const pick = picked ? null : focus;
+  const pick = picked || edit ? null : focus;
   /** The arrows pointed at, by the label they start at or the bubble they lead to. */
   const [aim, setAim] = useState<{ from?: string; to: string } | null>(null);
 
@@ -192,6 +204,11 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
       return true;
     }
     from.current = el.closest<HTMLElement>("[data-bubble]")!.dataset.bubble!;
+    if (edit && !picked) {
+      const tied = el.dataset.ends?.split(" ").map((key) => bubbles.find((bubble) => bubble.outcome.id === from.current)!.nodes[Number(key)].cards);
+      if (el.dataset.card || tied) edit.onPress({ bubble: from.current, card: el.dataset.card, cut: tied && [tied[0], tied[1]] });
+      return true;
+    }
     const { card, tie, outcome } = el.dataset;
     if (card) {
       if (picked) onPick(card);
@@ -223,8 +240,15 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
       data-open={pick ? "" : undefined}
       role="group"
       aria-label="Results and the cards that give them"
+      data-map=""
+      data-edit={edit ? "" : undefined}
+      data-pulling={pulled ? "" : undefined}
       onClick={(e) => {
-        if (!press(e.target as Element) && pick) onFocus(null);
+        if (edit && !picked && (e.target as Element).closest("[data-own]")) return;
+        if (press(e.target as Element)) return;
+        const bubble = edit && !picked ? (e.target as Element).closest<HTMLElement>("[data-bubble]") : null;
+        if (bubble) edit!.onPress({ bubble: bubble.dataset.bubble!, near: nearIn(bubble, e.clientX, e.clientY) });
+        else if (pick) onFocus(null);
       }}
       onKeyDown={keyDown}
       onFocus={(e) => e.target.matches(":focus-visible") && aimAt(e.target)}
@@ -325,6 +349,8 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     const { outcome, ways } = bubble;
     const { w, h, nodes, dots, lines } = drawings[i];
     const on = litIn(bubble, pick);
+    /** The two nodes of a line that can be cut. One that runs to a dot can't be, as it joins more. */
+    const endsOf = (tie: number) => (bubble.ties[tie].nodes.length === 2 ? bubble.ties[tie].nodes.map((key) => bubble.nodes.findIndex((node) => node.key === key)).join(" ") : undefined);
     const faintTie = (tie: number) => (on && !on.ties.has(tie) ? "" : undefined);
     const count = outcome.suggested ? "suggested" : outcome.kind !== "combo" ? "synergy" : ways > 1 ? `${ways} combos` : "combo";
     return (
@@ -332,19 +358,22 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
         key={outcome.id}
         className={styles.bubble}
         data-bubble={outcome.id}
+        data-over={pulled?.over === outcome.id || undefined}
         data-level={source?.level}
         data-kind={outcome.kind}
         data-open={outcome.suggested || !outcome.ready || undefined}
         data-faint={(on && !on.cards.size) || undefined}
         style={{ flexGrow: source ? 0 : Math.round(w), ...(source && spaced(outcome.id)) }}
       >
-        <button type="button" className={styles.name} data-outcome={outcome.id} aria-label={`${outcome.name}, ${count}`}>
-          <strong>{outcome.name}</strong> <span>{count}</span>
-        </button>
+        {edit ? <div data-own="">{edit.head(outcome)}</div> : (
+          <button type="button" className={styles.name} data-outcome={outcome.id} aria-label={`${outcome.name}, ${count}`}>
+            <strong>{outcome.name}</strong> <span>{count}</span>
+          </button>
+        )}
         {source && wide && passes(source.passes)}
         <svg viewBox={`-4 -4 ${w + 8} ${h + 8}`} width={w + 8} role="group" aria-label={`Cards for ${outcome.name}`}>
           {lines.map((line, j) => (
-            <g key={j} data-tie={bubble.ties[line.tie].links[0]} data-faint={faintTie(line.tie)}>
+            <g key={j} data-tie={bubble.ties[line.tie].links[0]} data-ends={edit && !outcome.suggested ? endsOf(line.tie) : undefined} data-faint={faintTie(line.tie)}>
               <path d={line.d} className={styles.reach} />
               <path d={line.d} className={styles.line} data-missing={bubble.ties[line.tie].missing || undefined} />
             </g>
@@ -365,25 +394,28 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
                   x={x}
                   y={y}
                   clip={clip}
-                  marked={lit === id || hovered === id || (picked ? picked.has(id) : focus?.card === id)}
-                  faint={Boolean(on && !on.cards.has(id))}
+                  marked={lit === id || hovered === id || (pulled?.over === outcome.id && pulled.cards.includes(id)) || (picked ? picked.has(id) : edit ? edit.chosen?.card === id && edit.chosen.from === outcome.id : focus?.card === id)}
+                  faint={Boolean(on && !on.cards.has(id)) || (pulled?.card === id && pulled.from === outcome.id)}
+                  pull={!picked && (Boolean(edit) || outcome.suggested)}
                 />
               ))}
             </g>
           ))}
         </svg>
         {source && !wide && passes(source.passes)}
+        {edit && <div data-own="">{edit.foot(outcome)}</div>}
       </section>
     );
   }
 }
 
-function Card({ card, x, y, clip, marked, faint }: { card: WebCard; x: number; y: number; clip: string; marked: boolean; faint: boolean }) {
+function Card({ card, x, y, clip, marked, faint, pull }: { card: WebCard; x: number; y: number; clip: string; marked: boolean; faint: boolean; /** Can be dragged. */ pull?: boolean }) {
   return (
     <g
       className={styles.card}
       transform={`translate(${x} ${y})`}
       data-card={card.id}
+      data-pull={pull ? "" : undefined}
       data-marked={marked || undefined}
       data-faint={faint ? "" : undefined}
       data-missing={card.missing || undefined}
