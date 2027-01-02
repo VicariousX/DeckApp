@@ -282,4 +282,15 @@ describe("synergies suggested by card marks", () => {
     expect(rest).toEqual([]);
     expect(suggestFor(deck, all, [], { [first.id]: ["maker", "smith", "grid"] })).toHaveLength(1);
   });
+
+  it("lets a card that changes creature types feed any kind of creature", () => {
+    const all = [...marked("adaptation", "any-type", ""), ...marked("scarab", "", "zombies")];
+    expect(suggestFor([made("adaptation", "Enchantment"), made("scarab", "Legendary Creature — God")], all).map(sides)).toEqual(["adaptation > scarab"]);
+  });
+
+  it("puts a huge creature beside cards that use power, and wipes beside what your board survives by", () => {
+    const all = [...marked("cactuar", "huge", ""), ...marked("fling", "", "big-power"), ...marked("avacyn", "keeps-board", ""), ...marked("disk", "wipe", "")];
+    const found = suggestFor([made("cactuar"), made("fling", "Instant"), made("avacyn"), made("disk", "Artifact")], all);
+    expect(found.map(sides).sort()).toEqual(["avacyn > disk", "cactuar > fling"]);
+  });
 });
