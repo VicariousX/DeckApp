@@ -136,6 +136,8 @@ function meets([want, wanted]: Told, [give, given]: Told, giver: Read, taker: Re
     return give !== "enters" && fits({ types: ["creature"] }, given, giver);
   }
   if (HANDED.has(give) && given.self) return false;
+  // Damage to any creature, or to each of them, reaches your Dragon too.
+  if (give === "hurt" && !given.self && !given.side && !given.subs?.length && !given.not?.length) return !given.types?.length || !wanted.types?.length || some(wanted.types, given.types) || Boolean(wanted.subs?.length);
   // You choose what it is aimed at: your own card to bring back, another player's to destroy.
   const aimed = given.side ?? (give === "blink" && want === "enters" ? "you" : give === "dies" && wanted.side === "opponent" ? "opponent" : undefined);
   return fits(wanted, { ...given, side: aimed }, giver);

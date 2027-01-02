@@ -152,7 +152,7 @@ function cannotReturn(giver: Seen, taker: Seen): boolean {
 }
 /** "When this enters, if you cast it" is no use to a copy. */
 const wantsCast = (giver: Seen, taker: Seen) =>
-  !/\bcast\b/.test(giver.full) && allFail(taker.lines, /^when(ever)? ~ enters/, (line) => /\bif (you cast (it|~)|(~|it|he|she|they) (was|were) cast)/.test(line));
+  !/\bcast\b|owner's hand/.test(giver.full) && allFail(taker.lines, /^when(ever)? ~ enters/, (line) => /\bif (you cast (it|~)|(~|it|he|she|they) (was|were) cast)/.test(line));
 
 // Something entering.
 
@@ -589,6 +589,62 @@ const paysLittle = (_: Seen, taker: Seen) => {
   return !isPermanent(taker) || allFail(taker.lines, /(?:pay|lose) \d+ life|damage to you\b/, (line) => /^when ~ (enters|dies)|^as an additional cost to cast ~|\{t\}[^:]*: add |^as ~ enters|becomes tapped|^whenever ~ [^.]*combat damage|^•/.test(line));
 };
 
+/** An activated ability somewhere on the card, also one it grants. */
+const ACTIVATED = /(^|"|\n|\u2014 |\u2022 )([^.\n":]*(\{[^}]+\}|sacrifice|discard|pay|tap an|remove|put a|exile)[^.\n":]*):/;
+/** Mana in a cost that could be less. */
+const GENERIC_COST = /(^|"|\n|\u2014 |\u2022 )[^.\n":]*\{(\d+|x)\}[^.\n":]*:/;
+
+/** More mana, cheaper abilities and copied abilities each help only some abilities. */
+function noSuchAbility(giver: Seen, taker: Seen): boolean {
+  const copied = giver.lines.filter((line) => /copy (that|target|it|them)/.test(line) && /abilit/.test(line));
+  const cheaper = giver.lines.filter((line) => /abilit[^.]*costs? [^.]*less/.test(line));
+  if (copied.length) {
+    if (!copied.some((line) => /activate/.test(line)) || !ACTIVATED.test(taker.full)) return true;
+    return copied.every((line) => /loyalty/.test(line) || (/equipped creature/.test(line) && !taker.types.includes("creature")) || (/\bartifacts?\b/.test(line) && !/creature/.test(line) && !taker.types.includes("artifact")));
+  }
+  if (cheaper.length) {
+    if (!GENERIC_COST.test(taker.full)) return true;
+    return cheaper.every((line) => {
+      if (/graveyard/.test(line)) return true;
+      const of = line.match(/abilities of ([^.]*?)(?: you control| in | cost|$)|ability of an? ([^.]*?) you/);
+      const noun = (of?.[1] ?? of?.[2] ?? "").replace(/^(enchanted|equipped) /, "");
+      return Boolean(noun) && isNone(noun.replace(/ tokens?$/, ""), taker);
+    });
+  }
+  // More mana when it is tapped: only for what untaps itself and makes mana.
+  return !/untap ~/.test(taker.lines.join(" ")) || !/\badd\b/.test(taker.full) || (/\blands?\b|swamp|forest|island|mountain|plains/.test(giver.full) && !/nonland|permanent|artifact|creature/.test(giver.full));
+}
+
+/** The wipe doesn't touch your side, or what is given doesn't stop it. */
+function keepsNothing(giver: Seen, taker: Seen): boolean {
+  const lines = taker.lines.filter((line) => /\b(all|each|every|creatures?)\b/.test(line) && /destroy|deals? [^.]*damage|exile|gets? -|sacrifices|owner/.test(line));
+  const phases = /phase out/.test(giver.full);
+  const stops = (line: string) => {
+    if (/you don't control|opponents? controls?|opponents' |target (player|opponent) controls|each opponent\b/.test(line)) return false;
+    if (!/(destroy|exile) (all|each|every|x|that)|damage to each|gets? -|owners?' hand/.test(line)) return false;
+    if (!phases && !/destroy (all|each|every)|damage to each/.test(line)) return false;
+    if (/damage to each/.test(line) && !/each (other )?(creature|nonblack|creature without)|creatures?/.test(line)) return false;
+    const kept = giver.full.match(/(permanents|creatures|artifacts|enchantments|lands) you control( and [^.\n]*)? ((have|gain|get)[^.\n]*indestructible|phase out)/)?.[1];
+    return !kept || kept === "permanents" || line.includes(kept.slice(0, -1)) || /permanent/.test(line);
+  };
+  return lines.length > 0 && !lines.some(stops);
+}
+
+/** It is only indestructible itself, or what it protects is of another kind. */
+const protectsOther = (giver: Seen, taker: Seen) => {
+  const given = giver.lines.flatMap((line) => phrases(line.replace(/^as long as [^,]*, /, ""), /([^.,]*?)\b(?:have|has|gains?|gets? [^.]*|becomes?|is|are)\b[^.]*\bindestructible/g)).map((noun) => noun.trim());
+  return !given.some((noun) => {
+    if (/^~|^as long as/.test(noun) && !/\band\b/.test(noun)) return false;
+    return !noun || /\b(creatures?|permanents?|it|they)$|you control$/.test(noun) ? !(/^(other |all )?(\w+) you control$/.test(noun) && isNone(noun, taker)) : false;
+  });
+};
+
+/** It gives away only cards of another kind. */
+const givesOther = (giver: Seen, taker: Seen) => allFail(giver.lines, /gains? control of/, (line) => {
+  const nouns = phrases(line, /gains? control of (?:another |any number of |up to one |an? )?(?:other )?target ([^.]*?)(?: you control|\.|,|$)/g);
+  return nouns.length > 0 && nouns.every((noun) => isNone(noun, taker));
+});
+
 type Rule = (giver: Seen, taker: Seen) => boolean;
 
 const RULES: Record<string, Rule[]> = {
@@ -628,6 +684,10 @@ const RULES: Record<string, Rule[]> = {
   "pay-life": [wantsMuchLife, swapsTheirs],
   "opp-discard": [onlyYourHand],
   "opp-draw": [onlyYourHand],
+  sturdy: [protectsOther],
+  abilities: [noSuchAbility],
+  "board-kept": [keepsNothing],
+  "given-away": [givesOther],
   tokens: [noSuchToken],
   rocks: [onlyTokens],
   "lands-matter": [noSuchLand],

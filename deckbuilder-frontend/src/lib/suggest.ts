@@ -104,7 +104,7 @@ const JOINED: Theme[] = EVENTS.map(([id, name, type]) => ({
 const EVENT = new Map(JOINED.map((theme) => [theme.id, theme]));
 
 /** Named by what they are for, not by something a card can cause for another. */
-const NOT_THEMES = new Set(["tribal", "lord", "changeling", "kindred", "colorless-creatures", "sea-creatures", "mounts", "nephilim", "outlaws", "planets", "command-zone", "partner", "creature-color", "color-spell", "modal", "hybrid", "same-name", "tap-untap"]);
+const NOT_THEMES = new Set(["tribal", "lord", "changeling", "kindred", "any-type", "colorless-creatures", "sea-creatures", "mounts", "nephilim", "outlaws", "planets", "command-zone", "partner", "creature-color", "color-spell", "modal", "hybrid", "same-name", "tap-untap"]);
 const ODD: Record<string, string> = { elves: "Elf", wolves: "Wolf", werewolves: "Werewolf", dwarves: "Dwarf", allies: "Ally", mercenaries: "Mercenary", heroes: "Hero", phoenixes: "Phoenix", sphinxes: "Sphinx" };
 
 /** Whether a mechanic's name is a theme's id, so a new one has to take another. */
@@ -141,7 +141,7 @@ function single(mechanic: MechanicDef): Theme {
       name: mechanic.name,
       gains: [...new Set([mechanic.id, ...wants.filter(([, part]) => part.benefits.includes(mechanic.id)).map(([id]) => id)])],
       wants: wants.filter(([, part]) => part.wants.includes(mechanic.id)).map(([id]) => id),
-      feeds: [...new Set([mechanic.id, ...events.flatMap((theme) => theme.feeds)])],
+      feeds: [...new Set([mechanic.id, ...(tribe ? ["any-type"] : []), ...events.flatMap((theme) => theme.feeds)])],
       type: typesOf([tribe, ...events.map((theme) => theme.type)]),
       retired: mechanic.retired,
     },
