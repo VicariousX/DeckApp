@@ -146,7 +146,6 @@ export function CardEnlargeOverlay({
   onActivate,
   onSwipeRight,
   onSwipeLeft,
-  onLongPress,
   onSwipeUp,
   onSwipeDown,
   enterFrom,
@@ -160,7 +159,6 @@ export function CardEnlargeOverlay({
   toast,
   addedQty,
   presenceOnly = false,
-  onUndo,
   hint,
   mode = "tilt",
   embedded = false,
@@ -188,12 +186,10 @@ export function CardEnlargeOverlay({
   keepOpenOnRight?: boolean;
   rightLabel?: string;
   leftLabel?: string;
-  onLongPress?: () => void;
   onToggleRight?: () => void;
   toast?: string | null;
   addedQty?: number | null;
   presenceOnly?: boolean;
-  onUndo?: () => void;
   hint?: string;
   /** tilt = pointer-tracked 3D (Enhance). swipe = left dismiss / right action. */
   mode?: "tilt" | "swipe";

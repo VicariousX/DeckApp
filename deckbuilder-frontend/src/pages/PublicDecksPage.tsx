@@ -74,12 +74,17 @@ export function PublicDecksPage() {
         await navigator.share({ title: deck.name, url });
         setShared(deck.id);
         return;
-      } catch {
-        // Fall through to clipboard if the share sheet is dismissed.
+      } catch (err) {
+        // Closing the share sheet means no. Anything else falls back to copying the link.
+        if (err instanceof DOMException && err.name === "AbortError") return;
       }
     }
-    await navigator.clipboard.writeText(url);
-    setShared(deck.id);
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(deck.id);
+    } catch {
+      setError(`The link could not be copied. It is ${url}`);
+    }
     setOpenMenu(null);
   }
 

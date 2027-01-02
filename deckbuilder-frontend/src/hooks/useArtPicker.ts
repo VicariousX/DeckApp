@@ -113,10 +113,9 @@ export function useArtPicker(oracleId: string | null | undefined) {
           oracle_id: oracleId,
           preferred_scryfall_id: frame.printing.id,
         });
-        if (art) {
-          applyArtPreference(oracleId, art, frame.printing);
-          await syncUserCardFromArt(user.id, oracleId, art, frame.printing);
-        }
+        if (!art) return;
+        applyArtPreference(oracleId, art, frame.printing);
+        await syncUserCardFromArt(user.id, oracleId, art, frame.printing);
       } else if (frame.kind === "proxy" && frame.proxyUrl) {
         const res = await fetch(frame.proxyUrl);
         if (!res.ok) return;
@@ -125,10 +124,9 @@ export function useArtPicker(oracleId: string | null | undefined) {
         const { error } = await uploadCustomCardImage(user.id, oracleId, "front", file);
         if (error) return;
         const { art } = await fetchUserCardArt(user.id, oracleId);
-        if (art) {
-          applyArtPreference(oracleId, art, null);
-          await syncUserCardFromArt(user.id, oracleId, art, null);
-        }
+        if (!art) return;
+        applyArtPreference(oracleId, art, null);
+        await syncUserCardFromArt(user.id, oracleId, art, null);
       } else {
         const { art } = await fetchUserCardArt(user.id, oracleId);
         if (art) applyArtPreference(oracleId, art, null);

@@ -3,6 +3,8 @@ import { readFeedTune, type FeedTune } from "../lib/feed/tune";
 import { supabase } from "../lib/supabaseClient";
 import { listMarksForOracles } from "./mechanicMarkService";
 import { listMyDecks } from "./deckService";
+import { rowsForIds } from "../lib/allRows";
+import { prefTurn, readPref, writePref } from "./userPrefs";
 
 const VISIBLE = ["proposed", "accepted", "locked", "flagged"];
 const LOCAL_KEY = "deckapp.cardFeed";
@@ -195,42 +197,78 @@ export function writeLocalBundle(bundle: FeedBundle) {
   }
 }
 
+const COLUMN = "card_feed";
+/** Accounts whose saved feed has been read. Until then, a save has to read it first. */
+const readFor = new Set<string>();
+
+const isEmpty = (value: unknown) => !value || typeof value !== "object" || !Object.keys(value).length;
+
 export async function loadFeedBundle(userId: string | null): Promise<FeedBundle> {
   const local = readLocalBundle();
   if (!userId) return local;
-  const { data, error } = await supabase
-    .from("user_prefs")
-    .select("card_feed")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error || !data) return local;
-  const remote = (data as { card_feed?: unknown }).card_feed;
-  const remoteEmpty = !remote || typeof remote !== "object" || !Object.keys(remote as object).length;
-  if (remoteEmpty) {
+  const read = await readPref(userId, COLUMN);
+  if (!read.ok) {
+    readFor.delete(userId);
+    return local;
+  }
+  readFor.add(userId);
+  if (isEmpty(read.value)) {
     if (bundleHasContent(local)) await saveFeedBundle(userId, local);
     return local;
   }
-  const bundle = readFeedBundle(remote);
+  const bundle = readFeedBundle(read.value);
   writeLocalBundle(bundle);
   return bundle;
 }
 
-export async function saveFeedBundle(userId: string | null, bundle: FeedBundle): Promise<boolean> {
+/**
+ * Saves the feed. When the account could not be read at first, this browser's copy can be an old
+ * one, so it is joined with the account's instead of replacing it. `joined` is then what was saved.
+ */
+export async function saveFeedBundle(userId: string | null, bundle: FeedBundle): Promise<{ ok: boolean; joined?: FeedBundle }> {
   if (!userId) {
     writeLocalBundle(bundle);
-    return true;
+    return { ok: true };
   }
-  const { error } = await supabase.from("user_prefs").upsert(
-    {
-      user_id: userId,
-      card_feed: storedFeed(bundle),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" }
-  );
-  if (error) return false;
-  writeLocalBundle(bundle);
-  return true;
+  return prefTurn(userId, COLUMN, async () => {
+    let joined: FeedBundle | undefined;
+    if (!readFor.has(userId)) {
+      const read = await readPref(userId, COLUMN);
+      if (!read.ok) return { ok: false };
+      if (!isEmpty(read.value)) joined = joinBundles(readFeedBundle(read.value), bundle);
+    }
+    const next = joined ?? bundle;
+    if ((await writePref(userId, COLUMN, storedFeed(next))).error) return { ok: false };
+    readFor.add(userId);
+    writeLocalBundle(next);
+    return { ok: true, joined };
+  });
+}
+
+/** Everything either copy has. What was just done here wins where they differ. */
+export function joinBundles(account: FeedBundle, here: FeedBundle): FeedBundle {
+  const profileIds = new Set(here.profiles.map((profile) => profile.id));
+  const logs: Record<string, MixLog> = { ...account.logs };
+  for (const [key, log] of Object.entries(here.logs)) {
+    const other = account.logs[key];
+    if (!other) {
+      logs[key] = log;
+      continue;
+    }
+    const cards = new Map(other.cards.map((card) => [card.oracleId, card]));
+    for (const card of log.cards) if (card.at >= (cards.get(card.oracleId)?.at ?? 0)) cards.set(card.oracleId, card);
+    logs[key] = {
+      seen: Math.max(log.seen, other.seen, cards.size),
+      cards: [...cards.values()].sort((a, b) => b.at - a.at).slice(0, 4000),
+    };
+  }
+  return {
+    tune: here.tune,
+    profiles: [...here.profiles, ...account.profiles.filter((profile) => !profileIds.has(profile.id))].slice(0, 24),
+    activeId: here.activeId,
+    history: readHistory([...here.history, ...account.history].sort((a, b) => b.at.localeCompare(a.at))),
+    logs,
+  };
 }
 
 function bundleHasContent(bundle: FeedBundle) {
@@ -258,12 +296,10 @@ export async function loadFeedSignal(userId: string | null): Promise<FeedSignal>
   if (!userId) return { owned, known };
   const { decks } = await listMyDecks(userId);
   const deckIds = decks.map((deck) => deck.id);
-  const lists = await Promise.all(
-    chunks(deckIds, 40).map((group) => supabase.from("deck_cards").select("oracle_id").in("deck_id", group))
+  const { rows } = await rowsForIds<{ oracle_id: string }>(deckIds, (ids, from, to) =>
+    supabase.from("deck_cards").select("oracle_id").in("deck_id", ids).order("id").range(from, to)
   );
-  for (const { data } of lists) {
-    for (const row of data ?? []) owned.add(String((row as { oracle_id: string }).oracle_id).toLowerCase());
-  }
+  for (const row of rows) owned.add(String(row.oracle_id).toLowerCase());
   const found = await Promise.all(chunks([...owned], 80).map((group) => listMarksForOracles(group)));
   for (const { marks } of found) {
     for (const mark of marks) {

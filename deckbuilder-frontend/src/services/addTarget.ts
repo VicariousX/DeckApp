@@ -119,7 +119,9 @@ export async function loadHolding(target: AddTarget, userId: string): Promise<Ho
     if (error) throw new Error(error);
     const collection = collections.find((item) => item.id === target.id);
     if (!collection) throw new Error(`${target.name} no longer exists.`);
-    for (const row of await listCollectionCards(target.id)) counts[row.identity.toLowerCase()] = row.quantity;
+    const held = await listCollectionCards(target.id);
+    if (held.error) throw new Error(held.error);
+    for (const row of held.cards) counts[row.identity.toLowerCase()] = row.quantity;
     return {
       counts,
       single: !collection.quantity_counters,

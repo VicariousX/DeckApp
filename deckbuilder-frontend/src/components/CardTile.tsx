@@ -14,7 +14,7 @@ import { useCardPrefs } from "../lib/cardPrefs";
 import { CardTools, type TileTools } from "./CardTools";
 import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { fetchCardById } from "../lib/scryfallApi";
-import { getFaceImage, isMultiCard } from "../utils/scryfall";
+import { isMultiCard } from "../utils/scryfall";
 import styles from "./DrawerCardTile.module.css";
 
 export type { TileTools };

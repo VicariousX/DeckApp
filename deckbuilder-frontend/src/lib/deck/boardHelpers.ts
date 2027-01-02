@@ -12,7 +12,7 @@ export function sortCards(
 ): DeckCard[] {
   const mul = dir === "desc" ? -1 : 1;
   return [...cards].sort((a, b) => {
-    let cmp = 0;
+    let cmp: number;
     if (sort === "name") cmp = a.name.localeCompare(b.name);
     else if (sort === "cmc") cmp = (a.cmc ?? 0) - (b.cmc ?? 0) || a.name.localeCompare(b.name);
     else if (sort === "type") cmp = (a.type_line || "").localeCompare(b.type_line || "") || a.name.localeCompare(b.name);

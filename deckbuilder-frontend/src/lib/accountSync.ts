@@ -16,18 +16,22 @@ export class AccountSync {
     this.delay = delay;
   }
 
-  now = () => {
+  /** Resolves after the first try, whether or not it worked. */
+  now = (): Promise<void> => {
     this.stop();
-    this.stopRetry = keepTrying(() => {
-      const run = this.queue.then(this.task);
-      this.queue = run.catch(() => undefined);
-      return run;
+    return new Promise((resolve) => {
+      this.stopRetry = keepTrying(() => {
+        const run = this.queue.then(this.task);
+        this.queue = run.catch(() => undefined);
+        void this.queue.then(() => resolve());
+        return run;
+      });
     });
   };
 
   soon() {
     clearTimeout(this.timer);
-    this.timer = setTimeout(this.now, this.delay);
+    this.timer = setTimeout(() => void this.now(), this.delay);
   }
 
   stop() {

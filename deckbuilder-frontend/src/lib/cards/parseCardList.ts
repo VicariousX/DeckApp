@@ -26,7 +26,7 @@ const FACE_LINE_RE = /^\/\/\s+(.+)$/;
 
 /** Turn "Fire/Ice", "Fire / Ice", and "Fire // Ice" into Scryfall's "Fire // Ice". */
 export function normalizeMtgName(name: string): string {
-  let s = name.trim().replace(/\s+/g, " ");
+  const s = name.trim().replace(/\s+/g, " ");
   if (!s.includes("/")) return s;
   const parts = s.split(/\s*\/{1,3}\s*/).map((part) => part.trim()).filter(Boolean);
   if (parts.length < 2) return s;
