@@ -6,7 +6,7 @@ export const TRUST: Record<string, readonly [number, number]> = {
   "adventure": [144, 144], "any-spell": [151, 151], "artifact-tokens": [1261, 1262], "artifact-tokens-payoff": [14, 14], "artifacts-cheaper": [8, 8],
   "artifacts-entering": [78, 78], "artifacts-you-control": [587, 743], "attacks": [1553, 1572], "auras": [84, 107], "becomes-creature": [92, 106],
   "becomes-tapped": [115, 115], "bite": [111, 179], "blinks": [133, 136], "bottom": [535, 540], "bounces": [674, 812], "cant-be-blocked": [567, 567],
-  "cant-block": [156, 227], "cantrip": [256, 323], "casts-free": [343, 344], "cheaper-spells": [536, 536], "chosen-type": [114, 171], "color-changes": [48, 57],
+  "cant-block": [156, 227], "cantrip": [256, 323], "casts-free": [343, 344], "cheaper-spells": [244, 244], "chosen-type": [114, 171], "color-changes": [48, 57],
   "color-spells": [97, 162], "combat-hit": [918, 939], "combat-other": [2013, 3350], "commanders": [77, 87], "conditional-ramp": [520, 525], "copies-abilities": [30, 30],
   "copies-creature": [99, 121], "copies-spells": [146, 147], "costs-more": [114, 305], "counters-spells": [439, 439], "counts-creatures": [154, 154],
   "creature-of-color": [123, 202], "creature-spells": [95, 95], "creature-token-copies": [126, 128], "creature-tokens": [2558, 2611], "damage-any-target": [1325, 1334],

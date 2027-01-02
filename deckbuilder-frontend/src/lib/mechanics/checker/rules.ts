@@ -156,7 +156,8 @@ has("enchantments-cheaper", "enchantress", "benefit", "Enchantments cost less", 
 has("enchantments-payoff", "enchantress", "benefit", "Watches enchantment spells", /whenever you cast an enchantment/);
 has("not-from-hand", "paradox", "benefit", "Casting from outside your hand", /(whenever|spells?) (you )?(play a land or )?cast [^.\n]*from anywhere other than (your|their) hand/);
 has("from-graveyard", "paradox", "benefit", "Casting from outside your hand", /whenever (you|a player) (casts?|plays?) [^,.\n]*from (exile|your graveyard|a graveyard)|spells? you cast from exile/);
-has("cheaper-spells", "cost-reduce", "cause", "Makes something cost less", /(spells?|cast|~)[^.\n]* costs? \{[^}]+\} less to cast/);
+// Other cards. One that only makes itself cheaper does nothing for the rest of the deck.
+has("cheaper-spells", "cost-reduce", "cause", "Makes other cards cost less", /(?:(?<!\bthis )\bspells?\b|\bcast\b)(?:(?!\bthis spell\b)[^.\n])* costs? \{[^}]+\} less to cast/);
 has("free-spell", "free-spell", "cause", "Casts without paying", /without paying (its|their|that spell's|that card's) mana costs?/, { unless: ["cascade", "suspend", "discover", "rebound", "plot"] });
 has("counters-spells", "counterspell", "cause", "Counters a spell", /(?<!can't be )\bcounter target [^.\n]*spell/, { not: /spell you control that/ });
 has("copies-spells", "copy-spell", "cause", "Copies a spell", /copy (target|that|this|it|the) [^.\n]*spell|copy it\b[^.\n]*new targets/);
