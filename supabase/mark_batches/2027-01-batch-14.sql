@@ -1,4 +1,4 @@
--- Marks made more detailed, and ones that linked the wrong cards. Needs migration 20270111_detailed_marks.sql first.
+-- Marks made more detailed, and ones that linked the wrong cards. Needs migration 20270112_detailed_marks.sql first.
 -- Run as the database owner, then: select * from public.apply_mark_batch('2027-01-batch-14'); Undo: select public.undo_mark_batch('2027-01-batch-14');
 begin;
 insert into public.mark_changes (batch, oracle_id, mechanic_id, action, relation, reason)

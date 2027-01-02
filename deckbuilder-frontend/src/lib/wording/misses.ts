@@ -544,7 +544,7 @@ function breaksNone(giver: Seen, taker: Seen): boolean {
 const noAttackTrigger = (_: Seen, taker: Seen) => allFail(taker.lines, /\b(attacks?|attacking|combat|blocks?|blocked)\b/, (line) => !/when(ever)? [^,]*\battacks?\b/.test(line));
 
 /** It only takes other players' things away. */
-const returnsTheirs = (giver: Seen, _: Seen) =>
+const returnsTheirs = (giver: Seen) =>
   !/you (own|control)\b(?! or)|exiles? [^.]*return|flicker|sacrific|evoke|ninjutsu|sneak/.test(giver.full) && allFail(giver.lines, /\breturns?\b|owner's (hand|library)|owners' hands/, (line) => /(you don't control|opponents? controls?|(target|that|each|defending) (player|opponent)( controls|'s)?|target (nonland )?permanent or spell|target spell|attacking)/.test(line) && !/each (creature|nonland|permanent)|all /.test(line));
 
 /** What it redirects goes to itself or to a player. */
