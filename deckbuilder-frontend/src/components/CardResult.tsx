@@ -28,7 +28,6 @@ type CardResultProps = {
   columns?: number;
   viewMode?: "image" | "text";
   browseMode?: "catalog" | "scroll";
-  previewFirst?: boolean;
   /** Return false when the page says itself what became of the card. */
   onAddToDeck?: (card: ScryfallCard) => void | false;
   countInDeck?: (card: ScryfallCard) => number;
@@ -121,7 +120,6 @@ export function CardResult({
   columns,
   viewMode = "image",
   browseMode = "catalog",
-  previewFirst = false,
   onAddToDeck,
   countInDeck,
   onUndoAdd,
@@ -141,7 +139,6 @@ export function CardResult({
     previewIndex != null ? pairs[previewIndex]?.display.oracle_id || pairs[previewIndex]?.display.id : null
   );
   const [previewMode, setPreviewMode] = useState<"swipe" | "tilt">("swipe");
-  const [rightAction, setRightAction] = useState<"open" | "add">("open");
   const pendingPage = useRef<"next" | "prev" | null>(null);
   const [enterFrom, setEnterFrom] = useState<"up" | "down" | null>(null);
   const stableId = useRef<string | null>(null);
@@ -490,13 +487,6 @@ export function CardResult({
           addedQty={countInDeck?.(preview.display) ?? 0}
           presenceOnly={presenceOnly}
           onActivate={() => setSelectedIndex(previewIndex)}
-          onLongPress={() => {
-            setCtx({
-              x: Math.min(window.innerWidth - 220, window.innerWidth / 2),
-              y: Math.min(window.innerHeight - 280, window.innerHeight / 3),
-              index: previewIndex,
-            });
-          }}
           onSwipeLeft={() => {
             if (!onUndoAdd || (countInDeck?.(preview.display) ?? 0) <= 0) return;
             if (onUndoAdd(preview.display) !== false) setAddedToast({ kind: "removed" });

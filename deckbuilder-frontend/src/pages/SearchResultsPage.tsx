@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../components/Button";
 import { addTools, useAddTarget } from "../hooks/useAddTarget";
@@ -16,7 +16,6 @@ import { SearchPageSettings } from "../components/SearchPageSettings";
 import { useCardSize } from "../components/CardSizeSlider";
 import { publishSearchPageControls } from "../lib/searchPageControls";
 import { LAST_PAGE, useResultPages } from "../hooks/useResultPages";
-import type { ScryfallCard } from "../types/scryfallCard";
 import transitions from "../styles/pageTransitions.module.css";
 import styles from "./SearchPage.module.css";
 import resultStyles from "./SearchResultsPage.module.css";

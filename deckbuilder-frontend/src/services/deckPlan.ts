@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { readPref, writePref } from "./userPrefs";
+import { prefTurn, readPref, writePref } from "./userPrefs";
 
 /** What the owner says a deck is built around. */
 export type DeckPlan = { mode: "combo" | "mechanic" | "none"; combos: string[]; mechanics: string[] };
@@ -45,11 +45,9 @@ function hold(deckId: string, held: Held) {
   }
 }
 
-let running: Promise<unknown> = Promise.resolve();
-
 /** Sends what is waiting for this deck, or else takes what the account has. Null when it can't be reached. */
 function sync(userId: string, deckId: string): Promise<DeckPlan | null> {
-  const run = running.then(async () => {
+  return prefTurn(userId, COLUMN, async () => {
     const read = await readPref(userId, COLUMN);
     if (!read.ok) return null;
     const held = readHeld(deckId);
@@ -62,9 +60,7 @@ function sync(userId: string, deckId: string): Promise<DeckPlan | null> {
     // A newer change made meanwhile has its own turn after this one.
     if (!error && JSON.stringify(readHeld(deckId).plan) === JSON.stringify(held.plan)) hold(deckId, { plan: held.plan, unsent: false });
     return readHeld(deckId).plan;
-  });
-  running = run.catch(() => undefined);
-  return run.catch(() => null);
+  }).catch(() => null);
 }
 
 export function useDeckPlan(userId: string | null, deckId: string) {

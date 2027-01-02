@@ -124,12 +124,14 @@ export function MyDecksPage() {
   const { user, loading: authLoading } = useAuth();
   const themeUnlocks = useThemeUnlocks();
   const navigate = useNavigate();
-  const [decks, setDecks] = useState<Deck[]>(() => librarySnap?.decks ?? []);
-  const [covers, setCovers] = useState<Record<string, DeckCover[]>>(() => librarySnap?.covers ?? {});
-  const [folders, setFolders] = useState<DeckFolder[]>(() => librarySnap?.folders ?? []);
-  const [assignments, setAssignments] = useState<Record<string, string>>(() => librarySnap?.assignments ?? {});
+  // Another person may have signed in on this browser since the list was kept.
+  const snap = librarySnap && librarySnap.userId === user?.id ? librarySnap : null;
+  const [decks, setDecks] = useState<Deck[]>(() => snap?.decks ?? []);
+  const [covers, setCovers] = useState<Record<string, DeckCover[]>>(() => snap?.covers ?? {});
+  const [folders, setFolders] = useState<DeckFolder[]>(() => snap?.folders ?? []);
+  const [assignments, setAssignments] = useState<Record<string, string>>(() => snap?.assignments ?? {});
   const [activeFolder, setActiveFolder] = useState<string>("all");
-  const [loading, setLoading] = useState(() => !librarySnap);
+  const [loading, setLoading] = useState(() => !snap);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [format, setFormat] = useState("commander");
@@ -156,6 +158,12 @@ export function MyDecksPage() {
     const warm = librarySnap?.userId === user.id;
     if (!warm) setLoading(true);
     const { decks: list, error: err } = await listMyDecks(user.id);
+    if (err) {
+      // Keep what is on screen: a failed read is not an empty library.
+      setError(err);
+      setLoading(false);
+      return;
+    }
     setDecks(list);
     const nextCovers = await listCommandersForDecks(list.map((d) => d.id));
     setCovers(nextCovers);
@@ -169,7 +177,7 @@ export function MyDecksPage() {
       folders: library.folders,
       assignments: library.assignments,
     };
-    setError(err);
+    setError(null);
     setLoading(false);
     const missing = list.filter((deck) => !deck.colors_known).map((deck) => deck.id);
     void fillColors(missing, (deckId, next) => {

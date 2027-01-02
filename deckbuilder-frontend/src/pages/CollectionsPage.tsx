@@ -64,19 +64,24 @@ export function CollectionsPage() {
 
   useEffect(() => {
     if (!user) return;
-    void ensureStarterCollections(user.id).then((list) => {
+    void ensureStarterCollections(user.id).then(({ collections: list, error }) => {
+      if (error) {
+        setStatus(error);
+        return;
+      }
       setCollections(list);
       setSelectedId((id) => id ?? list.find((c) => c.is_default)?.id ?? list[0]?.id ?? null);
     });
   }, [user]);
 
   const selected = collections.find((c) => c.id === selectedId) ?? null;
+  const shownId = useRef(selectedId);
+  shownId.current = selectedId;
 
   useEffect(() => {
-    if (!selected) {
-      setCards([]);
-      return;
-    }
+    // The last collection's cards must not be changed as if they were in this one.
+    setCards([]);
+    if (!selected) return;
     setDraft({
       name: selected.name,
       ownership: selected.ownership,
@@ -85,7 +90,7 @@ export function CollectionsPage() {
       is_public: selected.is_public,
       is_default: selected.is_default,
     });
-    void listCollectionCards(selected.id).then(setCards);
+    void refreshCards();
   }, [selected?.id, user]);
 
   function cardTools(collection: Collection, card: CollectionCard): TileTools {
@@ -123,7 +128,7 @@ export function CollectionsPage() {
       return;
     }
     const next = await ensureStarterCollections(user.id);
-    setCollections(next);
+    setCollections((list) => (next.error ? [...list, collection] : next.collections));
     setSelectedId(collection.id);
     setCreating(false);
     setDraft(EMPTY);
@@ -137,13 +142,17 @@ export function CollectionsPage() {
       return;
     }
     const refreshed = await ensureStarterCollections(user.id);
-    setCollections(refreshed);
-    setStatus("Saved.");
+    if (!refreshed.error) setCollections(refreshed.collections);
+    setStatus(refreshed.error ?? "Saved.");
   }
 
   async function remove() {
     if (!user || !selected || !confirm(`Delete “${selected.name}”?`)) return;
-    await deleteCollection(user.id, selected.id);
+    const { error } = await deleteCollection(user.id, selected.id);
+    if (error) {
+      setStatus(error);
+      return;
+    }
     const next = collections.filter((c) => c.id !== selected.id);
     setCollections(next);
     setSelectedId(next[0]?.id ?? null);
@@ -151,7 +160,11 @@ export function CollectionsPage() {
 
   async function refreshCards() {
     if (!selected) return;
-    setCards(await listCollectionCards(selected.id));
+    const { cards: list, error } = await listCollectionCards(selected.id);
+    // Another collection may have been opened meanwhile.
+    if (shownId.current !== selected.id) return;
+    if (error) setStatus(error);
+    else setCards(list);
   }
 
   async function addByName(name: string): Promise<boolean> {
@@ -319,7 +332,10 @@ export function CollectionsPage() {
               };
               const saved =
                 by > 0 ? addCardToCollection(selected, card, by) : removeCardFromCollection(selected, card, -by);
-              void saved.then(() => refreshCards());
+              void saved.then(({ error }) => {
+                if (error) setStatus(error);
+                void refreshCards();
+              });
             },
           }}
         />

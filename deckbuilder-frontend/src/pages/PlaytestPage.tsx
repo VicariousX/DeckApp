@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -48,10 +47,8 @@ import {
   DEFAULT_PLAY_SETTINGS,
   clearLiveTable,
   loadLiveTable,
-  loadJournal,
   loadPlaySettings,
   saveLiveTable,
-  saveJournal,
   savePlaySettings,
   type PlaySettings,
 } from "../lib/playtest/settings";
@@ -103,8 +100,7 @@ function PlaySizeSettings() {
     </div>
   );
 }
-import { emptyJournal, recordAction, replayJournal, truncateJournal } from "../lib/playtest/view";
-import type { PlayAction, PlayCard, PlayZone, TableJournal, TableState } from "../lib/playtest/types";
+import type { PlayAction, PlayCard, PlayZone, TableState } from "../lib/playtest/types";
 import transitions from "../styles/pageTransitions.module.css";
 import { PillSwitch } from "../components/PillSwitch";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -129,6 +125,23 @@ function manaValue(card: PlayCard): number {
   const pips = (cost.match(/\{[WUBRGC]\}/gi) || []).length;
   const hybrid = (cost.match(/\{[WUBRG2]\/[WUBRG]\}/gi) || []).length;
   return nums + pips + hybrid;
+}
+
+/** Where a spell goes once it resolves, by the face it was cast with. */
+function resolvesTo(card: PlayCard | undefined): PlayZone {
+  const face = (card?.typeLine ?? "").split("//")[card?.face ?? 0] ?? card?.typeLine ?? "";
+  return /\b(instant|sorcery)\b/i.test(face) ? "graveyard" : "battlefield";
+}
+
+/** Everything waiting to resolve, the next one first. `loose` is a card moved to the stack by hand. */
+function onStack(table: TableState) {
+  const cards = table.seats.flatMap((s) => s.zones.stack);
+  const items = table.stackItems ?? [];
+  const cast = new Set(items.map((item) => item.instanceId));
+  return [
+    ...cards.filter((card) => !cast.has(card.instanceId)).map((card) => ({ id: card.instanceId, name: card.name, to: resolvesTo(card), loose: true })),
+    ...items.map((item) => ({ id: item.id, name: item.name, to: resolvesTo(cards.find((card) => card.instanceId === item.instanceId)), loose: false })),
+  ].reverse();
 }
 
 function roll(sides: number) {
@@ -399,9 +412,6 @@ export function PlaytestPage() {
   const { resolveImageUrl } = useArtPreferences();
   const [table, setTable] = useState<TableState | null>(null);
   const history = useRef<TableState[]>([]);
-  const journalRef = useRef<TableJournal | null>(null);
-  const [tapCost, setTapCost] = useState("");
-  const [pendingTax, setPendingTax] = useState<PlayCard | null>(null);
   const [role, setRole] = useState<"solo" | "host" | "guest">("solo");
   const [viewerSeat, setViewerSeat] = useState<string | null>(null);
   const channelRef = useRef<{ send: (msg: TableWire) => void; close: () => void } | null>(null);
@@ -420,19 +430,17 @@ export function PlaytestPage() {
     hoverCard, setHoverCard, altPeek, setAltPeek,
     searchZone, setSearchZone, scryN, setScryN, lookKind, setLookKind,
     cascadeHit, setCascadeHit, marquee, setMarquee,
-    libDestOpen, setLibDestOpen, moveOpen, setMoveOpen,
+    libDestOpen, setLibDestOpen,
     lastClickRef, hoverRef, marqueeRef, targets, clearUi, clearSelection, openEnhance,
   } = ix;
   const [kit, setKit] = useState<null | { kind: "tokens" | "side" | "spawn"; tab: "tokens" | "side" | "spawn" }>(null);
   const [libX, setLibX] = useState(1);
   const [spawnQ, setSpawnQ] = useState("");
+  const [spawnNote, setSpawnNote] = useState<string | null>(null);
   const [inspect, setInspect] = useState<PlayCard | null>(null);
   const [filter, setFilter] = useState("");
   const [settings, setSettings] = useState<PlaySettings>(DEFAULT_PLAY_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [countsOpen, setCountsOpen] = useState(false);
-  const [countsLocked, setCountsLocked] = useState(false);
-  const [coin, setCoin] = useState<string | null>(null);
   const [activeDrag, setActiveDrag] = useState<PlayCard | null>(null);
   const [libSlot, setLibSlot] = useState(1);
   const [logOpen, setLogOpen] = useState(false);
@@ -498,22 +506,9 @@ export function PlaytestPage() {
         history.current = [...history.current.slice(-39), cur!];
       }
       const next = reducePlay(base, action);
-      if (action.type === "hydrate") {
-        if (!journalRef.current) journalRef.current = emptyJournal(next);
-      } else if (journalRef.current) {
-        journalRef.current = recordAction(journalRef.current, action, next);
-      } else {
-        journalRef.current = recordAction(emptyJournal(base), action, next);
-      }
-      if (next.deckId) {
-        saveLiveTable(next.deckId, next);
-        if (journalRef.current) saveJournal(next.deckId, journalRef.current);
-      }
+      if (next.deckId) saveLiveTable(next.deckId, next);
       if (roleRef.current === "host" && action.type !== "hydrate") {
         channelRef.current?.send({ kind: "action", action, from: next.activeSeat, state: next });
-        if ((journalRef.current?.seq ?? 0) % 25 === 0) {
-          channelRef.current?.send({ kind: "snapshot", state: next, from: next.activeSeat });
-        }
       }
       return next;
     });
@@ -526,18 +521,13 @@ export function PlaytestPage() {
     const prefs = loadPlaySettings();
     if (!fresh) {
       const live = loadLiveTable(id);
-      const journal = loadJournal(id);
       if (live?.started) {
-        const replayed = journal ? replayJournal(journal) : null;
-        const state = replayed ?? live;
-        journalRef.current = journal ?? emptyJournal(state);
-        dispatch({ type: "hydrate", state });
+        dispatch({ type: "hydrate", state: live });
         setLoading(false);
         return;
       }
     } else {
       clearLiveTable(id);
-      journalRef.current = null;
       history.current = [];
     }
     const { detail, error: err } = await fetchDeckDetail(id);
@@ -573,14 +563,6 @@ export function PlaytestPage() {
   const newGame = useRef(() => {});
   newGame.current = () => (history.current.length ? setAskNew(true) : void start(true));
 
-  const sendIntent = useCallback((action: PlayAction) => {
-    if (roleRef.current !== "guest") {
-      dispatch(action);
-      return;
-    }
-    channelRef.current?.send({ kind: "intent", action, from: viewerSeat ?? "guest" });
-  }, [dispatch, viewerSeat]);
-
   useEffect(() => {
     return () => channelRef.current?.close();
   }, []);
@@ -592,11 +574,10 @@ export function PlaytestPage() {
   useEffect(() => {
     function close() {
       clearUi();
-      if (!countsLocked) setCountsOpen(false);
     }
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
-  }, [countsLocked, clearUi]);
+  }, [clearUi]);
 
   useEffect(() => {
     function move(e: PointerEvent) {
@@ -649,7 +630,6 @@ export function PlaytestPage() {
   useEffect(() => {
     function selectionIds(): string[] {
       if (!table) return [];
-      const seat = table.seats[0];
       const hover = hoverRef.current;
       if (hover && picked.includes(hover.instanceId) && picked.length > 1) return picked;
       if (hover) return [hover.instanceId];
@@ -664,6 +644,8 @@ export function PlaytestPage() {
       const seat = table.seats[0];
       const ids = selectionIds();
       const key = e.key;
+      // Ctrl+C, Ctrl+F, Ctrl and plus, and the like belong to the browser.
+      if ((e.ctrlKey || e.metaKey) && !/^([nz]|arrow(up|down))$/i.test(key)) return;
       if (key === "d" || key === "D") {
         dispatch({ type: "draw", seatId: seat.id, n: settings.drawCount });
       } else if (key === "n" || key === "N") {
@@ -679,8 +661,6 @@ export function PlaytestPage() {
         e.preventDefault();
         const prev = history.current.pop();
         if (prev) {
-          if (journalRef.current) journalRef.current = truncateJournal(journalRef.current, prev);
-          if (prev.deckId && journalRef.current) saveJournal(prev.deckId, journalRef.current);
           if (prev.deckId) saveLiveTable(prev.deckId, prev);
           setTable(prev);
         }
@@ -823,7 +803,9 @@ export function PlaytestPage() {
     });
   }
 
-  function CardView({
+  // Plain functions, not components: a component made here would be a new one on every render,
+  // and each card on the table would be taken out and put back whenever anything changed.
+  function cardView({
     card,
     style,
     zone,
@@ -837,6 +819,7 @@ export function PlaytestPage() {
     const stackIds = (stack && stack.length ? stack : [card]).map((c) => c.instanceId);
     return (
       <PlayFace
+        key={card.instanceId}
         card={card}
         selected={stackIds.some((id) => selected === id || picked.includes(id))}
         style={style}
@@ -934,13 +917,13 @@ export function PlaytestPage() {
     );
   }
 
-  function Pile({ zone, label }: { zone: PlayZone; label: string }) {
+  function pile(zone: PlayZone, label: string) {
     if (!seat) return null;
     const cards = seat.zones[zone];
     const top = zone === "library" ? cards[0] : cards[cards.length - 1] ?? cards[0];
     const stacked = zone === "library" || zone === "graveyard" || zone === "exile" || zone === "command";
     return (
-      <ZoneDrop zone={zone} className={`${styles.pile} ${styles.pileCompact}`}>
+      <ZoneDrop key={zone} zone={zone} className={`${styles.pile} ${styles.pileCompact}`}>
         <button
           type="button"
           className={styles.pileHead}
@@ -969,18 +952,11 @@ export function PlaytestPage() {
           }}
         >
           {stacked && top ? (
-            <CardView
-              zone={zone}
-              card={
-                zone === "library" && libReveal === "hidden"
-                  ? { ...top, facedown: true }
-                  : top
-              }
-            />
+            cardView({ zone, card: zone === "library" && libReveal === "hidden" ? { ...top, facedown: true } : top })
           ) : stacked ? (
             <span className={styles.hint}>Empty</span>
           ) : (
-            cards.slice(-3).map((c) => <CardView key={c.instanceId} card={c} zone={zone} />)
+            cards.slice(-3).map((c) => cardView({ card: c, zone }))
           )}
         </div>
       </ZoneDrop>
@@ -1007,6 +983,8 @@ export function PlaytestPage() {
       </div>
     );
   }
+
+  const waiting = onStack(table);
 
   return (
     <DndContext
@@ -1072,10 +1050,10 @@ export function PlaytestPage() {
             <button type="button" className={styles.btn} onClick={() => dispatch({ type: "untapAll", seatId: seat.id })}>
               Untap
             </button>
-            <button type="button" className={styles.btn} onClick={() => dispatch({ type: "draw", seatId: seat.id })}>
+            <button type="button" className={styles.btn} onClick={() => dispatch({ type: "draw", seatId: seat.id, n: settings.drawCount })}>
               Draw
             </button>
-            <button type="button" className={styles.primary} onClick={() => dispatch({ type: "nextTurn" })}>
+            <button type="button" className={styles.primary} onClick={() => dispatch({ type: "nextTurn", untap: settings.nextTurnUntap, draw: settings.nextTurnDraw })}>
               Next turn
             </button>
           </div>
@@ -1107,6 +1085,20 @@ export function PlaytestPage() {
                 {label} {kind === "life" ? seat.life : seat[key]}
               </button>
             ))}
+            {seat.commanderTax > 0 && (
+              <button
+                type="button"
+                className={styles.stat}
+                title="Extra mana to cast your commander. Right-click to lower it."
+                onClick={() => dispatch({ type: "tax", seatId: seat.id, delta: 2 })}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  dispatch({ type: "tax", seatId: seat.id, delta: -2 });
+                }}
+              >
+                Tax {seat.commanderTax}
+              </button>
+            )}
           </div>
           <div className={styles.tools}>
             <button type="button" className={`${styles.btn} ${styles.chrome}`} onClick={() => setSettingsOpen(true)}>
@@ -1120,6 +1112,9 @@ export function PlaytestPage() {
             </button>
             <button type="button" className={styles.btn} onClick={() => setKit({ kind: "spawn", tab: "spawn" })}>
               Spawn
+            </button>
+            <button type="button" className={styles.btn} aria-pressed={logOpen} onClick={() => setLogOpen((open) => !open)}>
+              Log
             </button>
             <button type="button" className={styles.primary} onClick={() => newGame.current()}>
               New game
@@ -1163,23 +1158,14 @@ export function PlaytestPage() {
               {groupFieldCards(
                 table.seats.flatMap((s) => s.zones.battlefield.filter((c) => c.row !== "lands")),
                 table.turn
-              ).map(({ card: c, stack }) => (
-                  <CardView
-                    key={c.instanceId}
-                    card={c}
-                    zone="battlefield"
-                    stack={stack}
-                    style={
-                      c.x != null && c.y != null
-                        ? {
-                            position: "absolute",
-                            left: `${c.x}%`,
-                            top: `${c.y}%`,
-                          }
-                        : undefined
-                    }
-                  />
-                ))}
+              ).map(({ card: c, stack }) =>
+                cardView({
+                  card: c,
+                  zone: "battlefield",
+                  stack,
+                  style: c.x != null && c.y != null ? { position: "absolute", left: `${c.x}%`, top: `${c.y}%` } : undefined,
+                })
+              )}
             </ZoneDrop>
           </div>
         </div>
@@ -1202,13 +1188,7 @@ export function PlaytestPage() {
                   }, {})
               ).map((stack) => (
                 <div key={stack[0].instanceId} className={styles.landStack}>
-                  {stack.map((c, i) => (
-                    <CardView
-                      key={c.instanceId}
-                      card={c}
-                      style={{ zIndex: i }}
-                    />
-                  ))}
+                  {stack.map((c, i) => cardView({ card: c, style: { zIndex: i } }))}
                 </div>
               ))}
             </div>
@@ -1227,20 +1207,48 @@ export function PlaytestPage() {
               {settings.hideHand ? (
                 <span className={styles.hiddenHand}>Hand hidden · {seat.zones.hand.length}</span>
               ) : (
-                seat.zones.hand.map((c) => (
-                  <CardView key={c.instanceId} card={c} zone="hand" />
-                ))
+                seat.zones.hand.map((c) => cardView({ card: c, zone: "hand" }))
               )}
             </div>
           </ZoneDrop>
           <div className={styles.zoneDock}>
-            <Pile zone="command" label="Command" />
-            <Pile zone="exile" label="Exile" />
-            <Pile zone="library" label="Library" />
-            <Pile zone="graveyard" label="Graveyard" />
+            {pile("command", "Command")}
+            {pile("exile", "Exile")}
+            {pile("library", "Library")}
+            {pile("graveyard", "Graveyard")}
           </div>
         </div>
         </div>
+
+        {waiting.length > 0 && (
+          <aside className={styles.stackPop} aria-label="Stack" onClick={(e) => e.stopPropagation()}>
+            <div className={styles.pileHead}>
+              <span>Stack</span>
+              <span>{waiting.length}</span>
+            </div>
+            {waiting.map((item, i) => (
+              <div key={item.id} className={styles.stackRow}>
+                <span>{item.name}</span>
+                {i === 0 && (
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    onClick={() => dispatch(item.loose ? { type: "move", seatId: seat.id, instanceId: item.id, to: item.to } : { type: "resolveTop", to: item.to })}
+                  >
+                    Resolve
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.ghost}
+                  onClick={() => dispatch(item.loose ? { type: "move", seatId: seat.id, instanceId: item.id, to: "graveyard" } : { type: "counterSpell", itemId: item.id })}
+                >
+                  Counter
+                </button>
+              </div>
+            ))}
+          </aside>
+        )}
 
         {logOpen && (
           <aside className={styles.logPop}>
@@ -1419,8 +1427,9 @@ export function PlaytestPage() {
                 }}>Gain control</button>
                 <button className="btn-menu" type="button" onClick={() => {
                   const fromCommand = table.seats.some((s) => s.zones.command.some((c) => c.instanceId === menu.card.instanceId));
-                  if (settings.assistants?.tax && fromCommand) setPendingTax(menu.card);
-                  else dispatch({ type: "cast", instanceId: menu.card.instanceId });
+                  dispatch({ type: "cast", instanceId: menu.card.instanceId });
+                  // The next cast from the command zone costs two more.
+                  if (settings.assistants?.tax && fromCommand) dispatch({ type: "tax", seatId: seat.id, delta: 2 });
                   setMenu(null);
                 }}>Cast</button>
                 <button className="btn-menu" type="button" onClick={() => {
@@ -1480,14 +1489,14 @@ export function PlaytestPage() {
             <button className="btn-menu" type="button" onClick={() => setBranch((b) => (b === "roll" ? null : "roll"))}>Roll / flip ▸</button>
             {branch === "roll" && (
               <div className={styles.menuBlock}>
-                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d20 = ${roll(20)}` }); setTableMenu(null); }}>d20</button>
-                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d6 = ${roll(6)}` }); setTableMenu(null); }}>d6</button>
-                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d${libX} = ${roll(libX)}` }); setTableMenu(null); }}>d{xv(libX)}</button>
-                <button className="btn-menu" type="button" onClick={() => { const face = Math.random() < 0.5 ? "Heads" : "Tails"; setCoin(face); dispatch({ type: "log", text: `Coin: ${face}` }); setTableMenu(null); }}>Coin flip</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d20 = ${roll(20)}` }); setLogOpen(true); setTableMenu(null); }}>d20</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d6 = ${roll(6)}` }); setLogOpen(true); setTableMenu(null); }}>d6</button>
+                <button className="btn-menu" type="button" onClick={() => { dispatch({ type: "log", text: `d${libX} = ${roll(libX)}` }); setLogOpen(true); setTableMenu(null); }}>d{xv(libX)}</button>
+                <button className="btn-menu" type="button" onClick={() => { const face = Math.random() < 0.5 ? "Heads" : "Tails"; dispatch({ type: "log", text: `Coin: ${face}` }); setLogOpen(true); setTableMenu(null); }}>Coin flip</button>
                 <button className="btn-menu" type="button" onClick={() => {
                   const flips = Array.from({ length: libX }, () => (Math.random() < 0.5 ? "H" : "T"));
                   dispatch({ type: "log", text: `Flip ${libX}: ${flips.join(" ")}` });
-                  setTableMenu(null);
+                  setLogOpen(true); setTableMenu(null);
                 }}>Flip {xv(libX)}</button>
               </div>
             )}
@@ -1596,7 +1605,7 @@ export function PlaytestPage() {
                   .filter((c) => c.name.toLowerCase().includes(filter.toLowerCase()))
                   .map((c) => (
                     <div key={c.instanceId} className={styles.lookCard}>
-                      <CardView card={c} />
+                      {cardView({ card: c })}
                       <span className={styles.lookName}>{c.name}</span>
                     </div>
                   ))}
@@ -1637,7 +1646,7 @@ export function PlaytestPage() {
               <div className={styles.lookGrid}>
                 {scryN.map((c) => (
                   <div key={c.instanceId} className={`${styles.lookCard}${cascadeHit === c.instanceId ? ` ${styles.lookHit}` : ""}`}>
-                    <CardView card={c} />
+                    {cardView({ card: c })}
                     <span className={styles.lookName}>{c.name}</span>
                     <div className={styles.lookActions}>
                       {lookKind === "scry" && (
@@ -1804,8 +1813,12 @@ export function PlaytestPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!spawnQ.trim()) return;
-                  const { card } = await fetchNamedCard(spawnQ.trim());
-                  if (!card) return;
+                  setSpawnNote(null);
+                  const { card, error: spawnError } = await fetchNamedCard(spawnQ.trim());
+                  if (!card) {
+                    setSpawnNote(spawnError ?? "Card not found");
+                    return;
+                  }
                   const oid = card.oracle_id || card.id;
                   const front = (await resolveImageUrl(oid, card.id, 0)) || getFaceImage(card, 0);
                   dispatch({
@@ -1836,6 +1849,7 @@ export function PlaytestPage() {
                   onChange={(e) => setSpawnQ(e.target.value)}
                 />
                 <button type="submit" className={styles.primary}>Spawn</button>
+                {spawnNote && <p className={styles.hint} role="alert">{spawnNote}</p>}
               </form>
             )}
           </div>

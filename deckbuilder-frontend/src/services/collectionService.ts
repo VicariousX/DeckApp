@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { allRows } from "../lib/allRows";
 import type { Collection, CollectionInput } from "../types/collection";
 
 export async function listMyCollections(
@@ -104,14 +105,14 @@ const STARTERS: CollectionInput[] = [
   },
 ];
 
-export async function ensureStarterCollections(userId: string): Promise<Collection[]> {
-  const { collections } = await listMyCollections(userId);
-  if (collections.length) return collections;
+export async function ensureStarterCollections(userId: string): Promise<{ collections: Collection[]; error: string | null }> {
+  const have = await listMyCollections(userId);
+  // A failed read also comes back empty, and must not add the starters a second time.
+  if (have.error || have.collections.length) return have;
   for (const starter of STARTERS) {
     await createCollection(userId, starter);
   }
-  const next = await listMyCollections(userId);
-  return next.collections;
+  return listMyCollections(userId);
 }
 
 export type CollectionCard = {
@@ -130,13 +131,11 @@ function identityFor(collection: Collection, card: { oracle_id?: string | null; 
   return collection.print_specific ? card.id : oracle;
 }
 
-export async function listCollectionCards(collectionId: string): Promise<CollectionCard[]> {
-  const { data } = await supabase
-    .from("collection_cards")
-    .select("*")
-    .eq("collection_id", collectionId)
-    .order("name");
-  return (data ?? []) as CollectionCard[];
+export async function listCollectionCards(collectionId: string): Promise<{ cards: CollectionCard[]; error: string | null }> {
+  const { rows, error } = await allRows<CollectionCard>((from, to) =>
+    supabase.from("collection_cards").select("*").eq("collection_id", collectionId).order("name").order("id").range(from, to)
+  );
+  return { cards: rows, error };
 }
 
 type CollectedCard = {
@@ -154,14 +153,16 @@ async function changeInCollection(
   next: (held: number) => number
 ): Promise<{ quantity: number; error: string | null }> {
   const identity = identityFor(collection, card);
-  const { data: row, error: readError } = await supabase
+  const { data: found, error: readError } = await supabase
     .from("collection_cards")
     .select("*")
     .eq("collection_id", collection.id)
-    .eq("identity", identity)
-    .maybeSingle();
+    .in("identity", [...new Set([identity, card.id, card.oracle_id || card.id])]);
   if (readError) return { quantity: 0, error: readError.message };
-  const held = row ? ((row as CollectionCard).quantity ?? 1) : 0;
+  const rows = (found ?? []) as CollectionCard[];
+  // A card saved before "Print specific" was switched is filed the other way. It can still be taken out.
+  const row = rows.find((item) => item.identity === identity) ?? (next(1) < 1 ? rows[0] : undefined);
+  const held = row ? (row.quantity ?? 1) : 0;
   const wanted = Math.max(0, Math.floor(next(held)));
   const quantity = collection.quantity_counters ? wanted : Math.min(1, wanted);
   if (quantity === held) return { quantity, error: null };
@@ -177,8 +178,8 @@ async function changeInCollection(
         quantity,
       })
     : quantity
-      ? await table.update({ quantity }).eq("id", (row as CollectionCard).id)
-      : await table.delete().eq("id", (row as CollectionCard).id);
+      ? await table.update({ quantity }).eq("id", row.id)
+      : await table.delete().eq("id", row.id);
   return { quantity: error ? held : quantity, error: error?.message ?? null };
 }
 

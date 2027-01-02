@@ -93,7 +93,20 @@ export function DeckBar({ panel, add, filter, onFilter, view, deck, picking, can
     requestAnimationFrame(() => bar.current?.querySelector<HTMLInputElement>("[data-add-name]")?.focus());
   }, [focusCall, bar]);
 
-  const addTools = add && <AddTools panel={panel} autoFocus={compact && picked === "add"} {...add} />;
+  /** Adding from the folded field keeps it open, so an empty deck's field stays after its first card. */
+  const adding = <T,>(act: (value: T) => void) => (value: T) => {
+    if (compact) setDrawer("add");
+    act(value);
+  };
+  const addTools = add && (
+    <AddTools
+      panel={panel}
+      autoFocus={compact && picked === "add"}
+      {...add}
+      onAdd={adding(add.onAdd)}
+      onPick={adding(add.onPick)}
+    />
+  );
   const find = <FindField filter={filter} onFilter={onFilter} autoFocus={compact} />;
 
   return (

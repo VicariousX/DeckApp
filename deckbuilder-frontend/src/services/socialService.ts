@@ -66,8 +66,8 @@ export async function listGroups(): Promise<PlayGroup[]> {
 export async function createGroup(ownerId: string, name: string, description: string) {
   const { data, error } = await supabase.from("play_groups").insert({ owner_id: ownerId, name, description }).select("id").single();
   if (error || !data) return { error: error?.message ?? "Could not create group." };
-  await supabase.from("play_group_members").insert({ group_id: data.id, user_id: ownerId, role: "owner" });
-  return { id: data.id as string };
+  const member = await supabase.from("play_group_members").insert({ group_id: data.id, user_id: ownerId, role: "owner" });
+  return { id: data.id as string, error: member.error?.message };
 }
 
 export async function joinGroup(userId: string, groupId: string, pending = false) {
@@ -167,13 +167,15 @@ export async function joinGroupChat(groupId: string): Promise<OpenedChat> {
   return { id: data as string };
 }
 
+/** The newest messages of a chat, oldest first. */
 export async function listMessages(conversationId: string): Promise<Message[]> {
   const { data } = await supabase
     .from("messages")
     .select("id, conversation_id, sender_id, body, created_at")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true });
-  return (data ?? []) as Message[];
+    .order("created_at", { ascending: false })
+    .limit(500);
+  return ((data ?? []) as Message[]).reverse();
 }
 
 export async function sendMessage(conversationId: string, senderId: string, body: string) {

@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { allRows, rowsForIds } from "../lib/allRows";
 import { type UserCard } from "./userCardService";
 import type { Drawer, DrawerCard, DrawerCardView } from "../types/drawer";
 import { DEFAULT_DRAWER_NAMES } from "../types/drawer";
@@ -23,14 +24,12 @@ export async function listDrawers(
   // Card counts (lightweight second query)
   if (drawers.length === 0) return { drawers, error: null };
   const ids = drawers.map((d) => d.id);
-  const { data: rows, error: cErr } = await supabase
-    .from("drawer_cards")
-    .select("drawer_id")
-    .in("drawer_id", ids);
+  const { rows, error: cErr } = await rowsForIds<{ drawer_id: string }>(ids, (part, from, to) =>
+    supabase.from("drawer_cards").select("drawer_id").in("drawer_id", part).order("id").range(from, to)
+  );
   if (cErr) return { drawers, error: null }; // counts optional
   const counts = new Map<string, number>();
-  for (const r of rows ?? []) {
-    const id = (r as { drawer_id: string }).drawer_id;
+  for (const { drawer_id: id } of rows) {
     counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   return {
@@ -106,24 +105,20 @@ export async function fetchDrawerCards(
   drawerId: string,
   userId: string
 ): Promise<{ cards: DrawerCardView[]; error: string | null }> {
-  const { data: membership, error } = await supabase
-    .from("drawer_cards")
-    .select("*")
-    .eq("drawer_id", drawerId)
-    .order("sort_order", { ascending: true });
-  if (error) return { cards: [], error: error.message };
-  const rows = (membership ?? []) as DrawerCard[];
+  const { rows, error } = await allRows<DrawerCard>((from, to) =>
+    supabase.from("drawer_cards").select("*").eq("drawer_id", drawerId).order("sort_order").order("id").range(from, to)
+  );
+  if (error) return { cards: [], error };
   if (rows.length === 0) return { cards: [], error: null };
 
   const oracleIds = rows.map((r) => normOracle(r.oracle_id));
-  const { data: userCards } = await supabase
-    .from("user_cards")
-    .select("*")
-    .eq("user_id", userId)
-    .in("oracle_id", oracleIds);
+  const { rows: userCards, error: cardsError } = await rowsForIds<UserCard>(oracleIds, (part, from, to) =>
+    supabase.from("user_cards").select("*").eq("user_id", userId).in("oracle_id", part).order("oracle_id").range(from, to)
+  );
+  if (cardsError) return { cards: [], error: cardsError };
 
   const byOracle = new Map<string, UserCard>();
-  for (const uc of (userCards ?? []) as UserCard[]) {
+  for (const uc of userCards) {
     byOracle.set(normOracle(uc.oracle_id), uc);
   }
 

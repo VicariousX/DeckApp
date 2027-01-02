@@ -41,7 +41,6 @@ type Props = {
   issuesByOracle: Map<string, unknown[]>;
   stackImageSrc: (c: DeckCard) => string | undefined;
   looksMultiFace: (c: DeckCard) => boolean;
-  onImageCardTap: (c: DeckCard, el: HTMLElement) => void;
   onBoard?: (c: DeckCard, board: DeckBoard) => void;
   onRemove?: (c: DeckCard) => void;
   onOpenScroll: (c: DeckCard) => void;
@@ -76,7 +75,7 @@ function cardsInColumn(
 export function DeckImageView({
   panel, isOwner, commandGroup, commanderHelp, isMobile, groupMode, addTargetBoard, freshKey, newKeys, displaySections, listLayouts, deckId,
   issuesByOracle, stackImageSrc, looksMultiFace,
-  onImageCardTap, onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
+  onOpenScroll, onCardContext, onQty, onBoard, onRemove, toggleStackFace,
   drag, picked, onMoveColumn, faceView, onRenameColumn, onAddColumn, onRemoveColumn,
 }: Props) {
   const cardSize = useCardSize("deck");
@@ -88,10 +87,8 @@ export function DeckImageView({
     function clearPeek() {
       setPeekCard(null);
     }
-    window.addEventListener("deckapp:unreveal", clearPeek);
     window.addEventListener(DRAG_EVENT, clearPeek);
     return () => {
-      window.removeEventListener("deckapp:unreveal", clearPeek);
       window.removeEventListener(DRAG_EVENT, clearPeek);
     };
   }, []);
