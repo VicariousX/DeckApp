@@ -178,7 +178,7 @@ has("returns-your-own", "recall", "cause", "Returns your own cards to your hand"
 has("keeps-your-board", "keeps-board", "cause", "All your creatures or permanents survive a board wipe",
   /(permanents|creatures) you control( and [^.\n]*)? (((have|gain|get)[^.\n]*) indestructible|phase out)/);
 has("gives-your-own", "gives-away", "cause", "Gives something you control to another player",
-  /(opponent|player) gains control of (another )?target [^.\n]*you control/);
+  /(opponent|player) gains control of (another )?target [^.\n]*you control|exchange control of (two (other )?target (creatures|artifacts|permanents)|target (?!land)[^.\n]*you control)/);
 has("every-combat", "combat-start", "benefit", "Happens in every combat on your turn", /at the beginning of (each )?combat(,| on your turn)/, { not: /first combat/ });
 has("damage-again", "hits-again", "cause", "Can damage a chosen creature again and again",
   /(whenever [^.\n]*|:|\n[+−]\d+:) ?~ deals? (\d+|x|that much) damage to (any target|target creature|up to one target creature)/, { unless: ["ping", "fight", "bite"], not: /sacrifice ~|when ~ (enters|dies)|^\{?[^\n]*exile ~/ });

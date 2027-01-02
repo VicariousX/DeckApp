@@ -152,7 +152,7 @@ function cannotReturn(giver: Seen, taker: Seen): boolean {
 }
 /** "When this enters, if you cast it" is no use to a copy. */
 const wantsCast = (giver: Seen, taker: Seen) =>
-  !/\bcast\b|owner's hand/.test(giver.full) && allFail(taker.lines, /^when(ever)? ~ enters/, (line) => /\bif (you cast (it|~)|(~|it|he|she|they) (was|were) cast)/.test(line));
+  !/\bcast\b/.test(giver.full) && !giver.lines.some((line) => /returns? (?!~|it\b)[^.]*owner's hand/.test(line)) && allFail(taker.lines, /^when(ever)? ~ enters/, (line) => /\bif (you cast (it|~)|(~|it|he|she|they) (was|were) cast)/.test(line));
 
 // Something entering.
 
@@ -600,7 +600,7 @@ function noSuchAbility(giver: Seen, taker: Seen): boolean {
   const cheaper = giver.lines.filter((line) => /abilit[^.]*costs? [^.]*less/.test(line));
   if (copied.length) {
     if (!copied.some((line) => /activate/.test(line)) || !ACTIVATED.test(taker.full)) return true;
-    return copied.every((line) => /loyalty/.test(line) || (/equipped creature/.test(line) && !taker.types.includes("creature")) || (/\bartifacts?\b/.test(line) && !/creature/.test(line) && !taker.types.includes("artifact")));
+    return copied.every((line) => /loyalty/.test(line) || (/enchantment source/.test(line) && !taker.types.includes("enchantment")) || (/equipped creature/.test(line) && !taker.types.includes("creature")) || (/\bartifacts?\b/.test(line) && !/creature/.test(line) && !taker.types.includes("artifact")));
   }
   if (cheaper.length) {
     if (!GENERIC_COST.test(taker.full)) return true;
@@ -639,6 +639,10 @@ const cheapensOthers = (giver: Seen, taker: Seen) =>
     return nouns.length > 0 && nouns.every((noun) => isNone(`${noun}spell`, taker));
   });
 
+/** It fights or bites only itself, and another big creature is no help. */
+const fightsItself = (_: Seen, taker: Seen) =>
+  allFail(taker.lines, /\bfights?\b|damage equal to (its|~'s) power/, (line) => /(~|\bit) (fights|deals damage equal)/.test(line) && !/target creature you control|another|each|creatures? you control|equipped|enchanted/.test(line)) && taker.types.includes("creature");
+
 /** The wipe doesn't touch your side, or what is given doesn't stop it. */
 function keepsNothing(giver: Seen, taker: Seen): boolean {
   const lines = taker.lines.filter((line) => /\b(all|each|every|creatures?)\b/.test(line) && /destroy|deals? [^.]*damage|exile|gets? -|sacrifices|owner/.test(line));
@@ -664,8 +668,8 @@ const protectsOther = (giver: Seen, taker: Seen) => {
 };
 
 /** It gives away only cards of another kind. */
-const givesOther = (giver: Seen, taker: Seen) => allFail(giver.lines, /gains? control of/, (line) => {
-  const nouns = phrases(line, /gains? control of (?:another |any number of |up to one |an? )?(?:other )?target ([^.]*?)(?: you control|\.|,|$)/g);
+const givesOther = (giver: Seen, taker: Seen) => allFail(giver.lines, /(gains?|exchange) control of/, (line) => {
+  const nouns = phrases(line, /(?:gains?|exchange) control of (?:another |any number of |up to one |two |an? )?(?:other )?target ([^.]*?)(?: you control|\.|,|$)/g);
   return nouns.length > 0 && nouns.every((noun) => isNone(noun, taker));
 });
 
@@ -711,7 +715,7 @@ const RULES: Record<string, Rule[]> = {
   sturdy: [protectsOther],
   abilities: [noSuchAbility],
   death: [killsNoCreature],
-  size: [usesOwnPower],
+  size: [usesOwnPower, fightsItself],
   "board-kept": [keepsNothing],
   "given-away": [givesOther],
   tokens: [noSuchToken],

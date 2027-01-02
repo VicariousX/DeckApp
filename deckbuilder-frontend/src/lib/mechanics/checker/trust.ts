@@ -25,7 +25,7 @@ export const TRUST: Record<string, readonly [number, number]> = {
   "gives-indestructible": [379, 386], "gives-infect": [12, 12], "gives-intimidate": [19, 19], "gives-landwalk": [5, 6], "gives-lifelink": [305, 329],
   "gives-menace": [227, 256], "gives-myriad": [10, 10], "gives-persist": [8, 8], "gives-protection": [159, 161], "gives-prowess": [15, 20], "gives-reach": [100, 118],
   "gives-shroud": [72, 73], "gives-skulk": [4, 4], "gives-toxic": [24, 24], "gives-trample": [608, 655], "gives-undying": [4, 4], "gives-vigilance": [364, 404],
-  "gives-ward": [61, 62], "gives-wither": [12, 12], "gives-your-own": [6, 9], "goads": [220, 222], "graveyard-count": [277, 300], "graveyard-exile": [259, 304],
+  "gives-ward": [61, 62], "gives-wither": [12, 12], "gives-your-own": [20, 25], "goads": [220, 222], "graveyard-count": [277, 300], "graveyard-exile": [259, 304],
   "graveyard-hate": [166, 166], "graveyard-to-play": [975, 1568], "hand-count": [119, 147], "high-life": [39, 43], "historic": [59, 59], "hits-player": [846, 849],
   "hybrid": [622, 627], "instants-cheaper": [28, 28], "instants-in-graveyard": [156, 162], "instants-payoff": [164, 196], "into-hand": [265, 560], "jails": [95, 97],
   "keeps-your-board": [61, 61], "keyword-actualize": [4, 4], "keyword-adamant": [18, 18], "keyword-adapt": [25, 25], "keyword-addendum": [9, 10],

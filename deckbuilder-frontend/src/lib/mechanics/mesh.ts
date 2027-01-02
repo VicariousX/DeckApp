@@ -172,7 +172,7 @@ blink > enters-ability etb leaves
 landwalk > connect
 rummage > draw discard graveyard
 cant-block > connect
-fight > creature-damaged targeted $ power deathtouch
+fight > creature-damaged targeted $ power deathtouch size
 copy-creature > etb enters-ability
 dice > dice + dice
 land-animation >  + lands-matter
@@ -182,7 +182,7 @@ time-counters > counter-any + time
 keyword-counters > counter-any modified
 charge > counter-any charge + charge counter-more $ counter-more
 energy > energy + energy
-bite > targeted $ power deathtouch
+bite > targeted $ power deathtouch size
 must-block >  $ deathtouch power
 wheels > draw discard graveyard opp-draw opp-discard
 lands-matter > lands-matter + lands-matter

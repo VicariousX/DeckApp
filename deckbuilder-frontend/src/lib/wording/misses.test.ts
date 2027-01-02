@@ -299,6 +299,11 @@ const reader = readerOf([
   card("Ghalta, Primal Hunger", "Legendary Creature — Elder Dinosaur", 12, "This spell costs {X} less to cast, where X is the total power of creatures you control.\nTrample"),
   card("Jukai Naturalist", "Enchantment Creature — Human Monk", 2, "Lifelink\nEnchantment spells you cast cost {1} less to cast."),
   card("Forge of Heroes", "Land", 0, "{T}: Add {C}.\n{T}: Choose target commander that entered this turn. Put a +1/+1 counter on it if it's a creature and a loyalty counter on it if it's a planeswalker."),
+  card("Voracious Hydra", "Creature — Hydra", 2, "Trample\nThis creature enters with X +1/+1 counters on it.\nWhen this creature enters, choose one —\n• Double the number of +1/+1 counters on this creature.\n• This creature fights target creature you don't control."),
+  card("Switcheroo", "Sorcery", 5, "Exchange control of two target creatures."),
+  card("Weaver of Harmony", "Enchantment Creature — Snake Druid", 2, "Other enchantment creatures you control get +1/+1.\n{G}, {T}: Copy target activated or triggered ability you control from an enchantment source. You may choose new targets for the copy."),
+  card("Bite Down", "Instant", 2, "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."),
+  card("Role Reversal", "Sorcery", 3, "Exchange control of two target permanents that share a permanent type."),
 ]);
 
 it.each([
@@ -397,6 +402,9 @@ it.each([
   ["power", "Woe Strider", "Elenda's Hierophant"],
   ["size", "Ghalta, Primal Hunger", "Elenda's Hierophant"],
   ["cheaper", "Jukai Naturalist", "Flusterstorm"],
+  ["size", "Ghalta, Primal Hunger", "Voracious Hydra"],
+  ["given-away", "Switcheroo", "Demonic Pact"],
+  ["abilities", "Weaver of Harmony", "Birthing Pod"],
 ])("parts a pair the words rule out, %s: %s and %s", (theme, from, to) => expect(reader.denies(from.toLowerCase(), to.toLowerCase(), theme)).toBe(true));
 
 it.each([
@@ -478,4 +486,6 @@ it.each([
   ["power", "Forge of Heroes", "Elenda's Hierophant"],
   ["size", "Ghalta, Primal Hunger", "Greater Good"],
   ["cheaper", "Goblin Electromancer", "Flusterstorm"],
+  ["size", "Ghalta, Primal Hunger", "Bite Down"],
+  ["given-away", "Role Reversal", "Demonic Pact"],
 ])("keeps a pair that helps, %s: %s and %s", (theme, from, to) => expect(reader.denies(from.toLowerCase(), to.toLowerCase(), theme)).toBe(false));

@@ -39,6 +39,12 @@ cfaa13d6-9992-4223-8bd7-c44046505555,
 fe340efa-6b69-4ccc-a13c-3688f1c44c29', ',')) as part(raw)
 on conflict do nothing;
 insert into public.mark_changes (batch, oracle_id, mechanic_id, action, relation, reason)
+select '2027-01-batch-15', trim(both E' \n' from raw), 'big-power', 'add', 'benefit', 'Uses the power of a creature you choose' from unnest(string_to_array('
+0810983f-818a-43e6-a7b5-ebe0bc8b9f6a,
+50fd4cf3-c347-4eb9-ab15-a9b0c5ea8b0f,
+6f5b6cba-3b57-4e6a-afa7-0cb62e5cc7d4', ',')) as part(raw)
+on conflict do nothing;
+insert into public.mark_changes (batch, oracle_id, mechanic_id, action, relation, reason)
 select '2027-01-batch-15', trim(both E' \n' from raw), 'combat-start', 'add', 'benefit', 'Its ability happens in every combat on your turn' from unnest(string_to_array('
 00bf9859-d5bf-455a-a4be-965ea4250c7e,
 0129ffe2-389f-4e05-8a04-96461bac39a5,
@@ -399,6 +405,7 @@ select '2027-01-batch-15', trim(both E' \n' from raw), 'drawback', 'add', 'benef
 19a2f0a0-9e68-4982-a5f5-b77d805befd7,
 21af6b08-1dd1-4e7f-be7b-cc8e70c578c7,
 236e1f57-7ef5-455a-82a6-8ff6b85d8849,
+2b7ac3e8-0a7d-4b8a-a6a6-4cacc9b4f9de,
 371c993a-69b8-4a51-af89-982b79940b2d,
 45754ecb-1da7-4d03-b98f-7c13dc2d4119,
 5b7515f2-7a5a-4e2a-9784-6cbacd768172,
@@ -446,15 +453,34 @@ on conflict do nothing;
 insert into public.mark_changes (batch, oracle_id, mechanic_id, action, relation, reason)
 select '2027-01-batch-15', trim(both E' \n' from raw), 'gives-away', 'add', 'cause', 'Gives something you control to another player' from unnest(string_to_array('
 049d1fb2-cce7-40e7-a633-e84cf9782d89,
+0ee9a743-c678-4a76-b106-53f57a84848d,
+107d5f67-1395-444f-b612-c5cc770df956,
 21ad7067-3210-42d6-9009-0784b2834227,
+2c37d4e1-6b76-4feb-933b-1752ecc6d3e8,
 4c495e94-3194-47c7-8129-dd0a0f915daa,
 514179c0-a50b-4565-8e71-9dad256edd85,
+68227969-39cf-42cf-b3b8-cf8a04647d7e,
+763d60ea-a0ad-4f13-b8a7-aa1515283266,
+78f99c66-cb50-49e3-ab2d-e7755818ffd7,
 87adda41-113b-4126-8978-25a258b31bdd,
+8be783b2-7394-411a-8ab5-a8fffe8d714c,
+8cbac2e8-5755-433b-9f42-7fd5c214aab3,
+924ef69f-9977-439c-ace9-353b429e4be6,
 958c2a27-9fb1-42b4-a0ef-296584763a98,
+9be19bdf-db1e-433e-8be4-8b985a568211,
+a73d9109-36e0-40ea-ab06-5c5f7eb4ac54,
+a8e6655c-e63f-4a60-98f6-9d5bf8631488,
+ae050bc8-f289-4484-a07f-dfe0f0a962dc,
 b06ebf74-4042-4c8f-a70b-98ba9e74e6ed,
+c478fb5c-9fde-400d-a2cd-f8c4fa6b957a,
 c7cf9574-e2cf-4137-a224-73f76c5d11d7,
+c85ba59f-2851-4c75-86db-da798334850c,
 d1cfbbcc-4aee-4400-b5a8-18713829ae72,
-f5d32e5f-066b-42cf-8dd1-072a96275313', ',')) as part(raw)
+d36fea45-d8aa-469a-bcfc-5c0e4a0e807b,
+e01289ea-634b-4be5-8b8e-5e1179761a9b,
+e477abb9-9b99-48a8-8c09-07b120b72540,
+f5d32e5f-066b-42cf-8dd1-072a96275313,
+f9de4cea-27c4-4343-8a7a-09b8f346c3b5', ',')) as part(raw)
 on conflict do nothing;
 insert into public.mark_changes (batch, oracle_id, mechanic_id, action, relation, reason)
 select '2027-01-batch-15', trim(both E' \n' from raw), 'hits-again', 'add', 'cause', 'Damages creatures again and again' from unnest(string_to_array('

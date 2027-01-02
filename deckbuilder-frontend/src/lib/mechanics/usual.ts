@@ -4,7 +4,7 @@ export const USUAL: Record<string, number[]> = Object.fromEntries(
   tokens:170,15 artifact-etb:220,42 artifacts:225,39 leaves:154,3 draw:194,13 lifegain:87,47 discard:45,5 cast-elsewhere:58,5 etb:194,40 plus1:106,38 landfall:45,18
   lands-matter:46,19 enchantments:154,12 modified:7,4 targeted:45,0 go-wide:117,43 fodder:119,35 attackers:4,21 enters-ability:77,110 attack:8,68 own-death:34,20
   graveyard:106,91 gy-leave:83,1 gear:34,20 aura:25,10 counter-more:12,15 counter-any:133,22 minus1:8,13 energy:1,1 poison:8,1 lore:7,4 time:0,3 loyalty:16,3
-  opp-lifeloss:90,4 death:60,24 death-again:1,42 etb-again:11,141 haste:31,55 becomes-tapped:15,2 tap-untap:33,139 power:107,35 size:36,19 board-kept:10,31 sturdy:36,5
+  opp-lifeloss:90,4 death:60,24 death-again:1,42 etb-again:11,141 haste:31,55 becomes-tapped:15,2 tap-untap:33,139 power:107,35 size:36,27 board-kept:10,31 sturdy:36,5
   abilities:13,70 noncombat-damage:54,8 creature-damaged:23,5 damage-more:5,53 hand-full:162,3 cast-any:7,17 spells:265,55 cast-noncreature:263,27 cast-creature:469,17
   cast-again:33,3 is-copied:17,22 cheaper:44,4 free:27,3 opp-draw:16,7 opp-discard:13,7 top-known:22,16 connect:63,51 double-strike:7,47 deathtouch:8,12 pump:21,14
   extra-combat:12,107 pay-life:41,1 legend:220,16 toughness:6,2 defender:6,0 ring:3,2 mill:25,6 attack-again:1,67 artifact-dies:113,3 library-empty:1,1 sacrificed:114,5
