@@ -36,6 +36,16 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 
+/**
+ * Supabase hands out a new copy of the session each time the tab comes back into view and each time
+ * the token is renewed. Pages load their data for `user`, so the same person must stay the same object.
+ */
+function keepUser(prev: Session | null, next: Session | null): Session | null {
+  const details = (user: User) => JSON.stringify(user, (key, value) => (key === "updated_at" || key === "last_sign_in_at" ? undefined : value));
+  if (!prev || !next || details(prev.user) !== details(next.user)) return next;
+  return { ...next, user: prev.user };
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function authRedirectTo(path = "/login") {
@@ -52,14 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
-      setSession(data.session);
+      setSession((prev) => keepUser(prev, data.session));
       setLoading(false);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, next) => {
-      setSession(next);
+      setSession((prev) => keepUser(prev, next));
       setLoading(false);
       if (event === "PASSWORD_RECOVERY") {
         setPasswordRecovery(true);

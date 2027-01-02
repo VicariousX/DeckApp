@@ -1,3 +1,4 @@
+import { AccountSync } from "../lib/accountSync";
 import { supabase } from "../lib/supabaseClient";
 import type { DeckFolder } from "./deckFolders";
 import type { ListColumnLayout } from "../lib/deckPreferences";
@@ -15,16 +16,55 @@ const FOLDER_PREFIX = "deckapp-folders:";
 const ASSIGN_PREFIX = "deckapp-folder-assign:";
 const LIST_PREFIX = "deckapp.listColumns.";
 
+/**
+ * Changes the account doesn't have yet, one per folder, deck or list, so that saving them never
+ * touches what another device changed. They are kept in this browser until they are saved.
+ * Null takes a folder away, or a deck out of its folder.
+ */
+type Edits = {
+  folders: Record<string, DeckFolder | null>;
+  assignments: Record<string, string | null>;
+  layouts: Record<string, ListColumnLayout>;
+};
+
+const UNSENT_PREFIX = "deckapp.library.unsent.";
+const SAVE_DELAY = 400;
+
 let boundUser: string | null = null;
 let ready = false;
 let folders: DeckFolder[] = [];
 let assignments: FolderAssignments = {};
 let layouts: ListLayoutMap = {};
-const pendingLayouts = new Map<string, ListColumnLayout>();
-let queue: Promise<void> = Promise.resolve();
+let edits: Edits = noEdits();
+const sync = new AccountSync(() => syncNow(), SAVE_DELAY);
 
-function enqueue(job: () => Promise<void>) {
-  queue = queue.then(job, job);
+function noEdits(): Edits {
+  return { folders: {}, assignments: {}, layouts: {} };
+}
+
+function readUnsent(userId: string): Edits {
+  try {
+    return { ...noEdits(), ...(JSON.parse(localStorage.getItem(UNSENT_PREFIX + userId) || "{}") as Partial<Edits>) };
+  } catch {
+    return noEdits();
+  }
+}
+
+function keepUnsent(userId: string) {
+  store(UNSENT_PREFIX + userId, hasEdits(edits) ? edits : null);
+}
+
+function hasEdits(all: Edits) {
+  return Object.values(all).some((part) => Object.keys(part).length > 0);
+}
+
+function store(key: string, value: unknown) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* A full browser store must not stop the change from going to the account. */
+  }
 }
 
 function cleanFolders(raw: unknown): DeckFolder[] {
@@ -116,12 +156,10 @@ function readLocalLayouts(): ListLayoutMap {
 }
 
 function writeLocalCache(userId: string) {
-  localStorage.setItem(FOLDER_PREFIX + userId, JSON.stringify(folders));
-  localStorage.setItem(ASSIGN_PREFIX + userId, JSON.stringify(assignments));
+  store(FOLDER_PREFIX + userId, folders);
+  store(ASSIGN_PREFIX + userId, assignments);
   for (const [deckId, boards] of Object.entries(layouts)) {
-    for (const [board, layout] of Object.entries(boards)) {
-      localStorage.setItem(`${LIST_PREFIX}${deckId}.${board}`, JSON.stringify(layout));
-    }
+    for (const [board, layout] of Object.entries(boards)) store(`${LIST_PREFIX}${deckId}.${board}`, layout);
   }
 }
 
@@ -134,109 +172,156 @@ function isDefaultLayout(layout: ListColumnLayout) {
   );
 }
 
-function push(patch: PrefsRow) {
-  const userId = boundUser;
-  if (!userId || !ready) return;
-  const body = {
-    user_id: userId,
-    ...structuredClone(patch),
-    updated_at: new Date().toISOString(),
-  };
-  enqueue(async () => {
-    await supabase.from("user_prefs").upsert(body, { onConflict: "user_id" });
-  });
-}
-
-function applyPendingLayouts() {
-  if (!pendingLayouts.size) return false;
-  for (const [key, layout] of pendingLayouts) {
+/** The account's copy with the unsaved changes on top. */
+function withEdits(base: { folders: DeckFolder[]; assignments: FolderAssignments; layouts: ListLayoutMap }, all: Edits) {
+  const known = new Set(base.folders.map((folder) => folder.id));
+  const nextFolders = [
+    ...base.folders.flatMap((folder) => (folder.id in all.folders ? (all.folders[folder.id] ?? []) : folder)),
+    ...Object.values(all.folders).filter((folder): folder is DeckFolder => folder !== null && !known.has(folder.id)),
+  ];
+  const nextAssignments = { ...base.assignments };
+  for (const [deckId, folderId] of Object.entries(all.assignments)) {
+    if (folderId) nextAssignments[deckId] = folderId;
+    else delete nextAssignments[deckId];
+  }
+  const nextLayouts = { ...base.layouts };
+  for (const [key, layout] of Object.entries(all.layouts)) {
     const dot = key.lastIndexOf(".");
-    if (dot <= 0) continue;
     const deckId = key.slice(0, dot);
-    const board = key.slice(dot + 1);
-    layouts = { ...layouts, [deckId]: { ...(layouts[deckId] ?? {}), [board]: layout } };
+    nextLayouts[deckId] = { ...(nextLayouts[deckId] ?? {}), [key.slice(dot + 1)]: layout };
   }
-  pendingLayouts.clear();
-  return true;
+  return { folders: nextFolders, assignments: nextAssignments, layouts: nextLayouts };
 }
 
-/** Load folders, deck placement, and list columns from the profile. Browser copies are uploaded once if the profile is empty. */
-export async function hydrateProfileLibrary(userId: string): Promise<{
-  folders: DeckFolder[];
-  assignments: FolderAssignments;
-}> {
-  if (boundUser === userId && ready) {
-    return { folders, assignments };
-  }
-  boundUser = userId;
-  ready = false;
+/** What changed from one list of folders, or of decks in folders, to the next. */
+function changed<T>(before: Record<string, T>, after: Record<string, T>): Record<string, T | null> {
+  const out: Record<string, T | null> = {};
+  for (const id of Object.keys(before)) if (!(id in after)) out[id] = null;
+  for (const [id, value] of Object.entries(after)) if (JSON.stringify(before[id]) !== JSON.stringify(value)) out[id] = value;
+  return out;
+}
+
+const byId = (list: DeckFolder[]) => Object.fromEntries(list.map((folder) => [folder.id, folder]));
+
+async function isSignedIn(userId: string) {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id === userId;
+}
+
+/** Reads the account, and sends what it doesn't have. False means it has to be tried again. */
+async function syncNow(): Promise<boolean> {
+  const userId = boundUser;
+  if (!userId) return true;
   const { data, error } = await supabase
     .from("user_prefs")
     .select("deck_folders, deck_folder_assignments, list_layouts")
     .eq("user_id", userId)
     .maybeSingle();
+  if (boundUser !== userId) return true;
+  if (error) return false;
+  // A new account has no row until something is saved. Someone who just signed out gets none
+  // either, and that must not be taken for an empty account.
+  if (!data && ready && !(await isSignedIn(userId))) return false;
+  if (boundUser !== userId) return true;
 
-  const localFolders = readLocalFolders(userId);
-  const localAssignments = readLocalAssignments(userId);
-  const localLayouts = readLocalLayouts();
-  if (error || !data) {
-    folders = localFolders;
-    assignments = localAssignments;
-    layouts = localLayouts;
-    ready = false;
-    return { folders, assignments };
+  const row = (data ?? {}) as PrefsRow;
+  const account = {
+    folders: cleanFolders(row.deck_folders),
+    assignments: cleanAssignments(row.deck_folder_assignments),
+    layouts: cleanLayouts(row.list_layouts),
+  };
+  if (!ready) {
+    // An account that never had any takes the ones already in this browser.
+    if (!account.folders.length) edits.folders = { ...byId(readLocalFolders(userId)), ...edits.folders };
+    if (!Object.keys(account.assignments).length) edits.assignments = { ...readLocalAssignments(userId), ...edits.assignments };
+    for (const [deckId, boards] of Object.entries(readLocalLayouts())) {
+      if (account.layouts[deckId]) continue;
+      for (const [board, layout] of Object.entries(boards)) {
+        if (!isDefaultLayout(layout)) edits.layouts[`${deckId}.${board}`] ??= layout;
+      }
+    }
   }
-
-  const row = data as PrefsRow;
-  folders = cleanFolders(row.deck_folders);
-  assignments = cleanAssignments(row.deck_folder_assignments);
-  layouts = cleanLayouts(row.list_layouts);
-  const patch: PrefsRow = {};
-  if (!folders.length && localFolders.length) {
-    folders = localFolders;
-    patch.deck_folders = folders;
-  }
-  if (!Object.keys(assignments).length && Object.keys(localAssignments).length) {
-    assignments = localAssignments;
-    patch.deck_folder_assignments = assignments;
-  }
-  let layoutsChanged = false;
-  for (const [deckId, boards] of Object.entries(localLayouts)) {
-    if (layouts[deckId]) continue;
-    const useful = Object.fromEntries(
-      Object.entries(boards).filter(([, layout]) => !isDefaultLayout(layout))
-    );
-    if (!Object.keys(useful).length) continue;
-    layouts = { ...layouts, [deckId]: useful };
-    layoutsChanged = true;
-  }
-  if (applyPendingLayouts()) layoutsChanged = true;
-  if (layoutsChanged) patch.list_layouts = layouts;
   ready = true;
+  const sending = structuredClone(edits);
+  const next = withEdits(account, sending);
+  ({ folders, assignments, layouts } = next);
   writeLocalCache(userId);
-  if (Object.keys(patch).length) push(patch);
+  keepUnsent(userId);
+  if (!hasEdits(sending)) return true;
+
+  const body: Record<string, unknown> = { user_id: userId, updated_at: new Date().toISOString() };
+  if (Object.keys(sending.folders).length) body.deck_folders = next.folders;
+  if (Object.keys(sending.assignments).length) body.deck_folder_assignments = next.assignments;
+  if (Object.keys(sending.layouts).length) body.list_layouts = next.layouts;
+  const { error: writeError } = await supabase.from("user_prefs").upsert(body, { onConflict: "user_id" });
+  if (boundUser !== userId) return true;
+  if (writeError) return false;
+  // A change made while this was being sent waits for the next save.
+  for (const part of ["folders", "assignments", "layouts"] as const) {
+    for (const [id, value] of Object.entries(sending[part])) {
+      if (JSON.stringify(edits[part][id]) === JSON.stringify(value)) delete edits[part][id];
+    }
+  }
+  keepUnsent(userId);
+  return true;
+}
+
+let opening: Promise<void> | null = null;
+
+function bind(userId: string) {
+  if (boundUser === userId) return;
+  // Lists moved before the account was known belong to whoever it turns out to be.
+  const early = boundUser ? {} : edits.layouts;
+  sync.stop();
+  opening = null;
+  boundUser = userId;
+  ready = false;
+  folders = readLocalFolders(userId);
+  assignments = readLocalAssignments(userId);
+  layouts = readLocalLayouts();
+  const unsent = readUnsent(userId);
+  edits = { ...unsent, layouts: { ...unsent.layouts, ...early } };
+}
+
+/**
+ * Loads folders, deck placement and list columns from the account. When it can't be reached this
+ * gives what the browser has, and keeps trying. Changes made meanwhile are saved once it answers.
+ */
+export async function hydrateProfileLibrary(userId: string): Promise<{
+  folders: DeckFolder[];
+  assignments: FolderAssignments;
+}> {
+  bind(userId);
+  if (!ready) {
+    const run = (opening ??= sync.now());
+    await run;
+    if (opening === run) opening = null;
+  }
   return { folders, assignments };
 }
 
 export function persistProfileFolders(userId: string, next: DeckFolder[]) {
-  boundUser = userId;
+  bind(userId);
+  Object.assign(edits.folders, changed(byId(folders), byId(next)));
   folders = next;
-  localStorage.setItem(FOLDER_PREFIX + userId, JSON.stringify(next));
-  if (ready) push({ deck_folders: next });
+  store(FOLDER_PREFIX + userId, next);
+  keepUnsent(userId);
+  sync.soon();
 }
 
 export function persistProfileAssignments(userId: string, next: FolderAssignments) {
-  boundUser = userId;
+  bind(userId);
+  Object.assign(edits.assignments, changed(assignments, next));
   assignments = next;
-  localStorage.setItem(ASSIGN_PREFIX + userId, JSON.stringify(next));
-  if (ready) push({ deck_folder_assignments: next });
+  store(ASSIGN_PREFIX + userId, next);
+  keepUnsent(userId);
+  sync.soon();
 }
 
 export function noteListLayout(deckId: string, board: string, layout: ListColumnLayout) {
-  if (!boundUser || !ready) {
-    pendingLayouts.set(`${deckId}.${board}`, layout);
-    return;
-  }
+  edits.layouts[`${deckId}.${board}`] = layout;
   layouts = { ...layouts, [deckId]: { ...(layouts[deckId] ?? {}), [board]: layout } };
-  push({ list_layouts: layouts });
+  if (!boundUser) return;
+  keepUnsent(boundUser);
+  sync.soon();
 }

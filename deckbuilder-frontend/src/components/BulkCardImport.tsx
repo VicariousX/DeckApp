@@ -71,6 +71,19 @@ export function BulkCardImport({
     );
   }
 
+  async function readFile(file: File) {
+    setPreview(null);
+    setNotFound([]);
+    try {
+      const lines = namesFromTtsJson(await file.text()).map((c) => `${c.quantity} ${c.name}`);
+      if (!lines.length) throw new Error();
+      setError(null);
+      setText(lines.join("\n"));
+    } catch {
+      setError("No cards were found in that file. Choose a deck saved by Tabletop Simulator.");
+    }
+  }
+
   async function fetchLink() {
     const url = link.trim();
     if (!url) return;
@@ -145,10 +158,8 @@ export function BulkCardImport({
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
-                const raw = await file.text();
-                const lines = namesFromTtsJson(raw).map((c) => `${c.quantity} ${c.name}`);
-                setText(lines.join("\n"));
                 e.target.value = "";
+                await readFile(file);
               }}
             />
             <textarea
@@ -315,10 +326,8 @@ export function BulkCardImport({
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
-              const raw = await file.text();
-              const lines = namesFromTtsJson(raw).map((c) => `${c.quantity} ${c.name}`);
-              setText(lines.join("\n"));
               e.target.value = "";
+              await readFile(file);
             }}
           />
           <textarea

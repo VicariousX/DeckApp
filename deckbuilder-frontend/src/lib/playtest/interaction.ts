@@ -28,7 +28,6 @@ export function usePlayInteraction() {
   const [cascadeHit, setCascadeHit] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [libDestOpen, setLibDestOpen] = useState(false);
-  const [moveOpen, setMoveOpen] = useState(false);
   const lastClickRef = useRef({ id: "", at: 0 });
   const hoverRef = useRef<PlayCard | null>(null);
   const marqueeRef = useRef(marquee);
@@ -44,7 +43,6 @@ export function usePlayInteraction() {
     setLibMenu(null);
     setTableMenu(null);
     setBranch(null);
-    setMoveOpen(false);
     setLibDestOpen(false);
     setMode("idle");
   }, []);
@@ -92,8 +90,6 @@ export function usePlayInteraction() {
     setMarquee,
     libDestOpen,
     setLibDestOpen,
-    moveOpen,
-    setMoveOpen,
     lastClickRef,
     hoverRef,
     marqueeRef,

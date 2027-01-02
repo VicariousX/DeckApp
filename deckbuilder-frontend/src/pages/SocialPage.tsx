@@ -71,6 +71,7 @@ export function SocialPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [unread, setUnread] = useState<string[]>([]);
   const followThread = useRef(false);
+  const sending = useRef(false);
   const [lookup, setLookup] = useState("");
   const [groupName, setGroupName] = useState("");
   const [proposalTitle, setProposalTitle] = useState("");
@@ -82,6 +83,8 @@ export function SocialPage() {
   const [groupTab, setGroupTab] = useState<GroupTab>("formats");
   const [formatSub, setFormatSub] = useState<"list" | "propose">("list");
   const [viewingFormat, setViewingFormat] = useState("");
+  /** The group format just copied to the person's own. */
+  const [imported, setImported] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [reviewId, setReviewId] = useState("");
@@ -160,17 +163,63 @@ export function SocialPage() {
 
   useEffect(() => {
     if (!selectedGroup) return;
-    const saved = localStorage.getItem(`deckapp-group-format:${selectedGroup}`);
-    setFormatDraft(saved ? (JSON.parse(saved) as HouseFormat) : blankHouseFormat());
-    void listGroupFormats(selectedGroup).then(setGroupFormats);
+    // Answers for a group that was left must not land on the next one.
+    let left = false;
+    setFormatDraft(blankHouseFormat());
+    void listGroupFormats(selectedGroup).then((rows) => {
+      if (!left) setGroupFormats(rows);
+    });
     void Promise.all([listProposals(selectedGroup), listMembers(selectedGroup)]).then(async ([rows, memberRows]) => {
+      if (left) return;
       setProposals(rows);
       setMembers(memberRows);
-      setVotes(await listVotes(rows.map((r) => r.id)));
       setReviewId(rows.find((r) => (r.status ?? "open") === "open")?.id ?? "");
-      await learnNames(memberRows.map((m) => m.user_id));
+      const voteRows = await listVotes(rows.map((r) => r.id));
+      if (left) return;
+      setVotes(voteRows);
+      await learnNames([...memberRows.map((m) => m.user_id), ...rows.map((r) => r.author_id)]);
     });
+    return () => {
+      left = true;
+      setGroupFormats([]);
+      setProposals([]);
+      setMembers([]);
+      setVotes([]);
+    };
   }, [selectedGroup]);
+
+  const shownGroup = useRef(selectedGroup);
+  useEffect(() => {
+    shownGroup.current = selectedGroup;
+  }, [selectedGroup]);
+
+  /** Runs one change to the open group, says what went wrong, then shows the group as saved. */
+  async function changeGroup(change: (group: string) => PromiseLike<{ error?: { message: string } | null }>) {
+    const group = selectedGroup;
+    const { error: failed } = await change(group);
+    setError(failed?.message ?? null);
+    const [rows, memberRows, formatRows, groupRows] = await Promise.all([listProposals(group), listMembers(group), listGroupFormats(group), listGroups()]);
+    const voteRows = await listVotes(rows.map((r) => r.id));
+    setGroups(groupRows);
+    if (shownGroup.current !== group) return !failed;
+    setProposals(rows);
+    setMembers(memberRows);
+    setGroupFormats(formatRows);
+    setVotes(voteRows);
+    void learnNames([...memberRows.map((m) => m.user_id), ...rows.map((r) => r.author_id)]);
+    return !failed;
+  }
+
+  /** The format is saved first, so a failure leaves the submission open to try again. */
+  async function approve(proposal: Proposal) {
+    await changeGroup(async (group) => {
+      if (proposal.kind === "format" && user) {
+        const saved = await saveGroupFormat(group, user.id, proposal.payload as unknown as HouseFormat);
+        if (saved.error) return saved;
+      }
+      return setProposalStatus(proposal.id, "approved");
+    });
+  }
 
   useEffect(() => {
     if (!activeChat) return;
@@ -212,34 +261,34 @@ export function SocialPage() {
     if (!user || !groupName.trim()) return;
     const created = await createGroup(user.id, groupName.trim(), "");
     setError(created.error ?? null);
+    if (!created.id) return;
     setGroupName("");
+    setSelectedGroup(created.id);
     void refresh();
   }
 
   async function onPropose(e: FormEvent) {
     e.preventDefault();
     if (!user || !selectedGroup || !proposalTitle.trim()) return;
-    const created = await createProposal(selectedGroup, user.id, proposalTitle.trim(), proposalBody.trim(), "rule");
-    if (created.error) {
-      setError(created.error.message);
-      return;
-    }
-    setError(null);
+    const sent = await changeGroup((group) => createProposal(group, user.id, proposalTitle.trim(), proposalBody.trim(), "rule"));
+    if (!sent) return;
     setProposalTitle("");
     setProposalBody("");
-    setProposals(await listProposals(selectedGroup));
   }
 
   async function onSend(e: FormEvent) {
     e.preventDefault();
-    if (!user || !activeChat || !draft.trim()) return;
+    if (!user || !activeChat || !draft.trim() || sending.current) return;
+    sending.current = true;
     const sent = await sendMessage(activeChat, user.id, draft.trim());
+    sending.current = false;
     if (sent.error) {
       setError(sent.error.message);
       return;
     }
     setError(null);
-    setDraft("");
+    // Keep anything typed while it was sent.
+    setDraft((now) => (now === draft ? "" : now));
     await loadMessages(activeChat);
   }
 
@@ -293,7 +342,10 @@ export function SocialPage() {
                   </span>
                 </span>
                 {f.status === "pending" && f.addressee_id === user?.id && (
-                  <button type="button" className="btn-main" onClick={() => void acceptFriend(f.id).then(refresh)}>Accept</button>
+                  <button type="button" className="btn-main" onClick={() => void acceptFriend(f.id).then((res) => {
+                    setError(res.error?.message ?? null);
+                    return refresh();
+                  })}>Accept</button>
                 )}
               </li>
             ))}
@@ -337,9 +389,12 @@ export function SocialPage() {
                       <p>{group?.is_public === false ? "Private group" : "Public group"}</p>
                     </div>
                     <div className={styles.row}>
-                      <button type="button" className="btn-action" onClick={() => user && void joinGroup(user.id, selectedGroup, group?.is_public === false)}>
-                        {group?.is_public === false ? "Request to join" : "Join group"}
-                      </button>
+                      {!mine && (
+                        <button type="button" className="btn-action" onClick={() => void changeGroup((id) => joinGroup(user.id, id, group?.is_public === false))}>
+                          {group?.is_public === false ? "Request to join" : "Join group"}
+                        </button>
+                      )}
+                      {mine?.role === "pending" && <span className={styles.muted}>Request sent</span>}
                       <button type="button" className="btn-action" onClick={() => void openChat(joinGroupChat(selectedGroup))}>Join Group Chat</button>
                     </div>
                   </div>
@@ -371,12 +426,14 @@ export function SocialPage() {
                                       <button type="button" className={`btn-action ${styles.tab}`} onClick={() => setViewingFormat(viewingFormat === f.id ? "" : f.id)}>View rules</button>
                                       <button type="button" className={`btn-action ${styles.tab}`} onClick={() => {
                                         if (!user) return;
-                                        const imported = { ...f, id: crypto.randomUUID(), isPublic: false };
+                                        const copy = { ...f, id: crypto.randomUUID(), isPublic: false };
                                         const mine = loadHouseFormats();
-                                        saveHouseFormats([...mine.filter((row) => row.name !== imported.name), imported]);
-                                        void saveRemoteHouseFormat(user.id, imported);
-                                        setError(`Imported ${imported.name} to your formats.`);
-                                      }}>Import</button>
+                                        saveHouseFormats([...mine.filter((row) => row.name !== copy.name), copy]);
+                                        void saveRemoteHouseFormat(user.id, copy).then((res) => {
+                                          setError(res.error?.message ?? null);
+                                          if (!res.error) setImported(f.id);
+                                        });
+                                      }}>{imported === f.id ? "Imported" : "Import"}</button>
                                       <button type="button" className={`btn-action ${styles.tab}`} onClick={() => { setFormatDraft(f); setFormatSub("propose"); }}>Propose change</button>
                                     </div>
                                   </li>
@@ -415,12 +472,7 @@ export function SocialPage() {
                             onSave={() => {
                               if (!user) return;
                               void saveRemoteHouseFormat(user.id, formatDraft);
-                              void createProposal(selectedGroup, user.id, formatDraft.name, formatDraft.notes || "Format change", "format", formatDraft as unknown as Record<string, unknown>)
-                                .then((res) => {
-                                  setError(res.error?.message ?? null);
-                                  return listProposals(selectedGroup);
-                                })
-                                .then(setProposals);
+                              void changeGroup((group) => createProposal(group, user.id, formatDraft.name, formatDraft.notes || "Format change", "format", formatDraft as unknown as Record<string, unknown>));
                             }}
                           />
                         </>
@@ -458,15 +510,9 @@ export function SocialPage() {
                                   <div className={styles.menu}>
                                     <button className="btn-action" type="button" onClick={() => {
                                       setMenuOpen(false);
-                                      void setProposalStatus(review.id, "approved").then(async () => {
-                                        if (review.kind === "format" && user) {
-                                          await saveGroupFormat(selectedGroup, user.id, review.payload as unknown as HouseFormat);
-                                          setGroupFormats(await listGroupFormats(selectedGroup));
-                                        }
-                                        setProposals(await listProposals(selectedGroup));
-                                      });
+                                      void approve(review);
                                     }}>Approve</button>
-                                    <button className="btn-action is-danger" type="button" onClick={() => { setMenuOpen(false); void deleteProposal(review.id).then(() => listProposals(selectedGroup).then(setProposals)); }}>Remove</button>
+                                    <button className="btn-action is-danger" type="button" onClick={() => { setMenuOpen(false); void changeGroup(() => deleteProposal(review.id)); }}>Remove</button>
                                   </div>
                                 )}
                               </div>
@@ -488,8 +534,8 @@ export function SocialPage() {
                           )}
                           <p className={styles.muted}>{tally(review.id).filter((v) => v.vote === "yes").length} yes / {tally(review.id).filter((v) => v.vote === "no").length} no</p>
                           <div className={styles.row}>
-                            <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? ` ${styles.voteOn}` : ""}`} onClick={() => user && void vote(review.id, user.id, "yes").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote yes</button>
-                            <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? ` ${styles.voteOn}` : ""}`} onClick={() => user && void vote(review.id, user.id, "no").then(() => listVotes(proposals.map((r) => r.id)).then(setVotes))}>Vote no</button>
+                            <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? ` ${styles.voteOn}` : ""}`} onClick={() => void changeGroup(() => vote(review.id, user.id, "yes"))}>Vote yes</button>
+                            <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? ` ${styles.voteOn}` : ""}`} onClick={() => void changeGroup(() => vote(review.id, user.id, "no"))}>Vote no</button>
                           </div>
                         </article>
                       )}
@@ -498,7 +544,7 @@ export function SocialPage() {
                   {groupTab === "members" && (
                     <>
                       {isStaff && (
-                        <button type="button" className="btn-action" onClick={() => void setGroupPublic(selectedGroup, group?.is_public === false)}>
+                        <button type="button" className="btn-action" onClick={() => void changeGroup((id) => setGroupPublic(id, group?.is_public === false))}>
                           Make {group?.is_public === false ? "public" : "private"}
                         </button>
                       )}
@@ -508,10 +554,10 @@ export function SocialPage() {
                             <span>{names[m.user_id] || "Player"}</span>
                             <span className={styles.muted}>{m.role}</span>
                             {isStaff && m.role === "pending" && (
-                              <button type="button" className="btn-main" onClick={() => void setMemberRole(selectedGroup, m.user_id, "member").then(() => listMembers(selectedGroup).then(setMembers))}>Approve</button>
+                              <button type="button" className="btn-main" onClick={() => void changeGroup((id) => setMemberRole(id, m.user_id, "member"))}>Approve</button>
                             )}
                             {isStaff && m.role === "member" && (
-                              <button type="button" className="btn-action" onClick={() => void setMemberRole(selectedGroup, m.user_id, "admin").then(() => listMembers(selectedGroup).then(setMembers))}>Make admin</button>
+                              <button type="button" className="btn-action" onClick={() => void changeGroup((id) => setMemberRole(id, m.user_id, "admin"))}>Make admin</button>
                             )}
                           </li>
                         ))}

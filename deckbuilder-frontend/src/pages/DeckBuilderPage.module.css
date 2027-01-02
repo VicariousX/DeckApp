@@ -2635,16 +2635,6 @@
   letter-spacing: 0.02em;
 }
 
-.imageMoreBtn {
-  position: fixed;
-  z-index: 80;
-  width: 40px;
-  height: 40px;
-  font-size: 1.3rem;
-  font-weight: 800;
-  line-height: 1;
-  cursor: pointer;
-}
 
 @media (max-width: 768px) {
   .stackCard {

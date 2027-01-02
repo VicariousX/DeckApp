@@ -251,16 +251,3 @@ export function clausesIn(node: Node, category: string): Clause[] {
   }
   return node.items.flatMap((n) => clausesIn(n, category));
 }
-
-function stripCategory(node: Group, category: string): Group {
-  const items: Node[] = [];
-  for (const n of node.items) {
-    if (n.kind === "clause") {
-      if (n.category !== category) items.push(n);
-    } else {
-      const inner = stripCategory(n, category);
-      if (inner.items.length) items.push(inner);
-    }
-  }
-  return { ...node, items };
-}
