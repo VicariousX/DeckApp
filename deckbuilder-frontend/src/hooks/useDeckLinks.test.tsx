@@ -15,7 +15,7 @@ vi.mock("../services/mechanicMarkService", () => ({
   },
 }));
 const confirmed = vi.hoisted(() => ({ asked: [] as string[][], combos: [] as unknown[] }));
-vi.mock("../services/comboCheck", () => ({ confirmCombos: async (cards: string[]) => (confirmed.asked.push(cards), confirmed.combos) }));
+vi.mock("../services/comboCheck", () => ({ confirmCombos: async (cards: string[]) => (confirmed.asked.push(cards), { combos: confirmed.combos, complete: true }) }));
 const down = vi.hoisted(() => ({ from: () => { throw new Error("offline"); } }));
 vi.mock("../lib/supabaseClient", () => ({ supabase: down }));
 vi.mock("../lib/catalog/db", () => ({ getPreferredPrintsByOracle: async () => new Map() }));

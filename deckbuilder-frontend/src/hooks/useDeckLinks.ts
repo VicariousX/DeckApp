@@ -127,7 +127,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const pick = useCallback((card: DeckCard) => change((now) => toggleInDraft(now, linkCardOf(card))), [change]);
 
   return {
-    combos, loaded, error, inDeck, deckCards, links, shown, suggestions, found, check, saveFound, fits, counts, draft, focus,
+    combos, loaded, error, inDeck, deckCards, links, shown, suggestions, found, confirmed, check, saveFound, fits, counts, draft, focus,
     look: setFocus,
     start,
     edit: (id: string) => {

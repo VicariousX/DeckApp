@@ -364,3 +364,25 @@
     transition: none;
   }
 }
+
+/* On a result that Commander Spellbook lists. */
+.seal circle {
+  fill: var(--color-bg);
+  stroke: var(--link-combo);
+  stroke-width: 1.5;
+}
+
+.seal path {
+  fill: none;
+  stroke: var(--link-combo-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* One it doesn't list. */
+.hub[data-kind="combo"][data-potential] rect {
+  stroke: #2a1a00;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}

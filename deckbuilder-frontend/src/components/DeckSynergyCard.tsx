@@ -66,9 +66,9 @@ export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, o
           <p>
             {found.verified > 0 && <><strong>{found.verified} of {found.connected}</strong> connected cards are in links you made or kept. </>}
             {found.verified < found.connected && `${found.verified > 0 ? "The rest are" : "These connections are"} worked out from card marks and can be wrong.`}
-            {onWeb && found.verified < found.connected && " Keep the suggestions that are right, and they count in all your decks."}
+            {onWeb && found.verified < found.connected && " Keep the potential synergies that are right, and they count in all your decks."}
           </p>
-          {onWeb && found.verified < found.connected && <button type="button" className={`btn-action ${styles.more}`} onClick={() => onWeb()}>Check suggestions</button>}
+          {onWeb && found.verified < found.connected && <button type="button" className={`btn-action ${styles.more}`} onClick={() => onWeb()}>Check potential synergies</button>}
         </div>}
         <details className={styles.how}>
           <summary>How to read this</summary>

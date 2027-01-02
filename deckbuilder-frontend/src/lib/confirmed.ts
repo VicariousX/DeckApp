@@ -30,7 +30,7 @@ const PREFIX = "found:";
 export const isFound = (linkId: string) => linkId.startsWith(PREFIX);
 
 const lower = (cards: ComboCard[]) => new Set(cards.map((card) => card.oracle_id.toLowerCase()));
-const holds = (way: ComboCard[], found: ConfirmedCombo) => {
+export const holds = (way: ComboCard[], found: ConfirmedCombo) => {
   const ids = lower(way);
   return found.cards.every((id) => ids.has(id));
 };

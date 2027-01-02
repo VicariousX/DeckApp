@@ -1,0 +1,38 @@
+/* Combos are orange and synergies purple, as on the map. A solid edge is settled, a dashed one is not. */
+.tag {
+  --tint: var(--color-accent);
+  --ink: var(--color-text-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--tint) 65%, transparent);
+  border-radius: 99px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.tag[data-tag="verified"],
+.tag[data-tag="potential"],
+.tag[data-tag="combo"] {
+  --tint: var(--link-combo);
+  --ink: var(--link-combo-ink);
+}
+
+.tag[data-tag="verified"] {
+  border-color: var(--link-combo);
+  background: var(--link-combo);
+  color: #2a1a00;
+}
+
+.tag[data-tag="verified"]::before {
+  content: "✓" / "";
+}
+
+.tag[data-tag="potential"],
+.tag[data-tag="potential-synergy"] {
+  border-style: dashed;
+}

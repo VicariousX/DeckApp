@@ -9,13 +9,14 @@ import { useWebSpots } from "../../hooks/useWebSpots";
 import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
 import { cardsIn, kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import type { TakenCard } from "../../hooks/useDeckSuggestions";
-import type { FoundCombo } from "../../lib/confirmed";
+import type { ConfirmedCombo, FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
 import type { Reasons } from "../../lib/wording/reasons";
 import { bubblesOf } from "../../lib/web/bubbles";
 import { saidBy } from "../../lib/web/said";
 import { chainOf } from "../../lib/web/chain";
 import { drawn, linksMerge, shortName, slotOf, webGraph, wrapName, type WebGraph, type WebLink } from "../../lib/web/graph";
+import { standingsOf, tagOfLink, tagOfOutcome } from "../../lib/web/standing";
 import type { WebFocus } from "../../lib/web/view";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ExpandIcon, OutlineIcon, ShrinkIcon } from "../ToolIcons";
@@ -27,11 +28,11 @@ import { LinkWeb, type WebHandle } from "./LinkWeb";
 import { BubbleFoot, BubbleHead, ChosenBar, MapTold, MapTray, OutZone, PullGhost } from "./MapEdit";
 import styles from "./LinkWorkspace.module.css";
 
-/** Every combo is a synergy too, so the first one shows both. */
+/** Every combo is a synergy too. The last one is for those that are nothing more. */
 const KINDS: { id: ComboKind | "all"; label: string }[] = [
-  { id: "all", label: "Synergies" },
+  { id: "all", label: "All" },
   { id: "combo", label: "Combos" },
-  { id: "synergy", label: "Others" },
+  { id: "synergy", label: "Synergies" },
 ];
 const PHONE = 900;
 const OUTLINE = "deckapp.web.outline";
@@ -41,6 +42,7 @@ const PAYOFFS = "deckapp.web.payoffs";
 const COSTS = "deckapp.web.costs";
 const NOTHING = webGraph([]);
 const NO_CARDS: ComboCard[] = [];
+const NONE_LISTED: ConfirmedCombo[] = [];
 
 type Props = {
   /** Names this web, so its arrangement is found again. */
@@ -66,7 +68,7 @@ type Props = {
   edits: MapEdits;
   onAdd?: (card: ComboCard) => void;
   /** Confirmed combos the deck holds. They are in `combos` as well. */
-  found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void };
+  found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void; /** Every listed combo among the deck’s cards, and whether that is all of them. */ listed: ConfirmedCombo[]; sure: boolean };
   /** Guesses from card marks, drawn beside the links. They are in `combos` as well. */
   suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => () => void; taken: TakenCard[]; takeOut: (item: Suggestion, card: string) => () => void; takeApart: (item: Suggestion, from: string, to: string) => () => void; reasons: Reasons | null; putBack: (item: TakenCard) => void };
 };
@@ -160,6 +162,12 @@ export function LinkWorkspace({
     }
     return found;
   }, [tangled, reasons, shown, suggestions?.list]);
+
+  // Goes by the cards as they are on the map, so a change that isn't saved yet counts.
+  const listed = found?.listed ?? NONE_LISTED;
+  const sure = Boolean(found?.sure);
+  const standings = useMemo(() => standingsOf(combos, listed, deckCards ?? NO_CARDS, sure), [combos, listed, deckCards, sure]);
+  const tags = useMemo(() => new Set(shown.links.map((link) => tagOfLink(link.combo, standings).is)), [shown, standings]);
 
   const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => drawn(outcome, shown).gates.map((gate) => gate.op))), [shown]);
 
@@ -328,8 +336,8 @@ export function LinkWorkspace({
           </button>
         )}
         {suggestions && (suggestions.total > 0 || !suggestions.on) && (
-          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={suggestions.on} title="Synergies found from the marks on this deck’s cards" onClick={suggestions.toggle}>
-            Suggestions
+          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={suggestions.on} title="Worked out from the marks on this deck’s cards. They can be wrong" onClick={suggestions.toggle}>
+            Potential synergies
           </button>
         )}
         {!edit && <input
@@ -372,12 +380,13 @@ export function LinkWorkspace({
               <BubbleMap
                 graph={graph}
                 chain={chain}
+                standings={standings}
                 limits={costs && !edit ? limits : undefined}
                 pulled={pull && { ...pull.grip, over: pull.plan && "step" in pull.plan ? pull.place?.bubble : undefined, cards: pull.plan && "step" in pull.plan ? pull.plan.cards : [] }}
                 edit={changing ? {
                   chosen,
                   onPress: press,
-                  head: (outcome) => <BubbleHead editor={editor} link={outcome.id} />,
+                  head: (outcome) => <BubbleHead editor={editor} link={outcome.id} tag={tagOfOutcome(outcome, standings)} />,
                   foot: (outcome) => (
                     <BubbleFoot
                       editor={editor}
@@ -411,6 +420,7 @@ export function LinkWorkspace({
               <LinkWeb
                 ref={web}
                 graph={shown}
+                standings={standings}
                 spots={spots}
                 onMove={move}
                 focus={picked}
@@ -445,6 +455,7 @@ export function LinkWorkspace({
             {picked && !draft && !edit && (
               <LinkDetails
                 graph={graph}
+                standings={standings}
                 focus={picked}
                 onFocus={go}
                 onStart={(card) => onStart([card])}
@@ -481,20 +492,24 @@ export function LinkWorkspace({
             ) : !tangled ? (
               <ul className={styles.key} aria-label="Legend">
                 {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">One line, one combo</li>}
+                {tags.has("verified") && <li data-line="verified">Verified by Commander Spellbook</li>}
+                {tags.has("potential") && <li data-line="potential">Potential combo, not listed there</li>}
                 {marks.dots && <li data-line="dot">Three or more together</li>}
                 {marks.clusters && <li data-line="cluster">Any one of these</li>}
                 {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
                 {chain && <li data-line="payoff">What it gives, and who that helps</li>}
                 {inDeck && <li data-line="missing">Not in this deck</li>}
-                {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
+                {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Potential synergy</li>}
               </ul>
             ) : <ul className={styles.key} aria-label="Legend">
               {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">Needed for the result</li>}
-              {ops.has("all") && <li data-line="all"><b>{phone ? "and" : "both"}</b>All of these together</li>}
+              {tags.has("verified") && <li data-line="verified">Verified by Commander Spellbook</li>}
+                {tags.has("potential") && <li data-line="potential">Potential combo, not listed there</li>}
+                {ops.has("all") && <li data-line="all"><b>{phone ? "and" : "both"}</b>All of these together</li>}
               {ops.has("any") && <li data-line="any"><b>{phone ? "or" : "one of"}</b>Any one is enough</li>}
               {shown.links.some((link) => link.kind === "synergy") && <li data-line="synergy">Synergy</li>}
               {inDeck && <li data-line="missing">Not in this deck</li>}
-              {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Suggested</li>}
+              {suggestions?.on && suggestions.total > 0 && <li data-line="suggested">Potential synergy</li>}
               <li data-line="way">Widens toward the result</li>
               {[...shown.cards.values()].some((card) => card.degree > 1) && <li data-line="size"><i /><i />Bigger card, more links</li>}
             </ul>}
