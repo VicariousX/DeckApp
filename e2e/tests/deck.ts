@@ -84,7 +84,8 @@ const frames = (page: Page) => page.evaluate(() => new Promise((done) => request
 
 /** Press, move and let go with the mouse. `at` is where on the target, as a share of its size. */
 export async function drag(page: Page, from: Locator, to: Locator, at?: { x?: number; y?: number }) {
-  await from.scrollIntoViewIfNeeded();
+  // Scrolls to it and waits until it stands still, because the columns are laid out again after an edit.
+  await from.hover({ trial: true });
   const start = await middle(from);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -100,7 +101,8 @@ export async function drag(page: Page, from: Locator, to: Locator, at?: { x?: nu
 
 /** The same with a finger: hold until the card is picked up, then move. */
 export async function dragByTouch(page: Page, from: Locator, to: Locator) {
-  await from.scrollIntoViewIfNeeded();
+  // Scrolls to it and waits until it stands still, because the columns are laid out again after an edit.
+  await from.hover({ trial: true });
   const touch = await page.context().newCDPSession(page);
   const send = (type: "touchStart" | "touchMove" | "touchEnd", spot?: Spot) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: spot ? [spot] : [] });
   const start = await middle(from);
