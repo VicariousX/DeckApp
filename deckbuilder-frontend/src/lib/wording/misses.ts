@@ -615,6 +615,30 @@ function noSuchAbility(giver: Seen, taker: Seen): boolean {
   return !/untap ~/.test(taker.lines.join(" ")) || !/\badd\b/.test(taker.full) || (/\blands?\b|swamp|forest|island|mountain|plains/.test(giver.full) && !/nonland|permanent|artifact|creature/.test(giver.full));
 }
 
+/** It only uses its own power, or power above what is printed: another big creature is no help. */
+const usesOwnPower = (_: Seen, taker: Seen) =>
+  allFail(taker.lines, /\bpower\b/, (line) => /greater than (that creature's|its) base power/.test(line) || (taker.types.includes("creature") && !/(target|another|other|each|sacrificed|equipped|enchanted|that|those|attacking|a|of) creatures?\b|greatest|total|creatures you control|\byou control\b/.test(line)));
+
+/** What grows is only the card itself, and the other one counts only its own power. */
+const eachItsOwn = (giver: Seen, taker: Seen) =>
+  usesOwnPower(giver, taker) && allFail(giver.lines, /counters?\b|gets? \+|\bpower\b/, (line) => /^~ (enters|escapes) with|counters? on ~|^[^.]*~ gets \+/.test(line) && !/(target|another|other|each|equipped|enchanted|attacking|that) [^.]*creature[^.]*(counter|\+)|counters? on (it|that|target|another|each|up to|a creature)/.test(line));
+
+const NO_CREATURE = /^(?:[a-z-]+ )*?(foods?|clues?|treasures?|bloods?|maps?|gold|powerstones?|lands?|enchantments?|auras?|equipment|plains|islands?|swamps?|mountains?|forests?|deserts?|towns?|caves?|shrines?)$/;
+
+/** It sacrifices only Food, lands and such, so no creature dies. */
+const killsNoCreature = (giver: Seen) =>
+  !/destroy|damage|fights?\b|\bdies\b|exploit|devour|casualty|emerge|gets? -|-1\/-1/.test(giver.full) && allFail(giver.lines, /sacrific/, (line) => {
+    const nouns = phrases(line, WORTH);
+    return nouns.length > 0 && nouns.every((noun) => (/^(~|it)$/.test(noun) ? !giver.types.includes("creature") : NO_CREATURE.test(noun)));
+  });
+
+/** It makes spells of another kind cheaper. */
+const cheapensOthers = (giver: Seen, taker: Seen) =>
+  !isPermanent(taker) && allFail(giver.lines, /costs? [^.]*less/, (line) => {
+    const nouns = phrases(line, /(?:^|, |and )((?:[a-z-]+,? ){1,6})spells? you cast\b[^.]*less/g);
+    return nouns.length > 0 && nouns.every((noun) => isNone(`${noun}spell`, taker));
+  });
+
 /** The wipe doesn't touch your side, or what is given doesn't stop it. */
 function keepsNothing(giver: Seen, taker: Seen): boolean {
   const lines = taker.lines.filter((line) => /\b(all|each|every|creatures?)\b/.test(line) && /destroy|deals? [^.]*damage|exile|gets? -|sacrifices|owner/.test(line));
@@ -655,7 +679,7 @@ const RULES: Record<string, Rule[]> = {
   "cast-again": [cannotCast, returnsTheirs],
   spells: [cannotCast, cannotHold, (_, taker) => copiesOnlyItself(taker)],
   "is-copied": [cannotCopy, copiesOnlyItself],
-  cheaper: [cheapensItself],
+  cheaper: [cheapensItself, cheapensOthers],
   aura: [enchantsNoCreature],
   "go-wide": [noSuchCrowd],
   attackers: [noSuchCrowd],
@@ -672,7 +696,7 @@ const RULES: Record<string, Rule[]> = {
   "becomes-tapped": [tapsYours],
   "damage-more": [doublesCombatOnly],
   "tap-untap": [neverTaps, cannotUntap, untapsNoLand],
-  power: [raisedTooLate, onlyTougher],
+  power: [raisedTooLate, onlyTougher, eachItsOwn],
   mill: [millsSomeoneElse],
   "creature-damaged": [takesItItself],
   "noncombat-damage": [nothingToEnchant],
@@ -686,6 +710,8 @@ const RULES: Record<string, Rule[]> = {
   "opp-draw": [onlyYourHand],
   sturdy: [protectsOther],
   abilities: [noSuchAbility],
+  death: [killsNoCreature],
+  size: [usesOwnPower],
   "board-kept": [keepsNothing],
   "given-away": [givesOther],
   tokens: [noSuchToken],

@@ -293,6 +293,12 @@ const reader = readerOf([
   card("Zacama, Primal Calamity", "Legendary Creature — Elder Dinosaur", 9, "Reach, vigilance, trample\nWhen Zacama enters, if you cast it, untap all lands you control.\n{2}{R}: Zacama deals 3 damage to target creature.\n{2}{G}: Destroy target artifact or enchantment.\n{2}{W}: You gain 3 life."),
   card("Blasphemous Act", "Sorcery", 9, "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."),
   card("Toralf, God of Fury", "Legendary Creature — God", 4, "Toralf, God of Fury | Legendary Creature — God\nTrample\nWhenever a creature or planeswalker an opponent controls is dealt excess noncombat damage, Toralf deals damage equal to the excess to any target other than that permanent."),
+  card("Blood Artist", "Creature — Vampire", 2, "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life."),
+  card("Woe Strider", "Creature — Horror", 3, "When this creature enters, create a 0/1 white Goat creature token.\nSacrifice another creature: Scry 1.\nEscape—{3}{B}{B}, Exile four other cards from your graveyard.\nThis creature escapes with two +1/+1 counters on it."),
+  card("Elenda's Hierophant", "Creature — Vampire Cleric", 3, "Flying\nWhenever you gain life, put a +1/+1 counter on this creature.\nWhen this creature dies, create X 1/1 white Vampire creature tokens with lifelink, where X is its power."),
+  card("Ghalta, Primal Hunger", "Legendary Creature — Elder Dinosaur", 12, "This spell costs {X} less to cast, where X is the total power of creatures you control.\nTrample"),
+  card("Jukai Naturalist", "Enchantment Creature — Human Monk", 2, "Lifelink\nEnchantment spells you cast cost {1} less to cast."),
+  card("Forge of Heroes", "Land", 0, "{T}: Add {C}.\n{T}: Choose target commander that entered this turn. Put a +1/+1 counter on it if it's a creature and a loyalty counter on it if it's a planeswalker."),
 ]);
 
 it.each([
@@ -387,6 +393,10 @@ it.each([
   ["given-away", "Wrong Turn", "Demonic Pact"],
   ["sturdy", "Brash Taunter", "Boros Reckoner"],
   ["enters-ability", "Glint Hawk", "Mulldrifter"],
+  ["death", "Samwise Gamgee", "Blood Artist"],
+  ["power", "Woe Strider", "Elenda's Hierophant"],
+  ["size", "Ghalta, Primal Hunger", "Elenda's Hierophant"],
+  ["cheaper", "Jukai Naturalist", "Flusterstorm"],
 ])("parts a pair the words rule out, %s: %s and %s", (theme, from, to) => expect(reader.denies(from.toLowerCase(), to.toLowerCase(), theme)).toBe(true));
 
 it.each([
@@ -464,4 +474,8 @@ it.each([
   ["enters-ability", "Temur Sabertooth", "Mulldrifter"],
   ["enters-ability", "Temur Sabertooth", "Zacama, Primal Calamity"],
   ["creature-damaged", "Blasphemous Act", "Toralf, God of Fury"],
+  ["death", "Viscera Seer", "Blood Artist"],
+  ["power", "Forge of Heroes", "Elenda's Hierophant"],
+  ["size", "Ghalta, Primal Hunger", "Greater Good"],
+  ["cheaper", "Goblin Electromancer", "Flusterstorm"],
 ])("keeps a pair that helps, %s: %s and %s", (theme, from, to) => expect(reader.denies(from.toLowerCase(), to.toLowerCase(), theme)).toBe(false));
