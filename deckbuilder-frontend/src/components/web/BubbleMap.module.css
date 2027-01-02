@@ -148,6 +148,16 @@
   text-anchor: middle;
 }
 
+/* What limits it: once a turn, or what it costs each time. */
+.card .limit rect {
+  fill: var(--color-bg);
+  stroke: var(--color-border-strong);
+}
+
+.card .limit text {
+  font-size: 11.5px;
+}
+
 .card[data-missing] image {
   opacity: 0.5;
 }

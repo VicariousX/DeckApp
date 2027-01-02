@@ -211,16 +211,23 @@ export function readMarks(marks: CommunityMark[], out: TakenOut[] = []) {
 
 /** Whether the first card helps the second by what their text says. Ids are in small letters. */
 export type Agrees = (from: string, to: string) => boolean;
+export type ByText = {
+  agrees: Agrees;
+  /** Whether their text says that in this theme the first does not help the second. */
+  denies?: (from: string, to: string, theme: string) => boolean;
+};
+const NO_TEXT: ByText = { agrees: () => false };
 /** What a card counts for when only its marks say it works here. Links its text bears out are right more often. */
 const MARKS_ONLY = 0.5;
 
 /**
  * The themes found in a deck: first the ones the cards' text bears out, each time strongest first.
- * The text only sorts. It misses much, so what it doesn't bear out is still shown. Pairs that are
+ * The text misses much, so what it doesn't bear out is still shown, and only what it contradicts is
+ * left out: tokens don't help a card that waits for Equipment. Pairs that are
  * already in the person's own links are left out, and a theme they dealt with only comes back for
  * cards that are new in it. What they kept, hid and took out before moves things up or down.
  */
-export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, agrees: Agrees = () => false, out: TakenOut[] = [], taste: Taste = NO_TASTE): Suggestion[] {
+export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, { agrees, denies }: ByText = NO_TEXT, out: TakenOut[] = [], taste: Taste = NO_TASTE): Suggestion[] {
   const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
   const { read, causes, benefits } = readMarks(marks, out);
   const taken = takenFrom(out);
@@ -235,6 +242,8 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     const has = new Set(into?.columns.flatMap((column) => column.cards.map(idOf)));
     const doubted = doubtedMarks(theme, out, { causes, benefits }, into);
     const dropped = new Set(taste.dropped[theme.id]);
+    /** Two cards that don't go together here: the person said so, or their text does. */
+    const parted = (from: string, to: string) => taken.pair(theme.id, from, to) || Boolean(denies?.(from, to, theme.id));
     const gains: { piece: DeckPiece; why: string; mark?: string }[] = [];
     const feeds: { piece: DeckPiece; why: string; mark?: string; marked: boolean }[] = [];
     /** In it for the same reason as cards the person took out, or left out themselves before. */
@@ -257,7 +266,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       const givers = cards.filter(({ card }) => part(card).feed).map(({ card }) => idOf(card));
       for (const { piece } of gains) {
         for (const giver of givers) {
-          if (taken.pair(theme.id, giver, idOf(piece.card))) continue;
+          if (parted(giver, idOf(piece.card))) continue;
           const key = `${giver}>${idOf(piece.card)}`;
           helps.set(key, (helps.get(key) ?? new Set()).add(theme.id));
         }
@@ -266,7 +275,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     const done = new Set(settled[theme.id]);
     const open = (a: DeckPiece, b: DeckPiece) => {
       const [x, y] = [idOf(a.card), idOf(b.card)];
-      return !taken.pair(theme.id, x, y) && !known.has(pair(x, y)) && !(done.has(x) && done.has(y));
+      return !parted(x, y) && !known.has(pair(x, y)) && !(done.has(x) && done.has(y));
     };
     const fresh = ({ piece }: { piece: DeckPiece }) => !has.has(idOf(piece.card));
     const cheap = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => a.piece.cmc - b.piece.cmc || a.piece.card.name.localeCompare(b.piece.card.name);
@@ -282,13 +291,13 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     const right = gains.filter((gain) => feeds.some((feed) => open(feed.piece, gain.piece))).sort((a, b) => first(a, b) || cheap(a, b));
     if (!left.length || !right.length) continue;
     const side = wide[theme.id] ?? SIDE;
-    const parted = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => taken.pair(theme.id, idOf(a.piece.card), idOf(b.piece.card));
+    const goes = (feed: { piece: DeckPiece }, gain: { piece: DeckPiece }) => !parted(idOf(feed.piece.card), idOf(gain.piece.card));
     const shown = { left: left.slice(0, side), right: right.slice(0, side) };
     // One that goes with none of the cards that fit beside it would stand there alone.
-    shown.right = shown.right.filter((gain) => shown.left.some((feed) => !parted(feed, gain)));
-    shown.left = shown.left.filter((feed) => shown.right.some((gain) => !parted(feed, gain)));
+    shown.right = shown.right.filter((gain) => shown.left.some((feed) => goes(feed, gain)));
+    shown.left = shown.left.filter((feed) => shown.right.some((gain) => goes(feed, gain)));
     if (!shown.left.length) continue;
-    const link = (left: typeof feeds, right: typeof gains) => withoutPairs(asLink(theme, left, right), (a, b) => taken.pair(theme.id, a, b));
+    const link = (left: typeof feeds, right: typeof gains) => withoutPairs(asLink(theme, left, right), parted);
     const { factor, last, hiddenIn } = liking(taste, theme.id, Boolean(into));
     found.push({
       id: theme.id,
@@ -432,18 +441,19 @@ function withoutPairs(link: ComboLock, parted: (from: string, to: string) => boo
   return links.length === pairs.length ? link : { ...link, links };
 }
 
-/** A link kept from this theme before, unless its pairs were picked by hand since. */
+/** A link kept from this theme before. */
 const isThemeLink = (link: ComboLock, name: string) =>
-  link.kind === "synergy" && !link.links && link.name === name && link.columns.length === 2 && [[FEEDS, GAINS], EARLIER].some((names) => link.columns.every((part, i) => part.label === names[i]));
+  link.kind === "synergy" && link.name === name && link.columns.length === 2 && [[FEEDS, GAINS], EARLIER].some((names) => link.columns.every((part, i) => part.label === names[i]));
 
-/** The person's own link with a suggestion's cards in it as well. */
+/** The person's own link with a suggestion's cards in it as well. Pairs of cards it had already stay as they were. */
 export function joinTheme(link: ComboLock, suggested: ComboLock): ComboLock {
-  const has = new Set(link.columns.flatMap((column) => column.cards.map(idOf)));
-  return {
-    ...link,
-    columns: link.columns.map((column, i) => ({ ...column, cards: [...column.cards, ...(suggested.columns[i]?.cards ?? []).filter((card) => !has.has(idOf(card)))] })),
-    updated_at: new Date().toISOString(),
-  };
+  const had = new Set(link.columns.flatMap((column) => column.cards.map(idOf)));
+  const columns = link.columns.map((column, i) => ({ ...column, cards: [...column.cards, ...(suggested.columns[i]?.cards ?? []).filter((card) => !had.has(idOf(card)))] }));
+  const next = { ...link, columns, updated_at: new Date().toISOString() };
+  if (!link.links && !suggested.links) return next;
+  const offered = new Set(suggested.columns.flatMap((column) => column.cards.map(idOf)));
+  const [own, others] = [worksIn(link), worksIn(suggested)];
+  return withoutPairs({ ...next, links: undefined }, (a, b) => (had.has(a) && had.has(b) ? !own(a, b) : offered.has(a) && offered.has(b) && !others(a, b)));
 }
 
 const guess = (id: string, name: string, kind: ComboKind, parts: [string, ComboCard[]][]): ComboLock => ({

@@ -74,7 +74,7 @@ export function useDeckSuggestions(userId: string | null, deckId: string | null,
     if (!open || !marks || !worded) return [];
     const settled = { ...dealt.kept };
     for (const [id, was] of Object.entries(dealt.hidden)) settled[id] = [...(settled[id] ?? []), ...was];
-    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide, reasons?.agrees, out, tasteOf(deckId, dealt));
+    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide, reasons ?? undefined, out, tasteOf(deckId, dealt));
   }, [open, marks, worded, reasons, played, mine, dealt, wide, out, catalog, deckId]);
   const list = useMemo(() => (on ? found.slice(0, every ? undefined : AT_ONCE) : []), [on, found, every]);
 

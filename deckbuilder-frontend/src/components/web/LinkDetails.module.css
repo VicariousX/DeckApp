@@ -186,10 +186,40 @@
 }
 
 /* The card's own words, under its name. */
+.said {
+  margin: 0 0 0.5rem;
+}
+
+.said ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.said li {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.said li img {
+  display: inline-block;
+  margin: 0 1px;
+  vertical-align: -1px;
+}
+
+.unsaid {
+  margin: 0 0 0.5rem;
+}
+
 .quote,
 .unsaid {
   display: block;
-  margin: 0 0 0.5rem;
   padding-left: 0.6rem;
   color: var(--color-text-muted);
   font-size: 0.82rem;

@@ -13,6 +13,7 @@ import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
 import type { Reasons } from "../../lib/wording/reasons";
 import { bubblesOf } from "../../lib/web/bubbles";
+import { saidBy } from "../../lib/web/said";
 import { chainOf } from "../../lib/web/chain";
 import { drawn, linksMerge, shortName, slotOf, webGraph, wrapName, type WebGraph, type WebLink } from "../../lib/web/graph";
 import type { WebFocus } from "../../lib/web/view";
@@ -37,6 +38,7 @@ const OUTLINE = "deckapp.web.outline";
 const APART = "deckapp.web.apart";
 const VIEW = "deckapp.web.view";
 const PAYOFFS = "deckapp.web.payoffs";
+const COSTS = "deckapp.web.costs";
 const NOTHING = webGraph([]);
 const NO_CARDS: ComboCard[] = [];
 
@@ -138,6 +140,26 @@ export function LinkWorkspace({
     }
     return { ...shown, cards };
   }, [shown, chain]);
+
+  /** What limits each card where it stands, such as once a turn. Only the strictest is on the map. */
+  const [costs, setCosts] = useState(() => localStorage.getItem(COSTS) !== "0");
+  const reasons = suggestions?.reasons;
+  const limits = useMemo(() => {
+    const found = new Map<string, string>();
+    if (tangled || !reasons) return found;
+    for (const outcome of shown.outcomes) {
+      for (const link of outcome.links) {
+        const guess = link.suggested ? suggestions?.list.find((item) => item.combo.id === link.id) : undefined;
+        for (const card of link.cards) {
+          const key = `${outcome.id} ${card}`;
+          const line = found.has(key) ? null : saidBy(reasons, link.combo, card, guess);
+          const [limit] = line ? reasons.limits(card, line) : [];
+          if (limit) found.set(key, limit.short);
+        }
+      }
+    }
+    return found;
+  }, [tangled, reasons, shown, suggestions?.list]);
 
   const ops = useMemo(() => new Set(shown.outcomes.flatMap((outcome) => drawn(outcome, shown).gates.map((gate) => gate.op))), [shown]);
 
@@ -286,6 +308,20 @@ export function LinkWorkspace({
             Payoffs
           </button>
         )}
+        {!tangled && !edit && limits.size > 0 && (
+          <button
+            type="button"
+            className={`btn-choice ${styles.tool}`}
+            aria-pressed={costs}
+            title="What each card costs to use, and how often it works"
+            onClick={() => {
+              setCosts(!costs);
+              localStorage.setItem(COSTS, costs ? "0" : "1");
+            }}
+          >
+            Costs
+          </button>
+        )}
         {merges && (
           <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Combos with the same result stand together as one" onClick={toggleMerge}>
             Merge results
@@ -336,6 +372,7 @@ export function LinkWorkspace({
               <BubbleMap
                 graph={graph}
                 chain={chain}
+                limits={costs && !edit ? limits : undefined}
                 pulled={pull && { ...pull.grip, over: pull.plan && "step" in pull.plan ? pull.place?.bubble : undefined, cards: pull.plan && "step" in pull.plan ? pull.plan.cards : [] }}
                 edit={changing ? {
                   chosen,

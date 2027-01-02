@@ -22,6 +22,8 @@ type Props = {
   onHover: (card: string | null, at?: DOMRect) => void;
   /** What the combos lead to. Null where nothing here is helped by them, or it is turned off. */
   chain: Chain | null;
+  /** What limits a card in a bubble, by both their ids. */
+  limits?: ReadonlyMap<string, string>;
   /** The card that is being pulled, and what a drop would change. */
   pulled?: { card: string; from?: string; over?: string; cards: string[] } | null;
   /** While links are changed here. A press then says where it was, and the bubbles keep their order. */
@@ -111,7 +113,7 @@ function useArrows(columns: number, key: unknown) {
 }
 
 /** Every result as a bubble, with the combos that give it as lines inside. A card stands in each bubble it has a part in. */
-export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered, onHover, chain, pulled, edit }: Props) {
+export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered, onHover, chain, limits, pulled, edit }: Props) {
   const clip = useId();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -397,6 +399,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
                   clip={clip}
                   marked={lit === id || hovered === id || (pulled?.over === outcome.id && pulled.cards.includes(id)) || (picked ? picked.has(id) : edit ? edit.chosen?.card === id && edit.chosen.from === outcome.id : focus?.card === id)}
                   faint={Boolean(on && !on.cards.has(id)) || (pulled?.card === id && pulled.from === outcome.id)}
+                  limit={limits?.get(`${outcome.id} ${id}`)}
                   pull={!picked && (Boolean(edit) || outcome.suggested)}
                 />
               ))}
@@ -410,7 +413,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
   }
 }
 
-function Card({ card, x, y, clip, marked, faint, pull }: { card: WebCard; x: number; y: number; clip: string; marked: boolean; faint: boolean; /** Can be dragged. */ pull?: boolean }) {
+function Card({ card, x, y, clip, marked, faint, limit, pull }: { card: WebCard; x: number; y: number; clip: string; marked: boolean; faint: boolean; limit?: string; /** Can be dragged. */ pull?: boolean }) {
   return (
     <g
       className={styles.card}
@@ -422,11 +425,17 @@ function Card({ card, x, y, clip, marked, faint, pull }: { card: WebCard; x: num
       data-missing={card.missing || undefined}
       role="button"
       tabIndex={0}
-      aria-label={`${card.card.name}${card.missing ? ", not in this deck" : ""}`}
+      aria-label={`${card.card.name}${card.missing ? ", not in this deck" : ""}${limit ? `, ${limit}` : ""}`}
     >
       <circle r={CARD_R} className={styles.back} />
       <image href={linkArtOf(card.card)} x={-CARD_R * 1.37} y={-CARD_R} width={CARD_R * 2.74} height={CARD_R * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />
       <circle r={CARD_R} className={styles.edge} />
+      {limit && (
+        <g className={styles.limit} transform={`translate(0 ${CARD_R - 9})`} aria-hidden>
+          <rect x={-(limit.length * 3.4 + 8)} y={-9} width={limit.length * 6.8 + 16} height={18} rx={9} />
+          <text y={4}>{limit}</text>
+        </g>
+      )}
       <text>{card.lines.map((text, i) => <tspan key={i} x={0} y={CARD_R + 17 + i * 15}>{text}</tspan>)}</text>
     </g>
   );
