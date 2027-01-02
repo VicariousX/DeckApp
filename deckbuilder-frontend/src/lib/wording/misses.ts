@@ -643,6 +643,13 @@ const cheapensOthers = (giver: Seen, taker: Seen) =>
 const fightsItself = (_: Seen, taker: Seen) =>
   allFail(taker.lines, /\bfights?\b|damage equal to (its|~'s) power/, (line) => /(~|\bit) (fights|deals damage equal)/.test(line) && !/target creature you control|another|each|creatures? you control|equipped|enchanted/.test(line)) && taker.types.includes("creature");
 
+/** It keeps your opponents from losing, and not you. */
+const savesOthers = (giver: Seen) => !/you (don't|can't) lose|would lose the game|life total can't change|(don't|can't) lose the game for|reduces? it to 1/.test(giver.full);
+
+/** The other card takes the damage itself, and this one stops only its own. */
+const shieldsItself = (giver: Seen, taker: Seen) =>
+  allFail(taker.lines, /dealt (to|this turn)[^.]* instead/, (line) => /is dealt to ~ instead/.test(line)) && allFail(giver.lines, /prevent/, (line) => /dealt to ~/.test(line));
+
 /** The wipe doesn't touch your side, or what is given doesn't stop it. */
 function keepsNothing(giver: Seen, taker: Seen): boolean {
   const lines = taker.lines.filter((line) => /\b(all|each|every|creatures?)\b/.test(line) && /destroy|deals? [^.]*damage|exile|gets? -|sacrifices|owner/.test(line));
@@ -715,6 +722,8 @@ const RULES: Record<string, Rule[]> = {
   sturdy: [protectsOther],
   abilities: [noSuchAbility],
   death: [killsNoCreature],
+  "no-loss": [savesOthers],
+  proof: [shieldsItself],
   size: [usesOwnPower, fightsItself],
   "board-kept": [keepsNothing],
   "given-away": [givesOther],

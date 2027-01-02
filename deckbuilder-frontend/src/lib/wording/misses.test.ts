@@ -304,6 +304,11 @@ const reader = readerOf([
   card("Weaver of Harmony", "Enchantment Creature — Snake Druid", 2, "Other enchantment creatures you control get +1/+1.\n{G}, {T}: Copy target activated or triggered ability you control from an enchantment source. You may choose new targets for the copy."),
   card("Bite Down", "Instant", 2, "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."),
   card("Role Reversal", "Sorcery", 3, "Exchange control of two target permanents that share a permanent type."),
+  card("Abyssal Persecutor", "Creature — Demon", 4, "Flying, trample\nYou can't win the game and your opponents can't lose the game."),
+  card("Final Fortune", "Instant", 2, "Take an extra turn after this one. At the beginning of that turn's end step, you lose the game."),
+  card("Cho-Manno, Revolutionary", "Legendary Creature — Human Rebel", 4, "Prevent all damage that would be dealt to Cho-Manno."),
+  card("Platinum Angel", "Artifact Creature — Angel", 7, "Flying\nYou can't lose the game and your opponents can't win the game."),
+  card("Pariah", "Enchantment — Aura", 3, "Enchant creature\nAll damage that would be dealt to you is dealt to enchanted creature instead."),
 ]);
 
 it.each([
@@ -405,6 +410,8 @@ it.each([
   ["size", "Ghalta, Primal Hunger", "Voracious Hydra"],
   ["given-away", "Switcheroo", "Demonic Pact"],
   ["abilities", "Weaver of Harmony", "Birthing Pod"],
+  ["no-loss", "Abyssal Persecutor", "Final Fortune"],
+  ["proof", "Cho-Manno, Revolutionary", "Palisade Giant"],
 ])("parts a pair the words rule out, %s: %s and %s", (theme, from, to) => expect(reader.denies(from.toLowerCase(), to.toLowerCase(), theme)).toBe(true));
 
 it.each([
@@ -488,4 +495,6 @@ it.each([
   ["cheaper", "Goblin Electromancer", "Flusterstorm"],
   ["size", "Ghalta, Primal Hunger", "Bite Down"],
   ["given-away", "Role Reversal", "Demonic Pact"],
+  ["no-loss", "Platinum Angel", "Final Fortune"],
+  ["proof", "Cho-Manno, Revolutionary", "Pariah"],
 ])("keeps a pair that helps, %s: %s and %s", (theme, from, to) => expect(reader.denies(from.toLowerCase(), to.toLowerCase(), theme)).toBe(false));

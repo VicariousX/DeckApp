@@ -182,6 +182,13 @@ has("gives-your-own", "gives-away", "cause", "Gives something you control to ano
 has("every-combat", "combat-start", "benefit", "Happens in every combat on your turn", /at the beginning of (each )?combat(,| on your turn)/, { not: /first combat/ });
 has("damage-again", "hits-again", "cause", "Can damage a chosen creature again and again",
   /(whenever [^.\n]*|:|\n[+−]\d+:) ?~ deals? (\d+|x|that much) damage to (any target|target creature|up to one target creature)/, { unless: ["ping", "fight", "bite"], not: /sacrifice ~|when ~ (enters|dies)|^\{?[^\n]*exile ~/ });
+has("big-damage", "big-hit", "cause", "Can deal a lot of damage to a creature you choose",
+  /deals? (x|[6-9]|\d\d) damage (to (any target|target creature)(?![^.\n]*(you don't control|opponent controls))|divided as you choose among)/, { unless: ["hits-again"] });
+has("loses-you-the-game", "deadly-cost", "benefit", "Can lose you the game", /(?<!(don't|would) )(?<!if )you lose the game(?! for)/, { not: /don't lose the game for/ });
+has("takes-counters-off", "counter-off", "cause", "Takes counters off other permanents", /remove (a|all|x|up to \w+) counters? from (target|a|any) (?!\w+ ?card)/);
+has("fading-away", "bad-counters", "benefit", "Its counters make it leave", /(^|\n)(cumulative upkeep|vanishing|fading|persist)\b/);
+has("no-damage", "damage-proof", "cause", "Takes no damage, or keeps your creatures from taking any",
+  /prevent all (combat |noncombat )?damage that would be dealt to (~|enchanted creature|equipped creature|(other )?creatures you control)(?! and)/);
 has("attacks-again", "attack-again", "cause", "Doubles attack triggers", /attack[^.\n]* causes? a triggered ability[^.\n]*additional time/);
 has("triggers-again", "additional-trigger", "cause", "Makes abilities trigger again", /triggers? an additional time|triggers? (two|twice)/);
 custom("x-spell", "x-spell", "cause", "Has X in its cost", ({ card }) => (/\{X\}/i.test(card.cost) ? 0 : null));
