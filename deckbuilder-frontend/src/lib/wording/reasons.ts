@@ -24,7 +24,7 @@ export function reasonsOf(cards: ScryfallCard[]): Reasons {
   const reader = readerOf(
     cards.filter((card) => card.oracle_id).map((card) => {
       const faces = card.card_faces?.some((face) => face.oracle_text) ? card.card_faces : [card];
-      return { id: card.oracle_id!.toLowerCase(), name: card.name, cmc: card.cmc ?? 0, power: card.power ?? faces[0]?.power, faces: faces.map((face) => ({ type: face.type_line ?? "", text: face.oracle_text ?? "" })) };
+      return { id: card.oracle_id!.toLowerCase(), name: card.name, cmc: card.cmc ?? 0, power: card.power ?? faces[0]?.power, colors: card.colors ?? faces[0]?.colors, faces: faces.map((face) => ({ type: face.type_line ?? "", text: face.oracle_text ?? "" })) };
     })
   );
   const readings = new Map<string, ReturnType<typeof readCard>>();
