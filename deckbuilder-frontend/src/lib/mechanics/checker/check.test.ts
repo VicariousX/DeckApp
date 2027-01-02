@@ -31,6 +31,12 @@ describe("Reading a card's wording", () => {
     expect(says(drifter).filter((mark) => mark.startsWith("aristocrats"))).toEqual([]);
   });
 
+  it("asks for Cost reduction only when other cards get cheaper", () => {
+    expect(says(card("Goblin Electromancer", "Creature — Goblin Wizard", "Instant and sorcery spells you cast cost {1} less to cast."))).toContain("cost-reduce cause");
+    expect(says(card("Price of Fame", "Instant", "This spell costs {2} less to cast if it targets a legendary creature.\nDestroy target creature.\nSurveil 2."))).not.toContain("cost-reduce cause");
+    expect(says(card("Bite Down on Crime", "Sorcery", "As an additional cost to cast this spell, you may collect evidence 6. This spell costs {2} less to cast if evidence was collected."))).not.toContain("cost-reduce cause");
+  });
+
   it("tells what kind of token a card makes, and what it waits for", () => {
     expect(says(card("Tireless Tracker", "Creature — Human Scout", "Whenever a land you control enters, investigate."))).toContain("artifact-tokens cause");
     expect(says(card("Monstrous Rage", "Instant", "Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it."))).toContain("enchantment-tokens cause");
