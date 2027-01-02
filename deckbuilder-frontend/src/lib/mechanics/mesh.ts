@@ -186,7 +186,7 @@ keyword-counters > counter-any modified
 charge > counter-any charge + charge counter-more $ counter-more
 energy > energy + energy
 bite > targeted $ power deathtouch size
-must-block >  $ deathtouch power
+must-block >  $ deathtouch
 wheels > draw discard graveyard opp-draw opp-discard
 lands-matter > lands-matter + lands-matter
 convoke > becomes-tapped $ go-wide

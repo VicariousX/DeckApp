@@ -41,7 +41,9 @@ const phrases = (line: string, pattern: RegExp) => [...line.matchAll(pattern)].m
 function isNone(phrase: string, card: { types: string[]; subs: string[]; legendary: boolean; changeling: boolean; cmc: number; colors?: string[] }): boolean {
   const it = who(phrase);
   if (it.colors && card.colors && !it.colors.some((color) => (color === "colorless" ? !card.colors!.length : color === "multicolored" ? card.colors!.length > 1 : card.colors!.includes(color))) && !(it.subs && / or /.test(phrase))) return true;
-  const wrongType = Boolean(it.types) && !shares(it.types, card.types);
+  // An "artifact creature" is both.
+  const both = / or |,|and\/or/.test(phrase) ? undefined : phrase.match(/\b(artifact|enchantment|land) creatures?\b/)?.[1];
+  const wrongType = Boolean(it.types) && (!shares(it.types, card.types) || Boolean(both && !card.types.includes(both)));
   const wrongKind = Boolean(it.subs) && !card.changeling && !shares(it.subs, card.subs);
   // "Artifact or Dragon" is met by either, "Dragon creature" only by both.
   const either = / or |, |and\/or/.test(phrase) && it.types && it.subs;
@@ -86,6 +88,8 @@ function isOtherSpell(line: string, giver: Seen): boolean {
   if (/mana from a treasure was spent/.test(line)) return !/treasure/.test(giver.full);
   // The type that was chosen is a creature type.
   if (/spells? of the chosen type/.test(line) && !giver.types.includes("creature") && !giver.changeling && !giver.subs.length) return true;
+  const firsts = phrases(line, /the first (\w+) spell/g);
+  if (firsts.length > 1 && firsts.every((kind) => isNone(`${kind} spell`, giver))) return true;
   if (/copy target creature spell/.test(line)) return !giver.types.includes("creature");
   // With a card that lets you cast others, those are the ones that count.
   if (!asked.length || giver.gives.some(([event]) => event === "cast") || /arcane|lesson|adventure|omen|modal|historic|outlaw|party/.test(line)) return false;
@@ -132,7 +136,7 @@ function cannotCopy(giver: Seen, taker: Seen): boolean {
 
 // Entering again: copies, blinks and things that come back.
 
-const AGAIN = /\bcop(y|ies)\b|\breturns?\b|onto the battlefield|entering|additional time|owner's hand|phase/;
+const AGAIN = /\bcop(y|ies)\b|\bpopulate\b|\breturns?\b|onto the battlefield|entering|additional time|owner's hand|phase/;
 const NOUN = /(?:up to \w+ |(?:two|three|four|five|six|seven|eight|nine|ten) (?:or more )?|any number of |target |another |other |all |each |one or more |an? |the |x )*/.source;
 const AGAIN_WHAT = [
   new RegExp(`\\bcop(?:y|ies) of ${NOUN}([^.,"]+)`, "g"),
@@ -155,8 +159,12 @@ function cannotReturn(giver: Seen, taker: Seen): boolean {
     // Turning into a copy is not entering.
     if (/becomes? a copy of/.test(line) && !/enters?\b|\breturns?\b|onto the battlefield|copies of/.test(line)) return true;
     const named = AGAIN_WHAT.flatMap((what) => phrases(line, what));
-    const trigger = phrases(line, /(?:^whenever (?:another |an? |one or more )(.+?) (?:enters?|dies|die|attacks?|deals?)|\bfor each (token .+?) that entered)\b/g);
-    const nouns = [...named.filter((noun) => !POINTS_BACK.test(noun)), ...(named.some((noun) => POINTS_BACK.test(noun)) ? trigger : [])];
+    // It copies creature tokens, or only itself.
+    if (named.length ? named.every((noun) => /^~/.test(noun)) : /\bpopulate\b/.test(line) && !/\bcop(y|ies)\b|return/.test(line)) return true;
+    const trigger = phrases(named.some((noun) => /^cards? exiled with ~/.test(noun)) ? giver.lines.join("\n") : line, /(?:(?:^|— )when(?:ever)? (?:another |an? |one or more |enchanted |equipped )(.+?) (?:enters?|dies|die|attacks?|deals?)|\bfor each (token .+?) that entered)\b/gm);
+    // "A land enters, copy that creature" is about the creature.
+    const meant = named.some((noun) => /^that creature\b/.test(noun)) && trigger.every((noun) => !/creature/.test(noun) && !who(noun).subs) ? ["creature"] : trigger;
+    const nouns = [...named.filter((noun) => !POINTS_BACK.test(noun)), ...(named.some((noun) => POINTS_BACK.test(noun)) ? meant : [])];
     if (!nouns.length) return false;
     return nouns.every((noun) => {
       const { side, token, types, subs, not } = who(noun);
@@ -186,6 +194,10 @@ const SAID: [wanted: RegExp, said: RegExp][] = [
 /** It waits for one sort of thing, and the other card is none and never speaks of it. */
 const saysNothingOf = (noun: string, { full, types, subs }: Seen) =>
   !/ or |,|and\/or/.test(noun) && SAID.some(([wanted, said]) => wanted.test(noun) && !said.test(full) && !wanted.test([...types, ...subs].join(" ")));
+
+/** It is about creature tokens, and the other card makes none. */
+const makesNoToken = (giver: Seen, taker: Seen) =>
+  !/token|populate|fabricate|amass|afterlife|embalm|eternalize|encore|myriad|squad|offspring|mobilize|living weapon|incubate|for mirrodin|job select|\bcop(y|ies)\b/.test(giver.full) && allFail(taker.lines, /\bcreatures?\b/, (line) => /(?<!non)tokens?\b/.test(line) && !/nontoken|create/.test(line));
 
 /** It waits for creatures that fly, and the other card neither does nor speaks of it. */
 const isNotSo = (giver: Seen, taker: Seen) =>
@@ -233,7 +245,7 @@ function cannotEnter(giver: Seen, taker: Seen): boolean {
 const BACK_ITSELF = /if ~ was cast from (a|your) graveyard|when ~ is put into (a|your) graveyard from the battlefield[^.]*return it|(return|cast|exile|play) ~ from your graveyard|^(flashback|escape|embalm|eternalize|encore|unearth|disturb|jump-start|retrace|aftermath|scavenge|renew)\b|when ~ dies[^.]*return it/;
 const DIED = /when ~ (dies|is put into (a|your) graveyard from the battlefield)/;
 /** Brings back what just died. */
-const DIED_BACK = /when(ever)? [^,]*\b(dies|is put into your graveyard from the battlefield)\b[^.]*,[^.]*\b(return|put) (it|that card|~|her|him)\b/;
+const DIED_BACK = /when(ever)? [^,]*\b(dies|is put into your graveyard from the battlefield)\b[^.]*,(?:[^.]*\. if you do,)?[^.]*\b(return|put) (it|that card|~|her|him)\b/;
 /** Fills it with cards of any kind. */
 const ANY_BURIED = /\bmills?\b|rad counters?|discards?\b|surveil|connive|explore|dredge|learn\b|blood token|put [^.]* into your graveyard|\bdies\b|destroy (all|each)|\bevoke|descend/;
 
@@ -249,7 +261,7 @@ function cannotBury(giver: Seen, taker: Seen): boolean {
   if (named.some((it) => !it.types && !it.subs) || (!named.length && !itself && !anything)) return false;
   // "Mill four cards, then take one of them" uses no other card in the graveyard.
   if (/\bmills?\b/.test(taker.full) && !/graveyard|delirium|threshold|descend|delve|undergrowth/.test(taker.lines.map((line) => line.replace(/put [^.]* into your graveyard/g, "")).join("\n")) && !/graveyard/.test(taker.full.replace(/put [^.]* into (your|their) graveyard/g, ""))) return true;
-  return allFail(taker.lines, /graveyard|^(flashback|escape|embalm|eternalize|encore|unearth|disturb|jump-start|retrace|aftermath|scavenge|renew|delve|threshold|delirium|dredge|descend)\b|when ~ dies[^.]*return it|when(ever)? [^,]*\b(dies|from the battlefield)\b[^.]*,[^.]*\b(return|put) (it|that card|~|her|him)\b/, (line) => {
+  return allFail(taker.lines, /graveyard|^(flashback|escape|embalm|eternalize|encore|unearth|disturb|jump-start|retrace|aftermath|scavenge|renew|delve|threshold|delirium|dredge|descend)\b|when ~ dies[^.]*return it|when(ever)? [^,]*\b(dies|from the battlefield)\b[^.]*,([^.]*\. if you do,)?[^.]*\b(return|put) (it|that card|~|her|him)\b/, (line) => {
     if (DIED_BACK.test(line) && !/when ~ dies/.test(line)) return !buried.some((one) => /sacrific|destroy|evoke|exploit|damage/.test(one)) || (/(opponent|you don't) controls?/.test(line.split(",")[0]) && !/destroy|damage|(player|opponent)s?\b[^.]* sacrifices?/.test(giver.full));
     if (/whenever an opponent (sacrifices|discards|mills)/.test(line)) return true;
     // It has to die, and nothing here kills: cards from the library don't help.
@@ -257,6 +269,8 @@ function cannotBury(giver: Seen, taker: Seen): boolean {
     if (/(opponent's|that player's|target player's|defending player's) graveyard/.test(line) && !/your graveyard|each player\b/.test(line)) return !/(opponents?|player)\b[^.]* sacrifices?/.test(giver.full);
     if (/mills? [^.]*\b(from )?among (them|the milled)/.test(line) && !/your graveyard/.test(line)) return true;
     if (anything) return false;
+    // A creature is given the way back.
+    if (/when ~ dies/.test(line) && !taker.types.includes("creature") && !/^when ~/.test(line)) return !named.some((it) => !it.types || it.types.includes("creature"));
     if (BACK_ITSELF.test(line)) return !named.some((it) => shares(it.types, taker.types) || shares(it.subs, taker.subs));
     const wanted = [...phrases(line, new RegExp(`\\b(?:return|exile|cast|put|choose) ${NOUN}([^.]+?) cards? (?:[^.]*?)?(?:from|in) your graveyard`, "g")), ...phrases(line, /(?:for each|number of) ([^.]+?) cards? in your graveyard/g), ...phrases(line, /when(?:ever)? (?:one or more |another |an? )(.+?) (?:is|are) put into (?:a|your) graveyard from the battlefield/g)];
     return wanted.length > 0 && wanted.every((noun) => {
@@ -288,6 +302,7 @@ const cannotReceive = (events: string[]) => (giver: Seen, taker: Seen): boolean 
   const own = (line: string) => KEYWORD_LINE.test(line) || (aboutItself(taker) && !about.test(line.replace(/\b(creates?|tokens? that are cop)[^.]*?\btokens?\b[^.]*/g, "").replace(/\bit has [^.]*/g, "")) && !/\bcopy of\b/.test(line));
   if (allFail(giver.lines, about, own) && !/extra|additional combat|goad/.test(giver.full) && (events.join() === "haste" || events.join() === "double-strike" || aboutItself(taker))) return true;
   if (!aboutItself(taker)) return false;
+  if (allFail(giver.lines, about, (line) => /\bthat creature\b/.test(line) && phrases(line, /^whenever an? (.+?) (?:attacks|enters)\b/g).some((noun) => isNone(noun, taker)))) return true;
   // One that has haste gains nothing from more of it.
   if (events.join() === "haste" && taker.lines.some((line) => KEYWORD_LINE.test(line) && /\bhaste\b/.test(line))) return true;
   const given = giver.gives.filter(([event, it]) => events.includes(event) && !it.self).map(([, it]) => it);
@@ -456,8 +471,10 @@ function noArtifactSpell(giver: Seen, taker: Seen): boolean {
 function noSuchToken(giver: Seen, taker: Seen): boolean {
   const made = giver.gives.filter(([event, it]) => event === "enters" && it.token).map(([, it]) => it);
   if (!made.length || made.some((it) => it.copy || it.more || it.self || !(it.types?.length || it.subs?.length))) return false;
-  const words = withoutMaking(taker.lines.join("\n")).replace(/plus an additional [^.]*|that many [^.]*/g, "");
-  const named = [...phrases(words, /((?:[a-z]+ )?[a-z]+) tokens?\b/g).map((noun) => noun.replace(/^(this|that|those|these|the|a|an|each|other|more|of|are|control|create|target|nontoken|untapped|tapped|additional)\b ?/, "")).filter(Boolean), ...(/populate/.test(words) ? ["creature"] : [])];
+  const text = taker.lines.join("\n");
+  if (/would create (one or more|a|any number of) tokens?\b/.test(text)) return false;
+  const words = withoutMaking(text.replace(/would create/g, "would make").replace(/create a token that's a copy of/g, "copy")).replace(/plus an additional [^.]*|that many [^.]*/g, "");
+  const named = [...phrases(words, /((?:[a-z]+ )?[a-z]+) tokens?\b/g).map((noun) => noun.replace(/^((this|that|those|these|the|a|an|each|other|more|of|are|control|create|make|target|nontoken|untapped|tapped|additional)\b ?)+/, "")).filter(Boolean), ...(/populate/.test(words) ? ["creature"] : [])];
   return named.length > 0 && named.every((noun) => {
     const it = who(noun);
     return Boolean(it.types || it.subs) && made.every((given) => isNone(noun, { types: given.types ?? [], subs: given.subs ?? [], legendary: false, changeling: false, cmc: 0 }));
@@ -671,8 +688,8 @@ const killsNoCreature = (giver: Seen) =>
 
 /** It makes spells of another kind cheaper. */
 const cheapensOthers = (giver: Seen, taker: Seen) =>
-  !isPermanent(taker) && allFail(giver.lines, /costs? [^.]*less/, (line) => {
-    const nouns = phrases(line, /(?:^|, |and )((?:[a-z-]+,? ){1,6})spells? you cast\b[^.]*less/g);
+  !isPermanent(taker) && allFail(giver.lines, /costs? [^.]*less|without paying/, (line) => {
+    const nouns = [...phrases(line, /(?:^|, |and )((?:[a-z-]+,? ){1,6})spells? you cast\b[^.]*less/g), ...phrases(line, /^you may cast ((?:[a-z-]+,? ){1,3})spells without paying/g)];
     return nouns.length > 0 && nouns.every((noun) => isNone(`${noun}spell`, taker));
   });
 
@@ -725,7 +742,7 @@ const hitsWithOthers = (giver: Seen, taker: Seen) =>
       const { subs, types } = who(noun);
       if (!subs && !types?.some((type) => type !== "creature")) return false;
       const kind = subs ? noun : noun.replace(/ creatures?/, "");
-      return isNone(kind, taker) && isNone(kind, giver) && !(subs ?? types!).some((name) => giver.full.includes(name));
+      return isNone(kind, taker) && isNone(kind, giver) && !(subs ?? types!.filter((type) => type !== "creature")).some((name) => giver.full.includes(name) || new RegExp(`create[^.]*${name}`).test(taker.full));
     });
   });
 
@@ -742,6 +759,10 @@ const countsOnItself = (giver: Seen, taker: Seen) =>
 /** Equipment that adds no power, for a creature that only strikes twice. */
 const addsNoPower = (giver: Seen, taker: Seen) =>
   giver.subs.includes("equipment") && !/\+[1-9x]\d*\/|\+1\/\+1|base power|power|can't be blocked|flying|trample|menace|shadow/.test(giver.full) && !/equip|attached|modified|artifact/.test(taker.full);
+
+/** It raises attackers that fly, and the tokens don't. */
+const cannotFly = (giver: Seen, taker: Seen) =>
+  !/flying/.test(giver.full) && allFail(taker.lines, /\bcreatures\b|creatures? you control|tokens?/, (line) => /(attacking|blocking)? ?creatures( you control)? with flying (get|gain|have)/.test(line));
 
 /** It triggers once however many attack, and each of these decks has one that does. */
 const onceAnAttack = (_: Seen, taker: Seen) =>
@@ -779,11 +800,11 @@ const RULES: Record<string, Rule[]> = {
   "is-copied": [cannotCopy, copiesOnlyItself],
   cheaper: [cheapensItself, cheapensOthers],
   aura: [enchantsNoCreature],
-  "go-wide": [noSuchCrowd, onceAnAttack],
+  "go-wide": [noSuchCrowd, onceAnAttack, cannotFly],
   attackers: [noSuchCrowd],
   attack: [(giver, taker) => !/additional combat/.test(giver.full) && !taker.lines.some((line) => /~ [^,]*attacks|you attack/.test(line)) && noSuchCrowd(giver, taker)],
   "enters-ability": [cannotReturn, wantsCast],
-  etb: [cannotEnter],
+  etb: [cannotEnter, makesNoToken],
   "artifact-etb": [cannotEnter, noArtifactEntering, noArtifactSpell],
   graveyard: [cannotBury],
   connect: [cannotReceive(["evasive", "double-strike"]), hitsWithOthers],
