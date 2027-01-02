@@ -129,6 +129,18 @@ describe("synergies suggested by card marks", () => {
     expect(suggestFor(deck, all, [], settled).filter(isMutual)).toEqual([]);
   });
 
+  it("does not call lands there and lands back two different ways", () => {
+    const all = [...marked("class", "extra-lands", "landfall lands-matter"), ...marked("crucible", "landfall gy-recur", "lands-matter"), ...marked("warden", "landfall gy-recur", "landfall gy-recur"), ...marked("valakut", "gy-fill", "landfall")];
+    const found = suggestFor(["class", "crucible", "warden", "valakut"].map((name) => made(name, "Enchantment")), all);
+    expect(found.filter(isMutual).map(sides)).toEqual(["crucible warden > valakut"]);
+  });
+
+  it("says once what is mostly the same cards in another order", () => {
+    // Each of these three helps each of the others, in its own way.
+    const all = [...marked("a", "creature-tokens draw", "lifegain"), ...marked("b", "lifegain creature-tokens", "draw"), ...marked("c", "lifegain draw", "etb")];
+    expect(suggestFor(["a", "b", "c"].map((name) => made(name)), all).filter(isMutual)).toHaveLength(1);
+  });
+
   it("does not take a land that asks for life as a reason to gain some", () => {
     const all = [...marked("offshoot", "lifegain", "landfall"), ...marked("mesa", "fetch pay-life", ""), ...marked("bargain", "pay-life", "")];
     const found = suggestFor([made("offshoot"), made("mesa", "Land"), made("bargain", "Enchantment")], all);

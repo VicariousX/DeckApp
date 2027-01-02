@@ -301,6 +301,10 @@ const pairsOf = ({ whole: { columns: [left, right] } }: Suggestion) => left.card
 export const dealtIds = (suggestion: Suggestion, seen: ComboLock): string[] =>
   isMutual(suggestion) ? seen.columns[0].cards.map((card) => `${MUTUAL}${idOf(card)}`) : [suggestion.id];
 
+/** Something entering and having it are one thing. There and back in those is not two different ways. */
+const ONE_THING = [["landfall", "lands-matter"], ["artifact-etb", "artifacts"], ["etb", "go-wide"], ["plus1", "counter-any"]];
+const sameThing = (a: string, b: string) => a === b || ONE_THING.some((both) => both.includes(a) && both.includes(b));
+
 /**
  * Cards that feed each other in different ways. That is a synergy both ways and no more: marks don't
  * say what a turn round costs, so they can't tell whether it goes on for as long as you want.
@@ -319,7 +323,7 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
         const there = idOf(other.card);
         if (there === id || done(id, there) || done(there, id) || known.has(pair(id, there))) return false;
         const back = ways(there, id);
-        return ways(id, there).some((way) => back.some((other) => other !== way));
+        return ways(id, there).some((way) => back.some((other) => !sameThing(way, other)));
       }).sort((a, b) => borne(id, idOf(b.card)) - borne(id, idOf(a.card)));
       const rare = (list: string[]) => Math.max(0, ...list.map(rarityOf));
       return { card, id, others: others.map((other) => other.card), borne: others.length ? borne(id, idOf(others[0].card)) : 0, rare: Math.max(0, ...others.map((other) => rare(ways(id, idOf(other.card))) + rare(ways(idOf(other.card), id)))) };
@@ -328,6 +332,7 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
     .sort((a, b) => b.borne - a.borne || b.rare - a.rare || b.others.length - a.others.length || a.card.name.localeCompare(b.card.name));
   const found: Suggestion[] = [];
   const held = new Set<string>();
+  const seen = new Set<string>();
   for (const { card, id, others } of loops) {
     if (found.length === LOOPS) break;
     if (held.has(id)) continue;
@@ -343,6 +348,10 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
       left.push(next.card);
       right = both;
     }
+    // Mostly cards from the ones above, in another order: it waits until those are dealt with.
+    const all = [...left, ...right].map(idOf);
+    if (all.filter((one) => seen.has(one)).length > all.length / 2) continue;
+    for (const one of all) seen.add(one);
     for (const one of left) {
       held.add(idOf(one));
       for (const other of right) used.add(pair(idOf(one), idOf(other)));
