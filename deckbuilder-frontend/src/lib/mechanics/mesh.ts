@@ -82,6 +82,9 @@ export const EVENTS: [id: string, name: string, type?: string][] = [
   ["ring", "The Ring"],
   ["daynight", "Day and night"],
   ["mill", "Milling"],
+  ["attack-again", "Doubling attack triggers"],
+  ["artifact-dies", "Artifacts going to the graveyard"],
+  ["library-empty", "Emptying your library"],
   ["sacrificed", "Sacrificing"],
 ];
 
@@ -97,9 +100,9 @@ const MESH = `
 flying > connect
 draw > draw hand-full + draw
 creature-tokens > etb go-wide fodder tokens + go-wide etb
-plus1 > plus1 counter-any + plus1
-sacrifice > sacrificed leaves + sacrificed
-combat-trigger >  + attack $ attack haste extra-combat
+plus1 > plus1 counter-any power + plus1
+sacrifice > sacrificed leaves artifact-dies + sacrificed
+combat-trigger >  + attack attack-again $ attack haste extra-combat attack-again
 burn > noncombat-damage opp-lifeloss + noncombat-damage $ damage-more
 mana-fixing > colors
 trample > connect
@@ -120,7 +123,7 @@ cost-reduce > cheaper
 gy-fill > graveyard + graveyard
 discard > discard graveyard + discard
 lifelink > lifegain
-mill > mill
+mill > mill + mill
 reanimate > etb gy-leave enters-ability + graveyard $ graveyard
 evasion > connect
 menace > connect
@@ -129,14 +132,14 @@ lifeloss > opp-lifeloss + opp-lifeloss
 deathtouch > deathtouch
 opponent-discard > opp-discard + opp-discard
 impulse > cast-elsewhere + cast-elsewhere
-team-pump > pump $ go-wide attackers
+team-pump > pump power $ go-wide attackers
 token-copy > tokens etb enters-ability
 scry > top-known scry + scry
 put-into-play > etb
 named-counters > counter-any
 dorks > mana $ tap-untap
 rocks > mana artifacts artifact-etb $ tap-untap
-treasure > artifact-etb artifacts tokens mana leaves sacrificed
+treasure > artifact-etb artifacts tokens mana leaves sacrificed artifact-dies
 cycling > draw discard graveyard + discard
 pay-life > pay-life $ lifegain
 landfall > landfall lands-matter + landfall
@@ -154,11 +157,11 @@ ritual > mana
 surveil > graveyard top-known surveil + surveil
 kicker > kicker + kicker
 sagas > lore enchantments + lore
-food > artifact-etb artifacts tokens lifegain leaves sacrificed food
+food > artifact-etb artifacts tokens lifegain leaves sacrificed food artifact-dies
 morph > face-down + face-down
 vehicles > becomes-tapped artifacts $ go-wide
 minus1 > minus1 counter-any + minus1
-clues > artifact-etb artifacts tokens draw leaves sacrificed
+clues > artifact-etb artifacts tokens draw leaves sacrificed artifact-dies
 ping > noncombat-damage opp-lifeloss creature-damaged $ tap-untap deathtouch damage-more
 blink > enters-ability etb leaves
 landwalk > connect
@@ -202,7 +205,7 @@ manifest > etb face-down + face-down
 attractions > attractions + attractions dice
 sneak > leaves $ connect
 monarch > draw monarch + monarch
-unearth > etb gy-leave attack enters-ability $ graveyard
+unearth > etb gy-leave enters-ability $ graveyard
 madness > cast-elsewhere + discard $ discard
 toxic > poison $ connect
 etb > etb etb-again + etb etb-again
@@ -224,11 +227,11 @@ connive > draw discard graveyard
 ring > ring + ring
 disguise > face-down
 curses > enchantments
-blood > artifact-etb artifacts tokens discard leaves sacrificed
+blood > artifact-etb artifacts tokens discard leaves sacrificed artifact-dies
 roles > enchantments tokens modified
 storm > is-copied $ cast-any mana free cheaper
 ninjutsu > leaves $ connect
-exalted >  $ attack
+exalted >  $ attack attack-again
 bestow > enchantments modified targeted
 finality > counter-any
 plot > cast-elsewhere free plot + plot
@@ -252,8 +255,8 @@ exert >  $ tap-untap attack
 discover > cast-elsewhere free cast-any
 earthbend > plus1 counter-any
 horsemanship > connect
-myriad > etb tokens attackers enters-ability $ attack
-firebending > mana $ attack
+myriad > etb tokens attackers enters-ability $ attack attack-again
+firebending > mana $ attack attack-again
 mutate > mutate + mutate
 classes > enchantments
 delve > gy-leave cheaper $ graveyard
@@ -264,7 +267,7 @@ rooms > enchantments + enchantments
 shield > counter-any modified
 ascend >  + tokens go-wide $ tokens
 converge >  $ colors
-encore > etb tokens attack enters-ability $ graveyard
+encore > etb tokens enters-ability $ graveyard
 level-up > counter-any
 undying > plus1 etb fodder $ own-death
 waterbend > becomes-tapped $ artifacts go-wide
@@ -283,26 +286,26 @@ adapt > plus1 counter-any
 disturb > cast-elsewhere gy-leave cast-again $ graveyard
 collect-evidence > gy-leave + graveyard $ graveyard
 replicate > is-copied $ mana
-lander > artifact-etb artifacts tokens landfall leaves
+lander > artifact-etb artifacts tokens landfall leaves artifact-dies
 bolster > plus1 counter-any
 bloodthirst > plus1 counter-any $ noncombat-damage
 exploit > sacrificed death leaves own-death graveyard $ fodder enters-ability
 bargain > sacrificed leaves $ fodder tokens
-annihilator >  $ attack
+annihilator >  $ attack attack-again
 craft >  $ graveyard artifacts
 miracle >  $ top-known draw
 shrines > shrines + shrines enchantments
 initiative > venture + venture
 offspring > etb go-wide fodder tokens enters-ability
 rad > opp-lifeloss graveyard + counter-more
-lifelink-matter >  + lifegain pay-life
+lifelink-matter >  + lifegain
 support > plus1 counter-any targeted
 dash > haste leaves cast-any
 living-weapon > etb tokens gear
 renown > plus1 counter-any
-mentor > plus1 counter-any $ attack
+mentor > plus1 counter-any $ attack attack-again
 casualty > sacrificed death leaves is-copied $ fodder
-blitz > death draw attack haste
+blitz > death draw haste
 retrace > cast-elsewhere gy-leave cast-again discard $ graveyard
 strive > targeted
 skulk > connect
@@ -318,30 +321,30 @@ specialize > discard graveyard
 teamwork > becomes-tapped $ go-wide
 boast >  + attack $ attack
 umbra-armor > aura enchantments
-mobilize > etb tokens attackers go-wide fodder $ attack
+mobilize > etb tokens attackers go-wide fodder $ attack attack-again
 lore > lore + lore
 scavenge > plus1 counter-any gy-leave $ graveyard
-battle-cry > pump $ attackers
+battle-cry > pump $ attackers attack-again
 extort > lifegain opp-lifeloss $ cast-any
 squad > etb go-wide fodder tokens enters-ability
 embalm > etb tokens enters-ability gy-leave $ graveyard
 mayhem > cast-elsewhere gy-leave $ discard
 eminence > commander
-junk > artifact-etb artifacts tokens cast-elsewhere leaves sacrificed
+junk > artifact-etb artifacts tokens cast-elsewhere leaves sacrificed artifact-dies
 fabricate > plus1 etb artifact-etb
 for-mirrodin > etb tokens gear
 experience > experience + experience counter-more
 emerge > sacrificed death leaves $ fodder
 jump-start > cast-elsewhere gy-leave cast-again discard $ graveyard
 dredge > graveyard gy-leave $ draw
-melee >  $ attack
-training > plus1 counter-any $ attack
+melee >  $ attack attack-again
+training > plus1 counter-any $ attack attack-again
 unleash > plus1 counter-any
 hideaway > cast-elsewhere free
 awaken > plus1 counter-any
 cipher > cast-elsewhere $ connect
 enlist > becomes-tapped $ attack go-wide
-maps > artifact-etb artifacts tokens leaves sacrificed
+maps > artifact-etb artifacts tokens leaves sacrificed artifact-dies
 graft > plus1 counter-any $ etb
 renew > gy-leave $ graveyard
 transmute > discard graveyard
@@ -355,7 +358,7 @@ bloodrush > discard graveyard targeted
 heist > cast-elsewhere
 airbend > leaves cast-elsewhere
 demonstrate > is-copied
-afflict > opp-lifeloss $ attack
+afflict > opp-lifeloss $ attack attack-again
 afterlife > etb tokens fodder $ own-death
 outlast > plus1 counter-any becomes-tapped $ tap-untap
 ravenous > plus1 counter-any $ mana
@@ -376,8 +379,8 @@ surge >  $ cast-any
 enchantress > enchantments + enchantments
 read-ahead > lore
 recruit > draw discard
-dethrone > plus1 counter-any $ attack
-opponent-draws >  + opp-draw
+dethrone > plus1 counter-any $ attack attack-again
+opponent-draws > opp-draw + opp-draw
 domain >  + lands-matter
 time-travel > time $ time
 paradox >  + cast-elsewhere
@@ -388,7 +391,7 @@ legacy > legend + legend
 cohort > becomes-tapped $ go-wide tap-untap
 enters-ability > etb-again + enters-ability etb-again
 assimilate > etb
-gold > artifact-etb artifacts tokens mana leaves sacrificed
+gold > artifact-etb artifacts tokens mana leaves sacrificed artifact-dies
 recover >  $ death
 grandeur > discard
 noncreature-spell > cast-noncreature + cast-noncreature spells
@@ -404,7 +407,7 @@ historic >  + artifact-etb legend lore
 own-death > death-again + own-death death-again
 strange-new-worlds >  + lands-matter
 sweep > leaves
-labman >  + draw $ draw
+labman >  + draw library-empty
 gravestorm > is-copied $ leaves death
 poisonous > poison
 toughness >  + toughness
@@ -452,7 +455,7 @@ repartee >  + spells targeted
 creature-spell >  + cast-creature
 cast-spell >  + cast-any spells cast-noncreature cast-creature
 flurry >  + cast-any cast-again
-attackers >  + attackers attack go-wide extra-combat
+attackers >  + attackers attack go-wide extra-combat attack-again
 raid >  + attack
 corrupted >  + poison
 valiant >  + targeted
@@ -469,6 +472,17 @@ go-wide >  + go-wide
 coven >  + go-wide
 lieutenant >  + commander
 mill-out >  + mill
+top-set > top-known
+big-power >  + power
+tap-ability >  + tap-untap
+mana-doubler > mana $ tap-untap
+attack-again > attack-again
+empty-library > library-empty
+low-life >  + pay-life
+hits-everyone > creature-damaged
+opp-graveyard >  + mill opp-discard
+artifact-dies >  + artifact-dies
+redirect > creature-damaged
 `;
 
 export type Part = { makes: string[]; benefits: string[]; wants: string[] };

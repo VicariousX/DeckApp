@@ -288,9 +288,12 @@ function cannotRemove(giver: Seen, taker: Seen): boolean {
 /** Nothing on it taps, so there is nothing to untap it for. */
 const neverTaps = (_: Seen, { full }: Seen) => !/\{t\}|\{q\}|\btap|untap|\bcrew\b|convoke|improvise|vigilance|station|attack|exert|saddle/.test(full);
 
+const TAPPED_FOR = /\btap(s|ped)? [^.]*for (mana|\{c\})/;
+
 /** All it untaps is of another kind than this one. */
 function cannotUntap(giver: Seen, taker: Seen): boolean {
   const freed = giver.gives.filter(([event]) => event === "untapped").map(([, it]) => it);
+  if (TAPPED_FOR.test(taker.full)) return false;
   if (/\btap (up to|target|another|any)/.test(giver.full) && /tapped creature/.test(taker.full)) return false;
   return freed.length > 0 && !/extra turn|additional/.test(giver.full) && !/ (have|has) "/.test(taker.full) && aboutItself({ ...taker, types: ["creature"] }) && freed.every((it) => Boolean(it.self) || (!it.host && !it.that && Boolean(it.types?.length || it.subs?.length) && !(it.types?.length ? shares(it.types, taker.types) : shares(it.subs, taker.subs))));
 }
@@ -353,6 +356,9 @@ const neverDraws = (giver: Seen, taker: Seen) =>
 const wantsFewCards = (_: Seen, taker: Seen) =>
   allFail(taker.lines.filter((line) => !/^discard a card/.test(line)), /\bdraws?\b|cards? in (your )?hand/, (line) => /fewer than [^,.]* cards in hand|no cards in hand|more cards in hand than you/.test(line));
 
+/** It compares your library's size with something, and one card more or less is no help. */
+const countsLibrary = (_: Seen, { full }: Seen) => /number of cards in your library/.test(full) && !/\bdraws?\b/.test(full);
+
 /** It wants you to have much life, not to pay it. */
 const wantsMuchLife = (_: Seen, taker: Seen) => allFail(taker.lines.filter((line) => !/you gain life|lifelink/.test(line)), /\blife\b/, (line) => /\d+ or more life|life more than your starting/.test(line));
 
@@ -368,6 +374,11 @@ const WORDS: Record<string, { itself: RegExp; found: RegExp; kinds: string[] }> 
   enchantments: { itself: /enchantments?\b|constellation|historic|permanents?\b|eerie|storied/, found: /(search|return|reveal|put|copy|cast|whenever|untap)[^.]*(enchantment|permanent|historic)/, kinds: ["shrine", "aura", "saga", "role", "class", "case", "room", "curse", "cartouche", "rune", "background"] },
   artifacts: { itself: /artifacts?\b|metalcraft|historic|permanents?\b|improvise|modular|storied|tokens?\b|colorless|waterbend/, found: /\bartifacts?\b|historic|\btokens?\b/, kinds: ["equipment", "vehicle", "treasure", "food", "clue", "spacecraft", "gold", "map", "blood", "powerstone", "thopter", "servo", "golem", "myr", "construct", "robot"] },
 };
+
+/** It finds or returns an artifact card, and the other card only makes tokens. */
+const findsNoToken = (giver: Seen, taker: Seen) =>
+  !giver.types.includes("artifact") && /token|treasure|investigate|\bfoods?\b|\bclues?\b/.test(giver.full) && !/artifact (card|spell)/.test(giver.full) &&
+  allFail(taker.lines, /\bartifacts?\b/, (line) => /(search[^.]*|return[^.]*|reveal[^.]*|put[^.]*|cast[^.]*|choose[^.]*|among[^.]*)\bartifact\b[^.:]* (cards?|spells?)\b/.test(line) && !/artifacts? (you control|tokens?)|sacrifices? [^.]*artifact|for each|number of|whenever|affinity|another|target artifact (?!card)/.test(line));
 
 const countsOther = (name: keyof typeof WORDS) => (giver: Seen, taker: Seen): boolean => {
   const { itself, found, kinds } = WORDS[name];
@@ -486,6 +497,98 @@ function noSuchCrowd(giver: Seen, taker: Seen): boolean {
   return found;
 }
 
+// Power, mana, milling, damage and what goes to the graveyard.
+
+/** It looks at the power once, as a creature enters, and the other card raises it later. */
+const raisedTooLate = (giver: Seen, taker: Seen) =>
+  allFail(taker.lines, /\bpower\b/, (line) => /^when(ever)? [^,]*\benters?\b[^,]*,/.test(line) && !/^[^,]* or attacks/.test(line)) && !/(creatures|tokens) [^.]*(enters? with|get \+)|\b(other|each) [^.]* (enters? with|gets? \+)/.test(giver.full);
+/** +0/+3 raises no power. */
+const onlyTougher = (giver: Seen) => /\+0\/\+/.test(giver.full) && !/\+([1-9x]\d*)\/|counter|power/.test(giver.full);
+
+/** More mana from lands, and the other card untaps no land. */
+function untapsNoLand(giver: Seen, taker: Seen): boolean {
+  const doubled = taker.lines.filter((line) => TAPPED_FOR.test(line));
+  if (!doubled.length || !/untap/.test(giver.full)) return false;
+  const lands = doubled.every((line) => /\b(lands?|forest|island|swamp|mountain|plains)\b/.test(line) && !/nonland|permanent/.test(line));
+  const other = doubled.every((line) => /nonland|(?<!land )creature/.test(line));
+  const freed = [...phrases(giver.full, /untaps? ([^.,]*)/g)].filter((what) => !/^(~|it)\b/.test(what));
+  if (!freed.length) return true;
+  return freed.every((what) => (lands ? !/\bland|forest|island|swamp|mountain|plains|permanent|\bthem\b|\bthose\b/.test(what) : other && /\blands?\b|forest|island/.test(what) && !/permanent|creature|artifact|nonland/.test(what)));
+}
+
+/** It counts what opponents mill, and the other card only fills your own graveyard. Or the other way round. */
+const millsSomeoneElse = (giver: Seen, taker: Seen) => {
+  const theirs = /(player|opponent|they|controller|owner)s?( may)?( each)? mills?\b|rad counter|ingest|(player|opponent)'?s? [^.]*(library|graveyard)|(player|opponent)[^.]* (discards?|sacrifices?)/;
+  return !theirs.test(giver.full) && /\b(mills?|put [^.]* graveyard)\b/.test(giver.full) && allFail(taker.lines, /\bmills?\b|graveyards?/, (line) => /opponent|that player|target player|their graveyard|enchanted player/.test(line) && !/your graveyard|(?<!put into )\ba graveyard|all graveyards/.test(line));
+};
+
+/** "Enchanted creature deals damage" waits for a creature that does it by itself. */
+const nothingToEnchant = (giver: Seen, taker: Seen) =>
+  allFail(taker.lines, /deals? (combat |noncombat )?damage to (an opponent|a player|one or more|that player)/, (line) => /(enchanted|equipped) creature|(has|have|gains?) "|creatures? you control/.test(line)) &&
+  !(giver.types.includes("creature") && giver.lines.some((line) => /(~|it|he|she)[^.]* deals? [^.]*damage [^.]*(target|player|opponent)|\bping/.test(line) && !/^when(ever)? ~ (deals|enters)/.test(line)));
+
+const THINGS = ["food", "clue", "treasure", "equipment", "vehicle", "golem", "servo", "construct", "scrap"];
+/** It waits for artifacts that go to the graveyard, and the other card sends only something else there. */
+function breaksNone(giver: Seen, taker: Seen): boolean {
+  const waits = taker.lines.filter((line) => /(whenever|if) [^,]*(graveyard|dies?\b|leaves?\b)/.test(line)).map((line) => line.split(",")[0]);
+  if (waits.length && waits.every((line) => /nontoken artifact/.test(line)) && /token|treasure|\bfood\b|investigate|\bclue/.test(giver.full) && !/sacrifices? (an?|another|x|two|any number of|one or more) (other )?(nonland |noncreature )?(artifact|permanent)/.test(giver.full) && !(giver.types.includes("artifact") && /sacrifice ~/.test(giver.full))) return true;
+  const kinds = waits.map((line) => THINGS.find((kind) => new RegExp(`\\b${kind}\\b`).test(line) && !/artifact/.test(line)));
+  if (kinds.length && kinds.every((kind) => kind && !new RegExp(`\\b${kind}`).test(`${giver.full} ${giver.subs.join(" ")}`))) return true;
+  if (waits.length && waits.every((line) => /artifact creature/.test(line))) return !/artifact creature|sacrifices? (an?|another) (other )?(artifact|creature|permanent)/.test(giver.full);
+  if (/treasure|\bfoods?\b|\bclues?\b|investigate|\bblood\b|\bmaps?\b|\bgold\b|\bjunk\b|lander/.test(giver.full)) return false;
+  const nouns = giver.lines.flatMap((line) => phrases(line, WORTH));
+  return nouns.length > 0 && nouns.every((noun) => (/^(~|it\b)/.test(noun) ? !giver.types.includes("artifact") : isNone(noun, { types: ["artifact"], subs: [], legendary: false, changeling: false, cmc: 0 })));
+}
+
+/** It doubles what attacking sets off, and the other card waits for something else in combat. */
+const noAttackTrigger = (_: Seen, taker: Seen) => allFail(taker.lines, /\b(attacks?|attacking|combat|blocks?|blocked)\b/, (line) => !/when(ever)? [^,]*\battacks?\b/.test(line));
+
+/** It only takes other players' things away. */
+const returnsTheirs = (giver: Seen) =>
+  !/you (own|control)\b(?! or)|exiles? [^.]*return|flicker|sacrific|evoke|ninjutsu|sneak/.test(giver.full) && allFail(giver.lines, /\breturns?\b|owner's (hand|library)|owners' hands/, (line) => /(you don't control|opponents? controls?|(target|that|each|defending) (player|opponent)( controls|'s)?|target (nonland )?permanent or spell|target spell|attacking)/.test(line) && !/each (creature|nonland|permanent)|all /.test(line));
+
+/** What it redirects goes to itself or to a player. */
+const takesItItself = (giver: Seen) =>
+  allFail(giver.lines, /dealt (to|this turn)[^.]* instead|deals? that damage to you instead/, (line) => /dealt to (~|its controller|that source's controller)[^.]* instead|to you instead/.test(line)) && !/fight|deals? [^.]*damage [^.]*(creature|target)/.test(giver.full.replace(/would deal[^.]*/g, ""));
+
+/** Haste for what it takes, makes or brings back itself: other cards on the battlefield get none. */
+const hurriesItsOwn = (giver: Seen, taker: Seen) =>
+  allFail(giver.lines.filter((line) => !KEYWORD_LINE.test(line)), /\bhaste\b/, (line) => {
+    if (/(equipped|enchanted) creature|(?<!land |artifact |those )creatures (you control )?(have|gain)|target creature (you control )?gains|another target creature/.test(line) && !/gain control/.test(line)) return false;
+    if (/gains? control of/.test(line)) return true;
+    if (/\blands?\b[^.]*(becomes?|are|is) [^.]*creature|(artifact|enchantment)s?[^.]* (is|are) [^.]*creature/.test(line)) return true;
+    if (!/\b(it|that (token|creature|card)|they|those (tokens|creatures|cards)|the (token|copy|creature))\b[^.]* (gains?|has|have)\b[^.]*haste|tokens? [^.]*haste/.test(line)) return false;
+    return !taker.types.includes("creature") || (/\bcreates?\b/.test(line) && !/copy of/.test(line) && !/\breturn|\bputs?\b/.test(line));
+  });
+
+/** It waits for an opponent's creature to become tapped, and the other card only taps your own. */
+const tapsYours = (giver: Seen, taker: Seen) =>
+  !/\btaps? (?!an untapped|any number of (other )?untapped|another untapped|x untapped|two untapped)[^.]*(target|each|all|creature|permanent)/.test(giver.full) && allFail(taker.lines, /\btap(ped|s)?\b/, (line) => /opponents? controls?|^\{[^:]*:|enters tapped/.test(line));
+
+/** It doubles what one creature or combat deals, and the other card's damage is neither. */
+const doublesCombatOnly = (giver: Seen, taker: Seen) =>
+  !taker.types.includes("creature") && allFail(giver.lines, /\b(double|twice|triple)\b/, (line) => /(?<!non)combat damage|(equipped|enchanted) creature/.test(line));
+
+/** It waits for creatures to leave, and the other card only makes Treasure and such. */
+const noCreatureLeaves = (giver: Seen, taker: Seen) =>
+  /treasure|\bclues?\b|investigate|\bfoods?\b|\bblood token|\bmap token/.test(giver.full) && !/sacrifices? (?!~|it\b|this|(a|two|three|x|any number of|one or more) (treasure|clue|food|blood|map|artifact|land))|exiles? [^.]*(you control|then return)|owner's hand|destroy (all|each)|damage to each|evoke|ninjutsu|warp|blitz|dash/.test(giver.full.replace(/\([^)]*\)/g, "")) &&
+  allFail(taker.lines, /\bleaves?\b|\bleft\b/, (line) => /when(ever)? [^,]*(creature|~)[^,]* leaves?\b/.test(line) && !/permanent|artifact/.test(line.split(",")[0]));
+
+/** Only your own hand is thrown away or filled. */
+const onlyYourHand = (giver: Seen) => !/player|opponent|controller|owner|they\b/.test(giver.full);
+
+/** It swaps an opponent's life, not yours. */
+const swapsTheirs = (_: Seen, taker: Seen) => /exchange target opponent's life total with/.test(taker.full);
+
+/** One payment of a little life is no reason to gain some. */
+const paysLittle = (_: Seen, taker: Seen) => {
+  const words = taker.full.replace(/ward[^.\n]*/g, "");
+  if (/gain(s|ed)? [^.]*life|life total|life you|lose life|lifelink|\bhalf\b|(?:lose|pay) (x|that much) life|life equal|for each/.test(words)) return false;
+  const paid = [...phrases(words, /(?:pay|lose) (\d+) life/g), ...phrases(words, /deals? (\d+) damage to you\b/g)].map(Number);
+  if (!paid.length || Math.max(...paid) > 4) return false;
+  return !isPermanent(taker) || allFail(taker.lines, /(?:pay|lose) \d+ life|damage to you\b/, (line) => /^when ~ (enters|dies)|^as an additional cost to cast ~|\{t\}[^:]*: add |^as ~ enters|becomes tapped|^whenever ~ [^.]*combat damage|^•/.test(line));
+};
+
 type Rule = (giver: Seen, taker: Seen) => boolean;
 
 const RULES: Record<string, Rule[]> = {
@@ -493,7 +596,7 @@ const RULES: Record<string, Rule[]> = {
   "cast-creature": [cannotCast],
   "cast-noncreature": [cannotCast],
   "cast-elsewhere": [cannotCast],
-  "cast-again": [cannotCast],
+  "cast-again": [cannotCast, returnsTheirs],
   spells: [cannotCast, cannotHold, (_, taker) => copiesOnlyItself(taker)],
   "is-copied": [cannotCopy, copiesOnlyItself],
   cheaper: [cheapensItself],
@@ -506,23 +609,33 @@ const RULES: Record<string, Rule[]> = {
   "artifact-etb": [cannotEnter, noArtifactEntering, noArtifactSpell],
   graveyard: [cannotBury],
   connect: [cannotReceive(["evasive", "double-strike"])],
-  haste: [cannotReceive(["haste"])],
+  haste: [cannotReceive(["haste"]), hurriesItsOwn],
   "double-strike": [cannotReceive(["double-strike"])],
   deathtouch: [cannotReceive(["deathtouch"])],
-  leaves: [cannotRemove],
-  "tap-untap": [neverTaps, cannotUntap],
+  leaves: [cannotRemove, returnsTheirs, noCreatureLeaves],
+  "becomes-tapped": [tapsYours],
+  "damage-more": [doublesCombatOnly],
+  "tap-untap": [neverTaps, cannotUntap, untapsNoLand],
+  power: [raisedTooLate, onlyTougher],
+  mill: [millsSomeoneElse],
+  "creature-damaged": [takesItItself],
+  "noncombat-damage": [nothingToEnchant],
+  "artifact-dies": [breaksNone],
+  "attack-again": [noAttackTrigger],
   fodder: [cannotFeed],
   "own-death": [cannotKill],
-  lifegain: [givesLifeAway, onlyWardLife],
-  "pay-life": [wantsMuchLife],
+  lifegain: [givesLifeAway, onlyWardLife, paysLittle],
+  "pay-life": [wantsMuchLife, swapsTheirs],
+  "opp-discard": [onlyYourHand],
+  "opp-draw": [onlyYourHand],
   tokens: [noSuchToken],
   rocks: [onlyTokens],
   "lands-matter": [noSuchLand],
   sacrificed: [cannotSacrifice],
   discard: [neverDiscards, discardsOnlyItself, cyclesItself],
-  draw: [neverDraws, wantsFewCards],
+  draw: [neverDraws, wantsFewCards, countsLibrary],
   "hand-full": [wantsFewCards],
-  artifacts: [noArtifactCreature, noArtifactSpell, countsOther("artifacts")],
+  artifacts: [noArtifactCreature, noArtifactSpell, findsNoToken, countsOther("artifacts")],
   enchantments: [countsOther("enchantments")],
   shrines: [countsOther("enchantments")],
   legend: [noLegendaryCreature],

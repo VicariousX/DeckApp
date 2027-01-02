@@ -230,6 +230,23 @@ describe("synergies suggested by card marks", () => {
   ];
   const sides = (item: { combo: ComboLock }) => item.combo.columns.map((part) => part.cards.map((card) => card.name).sort().join(" ")).sort().join(" > ");
 
+  it("links through the marks that tell apart what wider ones joined", () => {
+    const pairs: [string, [string, string, string], [string, string, string]][] = [
+      ["untapping helps a tap ability", ["untapper", "tap-untap", ""], ["tapper", "", "tap-ability"]],
+      ["a pump helps what uses power", ["pump", "team-pump", ""], ["counts", "", "big-power"]],
+      ["setting up the top helps playing it", ["tutor", "top-set", ""], ["plays", "topdeck", ""]],
+      ["a doubler helps an attack trigger", ["doubler", "attack-again", ""], ["attacker", "", "attackers"]],
+      ["losing life helps what waits for it", ["payer", "pay-life", ""], ["waits", "", "low-life"]],
+      ["a sacrificed artifact is an artifact in the graveyard", ["maker", "treasure", ""], ["watcher", "", "artifact-dies"]],
+    ];
+    for (const [why, from, to] of pairs) {
+      const found = suggestFor([made(from[0]), made(to[0])], [...marked(...from), ...marked(...to)]).map((item) => item.combo.columns.map((part) => part.cards[0].name).join(" > "));
+      expect(found, why).toContain(`${from[0]} > ${to[0]}`);
+    }
+    // Digging past the top card doesn't use what was set up, and a doubler is no attacker.
+    expect(suggestFor([made("tutor"), made("digger")], [...marked("tutor", "top-set", ""), ...marked("digger", "dig", "")])).toEqual([]);
+  });
+
   it("joins cards that help the same others in one suggestion, and deals with each of them", () => {
     const names = ["food1", "food2", "food3", "life1", "life2"];
     const all = names.flatMap((name) => (name.startsWith("food") ? marked(name, "creature-tokens", "lifegain") : marked(name, "lifegain", "etb")));
