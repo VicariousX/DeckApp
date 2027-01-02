@@ -621,7 +621,7 @@ const usesOwnPower = (_: Seen, taker: Seen) =>
 
 /** What grows is only the card itself, and the other one counts only its own power. */
 const eachItsOwn = (giver: Seen, taker: Seen) =>
-  usesOwnPower(giver, taker) && allFail(giver.lines, /counters?\b|gets? \+|\bpower\b/, (line) => /^~ (enters|escapes) with|counters? on ~|^[^.]*~ gets \+/.test(line) && !/(target|another|other|each|equipped|enchanted|attacking|that) [^.]*creature[^.]*(counter|\+)|counters? on (it|that|target|another|each|up to|a creature)/.test(line));
+  usesOwnPower(giver, taker) && allFail(giver.lines, /counters?\b|gets? \+|\bpower\b/, (line) => /^~ (enters|escapes) with/.test(line) || /counters? on ~|^[^.]*~ gets \+/.test(line) && !/(target|another|other|each|equipped|enchanted|attacking|that) [^.]*creature[^.]*(counter|\+)|counters? on (it|that|target|another|each|up to|a creature)/.test(line));
 
 const NO_CREATURE = /^(?:[a-z-]+ )*?(foods?|clues?|treasures?|bloods?|maps?|gold|powerstones?|lands?|enchantments?|auras?|equipment|plains|islands?|swamps?|mountains?|forests?|deserts?|towns?|caves?|shrines?)$/;
 
