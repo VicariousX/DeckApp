@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { allRows } from "../lib/allRows";
 import { cardArtPublicUrl } from "./cardArtService";
 import type { UserCardArt } from "../types/deckAppCard";
 import type { ScryfallCard } from "../types/scryfallCard";
@@ -149,7 +150,7 @@ export async function syncUserCardFromArt(
 
   let image_url: string | null = null;
   let has_custom_art = false;
-  let preferred_scryfall_id: string | null =
+  const preferred_scryfall_id: string | null =
     art?.preferred_scryfall_id ?? null;
   let scryfall_id: string | null = preferred_scryfall_id;
 
@@ -236,15 +237,13 @@ export async function syncUserCardFromArt(
 export async function fetchUserCardsMap(
   userId: string
 ): Promise<{ map: Map<string, UserCard>; error: string | null }> {
-  const { data, error } = await supabase
-    .from("user_cards")
-    .select("*")
-    .eq("user_id", userId);
-
-  if (error) return { map: new Map(), error: error.message };
+  const { rows, error } = await allRows<UserCard>((from, to) =>
+    supabase.from("user_cards").select("*").eq("user_id", userId).order("id").range(from, to)
+  );
+  if (error) return { map: new Map(), error };
 
   const map = new Map<string, UserCard>();
-  for (const row of (data ?? []) as UserCard[]) {
+  for (const row of rows) {
     map.set(String(row.oracle_id).toLowerCase(), {
       ...row,
       oracle_id: String(row.oracle_id).toLowerCase(),

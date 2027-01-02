@@ -22,6 +22,7 @@ import {
   applyUserCardArt,
   mapScryfallToDeckApp,
 } from "../lib/cards/mapScryfallToDeckApp";
+import { keepTrying } from "../lib/retry";
 import { withResolvedImages } from "../lib/cards/withResolvedImages";
 import type { DeckAppCard, UserCardArt } from "../types/deckAppCard";
 import type { ScryfallCard } from "../types/scryfallCard";
@@ -34,7 +35,8 @@ type ArtPreferencesContextValue = {
   artByOracleId: Map<string, UserCardArt>;
   preferredPrintings: Map<string, ScryfallCard>;
   loading: boolean;
-  reload: () => Promise<void>;
+  /** False when the saved choices could not be read. */
+  reload: () => Promise<boolean>;
   /** Resolve best image URL for an oracle face (0=front, 1=back). */
   resolveImageUrl: (
     oracleId: string,
@@ -96,10 +98,15 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
       setArtByOracleId(new Map());
       setPreferredPrintings(new Map());
       imageUrlCache.current.clear();
-      return;
+      return true;
     }
     setLoading(true);
-    const { map } = await fetchUserCardArtMap(user.id);
+    const { map, error } = await fetchUserCardArtMap(user.id);
+    if (error) {
+      // Keep the choices that are on screen. An empty answer would show every card in its default art.
+      setLoading(false);
+      return false;
+    }
     // Normalize keys
     const normalized = new Map<string, UserCardArt>();
     for (const [k, v] of map) {
@@ -142,7 +149,7 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
         ids.add(normId(art.preferred_scryfall_id));
       }
     }
-    if (ids.size === 0) return;
+    if (ids.size === 0) return true;
 
     const next = new Map(preferredRef.current);
     const missing = [...ids].filter((id) => !next.has(id));
@@ -153,11 +160,10 @@ export function ArtPreferencesProvider({ children }: { children: ReactNode }) {
       }
     }
     setPreferredPrintings(next);
+    return true;
   }, [user]);
 
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+  useEffect(() => keepTrying(reload), [reload]);
 
   useEffect(() => {
     void fetchPublicProxyArt().then(({ map }) => {

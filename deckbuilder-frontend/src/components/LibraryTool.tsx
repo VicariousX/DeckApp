@@ -178,10 +178,16 @@ function ImportPane({ onImport }: { onImport: (entries: BulkResolvedEntry[]) => 
           onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
-            const lines = namesFromTtsJson(await file.text()).map((c) => `${c.quantity} ${c.name}`);
-            setText(lines.join("\n"));
-            setPreview(null);
             e.target.value = "";
+            setPreview(null);
+            try {
+              const lines = namesFromTtsJson(await file.text()).map((c) => `${c.quantity} ${c.name}`);
+              if (!lines.length) throw new Error();
+              setError(null);
+              setText(lines.join("\n"));
+            } catch {
+              setError("No cards were found in that file. Choose a deck saved by Tabletop Simulator.");
+            }
           }}
         />
       </label>

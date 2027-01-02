@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
 import type { DeckBoard } from "../types/deck";
-import { readPref, writePref } from "./userPrefs";
+import { prefTurn, readPref, writePref } from "./userPrefs";
 
 /**
  * Cards put into a deck from other pages, waiting for that deck to be opened.
@@ -65,7 +65,6 @@ function saveWaiting() {
 }
 
 let waiting = readWaiting();
-let running: Promise<void> = Promise.resolve();
 
 function applyChange(value: unknown, { deckId, card }: Change): unknown[] {
   return card ? countNewCard(value, deckId, card) : withCards(Array.isArray(value) ? value : [], deckId, []);
@@ -84,8 +83,7 @@ async function flush(userId: string) {
 }
 
 function send(userId: string) {
-  running = running.then(() => flush(userId)).catch(() => undefined);
-  return running;
+  return prefTurn(userId, COLUMN, () => flush(userId)).catch(() => undefined);
 }
 
 function change(next: Change) {

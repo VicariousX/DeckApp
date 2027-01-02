@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { allRows } from "../lib/allRows";
 import type { UserCardArt, UserCardArtUpsert } from "../types/deckAppCard";
 
 const BUCKET = "card-art";
@@ -28,17 +29,13 @@ export function cardArtPublicUrl(path: string | null | undefined): string {
 export async function fetchUserCardArtMap(
   userId: string
 ): Promise<{ map: Map<string, UserCardArt>; error: string | null }> {
-  const { data, error } = await supabase
-    .from("user_card_art")
-    .select("*")
-    .eq("user_id", userId);
-
-  if (error) {
-    return { map: new Map(), error: error.message };
-  }
+  const { rows, error } = await allRows<UserCardArt>((from, to) =>
+    supabase.from("user_card_art").select("*").eq("user_id", userId).order("oracle_id").range(from, to)
+  );
+  if (error) return { map: new Map(), error };
 
   const map = new Map<string, UserCardArt>();
-  for (const row of (data ?? []) as UserCardArt[]) {
+  for (const row of rows) {
     map.set(String(row.oracle_id).toLowerCase(), {
       ...row,
       oracle_id: String(row.oracle_id).toLowerCase(),
@@ -92,7 +89,9 @@ export async function upsertUserCardArt(
 ): Promise<{ art: UserCardArt | null; error: string | null }> {
   const oid = normOracle(patch.oracle_id);
   // When only some fields are intended to change, merge with existing row
-  const { art: existing } = await fetchUserCardArt(userId, oid);
+  const { art: existing, error: readError } = await fetchUserCardArt(userId, oid);
+  // Without the saved row, the fields left out of the patch would be cleared.
+  if (readError) return { art: null, error: readError };
   const preferred =
     patch.preferred_scryfall_id !== undefined
       ? patch.preferred_scryfall_id
@@ -232,7 +231,8 @@ export async function removeCustomCardImage(
   side: CardFaceSide
 ): Promise<{ error: string | null }> {
   const oid = normOracle(oracleId);
-  const { art } = await fetchUserCardArt(userId, oid);
+  const { art, error: readError } = await fetchUserCardArt(userId, oid);
+  if (readError) return { error: readError };
   const path =
     side === "front" ? art?.custom_front_path : art?.custom_back_path;
 

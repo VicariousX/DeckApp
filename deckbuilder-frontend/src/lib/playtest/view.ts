@@ -1,44 +1,4 @@
-import { reducePlay } from "./engine";
-import type { PlayAction, PlayCard, PlayZone, PublicCard, SeatView, TableJournal, TableState } from "./types";
-
-const SNAPSHOT_EVERY = 25;
-
-export function emptyJournal(state: TableState): TableJournal {
-  return { seq: 0, actions: [], snapshots: [{ seq: 0, state }] };
-}
-
-export function recordAction(journal: TableJournal, action: PlayAction, next: TableState): TableJournal {
-  if (action.type === "hydrate") return journal;
-  const seq = journal.seq + 1;
-  const actions = [...journal.actions, action];
-  const snapshots =
-    seq % SNAPSHOT_EVERY === 0
-      ? [...journal.snapshots, { seq, state: next }]
-      : journal.snapshots;
-  return { seq, actions, snapshots };
-}
-
-export function truncateJournal(journal: TableJournal, state: TableState): TableJournal {
-  if (!journal.actions.length) return { ...journal, snapshots: [{ seq: journal.seq, state }] };
-  const actions = journal.actions.slice(0, -1);
-  const seq = Math.max(0, journal.seq - 1);
-  const snapshots = journal.snapshots.filter((s) => s.seq <= seq);
-  if (!snapshots.length || snapshots[snapshots.length - 1].seq !== seq) {
-    snapshots.push({ seq, state });
-  } else {
-    snapshots[snapshots.length - 1] = { seq, state };
-  }
-  return { seq, actions, snapshots };
-}
-
-export function replayJournal(journal: TableJournal): TableState | null {
-  const snap = [...journal.snapshots].reverse().find((s) => s.seq <= journal.seq);
-  if (!snap) return null;
-  let state = snap.state;
-  const pending = journal.actions.slice(snap.seq);
-  for (const action of pending) state = reducePlay(state, action);
-  return state;
-}
+import type { PlayCard, PlayZone, PublicCard, SeatView, TableState } from "./types";
 
 function pub(card: PlayCard, zone: PlayZone, hidden: boolean): PublicCard {
   return {

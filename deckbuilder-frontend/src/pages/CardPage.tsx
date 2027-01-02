@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CardImage } from "../components/CardImage";
 import { CardNameSwitcher } from "../components/CardNameSwitcher";
@@ -10,7 +10,6 @@ import {
   PlacesTab,
   type InspectorTabId,
 } from "../components/inspector";
-import { useArtPreferences } from "../auth/ArtPreferencesProvider";
 import { fetchCardById, fetchRulings, type ScryfallRuling } from "../lib/scryfallApi";
 import { mapScryfallToDeckApp } from "../lib/cards/mapScryfallToDeckApp";
 import { withResolvedImages } from "../lib/cards/withResolvedImages";
@@ -31,7 +30,6 @@ const TABS: { id: InspectorTabId; label: string }[] = [
 export function CardPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { reload: reloadArtPrefs } = useArtPreferences();
   const [card, setCard] = useState<ScryfallCard | null>(null);
   const [resolved, setResolved] = useState<DeckAppCard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,14 +85,6 @@ export function CardPage() {
       cancelled = true;
     };
   }, [card]);
-
-  const onResolvedChange = useCallback(
-    (next: DeckAppCard) => {
-      setResolved(next);
-      void reloadArtPrefs();
-    },
-    [reloadArtPrefs]
-  );
 
   function goBack() {
     if (window.history.length > 1) {
@@ -177,8 +167,10 @@ export function CardPage() {
                 <ArtworkTab
                   subId={artSub}
                   onSelectSub={setArtSub}
-                  card={displayCard}
-                  onResolvedChange={onResolvedChange}
+                  // The card itself, not the one with the chosen art on it: that one is new after
+                  // every answer, which would ask for the next answer without end.
+                  card={card}
+                  onResolvedChange={setResolved}
                 />
               )}
             </section>

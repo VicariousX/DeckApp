@@ -15,7 +15,7 @@ import { useCatalog } from "../hooks/useCatalog";
 import { MECHANICS, mechanicById, usedFamilies } from "../lib/mechanics/catalog";
 import { fetchCardsByOracleIds } from "../lib/scryfallApi";
 import { Waiting } from "../components/Waiting";
-import { coolingIds, loadFeedBundle, loadFeedSignal, mixKey, noteMixCard, readLocalBundle, releaseOldest, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedSignal, type MixLog } from "../services/feedService";
+import { coolingIds, joinBundles, loadFeedBundle, loadFeedSignal, mixKey, noteMixCard, readLocalBundle, releaseOldest, saveFeedBundle, type ExploreHistoryEntry, type ExploreProfile, type FeedBundle, type FeedSignal, type MixLog } from "../services/feedService";
 import { addTools, useAddTarget } from "../hooks/useAddTarget";
 import type { ScryfallCard } from "../types/scryfallCard";
 import type { DeckCard } from "../types/deck";
@@ -510,6 +510,23 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     };
   }
 
+  function save(bundle: FeedBundle) {
+    void saveFeedBundle(user?.id ?? null, bundle).then(({ ok, joined }) => {
+      setProfileNote(user && !ok ? "Could not save to your profile. Try again in a moment." : "");
+      if (!joined) return;
+      // The account could not be read when the page opened. Show what it had as well.
+      const had = new Set(libraryRef.current.profiles.map((profile) => profile.id));
+      const profiles = [...libraryRef.current.profiles, ...joined.profiles.filter((profile) => !had.has(profile.id))];
+      libraryRef.current = { ...libraryRef.current, profiles };
+      setProfiles(profiles);
+      const latest = joinBundles(joined, { ...joined, history: historyRef.current, logs: logsRef.current });
+      historyRef.current = latest.history;
+      setHistory(latest.history);
+      logsRef.current = latest.logs;
+      setSeenCount(latest.logs[mixKey(libraryRef.current.activeId)]?.seen ?? 0);
+    });
+  }
+
   function persist(tuneNext: FeedTune, nextProfiles: ExploreProfile[], nextActive: string | null, reload: boolean) {
     const saved = bundleNow(tuneNext, nextProfiles, nextActive);
     libraryRef.current = { profiles: saved.profiles, activeId: saved.activeId };
@@ -518,9 +535,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     setTune(tuneNext);
     tuneRef.current = tuneNext;
     setSeenCount(logsRef.current[mixKey(nextActive)]?.seen ?? 0);
-    void saveFeedBundle(user?.id ?? null, saved).then((ok) => {
-      setProfileNote(user && !ok ? "Could not save to your profile. Try again in a moment." : "");
-    });
+    save(saved);
     setNote(user ? "" : "Sign in and the feed will lean on the mechanics in your decks.");
     if (reload) restart();
   }
@@ -599,9 +614,7 @@ export function FeedPage({ embedded = false }: { embedded?: boolean }) {
     window.clearTimeout(historyTimer.current);
     historyTimer.current = window.setTimeout(() => {
       const saved = bundleNow(tuneRef.current, libraryRef.current.profiles, libraryRef.current.activeId);
-      void saveFeedBundle(user?.id ?? null, saved).then((ok) => {
-        setProfileNote(user && !ok ? "Could not save to your profile. Try again in a moment." : "");
-      });
+      save(saved);
     }, 700);
   }
 

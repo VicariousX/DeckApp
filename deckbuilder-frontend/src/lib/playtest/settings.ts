@@ -1,4 +1,4 @@
-import type { TableJournal, TableState } from "./types";
+import type { TableState } from "./types";
 
 export type MulliganKind = "london" | "paris" | "free";
 
@@ -101,6 +101,8 @@ export function loadLiveTable(deckId: string): TableState | null {
 
 export function saveLiveTable(deckId: string, state: TableState) {
   try {
+    // Older versions also kept every move here, which could fill the browser's storage.
+    localStorage.removeItem(TABLE_KEY + deckId + ".journal");
     localStorage.setItem(TABLE_KEY + deckId, JSON.stringify(state));
   } catch {
     /* quota */
@@ -110,22 +112,4 @@ export function saveLiveTable(deckId: string, state: TableState) {
 export function clearLiveTable(deckId: string) {
   localStorage.removeItem(TABLE_KEY + deckId);
   localStorage.removeItem(TABLE_KEY + deckId + ".journal");
-}
-
-export function loadJournal(deckId: string): TableJournal | null {
-  try {
-    const raw = localStorage.getItem(TABLE_KEY + deckId + ".journal");
-    if (!raw) return null;
-    return JSON.parse(raw) as TableJournal;
-  } catch {
-    return null;
-  }
-}
-
-export function saveJournal(deckId: string, journal: TableJournal) {
-  try {
-    localStorage.setItem(TABLE_KEY + deckId + ".journal", JSON.stringify(journal));
-  } catch {
-    /* quota */
-  }
 }
