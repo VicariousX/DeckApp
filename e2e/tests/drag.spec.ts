@@ -64,7 +64,6 @@ test.describe("right after signing up", () => {
 
   test("a brand-new account keeps its column order too", async ({ page, tag, otherDevice }) => {
     test.skip(Boolean(live), "The real test account is no longer new.");
-    test.fail(true, "Known bug: folders and column order stay in the browser until the account has a user_prefs row (profileLibrary.ts). Remove this line once it is fixed.");
     await newDeck(page, `${tag} first deck`);
     for (const name of ["Goblin Chieftain", "Sol Ring"]) await addCard(page, name);
     const [first, last] = await columnOrder(page);
