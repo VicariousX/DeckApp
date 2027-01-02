@@ -522,6 +522,12 @@ function plain(name: string, type: string, text: string): string {
     .replace(/\bthis (creature|artifact|enchantment|permanent|land|equipment|aura|vehicle|token|card|spell|siege|saga|class|case|planeswalker|mount|spacecraft|room)\b/g, "~");
 }
 
+/** Every line of a card, as it is read here. */
+export const linesOf = (name: string, faces: Face[]): string[] => {
+  const type = faces.map((face) => face.type).join(" // ");
+  return faces.flatMap((face) => plain(name, type, face.text).split("\n")).map((line) => line.trim()).filter(Boolean);
+};
+
 /** Every ability on a card. */
 export function abilitiesOf(name: string, faces: Face[]): Ability[] {
   const type = faces.map((face) => face.type).join(" // ");

@@ -1,4 +1,5 @@
-import { abilitiesOf, type Fact, type Face } from "./abilities";
+import { abilitiesOf, linesOf, type Fact, type Face } from "./abilities";
+import { misses, type Seen } from "./misses";
 import { inTheme, isKindTheme } from "./themes";
 import { TYPES, learnSubtypes, subtype, type Who } from "./noun";
 
@@ -10,10 +11,14 @@ import { TYPES, learnSubtypes, subtype, type Who } from "./noun";
 
 export type WordedCard = { id: string; name: string; cmc: number; faces: Face[] };
 
+/** "Artifacts, creatures, and/or lands" in one piece. */
+const LISTED = TYPES.flatMap((name) => [name, `${name}s`]).join("|");
+const asOnePhrase = (line: string) => line.replace(new RegExp(`\\b(${LISTED}), (?:and/or |and |or )?(?=(?:${LISTED})\\b)`, "g"), "$1 or ");
+
 /** A fact, and the words on the card that say so. */
 type Told = readonly [event: string, who: Who, says: string];
 
-type Read = { types: string[]; subs: string[]; legendary: boolean; changeling: boolean; cmc: number; line: string; gives: Told[]; wants: Told[] };
+type Read = Omit<Seen, "gives"> & { line: string; gives: Told[]; wants: Told[] };
 
 const some = (a: string[] | undefined, b: string[] | undefined) => Boolean(a?.some((item) => b?.includes(item)));
 
@@ -64,8 +69,12 @@ function read(card: WordedCard): Read {
   const types = TYPES.filter((item) => line.includes(item));
   // A spell can be copied.
   if (types.includes("instant") || types.includes("sorcery")) wants.push(["copied", { spell: true }, type]);
+  const front = card.faces[0]?.type.toLowerCase() ?? "";
   return {
     types, gives, wants,
+    lines: linesOf(card.name, card.faces).map(asOnePhrase),
+    full: card.faces.map((face) => face.text).join("\n").toLowerCase(),
+    front: TYPES.filter((item) => front.includes(item)),
     subs: (line.match(/[a-z]+/g) ?? []).filter((word) => subtype(word) === word),
     legendary: line.includes("legendary"),
     changeling: card.faces.some((face) => /changeling/i.test(face.text)),
@@ -190,7 +199,7 @@ export function readerOf(cards: WordedCard[]): Wording {
       let no = said.get(key);
       if (no === undefined) {
         const [giver, taker] = [known.get(from), known.get(to)];
-        no = Boolean(giver && taker && contradicts(theme, giver, taker));
+        no = Boolean(giver && taker && (contradicts(theme, giver, taker) || misses(theme, giver, taker)));
         said.set(key, no);
       }
       return no;
