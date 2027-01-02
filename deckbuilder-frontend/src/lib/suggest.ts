@@ -3,7 +3,8 @@ import { allMechanics, bundled, firstName, onCatalogChanged, type MechanicDef } 
 import { EVENTS, HANDED, PARTS } from "./mechanics/mesh";
 import { rarityOf } from "./mechanics/usual";
 import { mechanicLabel, type CommunityMark } from "./synergy/engine";
-import { LOOP, takenFrom, type TakenOut } from "./takenOut";
+import { LOOP, apartIn, apartTheme, takenFrom, type TakenOut } from "./takenOut";
+import { NO_TASTE, doubtedMarks, liking, type Taste } from "./taste";
 import { worksIn } from "./ways";
 
 /**
@@ -21,6 +22,10 @@ export type Suggestion = {
   combo: ComboLock;
   /** Why each card is in it, by oracle id. */
   why: Record<string, string>;
+  /** The mark each card is in it for, by oracle id. One without is there for its card type, or because the cards help each other. */
+  marks: Record<string, string>;
+  /** In how many decks this theme was hidden, where that put it last. */
+  hiddenIn?: number;
   /** New cards that didn't fit, because a side shows only so many. They come up once these are kept. */
   more: ComboCard[];
   /** The same with every card in it. */
@@ -213,25 +218,34 @@ const MARKS_ONLY = 0.5;
  * The themes found in a deck: first the ones the cards' text bears out, each time strongest first.
  * The text only sorts. It misses much, so what it doesn't bear out is still shown. Pairs that are
  * already in the person's own links are left out, and a theme they dealt with only comes back for
- * cards that are new in it.
+ * cards that are new in it. What they kept, hid and took out before moves things up or down.
  */
-export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, agrees: Agrees = () => false, out: TakenOut[] = []): Suggestion[] {
+export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, agrees: Agrees = () => false, out: TakenOut[] = [], taste: Taste = NO_TASTE): Suggestion[] {
   const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
-  const { read } = readMarks(marks, out);
+  const { read, causes, benefits } = readMarks(marks, out);
+  const taken = takenFrom(out);
   const known = knownPairs(mine);
-  const found: (Suggestion & { weight: number; agreed: boolean })[] = [];
+  const found: (Suggestion & { weight: number; agreed: boolean; last: boolean })[] = [];
   /** Which themes one card feeds another in, for the marked ones. */
   const helps = new Map<string, Set<string>>();
 
   for (const theme of THEMES) {
     const part = read(theme);
-    const gains: { piece: DeckPiece; why: string }[] = [];
-    const feeds: { piece: DeckPiece; why: string; marked: boolean }[] = [];
+    const into = mine.find((link) => isThemeLink(link, theme.name));
+    const has = new Set(into?.columns.flatMap((column) => column.cards.map(idOf)));
+    const doubted = doubtedMarks(theme, out, { causes, benefits }, into);
+    const dropped = new Set(taste.dropped[theme.id]);
+    const gains: { piece: DeckPiece; why: string; mark?: string }[] = [];
+    const feeds: { piece: DeckPiece; why: string; mark?: string; marked: boolean }[] = [];
+    /** In it for the same reason as cards the person took out, or left out themselves before. */
+    const doubtful = new Set<DeckPiece>();
     for (const piece of cards) {
       const { gain, feed, typed } = part(piece.card);
       // A card that does both stands with the ones that gain, where there are fewer of them.
-      if (gain && !(theme.feedsFirst && feed)) gains.push({ piece, why: mechanicLabel(gain) });
-      else if (feed) feeds.push({ piece, why: mechanicLabel(feed), marked: true });
+      const gaining = gain && !(theme.feedsFirst && feed);
+      if (dropped.has(idOf(piece.card)) || (gaining ? doubted.benefit.has(gain) : feed && doubted.cause.has(feed))) doubtful.add(piece);
+      if (gaining) gains.push({ piece, why: mechanicLabel(gain), mark: gain });
+      else if (feed) feeds.push({ piece, why: mechanicLabel(feed), mark: feed, marked: true });
       else if (typed) feeds.push({ piece, why: theme.type!.replaceAll("|", " or "), marked: false });
     }
     // Every card in it does both, such as Slivers: one of them is enough for the other side.
@@ -243,6 +257,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
       const givers = cards.filter(({ card }) => part(card).feed).map(({ card }) => idOf(card));
       for (const { piece } of gains) {
         for (const giver of givers) {
+          if (taken.pair(theme.id, giver, idOf(piece.card))) continue;
           const key = `${giver}>${idOf(piece.card)}`;
           helps.set(key, (helps.get(key) ?? new Set()).add(theme.id));
         }
@@ -251,10 +266,8 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     const done = new Set(settled[theme.id]);
     const open = (a: DeckPiece, b: DeckPiece) => {
       const [x, y] = [idOf(a.card), idOf(b.card)];
-      return !known.has(pair(x, y)) && !(done.has(x) && done.has(y));
+      return !taken.pair(theme.id, x, y) && !known.has(pair(x, y)) && !(done.has(x) && done.has(y));
     };
-    const into = mine.find((link) => isThemeLink(link, theme.name));
-    const has = new Set(into?.columns.flatMap((column) => column.cards.map(idOf)));
     const fresh = ({ piece }: { piece: DeckPiece }) => !has.has(idOf(piece.card));
     const cheap = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => a.piece.cmc - b.piece.cmc || a.piece.card.name.localeCompare(b.piece.card.name);
     const agreed = new Set<DeckPiece>();
@@ -263,26 +276,36 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
         if (open(feed.piece, gain.piece) && agrees(idOf(feed.piece.card), idOf(gain.piece.card))) agreed.add(feed.piece).add(gain.piece);
       }
     }
-    const first = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => Number(fresh(b)) - Number(fresh(a)) || Number(agreed.has(b.piece)) - Number(agreed.has(a.piece));
-    const count = (side: { piece: DeckPiece }[]) => Math.min(side.reduce((sum, { piece }) => sum + (agreed.has(piece) ? 1 : MARKS_ONLY), 0), SIDE);
+    const first = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => Number(fresh(b)) - Number(fresh(a)) || Number(doubtful.has(a.piece)) - Number(doubtful.has(b.piece)) || Number(agreed.has(b.piece)) - Number(agreed.has(a.piece));
+    const count = (side: { piece: DeckPiece }[]) => Math.min(side.reduce((sum, { piece }) => sum + (agreed.has(piece) ? 1 : MARKS_ONLY) * (doubtful.has(piece) ? MARKS_ONLY : 1), 0), SIDE);
     const left = feeds.filter((feed) => gains.some((gain) => open(feed.piece, gain.piece))).sort((a, b) => first(a, b) || Number(b.marked) - Number(a.marked) || cheap(a, b));
     const right = gains.filter((gain) => feeds.some((feed) => open(feed.piece, gain.piece))).sort((a, b) => first(a, b) || cheap(a, b));
     if (!left.length || !right.length) continue;
     const side = wide[theme.id] ?? SIDE;
+    const parted = (a: { piece: DeckPiece }, b: { piece: DeckPiece }) => taken.pair(theme.id, idOf(a.piece.card), idOf(b.piece.card));
     const shown = { left: left.slice(0, side), right: right.slice(0, side) };
+    // One that goes with none of the cards that fit beside it would stand there alone.
+    shown.right = shown.right.filter((gain) => shown.left.some((feed) => !parted(feed, gain)));
+    shown.left = shown.left.filter((feed) => shown.right.some((gain) => !parted(feed, gain)));
+    if (!shown.left.length) continue;
+    const link = (left: typeof feeds, right: typeof gains) => withoutPairs(asLink(theme, left, right), (a, b) => taken.pair(theme.id, a, b));
+    const { factor, last, hiddenIn } = liking(taste, theme.id, Boolean(into));
     found.push({
       id: theme.id,
-      combo: asLink(theme, shown.left, shown.right),
-      whole: asLink(theme, left, right),
+      combo: link(shown.left, shown.right),
+      whole: link(left, right),
       into,
       why: Object.fromEntries([...shown.left, ...shown.right].map(({ piece, why }) => [idOf(piece.card), why])),
-      more: [...left.slice(side), ...right.slice(side)].filter(fresh).map(({ piece }) => piece.card),
-      weight: (count(left.filter((feed) => feed.marked)) + count(right)) * rarityOf(theme.id),
+      marks: Object.fromEntries([...shown.left, ...shown.right].flatMap(({ piece, mark }) => (mark ? [[idOf(piece.card), mark]] : []))),
+      hiddenIn: last ? hiddenIn : undefined,
+      more: [...left, ...right].filter((item) => fresh(item) && ![...shown.left, ...shown.right].some(({ piece }) => piece === item.piece)).map(({ piece }) => piece.card),
+      weight: (count(left.filter((feed) => feed.marked)) + count(right)) * rarityOf(theme.id) * factor,
       agreed: agreed.size > 0,
+      last,
     });
   }
-  found.sort((a, b) => Number(b.agreed) - Number(a.agreed) || b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
-  const loops = loopsIn(cards, helps, known, settled, wide, agrees, takenFrom(out).apart);
+  found.sort((a, b) => Number(a.last) - Number(b.last) || Number(b.agreed) - Number(a.agreed) || b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
+  const loops = loopsIn(cards, helps, known, settled, wide, agrees, taken.apart);
   // The same pairs can come up in two ways, such as artifacts entering and having artifacts. What is
   // mostly a repeat waits: once the first is dealt with, what is left of it comes up by itself.
   const shown = new Set(loops.flatMap(pairsOf));
@@ -311,11 +334,14 @@ export function takeOutOf(suggestion: Suggestion, card: string): TakenOut {
   const beside = (columns[1 - side]?.cards ?? []).map(idOf);
   return isMutual(suggestion) ? { card, theme: LOOP, side: LOOP, beside } : { card, theme: suggestion.id, side: side === 1 ? "benefit" : "cause", beside };
 }
+/** What it says that the first of two cards doesn't help the second here, or that they don't help each other. */
+export const takeApart = (suggestion: Suggestion, from: string, to: string): TakenOut =>
+  isMutual(suggestion) ? { card: from, theme: LOOP, side: LOOP, beside: [to] } : { card: from, theme: apartIn(suggestion.id), side: "cause", beside: [to] };
 /** Whether it was this suggestion the card was taken out of. */
 export const takenOutOf = (suggestion: Suggestion, item: TakenOut) =>
-  isMutual(suggestion) ? item.theme === LOOP && suggestion.whole.columns.some((column) => column.cards.some((card) => item.beside.includes(idOf(card)))) : item.theme === suggestion.id;
+  isMutual(suggestion) ? item.theme === LOOP && suggestion.whole.columns.some((column) => column.cards.some((card) => item.beside.includes(idOf(card)))) : item.theme === suggestion.id || apartTheme(item.theme) === suggestion.id;
 /** What the suggestion it was taken out of is called. */
-export const takenName = ({ theme }: TakenOut) => (theme === LOOP ? MUTUAL_NAME : THEMES.find((item) => item.id === theme)?.name ?? theme);
+export const takenName = ({ theme }: TakenOut) => (theme === LOOP ? MUTUAL_NAME : THEMES.find((item) => item.id === (apartTheme(theme) ?? theme))?.name ?? apartTheme(theme) ?? theme);
 const MUTUAL_NAME = "Help each other";
 
 /** Something entering and having it are one thing. There and back in those is not two different ways. */
@@ -383,6 +409,7 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
       combo: loop(shown),
       whole: loop([left, right]),
       why: Object.fromEntries([...why(shown[0], shown[1]), ...why(shown[1], shown[0])]),
+      marks: {},
       more: [...left.slice(side), ...right.slice(side)],
     });
   }
@@ -396,6 +423,14 @@ const EARLIER = ["Feeds it", "Gains from it"];
 
 const asLink = (theme: Theme, feeds: { piece: DeckPiece }[], gains: { piece: DeckPiece }[]) =>
   guess(theme.id, theme.name, "synergy", [[FEEDS, feeds.map(({ piece }) => piece.card)], [GAINS, gains.map(({ piece }) => piece.card)]]);
+
+/** The same with the pairs that don't go together left out of it. */
+function withoutPairs(link: ComboLock, parted: (from: string, to: string) => boolean): ComboLock {
+  const [left, right] = link.columns;
+  const pairs = left.cards.flatMap((a) => right.cards.map((b) => ({ a: idOf(a), b: idOf(b) })));
+  const links = pairs.filter(({ a, b }) => !parted(a, b));
+  return links.length === pairs.length ? link : { ...link, links };
+}
 
 /** A link kept from this theme before, unless its pairs were picked by hand since. */
 const isThemeLink = (link: ComboLock, name: string) =>
@@ -435,6 +470,9 @@ export function knownPairs(mine: ComboLock[]): Set<string> {
   }
   return known;
 }
+
+/** The marks that put a card on a side of a theme. */
+export const marksOn = (theme: Theme, side: "cause" | "benefit") => (side === "cause" ? feedsOf(theme) : [...theme.gains, ...(theme.wants ?? [])]);
 
 /** What a deck page knows about them. */
 export type DeckSuggestions = {

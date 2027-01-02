@@ -2,13 +2,16 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, shortOf, slotOf, slotText, type WebCard, type WebGraph, type WebLink, type WebOutcome, type WebSlot } from "../../lib/web/graph";
 import { OUTCOMES, outcomeOf, payoffsOf } from "../../lib/links";
-import { SIDE, isMutual, takenOutOf, type Suggestion } from "../../lib/suggest";
+import { SIDE, THEMES, isMutual, marksOn, takenOutOf, type Suggestion } from "../../lib/suggest";
+import { takenKey } from "../../lib/takenOut";
+import type { Reasons } from "../../lib/wording/reasons";
+import { renderTextWithSymbols } from "../../utils/symbols";
 import type { WebFocus } from "../../lib/web/view";
 import type { TakenCard } from "../../hooks/useDeckSuggestions";
 import type { FoundCombo } from "../../lib/confirmed";
 import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
-import { hasSwaps, notWith } from "../../lib/ways";
+import { hasSwaps, notWith, worksIn } from "../../lib/ways";
 import { ComboCheck, ComboSteps } from "./ComboCheck";
 import { CardWords } from "./CardWords";
 import { WorksWith } from "./WorksWith";
@@ -44,6 +47,9 @@ type Props = {
     /** Cards of this deck the person took out, and the way to do that and undo it. */
     taken: TakenCard[];
     takeOut: (item: Suggestion, card: string) => void;
+    /** Says that two of its cards don't go together there. */
+    takeApart: (item: Suggestion, from: string, to: string) => void;
+    reasons: Reasons | null;
     putBack: (item: TakenCard) => void;
   };
 };
@@ -84,7 +90,25 @@ function Panel({ title, note, art, onClose, children }: { title: string; note?: 
   );
 }
 
-function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, link, open }: Props & { link: WebLink; open?: string }) {
+/** The words on a card that put it in a link. */
+const Quote = ({ text }: { text: string }) => <q className={styles.quote}>{renderTextWithSymbols(text, 14)}</q>;
+
+/** What a card in a link says that helps the ones beside it, or is helped by them. */
+function saidBy(reasons: Reasons | null | undefined, combo: ComboLock, id: string, guess?: Suggestion): string | null {
+  if (!reasons || combo.columns.length !== 2) return null;
+  const at = combo.columns.findIndex((part) => part.cards.some((card) => card.oracle_id.toLowerCase() === id));
+  if (at < 0) return null;
+  const theme = guess ? THEMES.find((item) => item.id === guess.id) : THEMES.find((item) => item.name === combo.name);
+  const side = at === 0 ? "cause" : "benefit";
+  if (theme) return reasons.line(id, theme.id, side, guess ? (guess.marks[id] ? [guess.marks[id]] : []) : marksOn(theme, side));
+  const works = worksIn(combo);
+  const others = combo.columns[1 - at].cards.map((card) => card.oracle_id.toLowerCase()).filter((other) => works(id, other));
+  const gives = () => others.map((other) => reasons.because(id, other)?.from).find(Boolean);
+  const wants = () => others.map((other) => reasons.because(other, id)?.to).find(Boolean);
+  return (at === 0 ? gives() ?? wants() : wants() ?? gives()) ?? null;
+}
+
+function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, suggestions, link, open }: Props & { link: WebLink; open?: string }) {
   const finish = (onAdd ? link.helps : []).map((id) => graph.cards.get(id)!).filter((card) => fits?.(card.card) ?? true);
   // A card for every part is in the deck, and still it isn't ready.
   const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.choices.some((cards) => cards.every((id) => !graph.cards.get(id)!.missing)));
@@ -121,6 +145,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
               <Choices slot={slot}>{(id) => {
                 const card = graph.cards.get(id)!;
                 const shown = open === id;
+                const said = link.kind === "synergy" ? saidBy(suggestions?.reasons, link.combo, id) : null;
                 const never = shown || !swaps ? [] : notWith(link.combo, id);
                 return (
                   <div key={id}>
@@ -137,6 +162,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
                       </span>
                       <em>{shown ? "Hide text" : "Read"}</em>
                     </button>
+                    {said && !shown && <Quote text={said} />}
                     {shown && (
                       <div className={styles.read}>
                         <CardWords name={card.card.name} />
@@ -258,6 +284,9 @@ function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link:
 function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Props & { link: WebLink; guess: Suggestion; open?: string }) {
   const mutual = isMutual(guess);
   const taken = suggestions!.taken.filter((item) => takenOutOf(guess, item));
+  const { reasons } = suggestions!;
+  const works = worksIn(guess.combo);
+  const said = new Map(link.cards.map((id) => [id, saidBy(reasons, guess.combo, id, guess)]));
   return (
     <Panel
       title={link.name}
@@ -269,6 +298,8 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onAdjust(guess)}>Change first</button>
         <button type="button" className={`btn-action ${styles.act}`} onClick={() => suggestions!.onHide(guess)}>Hide</button>
       </div>
+      <p className={styles.quiet}>Each card shows the words that put it here. × takes a card out. Read a card to see who it goes with, and mark a pair as wrong.</p>
+      {guess.hiddenIn && <p className={styles.quiet}>It comes last because you hid it in {guess.hiddenIn} decks.</p>}
       {guess.more.length > 0 && (
         <div className={styles.rest}>
           <p className={styles.quiet}>Showing {link.cards.length} cards. {guess.more.length} more {guess.more.length === 1 ? "fits" : "fit"} here.</p>
@@ -301,7 +332,21 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
                       </button>
                       <button type="button" className={`btn-action ${styles.takeOut}`} aria-label={`Take ${card.card.name} out`} title="Doesn’t belong here" onClick={() => suggestions!.takeOut(guess, id)}>×</button>
                     </div>
-                    {shown && <div className={styles.read}><CardWords name={card.card.name} /></div>}
+                    {!shown && (said.get(id) ? <Quote text={said.get(id)!} /> : reasons && guess.marks[id] && <p className={styles.unsaid}>Only its mark says so. No words for it were found.</p>)}
+                    {shown && (
+                      <div className={styles.read}>
+                        <CardWords name={card.card.name} />
+                        <Pairs
+                          title={mutual ? "Goes with" : i === 0 ? "Helps" : "Is helped by"}
+                          cards={link.slots[1 - i].cards.filter((other) => works(id, other)).map((other) => graph.cards.get(other)!)}
+                          said={(other) => {
+                            const pair = i === 0 ? reasons?.because(id, other, mutual ? undefined : guess.id) : reasons?.because(other, id, mutual ? undefined : guess.id);
+                            return pair?.fits ? (i === 0 ? pair.to : pair.from) : said.get(other) ?? null;
+                          }}
+                          onApart={(other) => (i === 0 ? suggestions!.takeApart(guess, id, other) : suggestions!.takeApart(guess, other, id))}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -313,13 +358,35 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
   );
 }
 
+/** The cards one card was put beside, and the way to say that one of them doesn't go with it. */
+function Pairs({ title, cards, said, onApart }: { title: string; cards: WebCard[]; said: (card: string) => string | null; onApart: (card: string) => void }) {
+  return (
+    <section className={styles.pairs} aria-label={title}>
+      <p className={styles.slotHead}><strong>{title}</strong></p>
+      {cards.map((card) => {
+        const words = said(card.id);
+        return (
+          <div key={card.id}>
+            <p>
+              <LinkArt card={card.card} className={styles.art} />
+              <span>{card.short}</span>
+              <button type="button" className={`btn-action ${styles.act}`} aria-label={`${card.card.name} is wrong here`} title="These two don’t go together" onClick={() => onApart(card.id)}>Wrong</button>
+            </p>
+            {words && <Quote text={words} />}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 /** Cards that don't belong in a suggestion, each with the way back. */
 function TakenOutList({ list, onPutBack }: { list: TakenCard[]; onPutBack: (item: TakenCard) => void }) {
   return (
     <section className={styles.taken} aria-label="Taken out">
       <p className={styles.quiet}>Taken out of this suggestion in all your decks</p>
       {list.map((item) => (
-        <p key={item.card}>
+        <p key={takenKey(item)}>
           <span>{item.name}</span>
           <button type="button" className={`btn-action ${styles.act}`} aria-label={`Put ${item.name} back`} onClick={() => onPutBack(item)}>Put back</button>
         </p>

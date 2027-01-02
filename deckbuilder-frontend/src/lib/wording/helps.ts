@@ -1,4 +1,5 @@
 import { abilitiesOf, type Fact, type Face } from "./abilities";
+import { inTheme } from "./themes";
 import { TYPES, learnSubtypes, subtype, type Who } from "./noun";
 
 /**
@@ -9,7 +10,10 @@ import { TYPES, learnSubtypes, subtype, type Who } from "./noun";
 
 export type WordedCard = { id: string; name: string; cmc: number; faces: Face[] };
 
-type Read = { types: string[]; subs: string[]; legendary: boolean; changeling: boolean; cmc: number; gives: Fact[]; wants: Fact[] };
+/** A fact, and the words on the card that say so. */
+type Told = readonly [event: string, who: Who, says: string];
+
+type Read = { types: string[]; subs: string[]; legendary: boolean; changeling: boolean; cmc: number; line: string; gives: Told[]; wants: Told[] };
 
 const some = (a: string[] | undefined, b: string[] | undefined) => Boolean(a?.some((item) => b?.includes(item)));
 
@@ -39,32 +43,34 @@ const HANDED = new Set(["evasive", "double-strike", "haste", "power"]);
 function read(card: WordedCard): Read {
   const type = card.faces.map((face) => face.type).join(" // ");
   learnSubtypes(type);
-  const gives: Fact[] = [];
-  const wants: Fact[] = [];
+  const gives: Told[] = [];
+  const wants: Told[] = [];
   for (const ability of abilitiesOf(card.name, card.faces)) {
+    const { says } = ability;
     // An ability given to other creatures is about them, not about the card that gives it.
-    const given = ([event, it]: Fact): Fact =>
-      ability.granted && it.self ? [event, { ...it, self: undefined, types: ["creature"], host: true, ...(event === "dies" || event === "leaves" ? { side: "you" as const } : {}) }] : [event, it];
+    const given = ([event, it]: Fact): Told =>
+      ability.granted && it.self ? [event, { ...it, self: undefined, types: ["creature"], host: true, ...(event === "dies" || event === "leaves" ? { side: "you" as const } : {}) }, says] : [event, it, says];
     gives.push(...ability.makes.map(given));
     wants.push(...[...ability.when, ...ability.uses].filter(([event]) => event !== "mana").map(given));
-    if (ability.makes.some(([event, it]) => (event === "reanimate" || event === "regrow") && !it.self)) wants.push(["gy", { side: "you" }]);
-    for (const [event, it] of ability.when) gives.push([`has:${event}`, it], ["has:trigger", it]);
+    if (ability.makes.some(([event, it]) => (event === "reanimate" || event === "regrow") && !it.self)) wants.push(["gy", { side: "you" }, says]);
+    for (const [event, it] of ability.when) gives.push([`has:${event}`, it, says], ["has:trigger", it, says]);
     if (ability.kind === "activated") {
       const uses = (event: string) => ability.uses.some(([used]) => used === event);
-      if (uses("mana")) gives.push(["has:mana", {}]);
-      if (uses("untapped") && !ability.makes.some(([event]) => event === "mana")) gives.push(["has:tap", {}]);
+      if (uses("mana")) gives.push(["has:mana", {}, says]);
+      if (uses("untapped") && !ability.makes.some(([event]) => event === "mana")) gives.push(["has:tap", {}, says]);
     }
   }
   const line = type.toLowerCase();
   const types = TYPES.filter((item) => line.includes(item));
   // A spell can be copied.
-  if (types.includes("instant") || types.includes("sorcery")) wants.push(["copied", { spell: true }]);
+  if (types.includes("instant") || types.includes("sorcery")) wants.push(["copied", { spell: true }, type]);
   return {
     types, gives, wants,
     subs: (line.match(/[a-z]+/g) ?? []).filter((word) => subtype(word) === word),
     legendary: line.includes("legendary"),
     changeling: card.faces.some((face) => /changeling/i.test(face.text)),
     cmc: card.cmc,
+    line: type,
   };
 }
 
@@ -96,7 +102,7 @@ function fits(wanted: Who, given: Who, giver: Read): boolean {
   return !(wanted.colors && it.colors && !some(wanted.colors, it.colors));
 }
 
-function meets([want, wanted]: Fact, [give, given]: Fact, giver: Read, taker: Read): boolean {
+function meets([want, wanted]: Told, [give, given]: Told, giver: Read, taker: Read): boolean {
   if (wanted.spell) return give === "copied" && !given.ability && !given.self && (!given.types?.length || some(given.types, taker.types));
   if (want === "fodder" || want === "having") {
     if (!(wanted.types?.length || wanted.subs?.length || wanted.token) || wanted.self) return false;
@@ -126,22 +132,54 @@ function meets([want, wanted]: Fact, [give, given]: Fact, giver: Read, taker: Re
 }
 
 /** Being an Elf is a help to a card that counts Elves. */
-const isKind = ([want, wanted]: Fact, giver: Read) => want === "having" && !wanted.token && Boolean(wanted.subs?.length) && (giver.changeling || some(wanted.subs, giver.subs));
+const isKind = ([want, wanted]: Told, giver: Read) => want === "having" && !wanted.token && Boolean(wanted.subs?.length) && (giver.changeling || some(wanted.subs, giver.subs));
 
-/** Answers, for two cards of these by id, whether the first helps the second. Each is worked out once. */
-export function wordingOf(cards: WordedCard[]): (from: string, to: string) => boolean {
+/** What one card says that helps another, and what that one says it is helped by. */
+export type Because = { from: string; to: string; /** Whether that is about the theme that was asked for. */ fits: boolean };
+
+export type Wording = {
+  /** Whether the first card helps the second. Ids are in small letters. */
+  agrees: (from: string, to: string) => boolean;
+  /** The words that say so, the ones about this theme first. */
+  because: (from: string, to: string, theme?: string) => Because | null;
+  /** The words by which a card causes a theme's event, or benefits from it, whatever stands beside it. */
+  words: (card: string, theme: string, side: "cause" | "benefit") => string | null;
+};
+
+/** Reads cards, and answers for two of them by id. Each answer is worked out once. */
+export function readerOf(cards: WordedCard[]): Wording {
   const known = new Map<string, Read>();
   cards.forEach((card) => card.faces.forEach((face) => learnSubtypes(face.type)));
   for (const card of cards) known.set(card.id.toLowerCase(), read(card));
   const said = new Map<string, boolean>();
-  return (from, to) => {
-    const key = `${from}>${to}`;
-    let helps = said.get(key);
-    if (helps === undefined) {
+  return {
+    agrees: (from, to) => {
+      const key = `${from}>${to}`;
+      let helps = said.get(key);
+      if (helps === undefined) {
+        const [giver, taker] = [known.get(from), known.get(to)];
+        helps = Boolean(giver && taker?.wants.some((want) => isKind(want, giver) || giver.gives.some((give) => meets(want, give, giver, taker))));
+        said.set(key, helps);
+      }
+      return helps;
+    },
+    because: (from, to, theme) => {
       const [giver, taker] = [known.get(from), known.get(to)];
-      helps = Boolean(giver && taker?.wants.some((want) => isKind(want, giver) || giver.gives.some((give) => meets(want, give, giver, taker))));
-      said.set(key, helps);
-    }
-    return helps;
+      if (!giver || !taker) return null;
+      let other: Because | null = null;
+      for (const want of taker.wants) {
+        const fits = theme === undefined || inTheme(theme, want);
+        if (other && !fits) continue;
+        const words = isKind(want, giver) ? giver.line : giver.gives.find((give) => meets(want, give, giver, taker))?.[2];
+        if (words === undefined) continue;
+        if (fits) return { from: words, to: want[2], fits };
+        other = { from: words, to: want[2], fits };
+      }
+      return other;
+    },
+    words: (card, theme, side) => known.get(card)?.[side === "cause" ? "gives" : "wants"].find((told) => inTheme(theme, told))?.[2] ?? null,
   };
 }
+
+/** Only whether the first helps the second. */
+export const wordingOf = (cards: WordedCard[]) => readerOf(cards).agrees;

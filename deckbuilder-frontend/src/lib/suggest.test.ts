@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboLock } from "./combos";
-import { dealtIds, isMutual, suggestFor, takeOutOf, takenOutOf, type Settled } from "./suggest";
+import { dealtIds, isMutual, suggestFor, takeApart, takeOutOf, takenOutOf, type Settled } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 import { withTaken, type TakenOut } from "./takenOut";
+import { NO_TASTE, leftOut, type Taste } from "./taste";
 
 /** Marks as they are on these cards: + causes it, - benefits from it. */
 const DECK: Record<string, [string, string]> = {
@@ -50,6 +51,71 @@ describe("a card taken out of a suggestion", () => {
     expect(withTaken([loop("b")], loop("c"))).toEqual([{ ...loop("c"), beside: ["c", "b"] }]);
     const etb = (beside: string): TakenOut => ({ card: "a", theme: "etb", side: "cause", beside: [beside] });
     expect(withTaken([loop("b"), etb("b")], etb("c"))).toEqual([loop("b"), etb("c")]);
+  });
+});
+
+describe("two cards taken apart", () => {
+  const suggest = (out: TakenOut[]) => suggestFor(Object.keys(DECK).map(piece), marks, [], {}, {}, undefined, out);
+  const in_ = (list: ReturnType<typeof suggest>, id: string) => list.find((item) => item.id === id);
+
+  it("no longer come up", () => {
+    const death = in_(suggest([]), "death")!;
+    expect(death.combo.links).toBeUndefined();
+    const apart = takeApart(death, "altar", "skullclamp");
+    expect(apart).toEqual({ card: "altar", theme: "apart:death", side: "cause", beside: ["skullclamp"] });
+    // The pair that is left is the loop's, so it isn't said twice.
+    expect(in_(suggest([apart]), "death")).toBeUndefined();
+    expect(takenOutOf(death, apart)).toBe(true);
+  });
+
+  it("leave only that pair out where both have others", () => {
+    const names = ["Krenko", "Pashalik", "Tremors", "Shocker"];
+    const extra = [...marks, { key: "shocker", mechanic: "etb", relation: "benefit" as const }];
+    const pieces = names.map((name) => (name === "Shocker" ? { cmc: 1, card: { id: name, oracle_id: "shocker", scryfall_id: name, name, type_line: "Enchantment" } } : piece(name)));
+    const found = (out: TakenOut[]) => suggestFor(pieces, extra, [], {}, {}, undefined, out).find((item) => item.id === "etb")!;
+    const after = found([takeApart(found([]), "krenko", "tremors")]);
+    expect(after.combo.links).toHaveLength(3);
+    expect(after.combo.links).not.toContainEqual({ a: "krenko", b: "tremors" });
+  });
+
+  it("add up, and end a loop of two", () => {
+    const one: TakenOut = { card: "a", theme: "apart:etb", side: "cause", beside: ["b"] };
+    expect(withTaken([one], { ...one, beside: ["c"] })).toEqual([{ ...one, beside: ["c", "b"] }]);
+    const [loop] = suggest([]);
+    const [a, b] = loop.combo.columns.map((part) => part.cards[0].oracle_id);
+    expect(suggest([takeApart(loop, a, b)]).some(isMutual)).toBe(false);
+  });
+});
+
+describe("learning from earlier suggestions", () => {
+  const order = (taste: Partial<Taste> = {}, out: TakenOut[] = [], pieces = Object.keys(DECK).map(piece), all = marks) =>
+    suggestFor(pieces, all, [], {}, {}, undefined, out, { ...NO_TASTE, ...taste }).filter((item) => !isMutual(item));
+
+  it("puts a theme last that was hidden in two decks, unless it was kept", () => {
+    const [first] = order();
+    expect(order({ hidden: { [first.id]: 2 } }).at(-1)).toMatchObject({ id: first.id, hiddenIn: 2 });
+    expect(order({ hidden: { [first.id]: 2 }, kept: new Set([first.id]) }).find((item) => item.id === first.id)!.hiddenIn).toBeUndefined();
+  });
+
+  it("puts cards last that are there for the same mark as two that were taken out", () => {
+    const names = ["Maker", "Tremors", "A", "B", "C"];
+    const pieces = names.map((name, i) => ({ cmc: i, card: { id: name, oracle_id: name.toLowerCase(), scryfall_id: name, name, type_line: "Enchantment" } }));
+    const mark = (key: string, mechanic: string, relation: "cause" | "benefit") => ({ key, mechanic, relation });
+    const all = [mark("maker", "creature-tokens", "cause"), mark("tremors", "creature-tokens", "benefit"), ...["a", "b", "c"].map((key) => mark(key, "etb", "benefit"))];
+    const sides = (out: TakenOut[]) => order({}, out, pieces, all).find((item) => item.id === "etb")!.combo.columns[1].cards.map((card) => card.name);
+    const gone = (card: string): TakenOut => ({ card, theme: "etb", side: "benefit", beside: [] });
+    expect(sides([gone("b")])).toEqual(["Tremors", "A", "C"]);
+    const late = order({ dropped: { etb: ["tremors"] } }, [], pieces, all).find((item) => item.id === "etb")!;
+    expect(late.combo.columns[1].cards.at(-1)!.name).toBe("Tremors");
+    const other = [{ ...pieces[1], cmc: 9 }, ...pieces.filter((_, i) => i !== 1)];
+    expect(order({}, [gone("a"), gone("b")], other, all).find((item) => item.id === "etb")!.combo.columns[1].cards.map((card) => card.name)).toEqual(["Tremors", "C"]);
+  });
+
+  it("knows which cards were left out when a suggestion was changed", () => {
+    const [first] = order();
+    const made = { ...first.combo, columns: first.combo.columns.map((part, i) => (i ? part : { ...part, cards: part.cards.slice(1) })) };
+    expect(leftOut(first.combo, made)).toEqual([first.combo.columns[0].cards[0].oracle_id]);
+    expect(leftOut(first.combo, first.combo)).toEqual([]);
   });
 });
 

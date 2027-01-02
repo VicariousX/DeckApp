@@ -18,6 +18,8 @@ export type Ability = {
   makes: Fact[];
   /** Given to other cards by this one, in quotes. */
   granted?: boolean;
+  /** Its words as they stand on the card, without the reminder text. */
+  says: string;
 };
 
 /** One face, or a whole card that has only one. */
@@ -463,8 +465,8 @@ const TRIGGER = /^(when|whenever|at) (.+?), (?!(?:or|and|an?|\w+|\w+ \w+)?,? ?(?
 const TRIGGER_ANY = /^(when|whenever|at) (.+?), (.+)$/;
 const MAY_PAY = /(?:you may )?(pay (?:\{[^}]+\})+|sacrifice (?:a|an|another)[^.,]*|discard [^.,]*|pay \d+ life|tap an untapped [^.,]*)(?=\. if you do|\. when you do)/;
 
-function readAbility(line: string, isSpell: boolean, isGranted?: boolean): Ability {
-  const ability = (kind: Ability["kind"], parts: Partial<Ability>): Ability => ({ kind, when: [], uses: [], makes: [], ...parts, granted: isGranted });
+function readAbility(line: string, isSpell: boolean, isGranted?: boolean): Omit<Ability, "says"> {
+  const ability = (kind: Ability["kind"], parts: Partial<Ability>): Omit<Ability, "says"> => ({ kind, when: [], uses: [], makes: [], ...parts, granted: isGranted });
   // Abilities in quotes are read on their own, and the words before a long dash only name this one.
   const text = line.replace(/"[^"]*"/g, '"…"').replace(/^([a-z][a-z' !,-]{2,40}) — (?=[a-z{])/, "");
 
@@ -503,9 +505,12 @@ function readAbility(line: string, isSpell: boolean, isGranted?: boolean): Abili
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Nothing in brackets runs over the end of a line, so the lines stay the same ones. */
+const withoutReminders = (text: string) => text.replace(/\([^)\n]*\)/g, "");
+
 /** Rules text in small letters, without reminder text, with ~ for the card's own name. */
 function plain(name: string, type: string, text: string): string {
-  let out = text.replace(/\([^)]*\)/g, "");
+  let out = withoutReminders(text);
   for (const face of name.split(" // ")) {
     const first = face.split(" ")[0];
     const short = type.includes("Legendary") && first.length > 3 && !subtype(first.toLowerCase()) ? [first] : [];
@@ -524,26 +529,35 @@ export function abilitiesOf(name: string, faces: Face[]): Ability[] {
   for (const face of faces) {
     const isSpell = /Instant|Sorcery/.test(face.type);
     const lines: string[] = [];
-    for (const raw of plain(name, type, face.text).split("\n")) {
+    /** The words each of them comes from. */
+    const said: string[] = [];
+    const printed = withoutReminders(face.text).split("\n");
+    for (const [at, raw] of plain(name, type, face.text).split("\n").entries()) {
       const line = raw.trim();
       if (!line) continue;
+      const words = printed[at].replace(/ {2,}/g, " ").trim();
       // What a card lets you choose from belongs to the line that says so.
       if (line.startsWith("•") && lines.length) {
         const head = lines.pop()!;
         const choice = line.slice(1).trim();
+        said.push(`${said.pop()} ${words}`);
         lines.push(head.includes("choose") ? `${head.replace(/—+$/, "")} ${choice}` : `${head}. ${choice}`);
-      } else lines.push(line.replace(/^(i|ii|iii|iv|v|vi)(, (i|ii|iii|iv|v|vi))* — /, "at the start, "));
+      } else {
+        lines.push(line.replace(/^(i|ii|iii|iv|v|vi)(, (i|ii|iii|iv|v|vi))* — /, "at the start, "));
+        said.push(words);
+      }
     }
-    for (const line of lines) {
-      const ability = readAbility(line, isSpell);
+    for (const [at, line] of lines.entries()) {
+      const says = said[at];
+      const ability = { ...readAbility(line, isSpell), says };
       out.push(ability);
       // "{1}{B}: Whenever a creature dies this turn, ..." does what its second half says.
       const later = ability.kind === "activated" || ability.kind === "spell" ? line.match(/^[^:"]+: (whenever .+)$/) : null;
       if (later) {
         ability.makes = ability.makes.filter(([event]) => event === "tapped");
-        out.push(readAbility(later[1], isSpell));
+        out.push({ ...readAbility(later[1], isSpell), says });
       }
-      for (const [, quoted] of line.matchAll(/"([^"]+)"/g)) out.push(readAbility(quoted.trim().replace(/,+$/, ""), isSpell, true));
+      for (const [, quoted] of line.matchAll(/"([^"]+)"/g)) out.push({ ...readAbility(quoted.trim().replace(/,+$/, ""), isSpell, true), says });
     }
   }
   return out;
