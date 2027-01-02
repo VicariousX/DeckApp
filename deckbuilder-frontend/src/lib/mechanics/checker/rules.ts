@@ -168,6 +168,20 @@ has("free-spell", "free-spell", "cause", "Casts without paying", /without paying
 has("counters-spells", "counterspell", "cause", "Counters a spell", /(?<!can't be )\bcounter target [^.\n]*spell/, { not: /spell you control that/ });
 has("copies-spells", "copy-spell", "cause", "Copies a spell", /copy (target|that|this|it|the) [^.\n]*spell|copy it\b[^.\n]*new targets/);
 has("copies-abilities", "copy-ability", "cause", "Copies an ability", /copy (target|that) (activated|triggered|ability)|copy target [^.\n]*(activated|triggered) ability/);
+has("other-type", "any-type", "cause", "Makes your creatures another creature type",
+  /creatures? you control (is|are) (every creature type|the chosen (creature )?type)|equipped creature [^.\n]*is (every|all) creature types?/);
+has("untaps-itself", "self-untap", "benefit", "Can untap itself for a cost", /(^|\n|, )[^"\n.]*: untap ~/, { not: /opponent|enchanted permanent|player may/ });
+has("cheaper-abilities", "ability-cheaper", "cause", "Makes activated abilities cost less",
+  /activated abilit(y|ies) (of|you|an?)[^.\n]* costs? \{(\d|x)\} less to activate|(?<!(equip|boast|cycling|ninjutsu) )abilities you activate[^.\n]* less to activate/);
+has("returns-your-own", "recall", "cause", "Returns your own cards to your hand",
+  /(?<!sacrifices )returns? (a|an|another|(another |up to one |up to one other )?target|up to one)( other)?( nonland| tapped)? (creature|permanent|artifact)( or [a-z]+)? you control to its owner's hand/);
+has("keeps-your-board", "keeps-board", "cause", "All your creatures or permanents survive a board wipe",
+  /(permanents|creatures) you control( and [^.\n]*)? (((have|gain|get)[^.\n]*) indestructible|phase out)/);
+has("gives-your-own", "gives-away", "cause", "Gives something you control to another player",
+  /(opponent|player) gains control of (another )?target [^.\n]*you control|exchange control of (two (other )?target (creatures|artifacts|permanents)|target (?!land)[^.\n]*you control)/);
+has("every-combat", "combat-start", "benefit", "Happens in every combat on your turn", /at the beginning of (each )?combat(,| on your turn)/, { not: /first combat/ });
+has("damage-again", "hits-again", "cause", "Can damage a chosen creature again and again",
+  /(whenever [^.\n]*|:|\n[+−]\d+:) ?~ deals? (\d+|x|that much) damage to (any target|target creature|up to one target creature)/, { unless: ["ping", "fight", "bite"], not: /sacrifice ~|when ~ (enters|dies)|^\{?[^\n]*exile ~/ });
 has("attacks-again", "attack-again", "cause", "Doubles attack triggers", /attack[^.\n]* causes? a triggered ability[^.\n]*additional time/);
 has("triggers-again", "additional-trigger", "cause", "Makes abilities trigger again", /triggers? an additional time|triggers? (two|twice)/);
 custom("x-spell", "x-spell", "cause", "Has X in its cost", ({ card }) => (/\{X\}/i.test(card.cost) ? 0 : null));

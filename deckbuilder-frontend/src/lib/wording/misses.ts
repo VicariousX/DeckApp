@@ -152,7 +152,7 @@ function cannotReturn(giver: Seen, taker: Seen): boolean {
 }
 /** "When this enters, if you cast it" is no use to a copy. */
 const wantsCast = (giver: Seen, taker: Seen) =>
-  !/\bcast\b/.test(giver.full) && allFail(taker.lines, /^when(ever)? ~ enters/, (line) => /\bif (you cast (it|~)|(~|it|he|she|they) (was|were) cast)/.test(line));
+  !/\bcast\b/.test(giver.full) && !giver.lines.some((line) => /returns? (?!~|it\b)[^.]*owner's hand/.test(line)) && allFail(taker.lines, /^when(ever)? ~ enters/, (line) => /\bif (you cast (it|~)|(~|it|he|she|they) (was|were) cast)/.test(line));
 
 // Something entering.
 
@@ -589,6 +589,90 @@ const paysLittle = (_: Seen, taker: Seen) => {
   return !isPermanent(taker) || allFail(taker.lines, /(?:pay|lose) \d+ life|damage to you\b/, (line) => /^when ~ (enters|dies)|^as an additional cost to cast ~|\{t\}[^:]*: add |^as ~ enters|becomes tapped|^whenever ~ [^.]*combat damage|^•/.test(line));
 };
 
+/** An activated ability somewhere on the card, also one it grants. */
+const ACTIVATED = /(^|"|\n|\u2014 |\u2022 )([^.\n":]*(\{[^}]+\}|sacrifice|discard|pay|tap an|remove|put a|exile)[^.\n":]*):/;
+/** Mana in a cost that could be less. */
+const GENERIC_COST = /(^|"|\n|\u2014 |\u2022 )[^.\n":]*\{(\d+|x)\}[^.\n":]*:/;
+
+/** More mana, cheaper abilities and copied abilities each help only some abilities. */
+function noSuchAbility(giver: Seen, taker: Seen): boolean {
+  const copied = giver.lines.filter((line) => /copy (that|target|it|them)/.test(line) && /abilit/.test(line));
+  const cheaper = giver.lines.filter((line) => /abilit[^.]*costs? [^.]*less/.test(line));
+  if (copied.length) {
+    if (!copied.some((line) => /activate/.test(line)) || !ACTIVATED.test(taker.full)) return true;
+    return copied.every((line) => /loyalty/.test(line) || (/enchantment source/.test(line) && !taker.types.includes("enchantment")) || (/equipped creature/.test(line) && !taker.types.includes("creature")) || (/\bartifacts?\b/.test(line) && !/creature/.test(line) && !taker.types.includes("artifact")));
+  }
+  if (cheaper.length) {
+    if (!GENERIC_COST.test(taker.full)) return true;
+    return cheaper.every((line) => {
+      if (/graveyard/.test(line)) return true;
+      const of = line.match(/abilities of ([^.]*?)(?: you control| in | cost|$)|ability of an? ([^.]*?) you/);
+      const noun = (of?.[1] ?? of?.[2] ?? "").replace(/^(enchanted|equipped) /, "");
+      return Boolean(noun) && isNone(noun.replace(/ tokens?$/, ""), taker);
+    });
+  }
+  // More mana when it is tapped: only for what untaps itself and makes mana.
+  return !/untap ~/.test(taker.lines.join(" ")) || !/\badd\b/.test(taker.full) || (/\blands?\b|swamp|forest|island|mountain|plains/.test(giver.full) && !/nonland|permanent|artifact|creature/.test(giver.full));
+}
+
+/** It only uses its own power, or power above what is printed: another big creature is no help. */
+const usesOwnPower = (_: Seen, taker: Seen) =>
+  allFail(taker.lines, /\bpower\b/, (line) => /greater than (that creature's|its) base power/.test(line) || (taker.types.includes("creature") && !/(target|another|other|each|sacrificed|equipped|enchanted|that|those|attacking|a|of) creatures?\b|greatest|total|creatures you control|\byou control\b/.test(line)));
+
+/** What grows is only the card itself, and the other one counts only its own power. */
+const eachItsOwn = (giver: Seen, taker: Seen) =>
+  usesOwnPower(giver, taker) && allFail(giver.lines, /counters?\b|gets? \+|\bpower\b/, (line) => /^~ (enters|escapes) with/.test(line) || /counters? on ~|^[^.]*~ gets \+/.test(line) && !/(target|another|other|each|equipped|enchanted|attacking|that) [^.]*creature[^.]*(counter|\+)|counters? on (it|that|target|another|each|up to|a creature)/.test(line));
+
+const NO_CREATURE = /^(?:[a-z-]+ )*?(foods?|clues?|treasures?|bloods?|maps?|gold|powerstones?|lands?|enchantments?|auras?|equipment|plains|islands?|swamps?|mountains?|forests?|deserts?|towns?|caves?|shrines?)$/;
+
+/** It sacrifices only Food, lands and such, so no creature dies. */
+const killsNoCreature = (giver: Seen) =>
+  !/destroy|damage|fights?\b|\bdies\b|exploit|devour|casualty|emerge|gets? -|-1\/-1/.test(giver.full) && allFail(giver.lines, /sacrific/, (line) => {
+    const nouns = phrases(line, WORTH);
+    return nouns.length > 0 && nouns.every((noun) => (/^(~|it)$/.test(noun) ? !giver.types.includes("creature") : NO_CREATURE.test(noun)));
+  });
+
+/** It makes spells of another kind cheaper. */
+const cheapensOthers = (giver: Seen, taker: Seen) =>
+  !isPermanent(taker) && allFail(giver.lines, /costs? [^.]*less/, (line) => {
+    const nouns = phrases(line, /(?:^|, |and )((?:[a-z-]+,? ){1,6})spells? you cast\b[^.]*less/g);
+    return nouns.length > 0 && nouns.every((noun) => isNone(`${noun}spell`, taker));
+  });
+
+/** It fights or bites only itself, and another big creature is no help. */
+const fightsItself = (_: Seen, taker: Seen) =>
+  allFail(taker.lines, /\bfights?\b|damage equal to (its|~'s) power/, (line) => /(~|\bit) (fights|deals damage equal)/.test(line) && !/target creature you control|another|each|creatures? you control|equipped|enchanted/.test(line)) && taker.types.includes("creature");
+
+/** The wipe doesn't touch your side, or what is given doesn't stop it. */
+function keepsNothing(giver: Seen, taker: Seen): boolean {
+  const lines = taker.lines.filter((line) => /\b(all|each|every|creatures?)\b/.test(line) && /destroy|deals? [^.]*damage|exile|gets? -|sacrifices|owner/.test(line));
+  const phases = /phase out/.test(giver.full);
+  const stops = (line: string) => {
+    if (/you don't control|opponents? controls?|opponents' |target (player|opponent) controls|each opponent\b/.test(line)) return false;
+    if (!/(destroy|exile) (all|each|every|x|that)|damage to each|gets? -|owners?' hand/.test(line)) return false;
+    if (!phases && !/destroy (all|each|every)|damage to each/.test(line)) return false;
+    if (/damage to each/.test(line) && !/each (other )?(creature|nonblack|creature without)|creatures?/.test(line)) return false;
+    const kept = giver.full.match(/(permanents|creatures|artifacts|enchantments|lands) you control( and [^.\n]*)? ((have|gain|get)[^.\n]*indestructible|phase out)/)?.[1];
+    return !kept || kept === "permanents" || line.includes(kept.slice(0, -1)) || /permanent/.test(line);
+  };
+  return lines.length > 0 && !lines.some(stops);
+}
+
+/** It is only indestructible itself, or what it protects is of another kind. */
+const protectsOther = (giver: Seen, taker: Seen) => {
+  const given = giver.lines.flatMap((line) => phrases(line.replace(/^as long as [^,]*, /, ""), /([^.,]*?)\b(?:have|has|gains?|gets? [^.]*|becomes?|is|are)\b[^.]*\bindestructible/g)).map((noun) => noun.trim());
+  return !given.some((noun) => {
+    if (/^~|^as long as/.test(noun) && !/\band\b/.test(noun)) return false;
+    return !noun || /\b(creatures?|permanents?|it|they)$|you control$/.test(noun) ? !(/^(other |all )?(\w+) you control$/.test(noun) && isNone(noun, taker)) : false;
+  });
+};
+
+/** It gives away only cards of another kind. */
+const givesOther = (giver: Seen, taker: Seen) => allFail(giver.lines, /(gains?|exchange) control of/, (line) => {
+  const nouns = phrases(line, /(?:gains?|exchange) control of (?:another |any number of |up to one |two |an? )?(?:other )?target ([^.]*?)(?: you control|\.|,|$)/g);
+  return nouns.length > 0 && nouns.every((noun) => isNone(noun, taker));
+});
+
 type Rule = (giver: Seen, taker: Seen) => boolean;
 
 const RULES: Record<string, Rule[]> = {
@@ -599,7 +683,7 @@ const RULES: Record<string, Rule[]> = {
   "cast-again": [cannotCast, returnsTheirs],
   spells: [cannotCast, cannotHold, (_, taker) => copiesOnlyItself(taker)],
   "is-copied": [cannotCopy, copiesOnlyItself],
-  cheaper: [cheapensItself],
+  cheaper: [cheapensItself, cheapensOthers],
   aura: [enchantsNoCreature],
   "go-wide": [noSuchCrowd],
   attackers: [noSuchCrowd],
@@ -616,7 +700,7 @@ const RULES: Record<string, Rule[]> = {
   "becomes-tapped": [tapsYours],
   "damage-more": [doublesCombatOnly],
   "tap-untap": [neverTaps, cannotUntap, untapsNoLand],
-  power: [raisedTooLate, onlyTougher],
+  power: [raisedTooLate, onlyTougher, eachItsOwn],
   mill: [millsSomeoneElse],
   "creature-damaged": [takesItItself],
   "noncombat-damage": [nothingToEnchant],
@@ -628,6 +712,12 @@ const RULES: Record<string, Rule[]> = {
   "pay-life": [wantsMuchLife, swapsTheirs],
   "opp-discard": [onlyYourHand],
   "opp-draw": [onlyYourHand],
+  sturdy: [protectsOther],
+  abilities: [noSuchAbility],
+  death: [killsNoCreature],
+  size: [usesOwnPower, fightsItself],
+  "board-kept": [keepsNothing],
+  "given-away": [givesOther],
   tokens: [noSuchToken],
   rocks: [onlyTokens],
   "lands-matter": [noSuchLand],

@@ -48,6 +48,11 @@ export const EVENTS: [id: string, name: string, type?: string][] = [
   ["becomes-tapped", "Tapping"],
   ["tap-untap", "Untapping"],
   ["power", "Raising power"],
+  ["size", "Very big creatures"],
+  ["board-kept", "Surviving your own board wipes"],
+  ["sturdy", "Making creatures indestructible"],
+  ["abilities", "More from activated abilities"],
+  ["given-away", "Giving your own cards away"],
   ["noncombat-damage", "Damage outside combat"],
   ["creature-damaged", "Damaging creatures"],
   ["damage-more", "Increasing damage"],
@@ -89,7 +94,7 @@ export const EVENTS: [id: string, name: string, type?: string][] = [
 ];
 
 /** Only helps another card if it is given to one: a creature with haste of its own gives none away. */
-export const HANDED = new Set(["connect", "deathtouch", "double-strike", "enters-ability", "haste", "power", "pump", "tap-untap"]);
+export const HANDED = new Set(["connect", "deathtouch", "double-strike", "enters-ability", "haste", "power", "pump", "sturdy", "tap-untap"]);
 
 /**
  * A mechanic > what it makes happen, for a card that causes it
@@ -167,7 +172,7 @@ blink > enters-ability etb leaves
 landwalk > connect
 rummage > draw discard graveyard
 cant-block > connect
-fight > creature-damaged targeted $ power deathtouch
+fight > creature-damaged targeted $ power deathtouch size
 copy-creature > etb enters-ability
 dice > dice + dice
 land-animation >  + lands-matter
@@ -177,7 +182,7 @@ time-counters > counter-any + time
 keyword-counters > counter-any modified
 charge > counter-any charge + charge counter-more $ counter-more
 energy > energy + energy
-bite > targeted $ power deathtouch
+bite > targeted $ power deathtouch size
 must-block >  $ deathtouch power
 wheels > draw discard graveyard opp-draw opp-discard
 lands-matter > lands-matter + lands-matter
@@ -461,7 +466,7 @@ corrupted >  + poison
 valiant >  + targeted
 modified >  + plus1 counter-any gear aura modified
 survival >  + attack becomes-tapped
-enrage >  + creature-damaged
+enrage >  + creature-damaged sturdy
 infusion >  + lifegain
 fateful-hour >  + pay-life
 metalcraft >  + artifacts
@@ -473,16 +478,29 @@ coven >  + go-wide
 lieutenant >  + commander
 mill-out >  + mill
 top-set > top-known
-big-power >  + power
-tap-ability >  + tap-untap
-mana-doubler > mana $ tap-untap
+big-power >  + power size
+tap-ability >  + tap-untap abilities
+mana-doubler > mana abilities $ tap-untap
 attack-again > attack-again
 empty-library > library-empty
 low-life >  + pay-life
-hits-everyone > creature-damaged
+hits-everyone > creature-damaged $ board-kept
 opp-graveyard >  + mill opp-discard
 artifact-dies >  + artifact-dies
-redirect > creature-damaged
+copy-ability > abilities
+wipe >  $ board-kept
+redirect > creature-damaged $ sturdy
+combat-start >  + extra-combat
+indestructible > sturdy
+any-type > any-type
+huge > size
+self-untap >  + abilities
+ability-cheaper > abilities
+recall > leaves cast-again enters-ability
+keeps-board > board-kept
+gives-away > given-away
+drawback >  + given-away
+hits-again > creature-damaged noncombat-damage
 `;
 
 export type Part = { makes: string[]; benefits: string[]; wants: string[] };

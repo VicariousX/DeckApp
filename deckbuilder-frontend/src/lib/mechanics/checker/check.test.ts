@@ -115,4 +115,13 @@ describe("Comparing it with a card's marks", () => {
     expect(checkCard(card("Odd", "Enchantment", "Players play with their shoes off."), []).puzzling).toBe(true);
     expect(checkCard(card("Bear", "Creature — Bear", ""), []).puzzling).toBe(false);
   });
+
+  it("reads the marks of the second round", () => {
+    const marks = (type: string, text: string) => checkCard(card("Test", type, text), []).suggestions.map((tip) => `${tip.mark} ${tip.relation}`);
+    expect(marks("Artifact", "{T}: Add {C}{C}{C}.\n{3}: Untap this artifact.")).toContain("self-untap benefit");
+    expect(marks("Creature — Cat", "When this creature enters, return a creature you control to its owner's hand.")).toContain("recall cause");
+    expect(marks("Creature — Kraken", "When this creature enters, return target creature an opponent controls to its owner's hand.")).not.toContain("recall cause");
+    expect(marks("Instant", "Permanents you control gain hexproof and indestructible until end of turn.")).toContain("keeps-board cause");
+    expect(marks("Enchantment", "Equip abilities you activate cost {1} less to activate.")).not.toContain("ability-cheaper cause");
+  });
 });
