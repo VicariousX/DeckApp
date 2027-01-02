@@ -47,3 +47,32 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+
+  # Signed in, in a real browser, against sample data: e2e/README.md.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            deckbuilder-frontend/package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+        working-directory: deckbuilder-frontend
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-report
+          path: e2e/playwright-report
+          retention-days: 7
