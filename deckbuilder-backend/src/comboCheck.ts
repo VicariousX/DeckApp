@@ -8,7 +8,10 @@
  * person does. They call 80 requests a minute safe. This stays under 40.
  */
 
-const SOURCE = "https://backend.commanderspellbook.com/find-my-combos?limit=1000";
+const PAGE = 1_000;
+/** One answer also counts combos the deck is a card short of, so a deck full of combo pieces takes a few pages. */
+const MOST_PAGES = 5;
+const SOURCE = `https://backend.commanderspellbook.com/find-my-combos?limit=${PAGE}`;
 const HEADERS = {
   "User-Agent": "DeckApp/1.0 (https://github.com/VicariousX/DeckApp; deck builder)",
   "Content-Type": "application/json",
@@ -32,7 +35,7 @@ export type ConfirmedCombo = {
   url: string;
 };
 
-type Answer = { status: number; data: { combos: ConfirmedCombo[] } | { error: string } };
+type Answer = { status: number; data: { combos: ConfirmedCombo[]; /** False when there was more to read, so a combo missing here can still be listed. */ complete: boolean } | { error: string } };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MOST_CARDS = 400;
@@ -91,15 +94,34 @@ export function readCombo(variant: Variant, asked: ReadonlySet<string>): Confirm
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const failed: Answer = { status: 502, data: { error: "The combo check could not be reached." } };
 const busy = (): Answer => ({ status: 429, data: { error: "The combo check is busy. Try again in a minute." } });
 
 async function ask(main: string[], commanders: string[]): Promise<Answer> {
+  const asked = new Set([...main, ...commanders]);
+  const combos = new Map<string, ConfirmedCombo>();
+  for (let page = 0; page < MOST_PAGES; page += 1) {
+    const got = await read(main, commanders, page).catch(() => failed);
+    if (!("variants" in got)) {
+      if (page === 0) return got;
+      break;
+    }
+    for (const variant of got.variants) {
+      const combo = readCombo(variant, asked);
+      if (combo) combos.set(combo.id, combo);
+    }
+    if (!got.more) return { status: 200, data: { combos: [...combos.values()], complete: true } };
+  }
+  return { status: 200, data: { combos: [...combos.values()], complete: false } };
+}
+
+async function read(main: string[], commanders: string[], page: number): Promise<Answer | { variants: Variant[]; more: boolean }> {
   const wait = last + GAP - Date.now();
   if (wait > 0) await sleep(wait);
   if (Date.now() < pausedUntil) return busy();
   last = Date.now();
   const as = (ids: string[]) => ids.map((card) => ({ card, quantity: 1 }));
-  const res = await fetch(SOURCE, {
+  const res = await fetch(page ? `${SOURCE}&offset=${page * PAGE}` : SOURCE, {
     method: "POST",
     headers: HEADERS,
     body: JSON.stringify({ main: as(main), commanders: as(commanders) }),
@@ -109,12 +131,10 @@ async function ask(main: string[], commanders: string[]): Promise<Answer> {
     pausedUntil = Date.now() + PAUSE;
     return busy();
   }
-  const failed: Answer = { status: 502, data: { error: "The combo check could not be reached." } };
   if (!res.ok) return failed;
-  const body = (await res.json()) as { results?: { included?: Variant[] } };
+  const body = (await res.json()) as { next?: string | null; results?: { included?: Variant[] } };
   if (!Array.isArray(body.results?.included)) return failed;
-  const asked = new Set([...main, ...commanders]);
-  return { status: 200, data: { combos: body.results.included.map((variant) => readCombo(variant, asked)).filter((combo) => combo !== null) } };
+  return { variants: body.results.included, more: Boolean(body.next) };
 }
 
 const idsIn = (value: unknown): string[] | null => {
@@ -127,7 +147,7 @@ export async function confirmCombos(cards: unknown, commanders: unknown = []): P
   const lead = idsIn(commanders);
   const main = idsIn(cards)?.filter((id) => !lead?.includes(id));
   if (!lead || !main || lead.length > MOST_COMMANDERS || main.length > MOST_CARDS) return { status: 400, data: { error: "Card ids expected" } };
-  if (main.length + lead.length < 2) return { status: 200, data: { combos: [] } };
+  if (main.length + lead.length < 2) return { status: 200, data: { combos: [], complete: true } };
 
   const key = `${lead.join()}/${main.join()}`;
   const had = kept.get(key);
@@ -139,9 +159,9 @@ export async function confirmCombos(cards: unknown, commanders: unknown = []): P
   waiting += 1;
   const job = line
     .then(() => ask(main, lead))
-    .catch((): Answer => ({ status: 502, data: { error: "The combo check could not be reached." } }))
+    .catch(() => failed)
     .then((answer) => {
-      if (answer.status === 200) {
+      if ("complete" in answer.data && answer.data.complete) {
         kept.delete(key);
         kept.set(key, { answer, until: Date.now() + KEEP });
         if (kept.size > MOST_KEPT) kept.delete(kept.keys().next().value!);

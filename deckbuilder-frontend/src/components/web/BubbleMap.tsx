@@ -6,11 +6,15 @@ import { CARD_R, drawBubble } from "../../lib/web/bubbleLayout";
 import { bubblesOf, type Bubble } from "../../lib/web/bubbles";
 import { reachOf, type Chain, type Pass, type Payoff } from "../../lib/web/chain";
 import { isResult, type WebCard, type WebGraph, type WebOutcome } from "../../lib/web/graph";
+import { tagOfOutcome, type Standings } from "../../lib/web/standing";
 import type { WebFocus } from "../../lib/web/view";
+import { LinkTag } from "./LinkTag";
 import styles from "./BubbleMap.module.css";
 
 type Props = {
   graph: WebGraph;
+  /** What Commander Spellbook says about the combos. */
+  standings: Standings;
   focus: WebFocus;
   onFocus: (focus: WebFocus) => void;
   /** Cards in the link being made. While there is one, a tap puts a card in or takes it out. */
@@ -113,7 +117,7 @@ function useArrows(columns: number, key: unknown) {
 }
 
 /** Every result as a bubble, with the combos that give it as lines inside. A card stands in each bubble it has a part in. */
-export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered, onHover, chain, limits, pulled, edit }: Props) {
+export function BubbleMap({ graph, standings, focus, onFocus, picked, onPick, lit, hovered, onHover, chain, limits, pulled, edit }: Props) {
   const clip = useId();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -355,7 +359,7 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
     /** The two nodes of a line that can be cut. One that runs to a dot can't be, as it joins more. */
     const endsOf = (tie: number) => (bubble.ties[tie].nodes.length === 2 ? bubble.ties[tie].nodes.map((key) => bubble.nodes.findIndex((node) => node.key === key)).join(" ") : undefined);
     const faintTie = (tie: number) => (on && !on.ties.has(tie) ? "" : undefined);
-    const count = outcome.suggested ? "suggested" : outcome.kind !== "combo" ? "synergy" : ways > 1 ? `${ways} combos` : "combo";
+    const tag = tagOfOutcome(outcome, standings, ways);
     return (
       <section
         key={outcome.id}
@@ -369,8 +373,8 @@ export function BubbleMap({ graph, focus, onFocus, picked, onPick, lit, hovered,
         style={{ flexGrow: source ? 0 : Math.round(w), ...(source && spaced(outcome.id)) }}
       >
         {edit ? <div data-own="">{edit.head(outcome)}</div> : (
-          <button type="button" className={styles.name} data-outcome={outcome.id} aria-label={`${outcome.name}, ${count}`}>
-            <strong>{outcome.name}</strong> <span>{count}</span>
+          <button type="button" className={styles.name} data-outcome={outcome.id} aria-label={`${outcome.name}, ${tag.says}`}>
+            <strong>{outcome.name}</strong> <LinkTag tag={tag} />
           </button>
         )}
         {source && wide && passes(source.passes)}

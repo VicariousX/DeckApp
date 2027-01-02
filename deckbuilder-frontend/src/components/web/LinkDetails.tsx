@@ -10,9 +10,12 @@ import { renderTextWithSymbols } from "../../utils/symbols";
 import { saidBy } from "../../lib/web/said";
 import type { WebFocus } from "../../lib/web/view";
 import type { TakenCard } from "../../hooks/useDeckSuggestions";
-import type { FoundCombo } from "../../lib/confirmed";
+import type { ConfirmedCombo, FoundCombo } from "../../lib/confirmed";
+import { tagOfLink, type Standings } from "../../lib/web/standing";
+import { LinkTag } from "./LinkTag";
 import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
+import { SourceLink } from "../SourceLink";
 import { hasSwaps, notWith, worksIn } from "../../lib/ways";
 import { ComboCheck, ComboSteps } from "./ComboCheck";
 import { CardWords } from "./CardWords";
@@ -23,6 +26,7 @@ const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight
 
 type Props = {
   graph: WebGraph;
+  standings: Standings;
   focus: NonNullable<WebFocus>;
   onFocus: (focus: WebFocus) => void;
   onStart: (card: ComboCard) => void;
@@ -38,7 +42,7 @@ type Props = {
   onAdd?: (card: ComboCard) => void;
   fits?: (card: ComboCard) => boolean;
   /** Confirmed combos the deck holds that the person hasn't saved. */
-  found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void };
+  found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void; listed: ConfirmedCombo[] };
   suggestions?: {
     list: Suggestion[];
     onKeep: (item: Suggestion) => void;
@@ -102,7 +106,7 @@ function Quote({ text, limits = [] }: { text: string; limits?: Limit[] }) {
   );
 }
 
-function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, suggestions, link, open }: Props & { link: WebLink; open?: string }) {
+function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, onAdd, fits, found, suggestions, link, open }: Props & { link: WebLink; open?: string }) {
   const finish = (onAdd ? link.helps : []).map((id) => graph.cards.get(id)!).filter((card) => fits?.(card.card) ?? true);
   // A card for every part is in the deck, and still it isn't ready.
   const apart = Boolean(onAdd) && !link.ready && link.slots.every((slot) => slot.choices.some((cards) => cards.every((id) => !graph.cards.get(id)!.missing)));
@@ -117,7 +121,7 @@ function AboutLink({ graph, onFocus, onEdit, onDelete, onUpdate, onTry, onNote, 
     >
       {alike && <button type="button" className={`btn-action ${styles.act}`} onClick={() => onFocus({ result: alike.id })}>All {alike.links.length} combos for this</button>}
       <Payoffs combo={link.combo} />
-      {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} onUpdate={(change) => onUpdate(link.id, change)} />}
+      {link.kind === "combo" && <ComboCheck key={link.id} combo={link.combo} listed={found?.listed} onUpdate={(change) => onUpdate(link.id, change)} />}
       {apart && <p className={styles.quiet}>The cards in this deck don’t all work together.</p>}
       {finish.length > 0 && (
         <div className={styles.finish}>
@@ -209,8 +213,14 @@ function Choices({ slot, children }: { slot: WebSlot; children: (card: string) =
   });
 }
 
+/** What its color doesn't say already: that it is verified, or only potential. */
+function Known({ combo, standings }: { combo: ComboLock; standings: Standings }) {
+  const tag = tagOfLink(combo, standings);
+  return tag.says === "combo" || tag.is === "synergy" ? null : <LinkTag tag={tag} />;
+}
+
 /** Several combos that end in the same thing. Any one of them is enough. */
-function AboutResult({ graph, focus, onFocus, result }: Props & { result: WebOutcome }) {
+function AboutResult({ graph, standings, focus, onFocus, result }: Props & { result: WebOutcome }) {
   const ready = result.links.filter((link) => link.ready).length;
   const inDeck = [...graph.cards.values()].some((card) => card.missing) || ready < result.links.length;
   return (
@@ -221,7 +231,7 @@ function AboutResult({ graph, focus, onFocus, result }: Props & { result: WebOut
           return (
           <li key={link.id}>
             <button type="button" className={`btn-menu ${styles.link}`} aria-pressed={traced} onClick={() => onFocus({ result: result.id, trace: traced ? undefined : link.id })}>
-              <b data-kind={link.kind}>{link.slots.map((slot) => slotText(graph, slot)).join(" + ")}{link.found && <i> Confirmed</i>}</b>
+              <b data-kind={link.kind}>{link.slots.map((slot) => slotText(graph, slot)).join(" + ")}</b> <Known combo={link.combo} standings={standings} />
               {payoffsOf(link.combo).length > 0 && <small>Also gives {payoffsOf(link.combo).join(", ")}</small>}
             </button>
             {traced && <button type="button" className={`btn-action ${styles.act} ${styles.open}`} onClick={() => onFocus({ link: link.id })}>Open this combo</button>}
@@ -248,10 +258,11 @@ function Payoffs({ combo }: { combo: ComboLock }) {
 /** A confirmed combo this deck already holds: how it works, and whether to keep it. */
 function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link: WebLink; held: FoundCombo; open?: string }) {
   return (
-    <Panel title={link.name} note="Confirmed combo. Every card is in this deck" onClose={() => onFocus(null)}>
+    <Panel title={link.name} note="Every card is in this deck, and it isn’t in your combos yet" onClose={() => onFocus(null)}>
       <div className={styles.row}>
         <button type="button" className={`btn-main ${styles.act}`} onClick={() => found!.onSave(held)}>Save to my combos</button>
       </div>
+      <div className={styles.check} data-ok=""><strong>Verified combo</strong><p><SourceLink href={held.about.url} says="Listed on" /></p></div>
       <Payoffs combo={link.combo} />
       <section className={styles.slot}>
         {link.cards.map((id) => {
@@ -284,7 +295,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
   return (
     <Panel
       title={link.name}
-      note={mutual ? "Suggested. Each of these benefits from the other" : guess.into ? "More cards for the synergy you kept" : "Suggested from the marks on these cards"}
+      note={mutual ? "Potential synergy. Each of these benefits from the other" : guess.into ? "More cards for the synergy you kept" : "Potential synergy, from the marks on these cards"}
       onClose={() => onFocus(null)}
     >
       <div className={styles.row}>
@@ -379,7 +390,7 @@ function Pairs({ title, cards, said, limits, onApart }: { title: string; cards: 
 function TakenOutList({ list, onPutBack }: { list: TakenCard[]; onPutBack: (item: TakenCard) => void }) {
   return (
     <section className={styles.taken} aria-label="Taken out">
-      <p className={styles.quiet}>Taken out of this suggestion in all your decks</p>
+      <p className={styles.quiet}>Taken out of this synergy in all your decks</p>
       {list.map((item) => (
         <p key={takenKey(item)}>
           <span>{item.name}</span>
@@ -406,7 +417,7 @@ function Note({ slot, onSave }: { slot: WebSlot; onSave: (note: string) => void 
   );
 }
 
-function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { card: WebCard }) {
+function AboutCard({ graph, standings, onFocus, onStart, onOpen, onAdd, card }: Props & { card: WebCard }) {
   return (
     <Panel title={card.card.name} art={<LinkArt card={card.card} className={styles.bigArt} />} onClose={() => onFocus(null)}>
       <CardWords name={card.card.name} />
@@ -423,7 +434,7 @@ function AboutCard({ graph, onFocus, onStart, onOpen, onAdd, card }: Props & { c
           return (
             <li key={link.id}>
               <button type="button" className={`btn-menu ${styles.link}`} onClick={() => onFocus({ link: link.id })}>
-                <b data-kind={link.kind}>{link.name}{(link.suggested || link.found) && <i> {link.found ? "Confirmed" : "Suggested"}</i>}</b>
+                <b data-kind={link.kind}>{link.name}</b> <Known combo={link.combo} standings={standings} />
                 {(slot.role || slot.note) && <span>{[slot.role, slot.note].filter(Boolean).join(". ")}</span>}
                 {others.length > 0 && <small>With {others.join(", and ")}</small>}
               </button>

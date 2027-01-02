@@ -60,3 +60,29 @@ test("stops asking for a while when told to slow down, and doesn't keep a failur
   assert.equal((await confirmCombos([id(1), id(2)])).status, 429);
   assert.equal(sent.length, 1);
 });
+
+test("reads every page, and says so when it couldn't", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = async <T,>(job: Promise<T>) => {
+    let done = false;
+    void job.finally(() => (done = true));
+    while (!done) {
+      t.mock.timers.tick(2_000);
+      await new Promise((next) => setImmediate(next));
+    }
+    return job;
+  };
+  const { confirmCombos } = await load();
+  const page = (included: object[], next: string | null) => new Response(JSON.stringify({ next, results: { included } }));
+  reply = () => (sent.length === 1 ? page([variant("first", [1, 2], "Win the game")], "more") : page([variant("second", [1, 2], "Infinite mana")], null));
+  const { data } = await settle(confirmCombos([id(1), id(2)]));
+  assert.deepEqual("combos" in data && [data.combos.map((combo) => combo.id), data.complete], [["first", "second"], true]);
+
+  sent = [];
+  reply = () => (sent.length === 1 ? page([variant("first", [1, 3], "Win the game")], "more") : new Response("", { status: 500 }));
+  const half = await settle(confirmCombos([id(1), id(3)]));
+  assert.deepEqual("combos" in half.data && [half.data.combos.map((combo) => combo.id), half.data.complete], [["first"], false]);
+  // Half an answer isn't kept.
+  await settle(confirmCombos([id(1), id(3)]));
+  assert.equal(sent.length, 3);
+});

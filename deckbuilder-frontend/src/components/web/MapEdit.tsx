@@ -4,7 +4,9 @@ import type { Grip, Pull } from "../../hooks/useCardPull";
 import type { MapEditor } from "../../hooks/useMapEditor";
 import type { ComboCard } from "../../lib/combos";
 import { isFound } from "../../lib/confirmed";
-import { kindOf, RESULTS } from "../../lib/links";
+import type { Tag } from "../../lib/web/standing";
+import { LinkTag } from "./LinkTag";
+import { RESULTS } from "../../lib/links";
 import { isSuggestion } from "../../lib/suggest";
 import { stillNeeds, type Plan } from "../../lib/web/edit";
 import { shortName } from "../../lib/web/graph";
@@ -47,7 +49,7 @@ export function MapTray({ cards, note, chosen, onChoose, onFind }: {
 }
 
 /** What happens, written right on the bubble. */
-export function BubbleHead({ editor, link }: { editor: MapEditor; link: string }) {
+export function BubbleHead({ editor, link, tag }: { editor: MapEditor; link: string; tag: Tag }) {
   const list = useId();
   const combo = editor.find(link);
   const name = combo?.name ?? "";
@@ -58,8 +60,6 @@ export function BubbleHead({ editor, link }: { editor: MapEditor; link: string }
     setText(name);
   }
   if (!combo) return null;
-  const all = editor.among(link).length;
-  const kind = all > 1 ? `${all} combos` : isSuggestion(link) ? "suggested" : isFound(link) ? "confirmed" : name ? kindOf(combo) : "new";
   return (
     <div className={styles.head}>
       {isFound(link) ? <strong>{name}</strong> : (
@@ -80,7 +80,7 @@ export function BubbleHead({ editor, link }: { editor: MapEditor; link: string }
           <datalist id={list}>{[...RESULTS.combo, ...RESULTS.synergy].map((item) => <option key={item} value={item} />)}</datalist>
         </>
       )}
-      <span>{kind}</span>
+      {name ? <LinkTag tag={tag} /> : <span>new</span>}
     </div>
   );
 }

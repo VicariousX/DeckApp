@@ -8,36 +8,37 @@ import { SourceLink } from "../SourceLink";
 import styles from "./LinkDetails.module.css";
 
 const NOBODY: string[] = [];
+const NOTHING: ConfirmedCombo[] = [];
 type Update = (change: (combo: ComboLock) => ComboLock) => void;
 
 /** How someone's own combo works, and whether it is a listed one. It confirms and offers nothing to add. */
-export function ComboCheck({ combo, onUpdate }: { combo: ComboLock; onUpdate: Update }) {
+export function ComboCheck({ combo, listed: known = NOTHING, onUpdate }: { combo: ComboLock; /** Listed combos that are known already. The deck’s are looked up with its commander. */ listed?: ConfirmedCombo[]; onUpdate: Update }) {
   const { user } = useAuth();
   const cards = useMemo(() => combo.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase())), [combo.columns]);
-  const { list, busy, failed, retry } = useConfirmedCombos(cards, NOBODY, Boolean(user));
-  const { listed, ways, about, spare } = useMemo(() => verdictOn(combo, list), [combo, list]);
+  const { list, busy, failed, sure, retry } = useConfirmedCombos(cards, NOBODY, Boolean(user));
+  const { listed, ways, about, spare } = useMemo(() => verdictOn(combo, [...list, ...known]), [combo, list, known]);
   const extra = about ? missingPayoffs(combo, about) : [];
   let verdict;
   if (new Set(cards).size < 2) verdict = null;
   else if (!user) verdict = <p className={styles.quiet}>Log in to check this combo.</p>;
   else if (busy) verdict = <p className={styles.quiet} role="status">Checking this combo…</p>;
-  else if (failed)
+  else if (failed || (!about && !sure))
     verdict = (
       <p className={styles.quiet} role="status">
-        This combo could not be checked. <button type="button" className={`btn-action ${styles.act}`} onClick={retry}>Try again</button>
+        This combo could not be {failed ? "checked" : "fully checked"}. <button type="button" className={`btn-action ${styles.act}`} onClick={retry}>Try again</button>
       </p>
     );
   else if (!about)
     verdict = (
       <div className={styles.check} role="status">
-        <strong>Not confirmed</strong>
+        <strong>Potential combo</strong>
         <p>Commander Spellbook doesn’t list a combo with only these cards. It can still work, if it is new or few people play it.</p>
       </div>
     );
   else
     verdict = (
       <div className={styles.check} data-ok="" role="status">
-        <strong>{listed === ways ? "Confirmed" : `Confirmed for ${listed} of ${ways} combinations`}</strong>
+        <strong>{listed === ways ? "Verified combo" : `Verified for ${listed} of ${ways} combinations`}</strong>
         {spare.length > 0 && <p>The listed combo doesn’t use {spare.map((card) => shortName(card.name)).join(" or ")}.</p>}
         <p><SourceLink href={about.url} says="Listed on" /></p>
         {extra.length > 0 && (

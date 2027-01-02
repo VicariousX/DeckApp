@@ -4,6 +4,7 @@ import { hasSwaps } from "../../lib/ways";
 import { areasOf, cardKey, clashesOf, drawn, gateText, hubKey, isHeld, isResult, lineKey, linksOf, pathOf, slotOf, type WebArea, type WebCard, type WebGate, type WebGraph, type WebLine, type WebOutcome } from "../../lib/web/graph";
 import { BEND, type Spot, type Spots } from "../../lib/web/layout";
 import { nameBox, nameSides, type Side } from "../../lib/web/names";
+import { tagOfOutcome, type Standings, type Tag } from "../../lib/web/standing";
 import { boxesOf, GATE_HEIGHT, gateWidth, labelWidth, LINE_HEIGHT, namedInOverview, radiusOf, ringOf, wordScale, type WebFocus } from "../../lib/web/view";
 import styles from "./LinkWeb.module.css";
 
@@ -12,6 +13,7 @@ export type WebHandle = { zoom: (times: number) => void; fit: () => void };
 type Props = {
   ref?: Ref<WebHandle>;
   graph: WebGraph;
+  standings: Standings;
   spots: Spots;
   onMove: (spots: Spots) => void;
   focus: WebFocus;
@@ -51,7 +53,7 @@ const curve = (a: Spot, b: Spot) => `Q${(a.x + b.x) / 2 + (b.y - a.y) * BEND} ${
  * Every link as a label with lines to its cards. React draws what there is; where it is and the
  * camera are moved by hand on each frame, so a large web still follows the pointer.
  */
-export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onPick, onLink, onPair, lit, hovered, onHover, phone }: Props) {
+export function LinkWeb({ ref, graph, standings, spots, onMove, focus, onFocus, picked, onPick, onLink, onPair, lit, hovered, onHover, phone }: Props) {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
   const view = useRef<SVGGElement>(null);
@@ -454,7 +456,7 @@ export function LinkWeb({ ref, graph, spots, onMove, focus, onFocus, picked, onP
         ))}
         <path ref={pull} className={styles.pull} />
         {scene.hubs.map(({ outcome, off }) => (
-          <Hub key={outcome.id} outcome={outcome} words={words} off={off} named={outcome.kind === "combo" || outcome.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
+          <Hub key={outcome.id} outcome={outcome} tag={tagOfOutcome(outcome, standings)} words={words} off={off} named={outcome.kind === "combo" || outcome.suggested || (Boolean(ring) && (!phone || Boolean(focus?.link) || linksOf(graph, focus?.card ?? "").length === 1))} />
         ))}
         {scene.gates.map(({ gate, outcome, off }) => <GateMark key={gate.key} gate={gate} outcome={outcome} words={words} off={off} full={!phone || (Boolean(ring) && !off)} faint={Boolean(path && !path.has(gate.key))} />)}
         {cards.map((card) => (
@@ -581,9 +583,8 @@ function GateMark({ gate, outcome, words, off, full, faint }: { gate: WebGate; o
   );
 }
 
-function Hub({ outcome, words, off, named }: { outcome: WebOutcome; words: number; off: boolean; named: boolean }) {
+function Hub({ outcome, tag, words, off, named }: { outcome: WebOutcome; tag: Tag; words: number; off: boolean; named: boolean }) {
   const w = labelWidth(outcome);
-  const many = outcome.links.length > 1;
   return (
     <g
       className={styles.hub}
@@ -591,17 +592,24 @@ function Hub({ outcome, words, off, named }: { outcome: WebOutcome; words: numbe
       data-outcome={outcome.id}
       data-kind={outcome.kind}
       data-suggested={outcome.suggested || undefined}
+      data-potential={tag.is === "potential" || undefined}
       data-ready={outcome.ready || undefined}
       data-off={off || undefined}
       role="button"
       tabIndex={off ? -1 : 0}
-      aria-label={`${outcome.name}, ${outcome.suggested ? "suggested" : many ? `${outcome.links.length} combos` : outcome.kind}`}
+      aria-label={`${outcome.name}, ${tag.says}`}
     >
       <g transform={`scale(${words})`}>
         {named ? (
           <>
             <rect x={-w / 2} y={-14} width={w} height={28} rx={9} />
             <text y={5}>{outcome.label}</text>
+            {tag.is === "verified" && (
+              <g className={styles.seal} transform={`translate(${w / 2 - 3} -13)`}>
+                <circle r={8.5} />
+                <path d="M-3.8 0.2L-1 3L4 -2.800" />
+              </g>
+            )}
           </>
         ) : (
           <>
