@@ -51,6 +51,9 @@ export const EVENTS: [id: string, name: string, type?: string][] = [
   ["size", "Very big creatures"],
   ["board-kept", "Surviving your own board wipes"],
   ["sturdy", "Making creatures indestructible"],
+  ["proof", "Taking no damage"],
+  ["no-loss", "Not losing the game"],
+  ["counters-gone", "Taking counters off"],
   ["abilities", "More from activated abilities"],
   ["given-away", "Giving your own cards away"],
   ["noncombat-damage", "Damage outside combat"],
@@ -489,7 +492,13 @@ opp-graveyard >  + mill opp-discard
 artifact-dies >  + artifact-dies
 copy-ability > abilities
 wipe >  $ board-kept
-redirect > creature-damaged $ sturdy
+redirect > creature-damaged $ sturdy proof
+big-hit > creature-damaged noncombat-damage
+cant-lose > no-loss
+deadly-cost >  + no-loss
+counter-off > counters-gone
+bad-counters >  + counters-gone
+damage-proof > proof
 combat-start >  + extra-combat
 indestructible > sturdy
 any-type > any-type
