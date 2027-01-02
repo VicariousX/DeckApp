@@ -3,10 +3,11 @@ import { ToolNumber } from "./CardTools";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { addCardFromElsewhere, listMyDecks } from "../services/deckService";
+import { listMyDecks } from "../services/deckService";
+import { changeTarget, oracleOf, type AddTarget, type TargetKind } from "../services/addTarget";
+import { fetchCardById } from "../lib/scryfallApi";
 import { listDrawers } from "../services/drawerService";
 import { listMyCollections } from "../services/collectionService";
-import { addToGroup } from "../services/membershipService";
 import type { Deck } from "../types/deck";
 import type { Drawer } from "../types/drawer";
 import type { Collection } from "../types/collection";
@@ -145,6 +146,7 @@ export function CardContextMenu({
   const [status, setStatus] = useState<string | null>(null);
   const [pos, setPos] = useState({ left: x, top: y });
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const adding = useRef(false);
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -167,17 +169,26 @@ export function CardContextMenu({
 
   useEffect(() => {
     if (!user || fly !== "decks" || decks) return;
-    void listMyDecks(user.id).then(({ decks: list }) => setDecks(list ?? []));
+    void listMyDecks(user.id).then(({ decks: list, error }) => {
+      if (error) setStatus(error);
+      setDecks(list);
+    });
   }, [user, fly, decks]);
 
   useEffect(() => {
     if (!user || fly !== "drawers" || drawers) return;
-    void listDrawers(user.id).then(({ drawers: list }) => setDrawers(list ?? []));
+    void listDrawers(user.id).then(({ drawers: list, error }) => {
+      if (error) setStatus(error);
+      setDrawers(list);
+    });
   }, [user, fly, drawers]);
 
   useEffect(() => {
     if (!user || fly !== "collections" || collections) return;
-    void listMyCollections(user.id).then(({ collections: list }) => setCollections(list ?? []));
+    void listMyCollections(user.id).then(({ collections: list, error }) => {
+      if (error) setStatus(error);
+      setCollections(list);
+    });
   }, [user, fly, collections]);
 
   useLayoutEffect(() => {
@@ -198,40 +209,33 @@ export function CardContextMenu({
     setPos({ left, top });
   }, [x, y, fly, quantity, tier, status, linkChoices]);
 
-  async function addToDeck(deckId: string) {
-    const { error } = await addCardFromElsewhere(deckId, {
-      oracle_id: target.oracleId || target.scryfallId,
-      scryfall_id: target.scryfallId,
-      name: target.name,
-      type_line: target.typeLine || "",
-      quantity: 1,
-      board: "main",
-    });
-    setStatus(error ?? "Added to the main board");
-  }
-
-  async function addToDrawer(drawerId: string) {
-    const { error } = await addToGroup("drawer", drawerId, {
-      oracleId: target.oracleId || target.scryfallId,
-      scryfallId: target.scryfallId,
-      name: target.name,
-    });
-    setStatus(error ?? "Added to drawer");
-  }
-
-  async function addToCollection(collection: Collection) {
-    const { error } = await addToGroup("collection", collection.id, {
-      oracleId: target.oracleId || target.scryfallId,
-      scryfallId: target.scryfallId,
-      name: target.name,
-    }, { collection });
-    setStatus(error ?? `Added to ${collection.name}`);
+  /** Adds the full card, so the deck or drawer knows its cost, color and art. */
+  async function addTo(kind: TargetKind, group: { id: string; name: string }, done: string) {
+    if (!user || adding.current) return;
+    adding.current = true;
+    setStatus("Adding…");
+    try {
+      const { card, error: cardError } = await fetchCardById(target.scryfallId);
+      if (!card) return setStatus(cardError ?? "Could not load this card.");
+      const to: AddTarget = { kind, id: group.id, name: group.name, ...(kind === "deck" ? { board: "main" as const } : {}) };
+      const collection = kind === "collection" ? (group as Collection) : undefined;
+      const { error } = await changeTarget(to, { counts: {}, single: kind === "drawer", keyOf: oracleOf, collection }, card, 1, user.id);
+      setStatus(error ?? done);
+    } catch {
+      setStatus("Could not add this card.");
+    } finally {
+      adding.current = false;
+    }
   }
 
   async function copyUrl() {
     const url = `${window.location.origin}/card/${target.scryfallId}`;
-    await navigator.clipboard.writeText(url);
-    setStatus("URL copied");
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus("URL copied");
+    } catch {
+      setStatus("Could not copy the URL");
+    }
   }
 
   async function fetchImagePng(): Promise<Blob | null> {
@@ -389,13 +393,13 @@ export function CardContextMenu({
     sections.push({
       id: "decks",
       label: "Add to deck",
-      hint: "Adds one copy to that deck’s maybeboard.",
+      hint: "Adds one copy to that deck’s main board.",
       content: (
         <>
           {!decks && <p className={styles.hint}>Loading…</p>}
           {decks?.length === 0 && <p className={styles.hint}>No decks</p>}
           {decks?.map((d) => (
-            <button className="btn-menu" key={d.id} type="button" onClick={() => void addToDeck(d.id)}>
+            <button className="btn-menu" key={d.id} type="button" onClick={() => void addTo("deck", d, "Added to the main board")}>
               {d.name}
             </button>
           ))}
@@ -411,7 +415,7 @@ export function CardContextMenu({
           {!drawers && <p className={styles.hint}>Loading…</p>}
           {drawers?.length === 0 && <p className={styles.hint}>No drawers</p>}
           {drawers?.map((d) => (
-            <button className="btn-menu" key={d.id} type="button" onClick={() => void addToDrawer(d.id)}>
+            <button className="btn-menu" key={d.id} type="button" onClick={() => void addTo("drawer", d, "Added to drawer")}>
               {d.name}
             </button>
           ))}
@@ -427,7 +431,7 @@ export function CardContextMenu({
           {!collections && <p className={styles.hint}>Loading…</p>}
           {collections?.length === 0 && <p className={styles.hint}>No collections</p>}
           {collections?.map((c) => (
-            <button className="btn-menu" key={c.id} type="button" onClick={() => void addToCollection(c)}>
+            <button className="btn-menu" key={c.id} type="button" onClick={() => void addTo("collection", c, `Added to ${c.name}`)}>
               {c.name}
             </button>
           ))}

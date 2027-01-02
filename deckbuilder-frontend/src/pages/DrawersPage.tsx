@@ -186,6 +186,18 @@ export function DrawersPage() {
     }
   }
 
+  /** Reads a drawer again after a change. Its cards show only if it is still the open one. */
+  async function showCards(drawerId: string) {
+    if (!user) return;
+    const { cards: list, error: err } = await fetchDrawerCards(drawerId, user.id);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setDrawers((prev) => prev.map((d) => (d.id === drawerId ? { ...d, card_count: list.length } : d)));
+    if (shownDrawer.current === drawerId) setCards(list);
+  }
+
   /** Undoes a removal, back in the same tier. */
   async function putBack(drawerId: string, card: DrawerCardView) {
     if (!user) return;
@@ -194,7 +206,11 @@ export function DrawersPage() {
       setError(err);
       return;
     }
-    let { cards: list } = await fetchDrawerCards(drawerId, user.id);
+    let { cards: list, error: readErr } = await fetchDrawerCards(drawerId, user.id);
+    if (readErr) {
+      setError(readErr);
+      return;
+    }
     const row = list.find((c) => c.oracle_id === card.oracle_id);
     const tier = card.tier ?? 1;
     if (row && (row.tier ?? 1) !== tier) {
@@ -216,14 +232,14 @@ export function DrawersPage() {
       return;
     }
     if (gone) setNotice({ text: `Removed ${gone.name} from this drawer.`, undo: () => void putBack(drawerId, gone) });
-    setCards((prev) => prev.filter((c) => c.oracle_id !== oracleId));
+    if (shownDrawer.current === drawerId) setCards((prev) => prev.filter((c) => c.oracle_id !== oracleId));
     setInspectId((id) => {
       const cur = cards.find((c) => c.id === id);
       return cur && cur.oracle_id === oracleId ? null : id;
     });
     setDrawers((prev) =>
       prev.map((d) =>
-        d.id === selectedId
+        d.id === drawerId
           ? { ...d, card_count: Math.max(0, (d.card_count ?? 1) - 1) }
           : d
       )
@@ -246,6 +262,7 @@ export function DrawersPage() {
 
   async function addScryfallCard(card: ScryfallCard, manageBusy = true): Promise<boolean> {
     if (!user || !selectedId) return false;
+    const drawerId = selectedId;
     if (manageBusy) {
       setAddBusy(true);
       setError(null);
@@ -256,26 +273,20 @@ export function DrawersPage() {
       setAddBusy(false);
       return false;
     }
-    const { error: aErr } = await addOracleToDrawer(selectedId, uc.oracle_id);
+    const { error: aErr } = await addOracleToDrawer(drawerId, uc.oracle_id);
     setAddBusy(false);
     if (aErr) {
       setError(aErr);
       return false;
     }
-    const { cards: list, error: cErr } = await fetchDrawerCards(selectedId, user.id);
-    if (cErr) setError(cErr);
-    setCards(list);
-    setDrawers((prev) =>
-      prev.map((d) =>
-        d.id === selectedId ? { ...d, card_count: list.length } : d
-      )
-    );
+    await showCards(drawerId);
     return true;
   }
 
 
   async function onBulkImport(entries: BulkResolvedEntry[]) {
     if (!user || !selectedId) return;
+    const drawerId = selectedId;
     setError(null);
     let added = 0;
     for (const e of entries) {
@@ -284,23 +295,12 @@ export function DrawersPage() {
         e.card
       );
       if (uErr || !uc) continue;
-      const { error: aErr } = await addOracleToDrawer(selectedId, uc.oracle_id);
+      const { error: aErr } = await addOracleToDrawer(drawerId, uc.oracle_id);
       if (!aErr) added += 1;
     }
-    const { cards: list, error: cErr } = await fetchDrawerCards(
-      selectedId,
-      user.id
-    );
-    if (cErr) setError(cErr);
-    setCards(list);
-    setDrawers((prev) =>
-      prev.map((d) =>
-        d.id === selectedId ? { ...d, card_count: list.length } : d
-      )
-    );
-    if (added === 0 && entries.length > 0) {
-      setError("Could not add cards to drawer.");
-    }
+    await showCards(drawerId);
+    const missed = entries.length - added;
+    if (missed) setError(`${missed} of ${entries.length} cards could not be added to the drawer.`);
   }
 
   async function onTier(cardId: string, next: number) {

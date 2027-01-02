@@ -101,6 +101,8 @@ export async function fetchProxyForOracle(oracleId: string): Promise<{ card: Pro
     .select("*, proxy_sets!inner(is_public)")
     .eq("oracle_id", oracleId.toLowerCase())
     .eq("proxy_sets.is_public", true)
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (error) return { card: null, error: error.message };
   return { card: (data as ProxySetCard) ?? null, error: null };

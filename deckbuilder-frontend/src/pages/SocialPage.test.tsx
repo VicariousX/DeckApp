@@ -168,3 +168,58 @@ describe("live messages", () => {
     expect(live.stopped).toBe(1);
   });
 });
+
+describe("play groups", () => {
+  const format = { id: "sub", group_id: "one", author_id: FRIEND, title: "No fast mana", body: "", kind: "format", payload: { name: "No fast mana" }, status: "open" };
+
+  beforeEach(() => {
+    db.before = (request) => (request.table === "friendships" ? { status: 200, body: [] } : undefined);
+    db.rows("play_groups").push(
+      { id: "one", name: "First group", description: "", owner_id: ME, is_public: true },
+      { id: "two", name: "Second group", description: "", owner_id: FRIEND, is_public: true },
+    );
+    db.rows("play_group_members").push({ group_id: "one", user_id: ME, role: "owner" });
+    db.rows("group_proposals").push({ ...format });
+  });
+
+  it("keeps a submission open when its format could not be saved", async () => {
+    const setup = db.before;
+    db.before = (request) =>
+      request.table === "group_formats" && request.method === "POST"
+        ? { status: 403, body: { code: "42501", message: "Not allowed.", details: null, hint: null } }
+        : setup(request);
+    render(page("/social?tab=groups"));
+    fireEvent.click(await screen.findByRole("button", { name: "First group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submissions" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Submission options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Not allowed.")).toBeTruthy();
+    expect(db.rows("group_proposals")[0].status).toBe("open");
+  });
+
+  it("does not show one group's late answer on another group", async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    db.after = async (request) => {
+      if (request.table === "group_proposals" && request.params.get("group_id") === "eq.one") await held;
+    };
+    render(page("/social?tab=groups"));
+    fireEvent.click(await screen.findByRole("button", { name: "First group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Second group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submissions" }));
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.queryByText("No fast mana")).toBeNull();
+    expect(screen.getByText("No open submissions.")).toBeTruthy();
+  });
+
+  it("joining a group shows at once", async () => {
+    render(page("/social?tab=groups"));
+    fireEvent.click(await screen.findByRole("button", { name: "Second group" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Join group" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Join group" })).toBeNull());
+    expect(db.rows("play_group_members")).toHaveLength(2);
+  });
+});

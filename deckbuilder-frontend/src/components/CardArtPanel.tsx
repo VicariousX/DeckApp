@@ -220,9 +220,15 @@ export function CardArtPanel({
       setError(err);
       return;
     }
-    const { art: row } = await fetchUserCardArt(user.id, oracleId);
+    const { art: row, error: readErr } = await fetchUserCardArt(user.id, oracleId);
+    if (readErr) {
+      // The image is saved. Clearing it here would show, and store, the wrong art.
+      setBusy(false);
+      setError(`Saved, but it could not be shown yet: ${readErr}`);
+      return;
+    }
     setArt(row);
-    applyArtPreference(oracleId, row, null);
+    applyArtPreference(oracleId, row, findPrinting(row?.preferred_scryfall_id));
     await syncUserCardFromArt(
       user.id,
       oracleId,
@@ -247,7 +253,13 @@ export function CardArtPanel({
       setError(err);
       return;
     }
-    const { art: row } = await fetchUserCardArt(user.id, oracleId);
+    const { art: row, error: readErr } = await fetchUserCardArt(user.id, oracleId);
+    if (readErr) {
+      // The image is saved. Clearing it here would show, and store, the wrong art.
+      setBusy(false);
+      setError(`Saved, but it could not be shown yet: ${readErr}`);
+      return;
+    }
     setArt(row);
     const preferred = findPrinting(row?.preferred_scryfall_id);
     applyArtPreference(oracleId, row, preferred);
@@ -268,7 +280,8 @@ export function CardArtPanel({
       const file = new File([blob], "proxy.jpg", { type: blob.type || "image/jpeg" });
       const { error: err } = await uploadCustomCardImage(user.id, oracleId, "front", file);
       if (err) throw new Error(err);
-      const { art: row } = await fetchUserCardArt(user.id, oracleId);
+      const { art: row, error: readErr } = await fetchUserCardArt(user.id, oracleId);
+      if (readErr) throw new Error(`Saved, but it could not be shown yet: ${readErr}`);
       setArt(row);
       applyArtPreference(oracleId, row, null);
       await syncUserCardFromArt(user.id, oracleId, row, findPrinting(row?.preferred_scryfall_id) ?? card);

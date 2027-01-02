@@ -203,6 +203,11 @@ function changed<T>(before: Record<string, T>, after: Record<string, T>): Record
 
 const byId = (list: DeckFolder[]) => Object.fromEntries(list.map((folder) => [folder.id, folder]));
 
+async function isSignedIn(userId: string) {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id === userId;
+}
+
 /** Reads the account, and sends what it doesn't have. False means it has to be tried again. */
 async function syncNow(): Promise<boolean> {
   const userId = boundUser;
@@ -213,8 +218,11 @@ async function syncNow(): Promise<boolean> {
     .eq("user_id", userId)
     .maybeSingle();
   if (boundUser !== userId) return true;
-  // Someone who just signed out gets no row either. That must not be taken for an empty account.
-  if (error || (!data && ready)) return false;
+  if (error) return false;
+  // A new account has no row until something is saved. Someone who just signed out gets none
+  // either, and that must not be taken for an empty account.
+  if (!data && ready && !(await isSignedIn(userId))) return false;
+  if (boundUser !== userId) return true;
 
   const row = (data ?? {}) as PrefsRow;
   const account = {

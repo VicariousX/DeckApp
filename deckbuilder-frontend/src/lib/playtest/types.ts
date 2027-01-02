@@ -173,9 +173,3 @@ export type SeatView = {
     command: PublicCard[];
   };
 };
-
-export type TableJournal = {
-  seq: number;
-  actions: PlayAction[];
-  snapshots: { seq: number; state: TableState }[];
-};

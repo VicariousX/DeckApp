@@ -52,6 +52,22 @@ describe("folders", () => {
     expect(prefs().deck_folder_assignments).toEqual({ one: "a", two: "b" });
   });
 
+  it("saves the first folder of an account that has no saved row yet, but not after signing out", async () => {
+    const { hydrateProfileLibrary, persistProfileFolders } = await library();
+    const { supabase } = await import("../lib/supabaseClient");
+    const session = vi.spyOn(supabase.auth, "getSession");
+    session.mockResolvedValue({ data: { session: null }, error: null });
+    await hydrateProfileLibrary(USER_ID);
+    persistProfileFolders(USER_ID, [A]);
+    await settle(450);
+    expect(db.rows("user_prefs")).toEqual([]);
+
+    session.mockResolvedValue({ data: { session: { user: { id: USER_ID } } }, error: null } as Awaited<ReturnType<typeof supabase.auth.getSession>>);
+    persistProfileFolders(USER_ID, [A, B]);
+    await settle(450);
+    expect(prefs().deck_folders).toEqual([A, B]);
+  });
+
   it("sends a save that failed the next time", async () => {
     db.rows("user_prefs").push({ user_id: USER_ID, deck_folders: [A], deck_folder_assignments: {}, list_layouts: {} });
     const { hydrateProfileLibrary, persistProfileFolders } = await library();

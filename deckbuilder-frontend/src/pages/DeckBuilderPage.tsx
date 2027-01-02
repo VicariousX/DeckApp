@@ -235,14 +235,22 @@ export function DeckBuilderPage() {
   const oracleSwipeRef = useRef<{ id: string; x: number } | null>(null);
   const [cardMenuId, setCardMenuId] = useState<string | null>(null);
 
+  const shownDeck = useRef(id);
+  useEffect(() => {
+    shownDeck.current = id;
+  }, [id]);
+
   async function refreshTokens() {
     if (!detail) return;
     setTokenBusy(true);
+    const deckId = detail.deck.id;
     const { tokens, error: err } = await generateDeckTokens(detail.cards, deckTokens);
+    setTokenBusy(false);
+    saveDeckTokens(deckId, tokens, isOwner);
+    // Another deck may have opened meanwhile.
+    if (shownDeck.current !== deckId) return;
     if (err) setError(err);
     setDeckTokens(tokens);
-    saveDeckTokens(detail.deck.id, tokens, isOwner);
-    setTokenBusy(false);
   }
 
   useEffect(() => {
@@ -1005,7 +1013,9 @@ export function DeckBuilderPage() {
       if (isOwner && tokensFor !== id) setDeckTokens(await openDeckTokens(id));
       setDeckTokens((prev) => {
         if (prev.some((t) => t.id === card.id)) {
-          return prev.map((t) => (t.id === card.id ? { ...t, included: true } : t));
+          const back = prev.map((t) => (t.id === card.id ? { ...t, included: true } : t));
+          saveDeckTokens(id, back, isOwner);
+          return back;
         }
         const kind: TokenKind =
           (card.type_line || "").toLowerCase().includes("token") ||

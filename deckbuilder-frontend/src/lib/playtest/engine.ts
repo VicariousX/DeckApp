@@ -878,6 +878,9 @@ export function reducePlay(state: TableState, action: PlayAction): TableState {
     default:
       break;
   }
+  // A spell that left the stack some other way no longer waits to resolve.
+  const stacked = new Set(next.seats.flatMap((s) => s.zones.stack.map((c) => c.instanceId)));
+  next.stackItems = next.stackItems.filter((item) => item.kind !== "spell" || stacked.has(item.instanceId ?? ""));
   return next;
 }
 
