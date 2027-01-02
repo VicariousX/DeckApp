@@ -177,10 +177,11 @@ export function CombosPage() {
           <div className={styles.webStage}>
             {trouble}
             {nothing}
-            {combos.length > 0 && (
+            {(combos.length > 0 || loaded) && (
               <LinkWorkspace
                 id={`all.${userId ?? "local"}`}
                 combos={combos}
+                edits={{ mine: combos, onPut: (combo) => store.add(combo), onErase: (id) => store.remove(id) }}
                 focus={focus}
                 onFocus={setFocus}
                 draft={draft}

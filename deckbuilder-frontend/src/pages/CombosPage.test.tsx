@@ -143,6 +143,108 @@ describe("bubbles", () => {
   });
 });
 
+describe("changing links on the map", () => {
+  const press = (name: string, at = 0) => fireEvent.click(screen.getAllByRole("button", { name })[at]);
+  const saved = () => loadCombos(null).map((combo) => [combo.name, combo.columns.map((part) => part.cards.map((item) => item.name))]);
+
+  it("adds, takes out and undoes by tapping, and saves a new link once it is whole", async () => {
+    await openPage();
+    press("Edit map");
+    const tray = screen.getByRole("complementary", { name: "Cards to link" });
+    const take = (name: string) => fireEvent.click([...tray.querySelectorAll("button")].find((item) => item.textContent === name)!);
+
+    take("Opt");
+    press("Start a new link");
+    expect(saved()).toHaveLength(1);
+    take("Shock");
+    press("Needed as well");
+    expect(screen.getByText("Say what happens to save")).toBeTruthy();
+    const name = screen.getByLabelText("What happens");
+    fireEvent.change(name, { target: { value: "Draws cards" } });
+    fireEvent.blur(name);
+    expect(saved()).toEqual([["Draws cards", [["Opt"], ["Shock"]]], ["Wheel", [["Opt", "Shock"], ["Ponder"]]]]);
+
+    // The last bubble is the saved one.
+    const wheel = document.querySelector<HTMLElement>('[data-bubble="c1"]')!;
+    fireEvent.click(wheel.querySelector('[data-card="opt"]')!);
+    press("Take out of Wheel");
+    expect(saved()[1]).toEqual(["Wheel", [["Shock"], ["Ponder"]]]);
+    press("Undo");
+    expect(saved()[1]).toEqual(["Wheel", [["Opt", "Shock"], ["Ponder"]]]);
+
+    // With one card left it can't be a link, so the saved one stays.
+    fireEvent.click(wheel.querySelector('[data-card="ponder"]')!);
+    press("Take out of Wheel");
+    expect(saved()[1]).toEqual(["Wheel", [["Opt", "Shock"], ["Ponder"]]]);
+    expect(screen.getByText(/Until then the saved one stays as it was/)).toBeTruthy();
+    press("Back to saved");
+    expect(document.querySelectorAll('[data-bubble="c1"] [data-card]')).toHaveLength(3);
+  });
+
+  it("changes combos with the same result in one bubble, and shows them apart", async () => {
+    const two = (id: string, a: string, b: string) => ({ id, name: "Infinite mana", kind: "combo" as const, updated_at: "", columns: [a, b].map((name, i) => ({ ...newColumn(), id: `${id}${i}`, cards: [card(name)] })) });
+    saveCombos(null, [two("m", "Basalt", "Rings"), two("n", "Basalt", "Power")]);
+    await openPage();
+    press("Edit map");
+    const bubble = () => document.querySelector<HTMLElement>('[data-bubble="r:infinite mana"]')!;
+    const tray = (name: string) => fireEvent.click([...screen.getByRole("complementary", { name: "Cards to link" }).querySelectorAll("button")].find((item) => item.textContent === name)!);
+    const on = (name: string) => fireEvent.click(bubble().querySelector(`[data-card="${name}"]`)!);
+    const parts = () => saved().map(([, cards]) => JSON.stringify(cards));
+
+    // Another way to the same thing, one card at a time.
+    tray("Rings");
+    press("Another way to Infinite mana");
+    expect(saved()).toHaveLength(2);
+    tray("Power");
+    press("Needed with Rings");
+    expect(parts()).toEqual(['[["Rings"],["Power"]]', '[["Basalt"],["Rings"]]', '[["Basalt"],["Power"]]']);
+    press("Undo");
+    press("Undo");
+
+    // On a card of both combos it goes into both, in one step.
+    tray("Rings");
+    on("power");
+    press("Or, instead of Power");
+    expect(parts()).toEqual(['[["Basalt"],["Rings"]]', '[["Basalt"],["Power","Rings"]]']);
+    press("Undo");
+    on("basalt");
+    press("Take out of 2 combos for Infinite mana");
+    expect(parts()).toEqual(['[["Basalt"],["Rings"]]', '[["Basalt"],["Power"]]']);
+    press("Back to saved");
+
+    press("Show apart");
+    expect(bubble()).toBeNull();
+    expect(document.querySelectorAll("[data-bubble]")).toHaveLength(2);
+    press("Merge results");
+    expect(bubble()).toBeTruthy();
+    localStorage.removeItem("deckapp.web.apart");
+  });
+
+  it("lets a pair stand in for one card", async () => {
+    const two = (id: string, name: string, a: string, b: string) => ({ id, name, kind: "combo" as const, updated_at: "", columns: [a, b].map((one, i) => ({ ...newColumn(), id: `${id}${i}`, cards: [card(one)] })) });
+    saveCombos(null, [two("k", "Infinite tokens", "Krenko", "Staff"), two("o", "Other", "Mantle", "Paruns")]);
+    await openPage();
+    press("Edit map");
+    const tray = (name: string) => fireEvent.click([...screen.getByRole("complementary", { name: "Cards to link" }).querySelectorAll("button")].find((item) => item.textContent === name)!);
+    const on = (name: string) => fireEvent.click(document.querySelector(`[data-bubble="k"] [data-card="${name}"]`)!);
+    tray("Mantle");
+    on("staff");
+    press("Or, instead of Staff");
+    tray("Paruns");
+    on("mantle");
+    press("Together with Mantle, instead of Staff");
+    expect(saved()[0]).toEqual(["Infinite tokens", [["Krenko"], ["Staff", "Mantle", "Paruns"]]]);
+    expect(loadCombos(null)[0].columns[1].together).toEqual([["Mantle", "Paruns"]]);
+  });
+
+  it("starts from an empty map", async () => {
+    saveCombos(null, []);
+    await openPage();
+    press("Edit map");
+    expect(screen.getByText("Drag a card here to start a link, or tap one.")).toBeTruthy();
+  });
+});
+
 describe("payoffs", () => {
   const link = (id: string, name: string, kind: "combo" | "synergy", cards: string[]) => ({ id, name, kind, updated_at: "", columns: cards.map((item, i) => ({ ...newColumn(), id: `${id}${i}`, cards: [card(item)] })) });
   const inBubble = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-bubble="${id}"] [data-card]`)].map((item) => item.dataset.card);

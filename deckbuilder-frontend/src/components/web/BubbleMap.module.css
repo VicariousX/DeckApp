@@ -369,3 +369,44 @@
     transition: none;
   }
 }
+
+/* ---------- changing links here ---------- */
+
+.card[data-pull] {
+  cursor: grab;
+}
+
+/* Holding a finger on a card picks it up, and must not select its name. */
+.map {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.map[data-pulling],
+.map[data-pulling] .card {
+  cursor: grabbing;
+}
+
+.bubble[data-over] {
+  border-color: var(--tint);
+  background: color-mix(in oklab, var(--tint) 24%, var(--color-bg));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--tint) 45%, transparent);
+}
+
+.map[data-edit] .bubble {
+  min-width: min(19rem, 100%);
+}
+
+.map[data-edit] [data-tie]:not([data-ends]) {
+  cursor: default;
+}
+
+.map[data-edit] [data-tie]:not([data-ends]):hover .line {
+  stroke-width: 4.5;
+}
+
+/* A line that a tap cuts. */
+.map[data-edit]:not([data-pulling]) [data-ends]:hover .line {
+  stroke: var(--color-error);
+  stroke-dasharray: 10 7;
+}

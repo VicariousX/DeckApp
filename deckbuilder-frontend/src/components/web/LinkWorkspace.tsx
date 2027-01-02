@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useCardPull, type Grip, type MapPlace } from "../../hooks/useCardPull";
 import { useFullScreen } from "../../hooks/useFullScreen";
 import { useCatalog } from "../../hooks/useCatalog";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { useMapEditor, type MapEdits } from "../../hooks/useMapEditor";
 import { useSynergyData } from "../../hooks/useSynergyData";
 import { useWebSpots } from "../../hooks/useWebSpots";
 import { toggleLink, type ComboCard, type ComboKind, type ComboLock } from "../../lib/combos";
-import { kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
+import { cardsIn, kindOf, toggleInDraft, type LinkDraft } from "../../lib/links";
 import type { TakenCard } from "../../hooks/useDeckSuggestions";
 import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
@@ -20,6 +22,7 @@ import { CardPeek } from "./CardPeek";
 import { LinkDetails } from "./LinkDetails";
 import { LinkOutline } from "./LinkOutline";
 import { LinkWeb, type WebHandle } from "./LinkWeb";
+import { BubbleFoot, BubbleHead, ChosenBar, MapTold, MapTray, OutZone, PullGhost } from "./MapEdit";
 import styles from "./LinkWorkspace.module.css";
 
 /** Every combo is a synergy too, so the first one shows both. */
@@ -56,35 +59,54 @@ type Props = {
   /** The deck's cards, to find the ones its combos help. */
   deckCards?: ComboCard[];
   fits?: (card: ComboCard) => boolean;
+  /** How links are saved that are changed on the map itself. */
+  edits: MapEdits;
   onAdd?: (card: ComboCard) => void;
   /** Confirmed combos the deck holds. They are in `combos` as well. */
   found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void };
   /** Guesses from card marks, drawn beside the links. They are in `combos` as well. */
-  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => void; taken: TakenCard[]; takeOut: (item: Suggestion, card: string) => void; putBack: (item: TakenCard) => void };
+  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => () => void; taken: TakenCard[]; takeOut: (item: Suggestion, card: string) => () => void; putBack: (item: TakenCard) => void };
 };
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */
 export function LinkWorkspace({
-  id, combos, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, deckCards, fits, onAdd, found, suggestions,
+  id, combos: given, edits, focus, onFocus, draft, onChange, onStart, onEdit, onUpdate, onDelete, onTry, onOpen, inDeck, deckCards, fits, onAdd, found, suggestions,
 }: Props) {
   const phone = useIsMobile(PHONE);
   const [kind, setKind] = useState<ComboKind | "all">("all");
   const [outline, setOutline] = useState(() => !phone && localStorage.getItem(OUTLINE) === "1");
   const [merge, setMerge] = useState(() => localStorage.getItem(APART) !== "1");
-  const [tangled, setTangled] = useState(() => localStorage.getItem(VIEW) === "web");
+  const [asWeb, setTangled] = useState(() => localStorage.getItem(VIEW) === "web");
   const [find, setFind] = useState("");
   const [lit, setLit] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ card: string; at: DOMRect } | null>(null);
   const [leaving, setLeaving] = useState<WebLink | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const web = useRef<WebHandle>(null);
+  const frame = useRef<HTMLDivElement>(null);
 
-  // A bubble is one result, so there they always stand together.
-  const joined = merge || !tangled;
+  const [edit, setEdit] = useState(false);
+  const editor = useMapEditor(id, given, edit, edits, suggestions);
+  const { combos } = editor;
+  /** The link maker takes the taps while it is open. */
+  const changing = edit && !draft;
+  const tangled = asWeb && !edit;
+  /** A card that was tapped, and waits to be put somewhere. */
+  const [chosen, choose] = useState<Grip | null>(null);
+  const setChosen = (next: Grip | null) => {
+    choose(next);
+    setAsking(null);
+  };
+  /** Where it was tapped to go, when it can go there in two ways. */
+  const [asking, setAsking] = useState<MapPlace | null>(null);
+  /** Cards that were looked up, which are in no link and not in the deck. */
+  const [extra, setExtra] = useState<ComboCard[]>(NO_CARDS);
+
+  const joined = merge;
   // Everything keeps its place while the web is filtered, so the whole web is what gets arranged.
   const whole = useMemo(() => webGraph(combos, inDeck, joined), [combos, inDeck, joined]);
   const merges = useMemo(() => linksMerge(combos), [combos]);
-  const shown = useMemo(() => (kind === "all" ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck, joined)), [whole, combos, inDeck, kind, joined]);
+  const shown = useMemo(() => (kind === "all" || edit ? whole : webGraph(combos.filter((combo) => kindOf(combo) === kind), inDeck, joined)), [whole, combos, inDeck, kind, joined, edit]);
   const { spots, working, canUndo, move, undo, tidy } = useWebSpots(`${id}${phone ? ".tall" : ""}`, tangled ? whole : NOTHING, phone, () => ({
     w: stage.current?.clientWidth || 1000,
     h: stage.current?.clientHeight || 600,
@@ -93,9 +115,9 @@ export function LinkWorkspace({
   // Who a combo helps is looked up among the cards at hand, so nobody is handed cards to build with.
   const [payoffs, setPayoffs] = useState(() => localStorage.getItem(PAYOFFS) !== "0");
   const pool = useMemo(() => {
-    if (tangled || !payoffs || !shown.links.some((link) => link.kind === "combo")) return NO_CARDS;
+    if (tangled || edit || !payoffs || !shown.links.some((link) => link.kind === "combo")) return NO_CARDS;
     return deckCards ?? [...whole.cards.values()].map((card) => card.card);
-  }, [tangled, payoffs, shown, deckCards, whole]);
+  }, [tangled, edit, payoffs, shown, deckCards, whole]);
   const { marks: cardMarks, text } = useSynergyData(pool);
   const catalog = useCatalog();
   const chain = useMemo(() => {
@@ -136,9 +158,64 @@ export function LinkWorkspace({
     ? shown.links.some((link) => link.id === focus.link) ? focus : null
     : focus && graph.cards.has(focus.card!) ? focus : null;
   const inDraft = useMemo(() => draft && new Set(draft.parts.flatMap((part) => part.cards).map((card) => card.oracle_id.toLowerCase())), [draft]);
-  const { full, toggle: toggleFull } = useFullScreen(Boolean(picked || draft || leaving));
+  const { full, toggle: toggleFull } = useFullScreen(Boolean(picked || draft || leaving || chosen));
   const peeked = peek && graph.cards.get(peek.card);
   const peekLink = picked?.link ? shown.links.find((link) => link.id === picked.link) : undefined;
+
+  const { mine } = edits;
+  const tray = useMemo(() => {
+    if (!edit) return NO_CARDS;
+    return [...new Map([...extra, ...(deckCards ?? cardsIn(mine))].map((card) => [card.oracle_id.toLowerCase(), card])).values()];
+  }, [edit, extra, deckCards, mine]);
+  const cardOf = (card: string) => tray.find((item) => item.oracle_id.toLowerCase() === card) ?? graph.cards.get(card)?.card;
+  const waits = changing && chosen ? cardOf(chosen.card) : undefined;
+
+  function put(grip: Grip, place: MapPlace): boolean {
+    const card = cardOf(grip.card);
+    const plan = editor.plan(card, grip, place);
+    if (!card || !plan) return false;
+    editor.perform(card, grip, place, plan);
+    setChosen(null);
+    setAsking(null);
+    if (plan && "step" in plan && plan.step.do === "new") stage.current?.querySelector("[data-map]")?.scrollTo?.({ top: 0 });
+    return true;
+  }
+
+  const { pull, ghost } = useCardPull({
+    root: frame,
+    plan: (grip, place) => editor.plan(cardOf(grip.card), grip, place),
+    onStart: () => {
+      setPeek(null);
+      setChosen(null);
+    },
+    onDrop: (grip, place) => void put(grip, place),
+  });
+  const held = pull && cardOf(pull.grip.card);
+
+  function press({ bubble, card, near, cut, tie }: { bubble: string; card?: string; near?: string; cut?: [string[], string[]]; tie?: string[] }) {
+    if (chosen && waits) {
+      const halves = card && editor.plan(waits, chosen, { bubble, card });
+      setAsking(null);
+      if (halves && "step" in halves && halves.other) setAsking({ bubble, card });
+      else if (chosen.card === card && chosen.from === bubble) setChosen(null);
+      else if (!put(chosen, { bubble, card, near: near ?? card ?? cut?.[0][0], tie }) && card) setChosen({ card, from: bubble });
+    } else if (card) setChosen({ card, from: bubble });
+    else if (cut) editor.cut(tie ?? [bubble], ...cut);
+  }
+
+  function toggleEdit() {
+    setEdit(!edit);
+    setChosen(null);
+    editor.forget();
+    onFocus(null);
+  }
+
+  useEffect(() => {
+    if (!chosen) return;
+    const key = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setChosen(null);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [chosen]);
 
   function go(next: WebFocus) {
     if (phone) setOutline(false);
@@ -158,6 +235,8 @@ export function LinkWorkspace({
   }
 
   function toggleMerge() {
+    // A bubble it was picked from may not be there any more.
+    setChosen(null);
     setMerge(!merge);
     localStorage.setItem(APART, merge ? "1" : "0");
   }
@@ -176,19 +255,23 @@ export function LinkWorkspace({
   return (
     <div className={styles.workspace} data-drafting={draft ? "" : undefined} data-full={full || undefined}>
       <div className={styles.tools}>
-        <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={outline} onClick={toggleOutline}>
-          <OutlineIcon size={17} /> Outline
+        <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={edit} title="Build and change links by dragging cards" onClick={toggleEdit}>
+          {edit ? "Done" : `Edit map${editor.waiting ? ` · ${editor.waiting} unfinished` : ""}`}
         </button>
-        <div className={`btn-group ${styles.kinds}`} role="group" aria-label="Show">
+        {edit && <button type="button" className={`btn-choice ${styles.tool}`} disabled={!editor.canUndo} onClick={editor.undo}>Undo</button>}
+        {!edit && <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={outline} onClick={toggleOutline}>
+          <OutlineIcon size={17} /> Outline
+        </button>}
+        {!edit && <div className={`btn-group ${styles.kinds}`} role="group" aria-label="Show">
           {KINDS.map((item) => (
             <button key={item.id} type="button" className="btn-choice" aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>
           ))}
-        </div>
-        <div className={`btn-group ${styles.kinds}`} role="group" aria-label="Layout">
+        </div>}
+        {!edit && <div className={`btn-group ${styles.kinds}`} role="group" aria-label="Layout">
           <button type="button" className="btn-choice" aria-pressed={!tangled} title="Each result in a bubble, with the combos that give it" onClick={() => see(false)}>Bubbles</button>
           <button type="button" className="btn-choice" aria-pressed={tangled} title="Every card once, with all that it is linked to" onClick={() => see(true)}>Tangled</button>
-        </div>
-        {!tangled && shown.links.some((link) => link.kind === "combo") && (
+        </div>}
+        {!tangled && !edit && shown.links.some((link) => link.kind === "combo") && (
           <button
             type="button"
             className={`btn-choice ${styles.tool}`}
@@ -202,8 +285,8 @@ export function LinkWorkspace({
             Payoffs
           </button>
         )}
-        {tangled && merges && (
-          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Draw combos with the same result as one, with “and” and “or” between their cards" onClick={toggleMerge}>
+        {merges && (
+          <button type="button" className={`btn-choice ${styles.tool}`} aria-pressed={merge} title="Combos with the same result stand together as one" onClick={toggleMerge}>
             Merge results
           </button>
         )}
@@ -212,7 +295,7 @@ export function LinkWorkspace({
             Suggestions
           </button>
         )}
-        <input
+        {!edit && <input
           className={styles.find}
           value={find}
           list={`${id}-cards`}
@@ -220,7 +303,7 @@ export function LinkWorkspace({
           aria-label="Find a card"
           onChange={(e) => look(e.target.value, false)}
           onKeyDown={(e) => e.key === "Enter" && look(find, true)}
-        />
+        />}
         <datalist id={`${id}-cards`}>
           {[...whole.cards.values()].map((card) => <option key={card.id} value={card.card.name} />)}
         </datalist>
@@ -228,17 +311,55 @@ export function LinkWorkspace({
           {full ? <ShrinkIcon size={17} /> : <ExpandIcon size={17} />} <span>{full ? "Exit full screen" : "Full screen"}</span>
         </button>
         {/* The page's own button is behind this. */}
-        {full && !draft && <button type="button" className={`btn-main ${styles.tool}`} onClick={() => onStart([])}>New link</button>}
+        {full && !draft && !edit && <button type="button" className={`btn-main ${styles.tool}`} onClick={() => onStart([])}>New link</button>}
       </div>
 
-      <div className={styles.frame}>
-        {outline && !(phone && draft) && <LinkOutline graph={shown} focus={picked} onFocus={go} onLit={setLit} />}
+      <div ref={frame} className={styles.frame}>
+        {changing && (
+          <MapTray
+            cards={tray}
+            note={deckCards ? "In deck" : "In your links"}
+            chosen={chosen}
+            onChoose={(card) => setChosen(chosen?.card === card && !chosen.from ? null : { card })}
+            onFind={(card) => {
+              const own = card.oracle_id.toLowerCase();
+              if (!tray.some((item) => item.oracle_id.toLowerCase() === own)) setExtra((now) => [...now, card]);
+              setChosen({ card: own });
+            }}
+          />
+        )}
+        {outline && !edit && !(phone && draft) && <LinkOutline graph={shown} focus={picked} onFocus={go} onLit={setLit} />}
         <div className={styles.middle}>
           <div ref={stage} className={styles.stage}>
             {!tangled && shown.links.length > 0 && (
               <BubbleMap
                 graph={graph}
                 chain={chain}
+                pulled={pull && { ...pull.grip, over: pull.plan && "step" in pull.plan ? pull.place?.bubble : undefined, cards: pull.plan && "step" in pull.plan ? pull.plan.cards : [] }}
+                edit={changing ? {
+                  chosen,
+                  onPress: press,
+                  head: (outcome) => <BubbleHead editor={editor} link={outcome.id} />,
+                  foot: (outcome) => (
+                    <BubbleFoot
+                      editor={editor}
+                      link={outcome.id}
+                      chosen={waits && chosen ? { card: waits, grip: chosen } : null}
+                      onPlace={(link) => put(chosen!, { bubble: link, near: graph.links.find((item) => item.id === link)?.cards[0] })}
+                      onMore={(link) => {
+                        setChosen(null);
+                        editor.forget();
+                        onEdit(link);
+                      }}
+                      onDelete={editor.remove}
+                      onApart={toggleMerge}
+                      onSaveFound={found && ((link) => {
+                        const item = found.list.find((one) => one.combo.id === link);
+                        if (item) found.onSave(item);
+                      })}
+                    />
+                  ),
+                } : undefined}
                 focus={picked}
                 onFocus={go}
                 picked={inDraft}
@@ -266,9 +387,24 @@ export function LinkWorkspace({
                 phone={phone}
               />
             )}
-            {!shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
+            {edit && !shown.links.length && <p className={styles.none}>{changing ? "Drag a card here to start a link, or tap one." : "Pick cards in the link maker."}</p>}
+            {pull && held && (
+              <OutZone low={!pull.grip.from} over={Boolean(pull.plan && !pull.place?.bubble)}>
+                {(() => {
+                  const out = editor.plan(held, pull.grip, {});
+                  return out && ("blocked" in out ? out.blocked : pull.grip.from ? out.says : "Drop here to start a new link");
+                })()}
+              </OutZone>
+            )}
+            {waits && <ChosenBar key={`${chosen!.card} ${chosen!.from}`} card={waits} ask={asking && [false, true].flatMap((half) => {
+              const place = { ...asking, with: half };
+              const plan = editor.plan(waits, chosen!, place);
+              return plan && "step" in plan ? [{ says: plan.says, onPick: () => put(chosen!, place) }] : [];
+            })} out={editor.plan(waits, chosen!, {})} onOut={() => put(chosen!, {})} onCancel={() => (asking ? setAsking(null) : setChosen(null))} />}
+            {!waits && !pull && <MapTold editor={editor} />}
+            {!edit && !shown.links.length && <p className={styles.none}>{suggestions?.loading ? "Looking at this deck’s cards…" : kind === "combo" ? "No combos here yet." : kind === "synergy" ? "Everything here is a combo." : "Nothing here yet."}</p>}
             {tangled && working && <p className={styles.working} role="status">Arranging…</p>}
-            {picked && !draft && (
+            {picked && !draft && !edit && (
               <LinkDetails
                 graph={graph}
                 focus={picked}
@@ -297,7 +433,14 @@ export function LinkWorkspace({
               <button type="button" className={`btn-choice ${styles.zoom}`} aria-label="Zoom in" onClick={() => web.current?.zoom(1.25)}>+</button>
               <button type="button" className="btn-choice" onClick={() => web.current?.fit()}>Fit</button>
             </div>}
-            {!tangled ? (
+            {edit ? (
+              <p className={styles.how}>
+                {phone
+                  ? "Hold a card to drag it, or tap it and then tap where it goes. Tap a line to cut it."
+                  : "Drag a card, or click it and then click where it goes. On the left of a card it goes instead of that card, on the right together with it. On a bubble it is needed as well, outside it is taken out. Click a line to cut it."}
+                {!phone && merge && merges && " Where a bubble holds several combos, a line is the combo that gets the card, and the rest of the bubble starts another one."}
+              </p>
+            ) : !tangled ? (
               <ul className={styles.key} aria-label="Legend">
                 {shown.links.some((link) => link.kind === "combo") && <li data-line="combo">One line, one combo</li>}
                 {marks.dots && <li data-line="dot">Three or more together</li>}
@@ -321,7 +464,8 @@ export function LinkWorkspace({
         </div>
       </div>
 
-      {peek && peeked && !draft && <CardPeek key={peek.card} card={peeked} at={peek.at} slot={peekLink && slotOf(peekLink, peek.card)} />}
+      {pull && held && <PullGhost pull={pull} card={held} ghost={ghost} />}
+      {peek && peeked && !draft && !pull && !chosen && <CardPeek key={peek.card} card={peeked} at={peek.at} slot={peekLink && slotOf(peekLink, peek.card)} />}
       {leaving && (
         <ConfirmDialog
           title={`Delete “${leaving.name}”?`}

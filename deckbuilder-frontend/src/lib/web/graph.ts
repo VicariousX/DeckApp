@@ -91,7 +91,8 @@ export function wrapName(name: string): string[] {
 export const isResult = (id: string) => id.startsWith("r:");
 
 /** Combos that say the same thing happens. Suggestions stay apart, as nobody has said they are right. */
-const resultOf = (link: WebLink) => (link.kind === "combo" && !link.suggested && link.combo.name.trim() ? `r:${payoffKey(link.name)}` : link.id);
+export const resultId = (combo: ComboLock) => (kindOf(combo) === "combo" && !isSuggestion(combo.id) && combo.name.trim() ? `r:${payoffKey(combo.name)}` : combo.id);
+const resultOf = (link: WebLink) => resultId(link.combo);
 
 export const termsOf = (link: WebLink) => ({ parts: link.slots.map((slot) => slot.choices), works: link.works, picky: Boolean(link.combo.links) && !allWork(link) });
 export const needs = (links: WebLink[], card?: string) => needsOf(links.map(termsOf), card);

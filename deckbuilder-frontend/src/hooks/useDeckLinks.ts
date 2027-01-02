@@ -142,9 +142,25 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
       setOrigin(suggestion);
     },
     hide: (suggestion: Suggestion) => {
-      suggestions.hide(suggestion);
       setFocus(null);
+      return suggestions.hide(suggestion);
     },
+    /** Makes a suggestion the person's own with a change to it, and returns the way back. */
+    adopt: (suggestion: Suggestion, next: (combo: ComboLock) => ComboLock) => {
+      const { into } = suggestion;
+      const made = next(into ? joinTheme(into, suggestion.combo) : applyDraft(draftFrom(suggestion)));
+      store.add(made);
+      const back = suggestions.kept(suggestion);
+      return {
+        id: made.id,
+        undo: () => {
+          if (into) store.add(into);
+          else store.remove(made.id);
+          back();
+        },
+      };
+    },
+    put: (combo: ComboLock) => store.add(combo),
     change,
     pick,
     update: (id: string, next: (combo: ComboLock) => ComboLock) => store.update(id, next),
