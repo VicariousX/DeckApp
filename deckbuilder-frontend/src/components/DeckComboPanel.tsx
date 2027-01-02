@@ -29,6 +29,8 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
   const started = links.links.filter((link) => !link.ready);
 
   const { suggestions } = links;
+  const { taken } = suggestions;
+  const [showTaken, setShowTaken] = useState(false);
   const guesses = suggestions.on ? suggestions.total : 0;
   const { found, check } = links;
   const web = links.links.length > 0 || found.length > 0 || suggestions.total > 0;
@@ -62,6 +64,9 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
         {suggestions.on && suggestions.hidden > 0 && (
           <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.unhide}>Bring back hidden</button>
         )}
+        {suggestions.on && taken.length > 0 && (
+          <button type="button" className={`btn-menu ${styles.all}`} aria-expanded={showTaken} onClick={() => setShowTaken(!showTaken)}>{showTaken ? "Hide taken out" : `Taken out (${taken.length})`}</button>
+        )}
         {suggestions.on && (suggestions.every || guesses > suggestions.list.length) && (
           <button type="button" className={`btn-menu ${styles.all}`} onClick={suggestions.showEvery}>{suggestions.every ? "Show fewer suggestions" : `Show all ${guesses} suggestions`}</button>
         )}
@@ -71,6 +76,19 @@ export function DeckComboPanel({ deckId, links, onAdd }: Props) {
         <Link to="/combos" className={`btn-menu ${styles.all}`}>All combos</Link>
         <Button kind="main" className={styles.new} onClick={() => links.start()}>New link</Button>
       </div>
+      {suggestions.on && showTaken && taken.length > 0 && (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Taken out of suggestions</h3>
+          <ul className={styles.taken}>
+            {taken.map((item) => (
+              <li key={`${item.theme} ${item.card}`}>
+                <span>{item.name} <em>from {item.from}</em></span>
+                <button type="button" className={`btn-action ${styles.edit}`} aria-label={`Put ${item.name} back in ${item.from}`} onClick={() => suggestions.putBack(item)}>Put back</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {view === "web" && web && (
         <LinkWorkspace
           id={`deck.${deckId}`}

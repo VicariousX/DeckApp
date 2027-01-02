@@ -1,7 +1,7 @@
 /** Of 1,000 nonland cards, how many feed each theme and how many gain from it. The rest are rarer. */
 export const USUAL: Record<string, number[]> = Object.fromEntries(
   `
-  tokens:171,15 artifact-etb:221,42 artifacts:225,39 leaves:163,5 draw:194,12 lifegain:87,40 discard:45,5 cast-elsewhere:58,5 etb:194,40 plus1:106,36 landfall:45,18
+  tokens:171,15 artifact-etb:221,42 artifacts:225,39 leaves:163,5 draw:194,12 lifegain:87,34 discard:45,5 cast-elsewhere:58,5 etb:194,40 plus1:106,36 landfall:45,18
   lands-matter:46,21 enchantments:154,12 modified:7,4 targeted:45,0 go-wide:117,43 fodder:119,35 attackers:4,21 enters-ability:75,110 attack:10,68 own-death:34,20
   graveyard:106,91 gy-leave:83,1 gear:34,20 aura:25,10 counter-more:12,15 counter-any:133,22 minus1:8,13 energy:1,1 poison:8,1 lore:7,4 time:0,3 loyalty:16,3
   opp-lifeloss:90,4 death:64,24 death-again:1,43 etb-again:11,141 haste:31,55 becomes-tapped:15,2 tap-untap:33,71 power:11,16 noncombat-damage:53,6 creature-damaged:9,3

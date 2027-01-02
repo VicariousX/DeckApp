@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboLock } from "./combos";
-import { suggestFor, type Settled } from "./suggest";
+import { dealtIds, isMutual, suggestFor, takeOutOf, takenOutOf, type Settled } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
+import { withTaken, type TakenOut } from "./takenOut";
 
 /** Marks as they are on these cards: + causes it, - benefits from it. */
 const DECK: Record<string, [string, string]> = {
@@ -19,6 +20,38 @@ const marks: CommunityMark[] = Object.entries(DECK).flatMap(([name, [, list]]) =
 );
 const find = (mine: ComboLock[] = [], settled: Settled = {}, names = Object.keys(DECK)) =>
   Object.fromEntries(suggestFor(names.map(piece), marks, mine, settled).map((item) => [item.id, item.combo.columns.map((part) => part.cards.map((card) => card.name).sort().join(" "))]));
+
+describe("a card taken out of a suggestion", () => {
+  const suggest = (out: TakenOut[]) => suggestFor(Object.keys(DECK).map(piece), marks, [], {}, {}, undefined, out);
+  const ids = (item: ReturnType<typeof suggest>[number]) => item.combo.columns.flatMap((part) => part.cards.map((card) => card.name)).sort();
+
+  it("leaves that theme and stays in the others", () => {
+    const etb = suggest([]).find((item) => item.id === "etb")!;
+    const out = takeOutOf(etb, "krenko");
+    expect(out).toEqual({ card: "krenko", theme: "etb", side: "cause", beside: ["tremors"] });
+    const after = suggest([out]);
+    expect(ids(after.find((item) => item.id === "etb")!)).toEqual(["Pashalik", "Tremors"]);
+    expect(ids(after.find((item) => item.id === "goblins")!)).toEqual(["Krenko", "Pashalik"]);
+    expect(takenOutOf(after.find((item) => item.id === "etb")!, out)).toBe(true);
+  });
+
+  it("is no longer one of two that help each other, and its themes stay", () => {
+    const [loop] = suggest([]);
+    expect(isMutual(loop)).toBe(true);
+    const out = takeOutOf(loop, "altar");
+    expect(out).toEqual({ card: "altar", theme: "loop", side: "loop", beside: ["pashalik"] });
+    const after = suggest([out]);
+    expect(after.some(isMutual)).toBe(false);
+    expect(ids(after.find((item) => item.id === "death")!)).toContain("Altar");
+  });
+
+  it("adds up over several loops, and not for a theme", () => {
+    const loop = (beside: string): TakenOut => ({ card: "a", theme: "loop", side: "loop", beside: [beside] });
+    expect(withTaken([loop("b")], loop("c"))).toEqual([{ ...loop("c"), beside: ["c", "b"] }]);
+    const etb = (beside: string): TakenOut => ({ card: "a", theme: "etb", side: "cause", beside: [beside] });
+    expect(withTaken([loop("b"), etb("b")], etb("c"))).toEqual([loop("b"), etb("c")]);
+  });
+});
 
 describe("synergies suggested by card marks", () => {
   it("puts what causes something beside what benefits from it, also under related marks", () => {
@@ -110,5 +143,48 @@ describe("synergies suggested by card marks", () => {
     ];
     const found = suggestFor(deck, marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
     expect(found.sort()).toEqual(["maker > warden", "wings > thief"]);
+  });
+
+  const made = (name: string, type_line = "Creature") => ({ cmc: 1, card: { ...piece("Bolt").card, id: name, oracle_id: name, name, type_line } });
+  const marked = (key: string, causes: string, benefits: string): CommunityMark[] => [
+    ...causes.split(" ").filter(Boolean).map((mechanic) => ({ key, mechanic, relation: "cause" as const })),
+    ...benefits.split(" ").filter(Boolean).map((mechanic) => ({ key, mechanic, relation: "benefit" as const })),
+  ];
+  const sides = (item: { combo: ComboLock }) => item.combo.columns.map((part) => part.cards.map((card) => card.name).sort().join(" ")).sort().join(" > ");
+
+  it("joins cards that help the same others in one suggestion, and deals with each of them", () => {
+    const names = ["food1", "food2", "food3", "life1", "life2"];
+    const all = names.flatMap((name) => (name.startsWith("food") ? marked(name, "creature-tokens", "lifegain") : marked(name, "lifegain", "etb")));
+    const deck = names.map((name) => made(name));
+    const loops = suggestFor(deck, all).filter(isMutual);
+    expect(loops.map(sides)).toEqual(["food1 food2 food3 > life1 life2"]);
+    const settled = Object.fromEntries(dealtIds(loops[0], loops[0].whole).map((id) => [id, names]));
+    expect(suggestFor(deck, all, [], settled).filter(isMutual)).toEqual([]);
+  });
+
+  it("does not call lands there and lands back two different ways", () => {
+    const all = [...marked("class", "extra-lands", "landfall lands-matter"), ...marked("crucible", "landfall gy-recur", "lands-matter"), ...marked("warden", "landfall gy-recur", "landfall gy-recur"), ...marked("valakut", "gy-fill", "landfall")];
+    const found = suggestFor(["class", "crucible", "warden", "valakut"].map((name) => made(name, "Enchantment")), all);
+    expect(found.filter(isMutual).map(sides)).toEqual(["crucible warden > valakut"]);
+  });
+
+  it("says once what is mostly the same cards in another order", () => {
+    // Each of these three helps each of the others, in its own way.
+    const all = [...marked("a", "creature-tokens draw", "lifegain"), ...marked("b", "lifegain creature-tokens", "draw"), ...marked("c", "lifegain draw", "etb")];
+    expect(suggestFor(["a", "b", "c"].map((name) => made(name)), all).filter(isMutual)).toHaveLength(1);
+  });
+
+  it("does not take a land that asks for life as a reason to gain some", () => {
+    const all = [...marked("offshoot", "lifegain", "landfall"), ...marked("mesa", "fetch pay-life", ""), ...marked("bargain", "pay-life", "")];
+    const found = suggestFor([made("offshoot"), made("mesa", "Land"), made("bargain", "Enchantment")], all);
+    expect(found.map((item) => `${item.combo.name}: ${sides(item)}`).sort()).toEqual(["Gaining life: bargain > offshoot", "Lands entering: mesa > offshoot"]);
+  });
+
+  it("holds back what mostly repeats a suggestion above it, until that one is dealt with", () => {
+    const all = [...marked("maker", "treasure", ""), ...marked("smith", "treasure", ""), ...marked("grid", "", "artifacts-matter artifact-etb")];
+    const deck = ["maker", "smith", "grid"].map((name) => made(name, "Artifact"));
+    const [first, ...rest] = suggestFor(deck, all);
+    expect(rest).toEqual([]);
+    expect(suggestFor(deck, all, [], { [first.id]: ["maker", "smith", "grid"] })).toHaveLength(1);
   });
 });

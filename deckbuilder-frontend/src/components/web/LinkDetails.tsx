@@ -2,8 +2,9 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { ComboCard, ComboLock } from "../../lib/combos";
 import { linksOf, shortName, shortOf, slotOf, slotText, type WebCard, type WebGraph, type WebLink, type WebOutcome, type WebSlot } from "../../lib/web/graph";
 import { OUTCOMES, outcomeOf, payoffsOf } from "../../lib/links";
-import { SIDE, isMutual, type Suggestion } from "../../lib/suggest";
+import { SIDE, isMutual, takenOutOf, type Suggestion } from "../../lib/suggest";
 import type { WebFocus } from "../../lib/web/view";
+import type { TakenCard } from "../../hooks/useDeckSuggestions";
 import type { FoundCombo } from "../../lib/confirmed";
 import { ComboMarks } from "../ComboMarks";
 import { LinkArt } from "../LinkArt";
@@ -40,6 +41,10 @@ type Props = {
     widen: (item: Suggestion, all: boolean) => void;
     onAdjust: (item: Suggestion) => void;
     onHide: (item: Suggestion) => void;
+    /** Cards of this deck the person took out, and the way to do that and undo it. */
+    taken: TakenCard[];
+    takeOut: (item: Suggestion, card: string) => void;
+    putBack: (item: TakenCard) => void;
   };
 };
 
@@ -252,6 +257,7 @@ function AboutFound({ graph, onFocus, found, link, held, open }: Props & { link:
 /** A guess from card marks: why each card is in it, and whether to keep it. */
 function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Props & { link: WebLink; guess: Suggestion; open?: string }) {
   const mutual = isMutual(guess);
+  const taken = suggestions!.taken.filter((item) => takenOutOf(guess, item));
   return (
     <Panel
       title={link.name}
@@ -272,6 +278,7 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
           </div>
         </div>
       )}
+      {taken.length > 0 && <TakenOutList list={taken} onPutBack={suggestions!.putBack} />}
       <div>
         {link.slots.map((slot, i) => (
           <div key={slot.id}>
@@ -283,14 +290,17 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
                 const shown = open === id;
                 return (
                   <div key={id}>
-                    <button type="button" className={`btn-menu ${styles.card}`} aria-expanded={shown} onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}>
-                      <LinkArt card={card.card} className={styles.art} />
-                      <span>
-                        {card.short}
-                        <small>{guess.why[id]}</small>
-                      </span>
-                      <em>{shown ? "Hide text" : "Read"}</em>
-                    </button>
+                    <div className={styles.pick}>
+                      <button type="button" className={`btn-menu ${styles.card}`} aria-expanded={shown} onClick={() => onFocus({ link: link.id, card: shown ? undefined : id })}>
+                        <LinkArt card={card.card} className={styles.art} />
+                        <span>
+                          {card.short}
+                          <small>{guess.why[id]}</small>
+                        </span>
+                        <em>{shown ? "Hide text" : "Read"}</em>
+                      </button>
+                      <button type="button" className={`btn-action ${styles.takeOut}`} aria-label={`Take ${card.card.name} out`} title="Doesn’t belong here" onClick={() => suggestions!.takeOut(guess, id)}>×</button>
+                    </div>
                     {shown && <div className={styles.read}><CardWords name={card.card.name} /></div>}
                   </div>
                 );
@@ -300,6 +310,21 @@ function AboutSuggestion({ graph, onFocus, suggestions, link, guess, open }: Pro
         ))}
       </div>
     </Panel>
+  );
+}
+
+/** Cards that don't belong in a suggestion, each with the way back. */
+function TakenOutList({ list, onPutBack }: { list: TakenCard[]; onPutBack: (item: TakenCard) => void }) {
+  return (
+    <section className={styles.taken} aria-label="Taken out">
+      <p className={styles.quiet}>Taken out of this suggestion in all your decks</p>
+      {list.map((item) => (
+        <p key={item.card}>
+          <span>{item.name}</span>
+          <button type="button" className={`btn-action ${styles.act}`} aria-label={`Put ${item.name} back`} onClick={() => onPutBack(item)}>Put back</button>
+        </p>
+      ))}
+    </section>
   );
 }
 
