@@ -13,7 +13,7 @@ export type TtsDeckPart = {
 };
 
 const BACK =
-  "https://backs.scryfall.io/large/0/0/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg";
+  "https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg";
 
 function faceOf(card: TtsCard): string {
   if (card.faceUrl) return card.faceUrl;
