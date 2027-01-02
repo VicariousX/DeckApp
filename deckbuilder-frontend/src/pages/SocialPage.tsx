@@ -377,6 +377,7 @@ export function SocialPage() {
               const group = groups.find((g) => g.id === selectedGroup);
               const mine = members.find((m) => m.user_id === user?.id);
               const isStaff = mine?.role === "owner" || mine?.role === "admin" || group?.owner_id === user?.id;
+              const inGroup = isStaff || mine?.role === "member";
               const formats = groupFormats;
               const open = proposals.filter((p) => (p.status ?? "open") === "open");
               const review = open.find((p) => p.id === reviewId) ?? open[0];
@@ -405,13 +406,14 @@ export function SocialPage() {
                       </button>
                     ))}
                   </div>
+                  {!inGroup && <p className={styles.muted}>{mine ? "You can propose and vote once your request is approved." : "Join this group to propose and vote."}</p>}
                   {groupTab === "formats" && (
                     <>
                       <div className={styles.tabs}>
                         <button type="button" className={formatSub === "list" ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setFormatSub("list")}>Approved formats</button>
-                        <button type="button" className={formatSub === "propose" ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setFormatSub("propose")}>Propose format</button>
+                        {inGroup && <button type="button" className={formatSub === "propose" ? styles.tabOn : `btn-choice ${styles.tab}`} onClick={() => setFormatSub("propose")}>Propose format</button>}
                       </div>
-                      {formatSub === "list" && (
+                      {(formatSub === "list" || !inGroup) && (
                         formats.length === 0
                           ? <p className={styles.muted}>No approved formats yet. Propose one for the group to vote on.</p>
                           : <>
@@ -434,7 +436,7 @@ export function SocialPage() {
                                           if (!res.error) setImported(f.id);
                                         });
                                       }}>{imported === f.id ? "Imported" : "Import"}</button>
-                                      <button type="button" className={`btn-action ${styles.tab}`} onClick={() => { setFormatDraft(f); setFormatSub("propose"); }}>Propose change</button>
+                                      {inGroup && <button type="button" className={`btn-action ${styles.tab}`} onClick={() => { setFormatDraft(f); setFormatSub("propose"); }}>Propose change</button>}
                                     </div>
                                   </li>
                                 ))}
@@ -457,7 +459,7 @@ export function SocialPage() {
                               ))}
                             </>
                       )}
-                      {formatSub === "propose" && (
+                      {formatSub === "propose" && inGroup && (
                         <>
                           <div className={styles.tabs}>
                             <button type="button" className={`btn-action ${styles.tab}`} onClick={() => setFormatDraft(blankHouseFormat())}>New format</button>
@@ -479,7 +481,7 @@ export function SocialPage() {
                       )}
                     </>
                   )}
-                  {groupTab === "rules" && (
+                  {groupTab === "rules" && inGroup && (
                     <form className={styles.stack} onSubmit={onPropose}>
                       <input value={proposalTitle} onChange={(e) => setProposalTitle(e.target.value)} placeholder="Group rule" />
                       <textarea value={proposalBody} onChange={(e) => setProposalBody(e.target.value)} placeholder="What should the group vote on?" />
@@ -533,10 +535,10 @@ export function SocialPage() {
                             </dl>
                           )}
                           <p className={styles.muted}>{tally(review.id).filter((v) => v.vote === "yes").length} yes / {tally(review.id).filter((v) => v.vote === "no").length} no</p>
-                          <div className={styles.row}>
+                          {inGroup && <div className={styles.row}>
                             <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "yes") ? ` ${styles.voteOn}` : ""}`} onClick={() => void changeGroup(() => vote(review.id, user.id, "yes"))}>Vote yes</button>
                             <button type="button" className={`btn-choice${tally(review.id).some((v) => v.user_id === user?.id && v.vote === "no") ? ` ${styles.voteOn}` : ""}`} onClick={() => void changeGroup(() => vote(review.id, user.id, "no"))}>Vote no</button>
-                          </div>
+                          </div>}
                         </article>
                       )}
                     </div>

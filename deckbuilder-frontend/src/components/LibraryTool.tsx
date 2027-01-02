@@ -304,6 +304,9 @@ function ExportPane({
           TTS object
         </button>
       </div>
+      <p className={styles.hint}>
+        The Tabletop Simulator importer only opens public decks. For a private deck, download the TTS object. It has no tokens and uses each card's printing in the deck.
+      </p>
       {status && <p className={styles.meta}>{status}</p>}
     </div>
   );

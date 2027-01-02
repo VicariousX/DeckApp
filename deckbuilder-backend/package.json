@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.ts",
   "scripts": {
-    "test": "node --experimental-strip-types --test src/*.test.ts",
+    "test": "tsc && node --experimental-strip-types --test src/*.test.ts",
     "dev": "node --loader ts-node/esm src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
@@ -24,10 +24,8 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^22.13.10",
-    "@types/ws": "^8.18.1",
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "typescript": "^5.6.3",
-    "ws": "^8.18.2"
+    "typescript": "^5.6.3"
   }
 }
