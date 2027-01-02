@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ComboLock } from "../lib/combos";
-import { SIDE, suggestFor, type Settled, type Suggestion } from "../lib/suggest";
+import { SIDE, dealtIds, suggestFor, type Settled, type Suggestion } from "../lib/suggest";
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
 import { useCatalog } from "./useCatalog";
@@ -27,10 +27,10 @@ function read(key: string): Settled {
 const load = (deckId: string): Dealt => ({ kept: read(KEPT), hidden: read(HIDDEN + deckId) });
 
 /** Only what was shown is dealt with. The cards left out come up next. */
-const join = (into: Settled, { id }: Suggestion, seen: ComboLock): Settled => ({
-  ...into,
-  [id]: [...new Set([...(into[id] ?? []), ...seen.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase()))])],
-});
+const join = (into: Settled, suggestion: Suggestion, seen: ComboLock): Settled => {
+  const cards = seen.columns.flatMap((column) => column.cards.map((card) => card.oracle_id.toLowerCase()));
+  return { ...into, ...Object.fromEntries(dealtIds(suggestion, seen).map((id) => [id, [...new Set([...(into[id] ?? []), ...cards])]])) };
+};
 
 /**
  * Synergies the deck's own cards suggest by their marks. Nothing is read until `open`, and then only

@@ -43,6 +43,8 @@ export type Theme = {
   feedsFirst?: boolean;
   /** Only helps when it is given to another card. */
   handed?: boolean;
+  /** Cards of this type don't want it, whatever they cause. */
+  spares?: string;
   /** Only cards of this type gain from it: nothing that sacrifices creatures helps an Aura into the graveyard. */
   only?: string;
   /** A card type that feeds it by being what it is. */
@@ -70,6 +72,8 @@ export const isSuggestion = (linkId: string) => linkId.startsWith(PREFIX);
 
 /** Themes that need more than the mesh says. */
 const MORE: Record<string, Partial<Theme>> = {
+  // A fetch land asks for 1 life. That is a cost, and no reason to gain some.
+  lifegain: { spares: "Land" },
   death: { creatures: ["sacrifice"] },
   "own-death": { only: "Creature" },
   "death-again": { feedsFirst: true },
@@ -184,10 +188,11 @@ export function readMarks(marks: CommunityMark[]) {
   const read = (theme: Theme) => {
     const type = theme.type ? typePattern(theme.type) : null;
     const only = theme.only ? typePattern(theme.only) : null;
+    const spares = theme.spares ? typePattern(theme.spares) : null;
     return (card: ComboCard) => {
       const id = idOf(card);
       return {
-        gain: (!only || only.test(card.type_line) ? benefits.get(id)?.find((mark) => theme.gains.includes(mark) && !(isJoinedTheme(theme.id) && narrow.has(`${id} ${mark}`))) : undefined) ?? causes.get(id)?.find((mark) => theme.wants?.includes(mark)),
+        gain: (!only || only.test(card.type_line) ? benefits.get(id)?.find((mark) => theme.gains.includes(mark) && !(isJoinedTheme(theme.id) && narrow.has(`${id} ${mark}`))) : undefined) ?? (spares?.test(card.type_line) ? undefined : causes.get(id)?.find((mark) => theme.wants?.includes(mark))),
         feed: causes.get(id)?.find((mark) => feedsBy(theme, card, mark) && !(theme.handed && own.has(`${id} ${mark}`))),
         typed: Boolean(type?.test(card.type_line)),
       };
@@ -274,16 +279,27 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     });
   }
   found.sort((a, b) => Number(b.agreed) - Number(a.agreed) || b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
-  // The same pairs can come up in two ways, such as artifacts entering and having artifacts.
-  const shown = new Set<string>();
-  const apart = found.filter(({ whole: { columns: [left, right] } }) => {
-    const pairs = left.cards.flatMap((a) => right.cards.map((b) => pair(idOf(a), idOf(b))));
-    const fresh = pairs.some((key) => !shown.has(key));
+  const loops = loopsIn(cards, helps, known, settled, wide, agrees);
+  // The same pairs can come up in two ways, such as artifacts entering and having artifacts. What is
+  // mostly a repeat waits: once the first is dealt with, what is left of it comes up by itself.
+  const shown = new Set(loops.flatMap(pairsOf));
+  const apart = found.filter((suggestion) => {
+    const pairs = pairsOf(suggestion);
+    const fresh = pairs.filter((key) => !shown.has(key));
+    if (fresh.length < pairs.length * NEW_SHARE) return false;
     pairs.forEach((key) => shown.add(key));
-    return fresh;
+    return true;
   });
-  return [...loopsIn(cards, helps, known, settled, wide, agrees), ...apart];
+  return [...loops, ...apart];
 }
+
+/** How much of a suggestion has to be new beside those above it. */
+const NEW_SHARE = 0.5;
+const pairsOf = ({ whole: { columns: [left, right] } }: Suggestion) => left.cards.flatMap((a) => right.cards.map((b) => pair(idOf(a), idOf(b))));
+
+/** Under which ids a suggestion is dealt with, for the cards that were seen. Of cards that help each other each has its own. */
+export const dealtIds = (suggestion: Suggestion, seen: ComboLock): string[] =>
+  isMutual(suggestion) ? seen.columns[0].cards.map((card) => `${MUTUAL}${idOf(card)}`) : [suggestion.id];
 
 /**
  * Cards that feed each other in different ways. That is a synergy both ways and no more: marks don't
@@ -298,10 +314,10 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
   const loops = cards
     .map(({ card }) => {
       const id = idOf(card);
-      const done = new Set(settled[`${MUTUAL}${id}`]);
+      const done = (one: string, other: string) => settled[`${MUTUAL}${one}`]?.includes(other);
       const others = cards.filter((other) => {
         const there = idOf(other.card);
-        if (there === id || done.has(there) || known.has(pair(id, there))) return false;
+        if (there === id || done(id, there) || done(there, id) || known.has(pair(id, there))) return false;
         const back = ways(there, id);
         return ways(id, there).some((way) => back.some((other) => other !== way));
       }).sort((a, b) => borne(id, idOf(b.card)) - borne(id, idOf(a.card)));
@@ -311,23 +327,37 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
     .filter((loop) => loop.others.length > 0)
     .sort((a, b) => b.borne - a.borne || b.rare - a.rare || b.others.length - a.others.length || a.card.name.localeCompare(b.card.name));
   const found: Suggestion[] = [];
+  const held = new Set<string>();
   for (const { card, id, others } of loops) {
-    const left = others.filter((other) => !used.has(pair(id, idOf(other))));
-    if (!left.length || found.length === LOOPS) continue;
-    for (const other of left) used.add(pair(id, idOf(other)));
+    if (found.length === LOOPS) break;
+    if (held.has(id)) continue;
+    let right = others.filter((other) => !used.has(pair(id, idOf(other))));
+    if (!right.length) continue;
+    // Cards that do the same with the same others belong in one, as long as each works with each.
+    const left = [card];
+    for (const next of loops) {
+      if (next.id === id || held.has(next.id) || right.some((other) => idOf(other) === next.id)) continue;
+      const theirs = new Set(next.others.map(idOf));
+      const both = right.filter((other) => theirs.has(idOf(other)) && !used.has(pair(next.id, idOf(other))));
+      if (both.length * (left.length + 1) <= right.length * left.length) continue;
+      left.push(next.card);
+      right = both;
+    }
+    for (const one of left) {
+      held.add(idOf(one));
+      for (const other of right) used.add(pair(idOf(one), idOf(other)));
+    }
     const side = wide[`${MUTUAL}${id}`] ?? SIDE;
-    const shown = left.slice(0, side);
+    const shown = [left.slice(0, side), right.slice(0, side)];
     const say = (list: string[]) => [...new Set(list)].map((way) => names.get(way)).join(", ");
-    const loop = (cards: ComboCard[]) => guess(`${MUTUAL}${id}`, "Help each other", "synergy", [["", [card]], ["", cards]]);
+    const loop = (sides: ComboCard[][]) => guess(`${MUTUAL}${id}`, "Help each other", "synergy", sides.map((cards): [string, ComboCard[]] => ["", cards]));
+    const why = (own: ComboCard[], across: ComboCard[]) => own.map((one) => [idOf(one), say(across.flatMap((other) => ways(idOf(one), idOf(other))))]);
     found.push({
       id: `${MUTUAL}${id}`,
       combo: loop(shown),
-      whole: loop(left),
-      why: {
-        [id]: say(shown.flatMap((other) => ways(id, idOf(other)))),
-        ...Object.fromEntries(shown.map((other) => [idOf(other), say(ways(idOf(other), id))])),
-      },
-      more: left.slice(side),
+      whole: loop([left, right]),
+      why: Object.fromEntries([...why(shown[0], shown[1]), ...why(shown[1], shown[0])]),
+      more: [...left.slice(side), ...right.slice(side)],
     });
   }
   return found;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboLock } from "./combos";
-import { suggestFor, type Settled } from "./suggest";
+import { dealtIds, isMutual, suggestFor, type Settled } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
 
 /** Marks as they are on these cards: + causes it, - benefits from it. */
@@ -110,5 +110,36 @@ describe("synergies suggested by card marks", () => {
     ];
     const found = suggestFor(deck, marks).map((item) => item.combo.columns.map((part) => part.cards.map((card) => card.name).join(" ")).join(" > "));
     expect(found.sort()).toEqual(["maker > warden", "wings > thief"]);
+  });
+
+  const made = (name: string, type_line = "Creature") => ({ cmc: 1, card: { ...piece("Bolt").card, id: name, oracle_id: name, name, type_line } });
+  const marked = (key: string, causes: string, benefits: string): CommunityMark[] => [
+    ...causes.split(" ").filter(Boolean).map((mechanic) => ({ key, mechanic, relation: "cause" as const })),
+    ...benefits.split(" ").filter(Boolean).map((mechanic) => ({ key, mechanic, relation: "benefit" as const })),
+  ];
+  const sides = (item: { combo: ComboLock }) => item.combo.columns.map((part) => part.cards.map((card) => card.name).sort().join(" ")).sort().join(" > ");
+
+  it("joins cards that help the same others in one suggestion, and deals with each of them", () => {
+    const names = ["food1", "food2", "food3", "life1", "life2"];
+    const all = names.flatMap((name) => (name.startsWith("food") ? marked(name, "creature-tokens", "lifegain") : marked(name, "lifegain", "etb")));
+    const deck = names.map((name) => made(name));
+    const loops = suggestFor(deck, all).filter(isMutual);
+    expect(loops.map(sides)).toEqual(["food1 food2 food3 > life1 life2"]);
+    const settled = Object.fromEntries(dealtIds(loops[0], loops[0].whole).map((id) => [id, names]));
+    expect(suggestFor(deck, all, [], settled).filter(isMutual)).toEqual([]);
+  });
+
+  it("does not take a land that asks for life as a reason to gain some", () => {
+    const all = [...marked("offshoot", "lifegain", "landfall"), ...marked("mesa", "fetch pay-life", ""), ...marked("bargain", "pay-life", "")];
+    const found = suggestFor([made("offshoot"), made("mesa", "Land"), made("bargain", "Enchantment")], all);
+    expect(found.map((item) => `${item.combo.name}: ${sides(item)}`).sort()).toEqual(["Gaining life: bargain > offshoot", "Lands entering: mesa > offshoot"]);
+  });
+
+  it("holds back what mostly repeats a suggestion above it, until that one is dealt with", () => {
+    const all = [...marked("maker", "treasure", ""), ...marked("smith", "treasure", ""), ...marked("grid", "", "artifacts-matter artifact-etb")];
+    const deck = ["maker", "smith", "grid"].map((name) => made(name, "Artifact"));
+    const [first, ...rest] = suggestFor(deck, all);
+    expect(rest).toEqual([]);
+    expect(suggestFor(deck, all, [], { [first.id]: ["maker", "smith", "grid"] })).toHaveLength(1);
   });
 });
