@@ -87,7 +87,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
     if (current) store.update(current.id, (now) => applyDraft(draft, now));
     // Also when the link was deleted on another device meanwhile: the work here is kept as a new one.
     else store.add(made);
-    if (origin) suggestions.kept(origin);
+    if (origin) suggestions.kept(origin, made);
     setFocus({ link: made.id });
     close();
   }
@@ -150,7 +150,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
       const { into } = suggestion;
       const made = next(into ? joinTheme(into, suggestion.combo) : applyDraft(draftFrom(suggestion)));
       store.add(made);
-      const back = suggestions.kept(suggestion);
+      const back = suggestions.kept(suggestion, made);
       return {
         id: made.id,
         undo: () => {

@@ -165,3 +165,25 @@ it("shows a confirmed combo the deck holds, apart from suggestions, and saves it
   expect(JSON.stringify(result.current.combos)).not.toContain("found:");
   expect(result.current.found).toEqual([]);
 });
+
+it("takes two cards apart and leaves the rest, in every deck", async () => {
+  const { result } = await open(true, "d", [...cards, card("purphoros")]);
+  await waitFor(() => expect(result.current.suggestions.total).toBe(1));
+  act(() => void result.current.suggestions.takeApart(result.current.suggestions.list[0], "krenko", "tremors"));
+  expect(result.current.suggestions.list[0].combo.columns[1].cards.map((one) => one.name)).toEqual(["purphoros"]);
+  expect(result.current.suggestions.taken).toMatchObject([{ name: "krenko with tremors", from: "Creatures entering" }]);
+  act(() => result.current.suggestions.putBack(result.current.suggestions.taken[0]));
+  expect(result.current.suggestions.list[0].combo.columns[1].cards).toHaveLength(2);
+});
+
+it("remembers what was hidden in other decks, and what was left out when one was kept", async () => {
+  for (const deck of ["a", "b"]) {
+    const { result } = await open(true, deck);
+    await waitFor(() => expect(result.current.suggestions.total).toBe(1));
+    act(() => void result.current.hide(result.current.suggestions.list[0]));
+  }
+  const { result } = await open(true, "c", [...cards, card("purphoros")]);
+  await waitFor(() => expect(result.current.suggestions.list[0]?.hiddenIn).toBe(2));
+  act(() => void result.current.adopt(result.current.suggestions.list[0], (combo) => ({ ...combo, columns: combo.columns.map((part) => ({ ...part, cards: part.cards.filter((one) => one.name !== "tremors") })) })));
+  expect(JSON.parse(localStorage.getItem("deckapp.suggest.dropped")!)).toEqual({ etb: ["tremors"] });
+});

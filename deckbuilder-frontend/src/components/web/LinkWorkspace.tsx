@@ -11,6 +11,7 @@ import { cardsIn, kindOf, toggleInDraft, type LinkDraft } from "../../lib/links"
 import type { TakenCard } from "../../hooks/useDeckSuggestions";
 import type { FoundCombo } from "../../lib/confirmed";
 import type { DeckSuggestions, Suggestion } from "../../lib/suggest";
+import type { Reasons } from "../../lib/wording/reasons";
 import { bubblesOf } from "../../lib/web/bubbles";
 import { chainOf } from "../../lib/web/chain";
 import { drawn, linksMerge, shortName, slotOf, webGraph, wrapName, type WebGraph, type WebLink } from "../../lib/web/graph";
@@ -65,7 +66,7 @@ type Props = {
   /** Confirmed combos the deck holds. They are in `combos` as well. */
   found?: { list: FoundCombo[]; onSave: (item: FoundCombo) => void };
   /** Guesses from card marks, drawn beside the links. They are in `combos` as well. */
-  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => () => void; taken: TakenCard[]; takeOut: (item: Suggestion, card: string) => () => void; putBack: (item: TakenCard) => void };
+  suggestions?: DeckSuggestions & { onKeep: (item: Suggestion) => void; widen: (item: Suggestion, all: boolean) => void; onAdjust: (item: Suggestion) => void; onHide: (item: Suggestion) => () => void; taken: TakenCard[]; takeOut: (item: Suggestion, card: string) => () => void; takeApart: (item: Suggestion, from: string, to: string) => () => void; reasons: Reasons | null; putBack: (item: TakenCard) => void };
 };
 
 /** The web of links with its outline, filters and details. The page around it holds the link maker. */
