@@ -5,6 +5,7 @@ import type { ComboCard, ComboLock } from "../lib/combos";
 import { deckSynergy } from "../lib/deckSynergy";
 import { kindOf } from "../lib/links";
 import { PICKABLE } from "../lib/suggest";
+import type { TakenOut } from "../lib/takenOut";
 import type { CommunityMark } from "../lib/synergy/engine";
 import { useDeckPlan, type DeckPlan } from "../services/deckPlan";
 import { ComboMarks } from "./ComboMarks";
@@ -19,6 +20,8 @@ type Props = {
   /** Every link of the person's, and the ones that touch this deck. */
   mine: ComboLock[];
   near: ComboLock[];
+  /** What the person took out of suggestions. */
+  out?: TakenOut[];
   onUpdate: (id: string, change: (combo: ComboLock) => ComboLock) => void;
   onOpen?: (card: ComboCard) => void;
   onCombo?: (id: string) => void;
@@ -31,7 +34,7 @@ const MODES: { id: DeckPlan["mode"]; label: string }[] = [
 ];
 
 /** What a deck is built around, and how much of it helps with that. */
-export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, onUpdate, onOpen, onCombo }: Props) {
+export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, out, onUpdate, onOpen, onCombo }: Props) {
   const { plan, save } = useDeckPlan(userId, deckId);
   return (
     <section className={styles.card} aria-labelledby="deck-plan">
@@ -43,7 +46,7 @@ export function DeckPlanCard({ userId, deckId, cards, marks, mine, near, onUpdat
       </div>
       {plan.mode === "none" && <p className={styles.note}>Pick a combo or a mechanic to see how much of the deck helps with it. A deck doesn’t need one, and the synergy score works without it.</p>}
       {plan.mode === "combo" && <Combos {...{ cards, marks, mine, near, onUpdate, onOpen }} picked={plan.combos} onPick={(combos) => save({ ...plan, combos })} />}
-      {plan.mode === "mechanic" && <Mechanics {...{ cards, marks, mine, onOpen, onCombo }} picked={plan.mechanics} onPick={(mechanics) => save({ ...plan, mechanics })} />}
+      {plan.mode === "mechanic" && <Mechanics {...{ cards, marks, mine, out, onOpen, onCombo }} picked={plan.mechanics} onPick={(mechanics) => save({ ...plan, mechanics })} />}
     </section>
   );
 }
@@ -82,15 +85,15 @@ function Combos({ cards, marks, mine, near, onUpdate, onOpen, picked, onPick }: 
   );
 }
 
-function Mechanics({ cards, marks, mine, onOpen, onCombo, picked, onPick }: Pick<Props, "cards" | "marks" | "mine" | "onOpen" | "onCombo"> & Picking) {
+function Mechanics({ cards, marks, mine, out, onOpen, onCombo, picked, onPick }: Pick<Props, "cards" | "marks" | "mine" | "out" | "onOpen" | "onCombo"> & Picking) {
   const [text, setText] = useState("");
   const list = useId();
   const catalog = useCatalog();
   const leans = useMemo(() => {
     if (!marks) return [];
-    const { themes, minor } = deckSynergy(cards, marks, mine);
+    const { themes, minor } = deckSynergy(cards, marks, mine, out);
     return [...themes, ...minor].slice(0, 5);
-  }, [cards, marks, mine, catalog]);
+  }, [cards, marks, mine, out, catalog]);
   const plans = useMemo(
     () => (marks ? picked.map((id) => ({ id, plan: mechanicPlan(cards, marks, id), combos: combosIn(id, mine, cards) })).sort((a, b) => b.plan.share - a.plan.share || themeName(a.id).localeCompare(themeName(b.id))) : []),
     [cards, marks, mine, picked, catalog]

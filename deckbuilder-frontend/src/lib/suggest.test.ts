@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { newColumn, type ComboLock } from "./combos";
-import { dealtIds, isMutual, suggestFor, type Settled } from "./suggest";
+import { dealtIds, isMutual, suggestFor, takeOutOf, takenOutOf, type Settled } from "./suggest";
 import type { CommunityMark } from "./synergy/engine";
+import { withTaken, type TakenOut } from "./takenOut";
 
 /** Marks as they are on these cards: + causes it, - benefits from it. */
 const DECK: Record<string, [string, string]> = {
@@ -19,6 +20,38 @@ const marks: CommunityMark[] = Object.entries(DECK).flatMap(([name, [, list]]) =
 );
 const find = (mine: ComboLock[] = [], settled: Settled = {}, names = Object.keys(DECK)) =>
   Object.fromEntries(suggestFor(names.map(piece), marks, mine, settled).map((item) => [item.id, item.combo.columns.map((part) => part.cards.map((card) => card.name).sort().join(" "))]));
+
+describe("a card taken out of a suggestion", () => {
+  const suggest = (out: TakenOut[]) => suggestFor(Object.keys(DECK).map(piece), marks, [], {}, {}, undefined, out);
+  const ids = (item: ReturnType<typeof suggest>[number]) => item.combo.columns.flatMap((part) => part.cards.map((card) => card.name)).sort();
+
+  it("leaves that theme and stays in the others", () => {
+    const etb = suggest([]).find((item) => item.id === "etb")!;
+    const out = takeOutOf(etb, "krenko");
+    expect(out).toEqual({ card: "krenko", theme: "etb", side: "cause", beside: ["tremors"] });
+    const after = suggest([out]);
+    expect(ids(after.find((item) => item.id === "etb")!)).toEqual(["Pashalik", "Tremors"]);
+    expect(ids(after.find((item) => item.id === "goblins")!)).toEqual(["Krenko", "Pashalik"]);
+    expect(takenOutOf(after.find((item) => item.id === "etb")!, out)).toBe(true);
+  });
+
+  it("is no longer one of two that help each other, and its themes stay", () => {
+    const [loop] = suggest([]);
+    expect(isMutual(loop)).toBe(true);
+    const out = takeOutOf(loop, "altar");
+    expect(out).toEqual({ card: "altar", theme: "loop", side: "loop", beside: ["pashalik"] });
+    const after = suggest([out]);
+    expect(after.some(isMutual)).toBe(false);
+    expect(ids(after.find((item) => item.id === "death")!)).toContain("Altar");
+  });
+
+  it("adds up over several loops, and not for a theme", () => {
+    const loop = (beside: string): TakenOut => ({ card: "a", theme: "loop", side: "loop", beside: [beside] });
+    expect(withTaken([loop("b")], loop("c"))).toEqual([{ ...loop("c"), beside: ["c", "b"] }]);
+    const etb = (beside: string): TakenOut => ({ card: "a", theme: "etb", side: "cause", beside: [beside] });
+    expect(withTaken([loop("b"), etb("b")], etb("c"))).toEqual([loop("b"), etb("c")]);
+  });
+});
 
 describe("synergies suggested by card marks", () => {
   it("puts what causes something beside what benefits from it, also under related marks", () => {

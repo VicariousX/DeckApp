@@ -3,6 +3,7 @@ import { ENOUGH, TYPICAL, deckSynergy, type DeckTheme } from "../lib/deckSynergy
 import { useCatalog } from "../hooks/useCatalog";
 import { combosIn, type MarkedCombo } from "../lib/comboPlan";
 import type { ComboCard, ComboLock } from "../lib/combos";
+import type { TakenOut } from "../lib/takenOut";
 import type { CommunityMark } from "../lib/synergy/engine";
 import styles from "./DeckSynergyCard.module.css";
 
@@ -19,6 +20,8 @@ type Props = {
   onRefresh: () => void;
   /** The person's own links count too. */
   mine?: ComboLock[];
+  /** What they took out of suggestions counts for nothing here either. */
+  out?: TakenOut[];
   onOpen?: (card: ComboCard) => void;
   /** Goes to the web, at this theme when it is on it. */
   onWeb?: (theme?: string) => void;
@@ -27,9 +30,9 @@ type Props = {
 };
 
 /** How much the deck works together, with the themes and cards behind the number. */
-export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, onOpen, onWeb, onCombo }: Props) {
+export function DeckSynergyCard({ cards, marks, failed, busy, onRefresh, mine, out, onOpen, onWeb, onCombo }: Props) {
   const catalog = useCatalog();
-  const found = useMemo(() => marks && deckSynergy(cards, marks, mine), [cards, marks, mine, catalog]);
+  const found = useMemo(() => marks && deckSynergy(cards, marks, mine, out), [cards, marks, mine, out, catalog]);
   const combos = useMemo(
     () => new Map([...(found?.themes ?? []), ...(found?.minor ?? [])].map((theme) => [theme.id, combosIn(theme.id, mine ?? [], cards)])),
     [found, mine, cards]

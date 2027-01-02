@@ -44,6 +44,7 @@ const RULES: Record<string, TableRules> = {
   deck_card_tags: { key: ["deck_card_id", "tag_id"], unique: [], defaults: () => ({}) },
   deck_extras: { key: ["deck_id"], unique: [], defaults: () => ({ parent_id: null, tokens: null }) },
   deck_history: { key: ["deck_id", "at"], unique: [], defaults: () => ({ label: "" }) },
+  suggestion_feedback: { key: ["user_id", "theme", "oracle_id"], unique: [], defaults: () => ({ beside: [], created_at: STAMP }) },
 };
 
 const CASCADES: { from: string; to: string; column: string }[] = [

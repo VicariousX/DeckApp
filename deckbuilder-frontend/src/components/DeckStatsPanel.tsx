@@ -28,6 +28,7 @@ import { DeckPlanCard } from "./DeckPlanCard";
 import { DeckSynergyCard } from "./DeckSynergyCard";
 import { SynergyMap } from "./SynergyMap";
 import type { SynergyCard } from "../lib/synergy/engine";
+import { useTakenOut } from "../services/takenOutStore";
 import styles from "./DeckStatsPanel.module.css";
 
 type Props = {
@@ -64,6 +65,7 @@ export function DeckStatsPanel({
   onWeb,
   onCombo,
 }: Props) {
+  const out = useTakenOut(plan?.userId ?? null);
   const curve = useMemo(() => manaCurve(cards), [cards]);
   const colors = useMemo(() => colorBalance(cards), [cards]);
   const types = useMemo(() => typeCounts(cards), [cards]);
@@ -186,8 +188,8 @@ export function DeckStatsPanel({
         ))}
       </div>
 
-      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} onOpen={onOpenCard} onWeb={onWeb} onCombo={onCombo} />
-      {plan && links && <DeckPlanCard userId={plan.userId} deckId={deckId} cards={played} marks={marksIn ? community : null} mine={links} near={plan.near} onUpdate={plan.onUpdate} onOpen={onOpenCard} onCombo={onCombo} />}
+      <DeckSynergyCard cards={played} marks={marksIn ? community : null} failed={marksFailed} busy={marksBusy} onRefresh={refreshMarks} mine={links} out={out} onOpen={onOpenCard} onWeb={onWeb} onCombo={onCombo} />
+      {plan && links && <DeckPlanCard userId={plan.userId} deckId={deckId} cards={played} marks={marksIn ? community : null} mine={links} near={plan.near} out={out} onUpdate={plan.onUpdate} onOpen={onOpenCard} onCombo={onCombo} />}
 
       <div className={styles.grid3}>
         <section className={styles.card}>

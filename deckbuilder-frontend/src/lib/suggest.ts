@@ -3,6 +3,7 @@ import { allMechanics, bundled, firstName, onCatalogChanged, type MechanicDef } 
 import { EVENTS, HANDED, PARTS } from "./mechanics/mesh";
 import { rarityOf } from "./mechanics/usual";
 import { mechanicLabel, type CommunityMark } from "./synergy/engine";
+import { LOOP, takenFrom, type TakenOut } from "./takenOut";
 import { worksIn } from "./ways";
 
 /**
@@ -171,8 +172,9 @@ export const feedsOf = (theme: Theme) => [...theme.feeds, ...(theme.creatures ??
 export const feedsBy = (theme: Theme, card: ComboCard, mark: string) =>
   theme.feeds.includes(mark) || (Boolean(theme.creatures?.includes(mark)) && /\bCreature\b/.test(card.type_line));
 
-/** Reads a card's part in a theme from the marks: the mark it gains by, the one it feeds by, or its type. */
-export function readMarks(marks: CommunityMark[]) {
+/** Reads a card's part in a theme from the marks: the mark it gains by, the one it feeds by, or its type. None where the person took it out. */
+export function readMarks(marks: CommunityMark[], out: TakenOut[] = []) {
+  const taken = takenFrom(out);
   const causes = new Map<string, string[]>();
   const benefits = new Map<string, string[]>();
   /** Marks for what a card does only to itself, and for what it only waits for from one type or from opponents. */
@@ -191,6 +193,7 @@ export function readMarks(marks: CommunityMark[]) {
     const spares = theme.spares ? typePattern(theme.spares) : null;
     return (card: ComboCard) => {
       const id = idOf(card);
+      if (taken.theme(theme.id, id)) return { gain: undefined, feed: undefined, typed: false };
       return {
         gain: (!only || only.test(card.type_line) ? benefits.get(id)?.find((mark) => theme.gains.includes(mark) && !(isJoinedTheme(theme.id) && narrow.has(`${id} ${mark}`))) : undefined) ?? (spares?.test(card.type_line) ? undefined : causes.get(id)?.find((mark) => theme.wants?.includes(mark))),
         feed: causes.get(id)?.find((mark) => feedsBy(theme, card, mark) && !(theme.handed && own.has(`${id} ${mark}`))),
@@ -212,9 +215,9 @@ const MARKS_ONLY = 0.5;
  * already in the person's own links are left out, and a theme they dealt with only comes back for
  * cards that are new in it.
  */
-export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, agrees: Agrees = () => false): Suggestion[] {
+export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: ComboLock[] = [], settled: Settled = {}, wide: Record<string, number> = {}, agrees: Agrees = () => false, out: TakenOut[] = []): Suggestion[] {
   const cards = [...new Map(pieces.filter((piece) => !/\bBasic\b/.test(piece.card.type_line)).map((piece) => [idOf(piece.card), piece])).values()];
-  const { read } = readMarks(marks);
+  const { read } = readMarks(marks, out);
   const known = knownPairs(mine);
   const found: (Suggestion & { weight: number; agreed: boolean })[] = [];
   /** Which themes one card feeds another in, for the marked ones. */
@@ -279,7 +282,7 @@ export function suggestFor(pieces: DeckPiece[], marks: CommunityMark[], mine: Co
     });
   }
   found.sort((a, b) => Number(b.agreed) - Number(a.agreed) || b.weight - a.weight || a.combo.name.localeCompare(b.combo.name));
-  const loops = loopsIn(cards, helps, known, settled, wide, agrees);
+  const loops = loopsIn(cards, helps, known, settled, wide, agrees, takenFrom(out).apart);
   // The same pairs can come up in two ways, such as artifacts entering and having artifacts. What is
   // mostly a repeat waits: once the first is dealt with, what is left of it comes up by itself.
   const shown = new Set(loops.flatMap(pairsOf));
@@ -301,6 +304,20 @@ const pairsOf = ({ whole: { columns: [left, right] } }: Suggestion) => left.card
 export const dealtIds = (suggestion: Suggestion, seen: ComboLock): string[] =>
   isMutual(suggestion) ? seen.columns[0].cards.map((card) => `${MUTUAL}${idOf(card)}`) : [suggestion.id];
 
+/** What taking a card out of a suggestion says: it has no part in the theme, or doesn't help these cards and gain from them. */
+export function takeOutOf(suggestion: Suggestion, card: string): TakenOut {
+  const { columns } = suggestion.whole;
+  const side = columns.findIndex((column) => column.cards.some((item) => idOf(item) === card));
+  const beside = (columns[1 - side]?.cards ?? []).map(idOf);
+  return isMutual(suggestion) ? { card, theme: LOOP, side: LOOP, beside } : { card, theme: suggestion.id, side: side === 1 ? "benefit" : "cause", beside };
+}
+/** Whether it was this suggestion the card was taken out of. */
+export const takenOutOf = (suggestion: Suggestion, item: TakenOut) =>
+  isMutual(suggestion) ? item.theme === LOOP && suggestion.whole.columns.some((column) => column.cards.some((card) => item.beside.includes(idOf(card)))) : item.theme === suggestion.id;
+/** What the suggestion it was taken out of is called. */
+export const takenName = ({ theme }: TakenOut) => (theme === LOOP ? MUTUAL_NAME : THEMES.find((item) => item.id === theme)?.name ?? theme);
+const MUTUAL_NAME = "Help each other";
+
 /** Something entering and having it are one thing. There and back in those is not two different ways. */
 const ONE_THING = [["landfall", "lands-matter"], ["artifact-etb", "artifacts"], ["etb", "go-wide"], ["plus1", "counter-any"]];
 const sameThing = (a: string, b: string) => a === b || ONE_THING.some((both) => both.includes(a) && both.includes(b));
@@ -309,7 +326,7 @@ const sameThing = (a: string, b: string) => a === b || ONE_THING.some((both) => 
  * Cards that feed each other in different ways. That is a synergy both ways and no more: marks don't
  * say what a turn round costs, so they can't tell whether it goes on for as long as you want.
  */
-function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled, wide: Record<string, number>, agrees: Agrees): Suggestion[] {
+function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set<string>, settled: Settled, wide: Record<string, number>, agrees: Agrees, apart: (a: string, b: string) => boolean): Suggestion[] {
   const names = new Map(JOINED.map((theme) => [theme.id, theme.name]));
   const ways = (a: string, b: string) => [...(helps.get(`${a}>${b}`) ?? [])];
   const used = new Set<string>();
@@ -321,7 +338,7 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
       const done = (one: string, other: string) => settled[`${MUTUAL}${one}`]?.includes(other);
       const others = cards.filter((other) => {
         const there = idOf(other.card);
-        if (there === id || done(id, there) || done(there, id) || known.has(pair(id, there))) return false;
+        if (there === id || done(id, there) || done(there, id) || known.has(pair(id, there)) || apart(id, there)) return false;
         const back = ways(there, id);
         return ways(id, there).some((way) => back.some((other) => !sameThing(way, other)));
       }).sort((a, b) => borne(id, idOf(b.card)) - borne(id, idOf(a.card)));
@@ -359,7 +376,7 @@ function loopsIn(cards: DeckPiece[], helps: Map<string, Set<string>>, known: Set
     const side = wide[`${MUTUAL}${id}`] ?? SIDE;
     const shown = [left.slice(0, side), right.slice(0, side)];
     const say = (list: string[]) => [...new Set(list)].map((way) => names.get(way)).join(", ");
-    const loop = (sides: ComboCard[][]) => guess(`${MUTUAL}${id}`, "Help each other", "synergy", sides.map((cards): [string, ComboCard[]] => ["", cards]));
+    const loop = (sides: ComboCard[][]) => guess(`${MUTUAL}${id}`, MUTUAL_NAME, "synergy", sides.map((cards): [string, ComboCard[]] => ["", cards]));
     const why = (own: ComboCard[], across: ComboCard[]) => own.map((one) => [idOf(one), say(across.flatMap((other) => ways(idOf(one), idOf(other))))]);
     found.push({
       id: `${MUTUAL}${id}`,

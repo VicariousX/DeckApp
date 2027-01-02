@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import type { ComboLock } from "../lib/combos";
-import { SIDE, dealtIds, suggestFor, type Settled, type Suggestion } from "../lib/suggest";
+import { SIDE, dealtIds, suggestFor, takeOutOf, takenName, type Settled, type Suggestion } from "../lib/suggest";
+import { LOOP, type TakenOut } from "../lib/takenOut";
+import { takenOutStore, useTakenOut } from "../services/takenOutStore";
 import type { DeckCard } from "../types/deck";
 import { linkCardOf } from "../utils/linkCard";
 import { useCatalog } from "./useCatalog";
@@ -13,6 +15,9 @@ const SHOW = "deckapp.suggest.show";
 const KEPT = "deckapp.suggest.kept";
 const HIDDEN = "deckapp.suggest.hidden.";
 const NONE: DeckCard[] = [];
+
+/** A card of this deck that was taken out of a suggestion, in any deck. */
+export type TakenCard = TakenOut & { name: string; from: string };
 
 type Dealt = { kept: Settled; hidden: Settled };
 
@@ -36,7 +41,7 @@ const join = (into: Settled, suggestion: Suggestion, seen: ComboLock): Settled =
  * Synergies the deck's own cards suggest by their marks. Nothing is read until `open`, and then only
  * the marks and the text of this deck's cards. What was hidden is remembered in this browser.
  */
-export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], mine: ComboLock[], open: boolean) {
+export function useDeckSuggestions(userId: string | null, deckId: string | null, cards: DeckCard[], mine: ComboLock[], open: boolean) {
   const [on, setOn] = useState(() => localStorage.getItem(SHOW) !== "0");
   const [held, setHeld] = useState<{ deck: string | null; dealt: Dealt }>({ deck: null, dealt: load("") });
   if (held.deck !== deckId) setHeld({ deck: deckId, dealt: load(deckId ?? "") });
@@ -50,14 +55,21 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
   // The text settles the order, so the list waits for it instead of moving about.
   const { agrees, done: worded } = useWording(open ? played : NONE);
 
+  const out = useTakenOut(userId, open);
   const catalog = useCatalog();
   const found = useMemo(() => {
     if (!open || !marks || !worded) return [];
     const settled = { ...dealt.kept };
     for (const [id, was] of Object.entries(dealt.hidden)) settled[id] = [...(settled[id] ?? []), ...was];
-    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide, agrees ?? undefined);
-  }, [open, marks, worded, agrees, played, mine, dealt, wide, catalog]);
+    return suggestFor(played.map((card) => ({ card: linkCardOf(card), cmc: card.cmc ?? 0 })), marks, mine, settled, wide, agrees ?? undefined, out);
+  }, [open, marks, worded, agrees, played, mine, dealt, wide, out, catalog]);
   const list = useMemo(() => (on ? found.slice(0, every ? undefined : AT_ONCE) : []), [on, found, every]);
+
+  const taken = useMemo((): TakenCard[] => {
+    const names = new Map(played.map((card) => [card.oracle_id.toLowerCase(), card.name]));
+    // A pair that was kept apart is only about this deck when both are in it.
+    return out.flatMap((item) => (names.has(item.card) && (item.theme !== LOOP || item.beside.some((id) => names.has(id))) ? [{ ...item, name: names.get(item.card)!, from: takenName(item) }] : []));
+  }, [out, played, catalog]);
 
   function deal(next: Dealt) {
     setHeld({ deck: deckId, dealt: next });
@@ -89,6 +101,14 @@ export function useDeckSuggestions(deckId: string | null, cards: DeckCard[], min
     every,
     showEvery: () => setEvery(!every),
     hide: (suggestion: Suggestion) => deal({ ...dealt, hidden: join(dealt.hidden, suggestion, suggestion.whole) }),
+    /** Cards that don't belong in a suggestion. That holds in every deck. */
+    taken,
+    takeOut: (suggestion: Suggestion, card: string) => {
+      if (userId) takenOutStore(userId).takeOut(takeOutOf(suggestion, card));
+    },
+    putBack: (item: TakenOut) => {
+      if (userId) takenOutStore(userId).putBack(item);
+    },
     busy,
     refresh,
     unhide: () => deal({ ...dealt, hidden: {} }),

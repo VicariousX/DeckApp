@@ -62,7 +62,7 @@ export function useDeckLinks(userId: string | null, cards: DeckCard[], commander
   const links = useMemo(() => linksForDeck(combos, inDeck, fits), [combos, inDeck, fits]);
 
   const near = useMemo(() => links.map((link) => link.combo), [links]);
-  const suggestions = useDeckSuggestions(suggest.deckId, cards, combos, suggest.open && Boolean(userId) && (loaded || Boolean(error)));
+  const suggestions = useDeckSuggestions(userId, suggest.deckId, cards, combos, suggest.open && Boolean(userId) && (loaded || Boolean(error)));
   const played = useMemo(() => cards.filter((card) => card.board === "main" || card.board === "commander"), [cards]);
   const deckCards = useMemo(() => played.map(linkCardOf), [played]);
   const idsOn = (board: string) => played.filter((card) => card.board === board).map((card) => card.oracle_id.toLowerCase());

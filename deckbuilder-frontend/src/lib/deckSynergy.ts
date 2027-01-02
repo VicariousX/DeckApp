@@ -2,6 +2,7 @@ import { marksOn, partIn } from "./comboPlan";
 import type { ComboCard, ComboLock } from "./combos";
 import { linkInDeck } from "./links";
 import { THEMES, idOf, knownPairs, pair, readMarks, type Theme } from "./suggest";
+import type { TakenOut } from "./takenOut";
 import { USUAL } from "./mechanics/usual";
 import type { CommunityMark } from "./synergy/engine";
 
@@ -62,10 +63,10 @@ const ramp = (value: number) => Math.min(1, Math.max(0, value));
 /** How far a count is above what chance gives, in standard deviations. */
 const above = (count: number, n: number, rate: number) => (count - n * rate) / Math.sqrt(n * rate * (1 - rate) + 0.5);
 
-export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: ComboLock[] = []): DeckSynergy {
+export function deckSynergy(cards: ComboCard[], marks: CommunityMark[], mine: ComboLock[] = [], out: TakenOut[] = []): DeckSynergy {
   const list = [...new Map(cards.filter((card) => !/\bLand\b/.test(card.type_line)).map((card) => [idOf(card), card])).values()];
   const n = list.length;
-  const { read } = readMarks(marks);
+  const { read } = readMarks(marks, out);
   const works = list.map(() => new Float64Array(n));
   const found: (DeckTheme & { lift: number })[] = [];
 

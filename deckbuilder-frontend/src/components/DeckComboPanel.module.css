@@ -242,3 +242,25 @@
 .pieces b[data-op="all"] {
   color: var(--link-all-ink);
 }
+
+.taken {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.4rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.taken li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.taken em {
+  color: var(--color-text-muted);
+  font-style: normal;
+}

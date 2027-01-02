@@ -16,6 +16,8 @@ vi.mock("../services/mechanicMarkService", () => ({
 }));
 const confirmed = vi.hoisted(() => ({ asked: [] as string[][], combos: [] as unknown[] }));
 vi.mock("../services/comboCheck", () => ({ confirmCombos: async (cards: string[]) => (confirmed.asked.push(cards), confirmed.combos) }));
+const down = vi.hoisted(() => ({ from: () => { throw new Error("offline"); } }));
+vi.mock("../lib/supabaseClient", () => ({ supabase: down }));
 vi.mock("../lib/catalog/db", () => ({ getPreferredPrintsByOracle: async () => new Map() }));
 
 const card = (name: string, board = "main") => ({ id: name, oracle_id: name, scryfall_id: name, name, type_line: "", cmc: 1, board }) as DeckCard;
@@ -67,6 +69,22 @@ it("keeps a suggestion as a synergy of the person's own", async () => {
   expect(JSON.stringify(result.current.combos)).not.toContain("suggest:");
   expect(result.current.suggestions.total).toBe(0);
   expect(result.current.links[0].ready).toBe(true);
+});
+
+it("takes a card out of a suggestion in every deck, and puts it back", async () => {
+  const held = [...cards, card("purphoros")];
+  const { result } = await open(true, "d", held);
+  const names = (at = result) => at.current.suggestions.list.flatMap((item) => item.combo.columns.map((part) => part.cards.map((one) => one.name)));
+  await waitFor(() => expect(names()).toEqual([["krenko"], ["purphoros", "tremors"]]));
+  act(() => result.current.suggestions.takeOut(result.current.suggestions.list[0], "tremors"));
+  expect(names()).toEqual([["krenko"], ["purphoros"]]);
+  expect(result.current.suggestions.taken).toMatchObject([{ name: "tremors", from: "Creatures entering", side: "benefit" }]);
+
+  const other = await open(true, "e");
+  await waitFor(() => expect(other.result.current.suggestions.loading).toBe(false));
+  expect(other.result.current.suggestions).toMatchObject({ total: 0, taken: [{ name: "tremors" }] });
+  act(() => other.result.current.suggestions.putBack(other.result.current.suggestions.taken[0]));
+  expect(other.result.current.suggestions).toMatchObject({ total: 1, taken: [] });
 });
 
 it("hides one, brings it back, and settles one that was changed before saving", async () => {
