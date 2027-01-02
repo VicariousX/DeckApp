@@ -84,6 +84,7 @@ const MORE: Record<string, Partial<Theme>> = {
   "own-death": { only: "Creature" },
   "death-again": { feedsFirst: true },
   "etb-again": { feedsFirst: true },
+  "attack-again": { feedsFirst: true },
 };
 
 /** True of nearly every deck, so it says nothing about one. */

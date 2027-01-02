@@ -76,7 +76,17 @@ const ALIASES: Record<string, string[]> = {
   tribal: ["creature type"],
   "extra-lands": ["additional land"],
   "extra-turn": ["extra turn"],
-  topdeck: ["top of"],
+  topdeck: ["top of", "top card"],
+  "top-set": ["on top", "top or bottom", "any order"],
+  dig: ["cards of your library", "cards from the top"],
+  "big-power": ["power"],
+  "tap-ability": ["{t}"],
+  "mana-doubler": ["for mana"],
+  "artifact-dies": ["graveyard from the battlefield", "leaves the battlefield"],
+  "opp-graveyard": ["graveyard"],
+  "hits-everyone": ["to each"],
+  "attack-again": ["additional time"],
+  "empty-library": ["library"],
   "bottom-library": ["bottom"],
   "hand-size": ["hand size"],
   hellbent: ["no cards in hand"],
@@ -88,7 +98,8 @@ const ALIASES: Record<string, string[]> = {
   fight: ["fight"],
   "land-destruction": ["land"],
   domain: ["basic land type"],
-  "lifelink-matter": ["life total"],
+  "lifelink-matter": ["life total", "or more life"],
+  "low-life": ["lose life", "lost life", "less life", "life total"],
 };
 
 function splitReminders(line: string, start: number): {

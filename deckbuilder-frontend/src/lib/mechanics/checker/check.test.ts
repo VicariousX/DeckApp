@@ -37,6 +37,27 @@ describe("Reading a card's wording", () => {
     expect(says(card("Bite Down on Crime", "Sorcery", "As an additional cost to cast this spell, you may collect evidence 6. This spell costs {2} less to cast if evidence was collected."))).not.toContain("cost-reduce cause");
   });
 
+  it("tells apart setting up the top card, using it and digging", () => {
+    const top = (of: CheckCard) => says(of).filter((mark) => /^(topdeck|top-set|dig) /.test(mark));
+    expect(top(card("Vampiric Tutor", "Instant", "Search your library for a card, then shuffle and put that card on top. You lose 2 life."))).toEqual(["top-set cause"]);
+    expect(top(card("Future Sight", "Enchantment", "Play with the top card of your library revealed.\nYou may play lands and cast spells from the top of your library."))).toEqual(["topdeck cause"]);
+    expect(top(card("Muxus", "Creature — Goblin", "When this creature enters, reveal the top six cards of your library. Put all Goblin creature cards from among them onto the battlefield and the rest on the bottom of your library in a random order."))).toEqual(["dig cause"]);
+    expect(top(card("Opt", "Instant", "Scry 1.\nDraw a card."))).toEqual([]);
+  });
+
+  it("asks for Tap ability only where untapping gives more than mana", () => {
+    const taps = (text: string) => says(card("Some Card", "Creature — Human", text)).includes("tap-ability benefit");
+    expect(taps("{T}: This creature deals 1 damage to any target.")).toBe(true);
+    expect(taps("{T}: Add {G}.")).toBe(false);
+    expect(taps("{1}, {T}, Sacrifice this creature: Draw a card.")).toBe(false);
+  });
+
+  it("keeps a high life total and losing life apart", () => {
+    const life = (text: string) => says(card("Some Card", "Creature — Human", text)).filter((mark) => /^(low-life|lifelink-matter) /.test(mark));
+    expect(life("Whenever you lose life during your turn, draw a card.")).toEqual(["low-life benefit"]);
+    expect(life("As long as you have 30 or more life, this creature gets +5/+5.")).toEqual(["lifelink-matter benefit"]);
+  });
+
   it("tells what kind of token a card makes, and what it waits for", () => {
     expect(says(card("Tireless Tracker", "Creature — Human Scout", "Whenever a land you control enters, investigate."))).toContain("artifact-tokens cause");
     expect(says(card("Monstrous Rage", "Instant", "Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it."))).toContain("enchantment-tokens cause");

@@ -78,6 +78,8 @@ has("cant-block", "cant-block", "cause", "Stops creatures from blocking", /(targ
 has("cant-be-blocked", "evasion", "cause", "Can't be blocked", /can't be blocked/);
 has("counts-creatures", "go-wide", "benefit", "Counts your creatures", /(for each|(?<!any )number of) creatures? you control(?! with)/);
 has("power-four", "ferocious", "benefit", "Cares about power 4 or greater", /(if|as long as|only if) you control a creature with power (4|5) or greater|creatures? you control with power 4 or greater/);
+has("uses-power", "big-power", "benefit", "Uses the power of your creatures",
+  /(equal to|where x is|x is)[^.\n]*?\b(greatest|total|the sacrificed creature's) power\b|(?<!that player )(greatest power among|total power of)( other)? creatures you control/, { not: /(total power (4|10) or less|creature with the greatest power among creatures (that player|they)|opponents? control)/ });
 has("protection", "protection", "cause", "Gives protection", /(gains?|have|has|with) [^.\n]*protection from/);
 has("fights", "fight", "cause", "Fights", /\bfights?\b(?! (club|crime|the|fire))/);
 lacks("fight-one-sided", "fight", "One-sided damage, not a fight", ({ text }) =>
@@ -86,12 +88,16 @@ has("dealt-damage", "enrage", "benefit", "Triggers when it is dealt damage", /wh
 
 // One card type or event, where the wider mark would join it with the wrong cards --------------------
 has("artifacts-entering", "artifact-etb", "benefit", "Watches artifacts enter", /whenever [^,.\n]*\bartifacts?\b[^,.\n]*\b(enters?|(is|are) created)\b/);
+has("artifacts-breaking", "artifact-dies", "benefit", "Watches artifacts go to the graveyard",
+  /whenever [^,.\n]*(artifact|treasure|clue|food)[^,.\n]*(dies|(is|are) put into (?!an opponent's)[^,.\n]*graveyard from the battlefield|leaves? the battlefield)/, { not: /whenever [^,.\n]*artifact an opponent controls/ });
 has("enchantments-entering", "constellation", "benefit", "Watches enchantments enter", /whenever [^,.\n]*\benchantments?\b[^,.\n]*\benters?\b/, { unless: ["eerie"] });
 has("leaves-graveyard", "gy-leave", "benefit", "Cares about cards leaving your graveyard", /whenever [^,.\n]*\b(leaves?) your graveyard|cards? left your graveyard/);
 has("opponent-draws", "opponent-draws", "benefit", "Watches opponents draw", /whenever [^,.\n]*\bopponent draws/);
 has("your-attackers", "attackers", "benefit", "Cares about your creatures attacking",
   /whenever (you attack\b|(one or more|two or more|three or more|a|another|~ or another|each)( (?!goaded)[a-z-]+)*? (creatures? |tokens? |[a-z]+ )?you control[^,.\n]* attacks?\b(?! alone))|for each (other )?attacking [a-z]+ you control|number of (other )?attacking creatures|for each other (attacking creature|creature attacking)/);
 has("noncombat-damage", "direct-damage", "benefit", "Cares about noncombat damage", /whenever [^,.\n]*noncombat damage|if [^,.\n]*would deal noncombat damage/);
+has("everyone-damaged", "hits-everyone", "cause", "Damages every creature, yours too",
+  /(deals?|do) [^.\n]*damage[^.\n]* to each (?!opponent)((other|nonwhite|attacking|untapped|tapped|non-\w+|nonflying|white|green|blue|black|red|nonartifact|and\/or|nontoken|noncreature) )*creature(?!s? (an opponent|your opponents|you don't|that player|defending player|target (player|opponent)|they|blocking|dealt damage|it |that (attacked|blocked)))/);
 has("must-block", "must-block", "cause", "Makes creatures block", /must be blocked|able to block [^.\n]* do so|blocks? [^.\n]*this (turn|combat) if able/);
 
 // Death and sacrifice -------------------------------------------------------------------------------
@@ -162,6 +168,7 @@ has("free-spell", "free-spell", "cause", "Casts without paying", /without paying
 has("counters-spells", "counterspell", "cause", "Counters a spell", /(?<!can't be )\bcounter target [^.\n]*spell/, { not: /spell you control that/ });
 has("copies-spells", "copy-spell", "cause", "Copies a spell", /copy (target|that|this|it|the) [^.\n]*spell|copy it\b[^.\n]*new targets/);
 has("copies-abilities", "copy-ability", "cause", "Copies an ability", /copy (target|that) (activated|triggered|ability)|copy target [^.\n]*(activated|triggered) ability/);
+has("attacks-again", "attack-again", "cause", "Doubles attack triggers", /attack[^.\n]* causes? a triggered ability[^.\n]*additional time/);
 has("triggers-again", "additional-trigger", "cause", "Makes abilities trigger again", /triggers? an additional time|triggers? (two|twice)/);
 custom("x-spell", "x-spell", "cause", "Has X in its cost", ({ card }) => (/\{X\}/i.test(card.cost) ? 0 : null));
 has("modal", "modal", "cause", "Lets you choose a mode", /choose (one|two|three|four|up to (one|two|three)|any number|one or (both|more))( —|\. )/);
@@ -175,6 +182,20 @@ has("kills-many", "wipe", "cause", "Destroys or exiles many", /(destroy|exile) a
 has("returns-to-hand", "bounce", "cause", "Returns things to hand", /return (target|up to|all|each|another target)(?![^.\n]*(graveyard|cards exiled))[^.\n]*to (its|their) owner'?s'? hands?/);
 has("takes-control", "theft", "cause", "Takes control of something", /(?<!opponent )(?<!player )\bgain control of (?!~)/, { not: /(you own|you control that|opponent gains)/ });
 has("untaps", "tap-untap", "cause", "Untaps things", /(?<!to )\buntap (target|all|each|up to|two|another|that creature|that land|equipped|enchanted)/, { not: /(can't|don't|doesn't) untap (target|all)/ });
+/** A tap ability worth using twice: not one that only makes mana, or that uses the card up. */
+custom("tap-ability", "tap-ability", "benefit", "Has an ability worth untapping it for", ({ own, text, card }) => {
+  if (/^(kindred )?(instant|sorcery)/i.test(card.type) || card.type.includes("Land")) return null;
+  for (const found of text.matchAll(/(?:^|\n|"|— |\| )([^.\n:"]*\{t\}[^.\n:"]*): ([^\n"]*)/g)) {
+    const [whole, cost, effect] = found;
+    if (/(sacrifice|exile|return) ~|unattach/.test(cost) || /activate only once|untap ~$/.test(effect)) continue;
+    const first = effect.split(". ")[0];
+    if (/\badds? /.test(first) && !/draw|create|deals?|put /.test(first)) continue;
+    return own.includes(whole) ? found.index : at(text, /\{t\}/);
+  }
+  return null;
+});
+has("more-from-tapping", "mana-doubler", "cause", "Makes tapping for mana give more",
+  /(whenever|if) (you tap|enchanted (land|forest)|a (player|land)|a basic land|a creature you control|a nonland permanent|a permanent|~)[^.\n]*for (mana|\{c\})[^.\n]*(adds?|produces?)/);
 has("direct-damage", "burn", "cause", "Deals damage to players", /deals? (\d+|x) damage to (any target|each opponent|target (player|opponent)|each player|that player)/, { unless: ["ping"] });
 has("graveyard-hate", "gy-hate", "cause", "Exiles cards from graveyards", /exile (target player's graveyard|each opponent's graveyard|all graveyards|all cards from (target|all|each)[^.\n]*graveyards?|(up to [a-z]+ )?target cards? from (a|an opponent's|a single) graveyard)/);
 has("prevents-damage", "fog", "cause", "Prevents combat damage", /prevent all combat damage that would be dealt (this turn|by)/);
@@ -182,6 +203,8 @@ has("prevents-damage", "fog", "cause", "Prevents combat damage", /prevent all co
 // Life and damage -----------------------------------------------------------------------------------
 custom("land-costs-life", "pay-life", "cause", "Land that asks for life", (words) => (words.card.type.includes("Land") ? at(words.text, /you may pay \d+ life/) : null));
 has("pays-life", "pay-life", "cause", "Pays life", /pay (\d+|x|half your) life/);
+has("loses-life", "pay-life", "cause", "Makes you lose life", /(^|[.,:] |then |and |— |\n)you (may )?lose (\d+|x|that much|life equal|half|two|twice)[^.\n]*life|\bdeals? \d+ damage to you(\.| and)/, { not: /unless [^.\n]*(loses|you lose)|otherwise, you lose|opponent gets an emblem/ });
+has("low-life", "low-life", "benefit", "Better as you lose life", /whenever you lose life|whenever you (gain or lose|lose or gain) life|life (you('ve| have)? lost|you lost)|(if|as long as|while) you have \d+ or less life|you've lost (\d+ or more )?life|you lost (\d+ or more )?life this turn|whenever you pay life|your life total is less than (your starting|half)|less life than (each|an|another|any) /);
 has("life-loss", "lifeloss", "cause", "Makes players lose life", /(opponent|player)s? loses? (\d+|x|that much|half)[^.\n]*life/, { unless: ["drain"] });
 has("life-gain", "lifegain", "cause", "Gains life", /you gain (\d+|x|that much) life/, { unless: ["drain"] });
 has("life-gain-payoff", "lifegain", "benefit", "Rewards gaining life", /whenever you gain life/);
@@ -281,7 +304,16 @@ has("creature-of-color", "creature-color", "benefit", "Cares about creatures of 
 has("color-spells", "color-spell", "benefit", "Watches spells of a color", /(whenever|when) (you|a player|an opponent) casts? (a|your first|another) (white|blue|black|red|green|multicolored|colorless|spell that's|colored)[^.\n]* ?spell|(white|blue|black|red|green|multicolored|colorless) spells you cast/);
 
 // Libraries, hands and graveyards
-has("top-of-library", "topdeck", "cause", "Works with the top of a library", /(look at|reveals?|exiles?|play|cast|put)[^.\n]* top [^.\n]*(card|cards)[^.\n]*librar(y|ies)|on top of (your|their|its owner's|that player's) librar|\bscry\b|from the top of your library|\bsurveils?\b|top card of (your|their|each player's) library/);
+// Setting up the top card, using it, and looking at many cards to take some are three marks.
+const SOME = "(two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|x|that many|twice that many|a number of|\\d+)";
+has("sets-top-card", "top-set", "cause", "Puts cards it picks on top of the library",
+  /(from|in) your (graveyard|hand)[^.\n]*on top of your library|on top of your library (from|in any order)|search your library[^\n]*put (that card|those cards|it|them) on top|put (that card|those cards|it|them|the (card|rest|other)s?) (back )?on (the )?top of your library|(back|rest) (on top )?in any order|look at the top [^.\n]*your library[^\n]*(top or bottom|on top|back in any order)/,
+  { not: /rest on the bottom of your library in any order/ });
+// Exiling one unseen card to play it (impulse) is not enough for this one.
+has("uses-top-card", "topdeck", "cause", "Uses the top card of the library",
+  /(play|cast|activate)\b[^.\n]*from the top of your library|play with the top card of your library|(look at|reveals?) the top card of your library/);
+has("digs", "dig", "cause", "Looks at several top cards and takes some",
+  new RegExp(`(look at|reveals?) (the top ${SOME}( plus one)? cards|${SOME} cards from the top|cards from the top)(?! of (target|an) (opponent|player))`), { not: /look at the top [^.\n]*\.[^.\n]*(back[^.\n]*in any order|top or bottom|on top)/ });
 has("bottom", "bottom-library", "cause", "Puts cards on the bottom of a library", /(on|to) the bottom of (your|their|its|that|his|a|target)[^.\n]*librar/);
 has("fills-graveyard", "gy-fill", "cause", "Puts your cards into your graveyard", /(the rest|the other|them|that card|it|those cards|one|any number of them|cards?)[^.\n]* into your graveyard|\byou mill|(^|\n|, |— |then |\. )mill (a|two|three|four|five|six|x|\w+) cards?|\bdredge\b/);
 has("cantrip", "cantrip", "cause", "A spell that also draws a card", /(^|\n)draw a card( at the beginning of the next turn's upkeep)?\./);
@@ -327,12 +359,16 @@ has("color-changes", "color-change", "cause", "Changes colors", /becomes? the co
 has("monarch", "monarch", "cause", "Makes a monarch", /\bmonarch\b/);
 has("wins", "alt-win", "cause", "Wins the game", /(you|player) wins? the game|loses? the game/, { not: /can't (win|lose)|don't lose/ });
 has("devotion", "devotion", "benefit", "Counts devotion", /\bdevotion to\b/);
+has("their-graveyard", "opp-graveyard", "benefit", "Uses cards in opponents' graveyards",
+  /(number of|for each|(put|cast|play|choose|target)\b)[^.\n]*(in|from) (an opponent's|that player's|target opponent's|each opponent's|your opponents'|opponents') graveyards?|an opponent has (seven|eight) or more cards in their graveyard/, { not: /exile (target|up to)[^.\n]*from (an opponent's|that player's) graveyard\.?$/ });
+has("opponents-get-cards", "opponent-draws", "cause", "Makes opponents draw",
+  /(target opponent|each player|each opponent|each other player|an opponent|other players?|its (controller|owner)|that (creature|spell|permanent)'s (controller|owner))( may)?( each)? draws? /, { unless: ["wheels"], not: /(whenever|if|when) (an opponent|each player|a player|your opponents?|players)( would)? draws?|can't draw|each player who/ });
 has("graveyard-count", "gy-count", "benefit", "Counts cards in graveyards", /(number of|for each)[^.\n]*cards?[^.\n]* in (your|all|their|that player's|target)[^.\n]*graveyards?/);
 has("moves-counters", "move-counters", "cause", "Moves counters", /move (a|one|any number|all|x|two|up to)[^.\n]*counters?/);
 has("stun", "stun", "cause", "Uses stun counters", /stun counters?/);
 has("goads", "goad", "cause", "Goads", /\bgoad(s|ed)?\b|attacks? (each combat|this turn) if able/);
 has("becomes-tapped", "becomes-tapped", "benefit", "Triggers when tapped", /whenever [^,.\n]*(becomes|become) tapped/);
-has("life-total", "lifelink-matter", "benefit", "Cares about life totals", /life total/);
+has("high-life", "lifelink-matter", "benefit", "Better with a high life total", /(where x is|equal to) your life total|you have (at least )?\d\d+ or more life|you have at least \d+ life more than|more life than an opponent/);
 has("shuffles", "shuffle", "cause", "Shuffles things into a library", /shuffles? [^.\n]*(graveyard|hand|~|it|them|this card|permanents?|creature)[^.\n]* into [^.\n]*librar/);
 has("on-the-stack", "stack", "cause", "Works on the stack", /(change|choose) (the|new) targets? (of|for) (target|that|it|~)|counter target (activated|triggered|ability)|end the turn|split second/);
 has("enter-counter-keyword", "keyword-counters", "cause", "Uses keyword counters", /(flying|trample|lifelink|deathtouch|menace|reach|haste|vigilance|hexproof|indestructible|first strike|double strike) counter/);
